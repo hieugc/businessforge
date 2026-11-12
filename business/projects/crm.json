@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "project": "crm",
+  "description": "Reference model for CRM — not hardcoded into the engine",
+  "types": [
+    { "name": "LeadStatus", "kind": "enum", "values": ["New", "Qualified", "Converted"] },
+    { "name": "LeadSource", "kind": "constants", "values": ["Website", "Referral", "Campaign"] },
+    { "name": "CustomerCode", "kind": "recordStruct", "baseType": "string" }
+  ],
+  "entities": [
+    { "name": "Lead", "fields": [
+      {"name":"Id","type":"uuid","required":true},
+      {"name":"Name","type":"string","required":true},
+      {"name":"Status","type":"LeadStatus","required":true},
+      {"name":"Source","type":"LeadSource","required":true},
+      {"name":"OwnerId","type":"uuid","required":false}
+    ] },
+    { "name": "Contact", "fields": [
+      {"name":"Id","type":"uuid","required":true},
+      {"name":"Email","type":"string","required":true},
+      {"name":"CustomerCode","type":"CustomerCode","required":false}
+    ] }
+  ],
+  "features": [
+    { "id": "CRM.LEADS.ASSIGN", "name": "AssignLead", "implementation": "custom", "steps": ["authorize", "validate", "call-feature:EnsureLeadAssignable", "external-api:HRM", "save", "background:Notify"] }
+  ]
+}

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+for cmd in dotnet node npm git python3; do
+  command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }
+done
+if ! dotnet --list-sdks | grep -q '^10\.'; then
+  echo 'BusinessForge bootstrap requires .NET SDK 10.x' >&2; exit 1
+fi
+if [[ ! -f BusinessForge.slnx ]]; then
+  dotnet new sln --name BusinessForge
+fi
+for project in \
+  src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj \
+  src/BusinessForge.ControlApi/BusinessForge.ControlApi.csproj \
+  tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj; do
+  if ! dotnet sln BusinessForge.slnx list | grep -q "$(basename "$project")"; then
+    dotnet sln BusinessForge.slnx add "$project"
+  fi
+done
+npm --prefix studio install
+# Install the official application template (not used for the Studio control plane itself).
+dotnet new install Clean.Architecture.Solution.Template
+# Generate backend and frontend models from the same source-of-truth manifests.
+dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
+python3 scripts/taskctl.py summary
+printf '\nBootstrap complete. Next: bash scripts/verify.sh && bash scripts/run-demo.sh\n'

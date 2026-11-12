@@ -1,0 +1,20 @@
+name: Verify BusinessForge bootstrap
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bootstrap dependencies and solution
+        run: bash scripts/init.sh
+      - name: Verify .NET, TypeScript, model generation and tasks
+        run: bash scripts/verify.sh

@@ -1,0 +1,910 @@
+{
+  "name": "BusinessForge",
+  "version": "1.0.0-bootstrap",
+  "statusCodes": [
+    "TODO",
+    "IN_PROGRESS",
+    "BLOCKED",
+    "DONE"
+  ],
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Foundation",
+      "count": 6
+    },
+    {
+      "id": "P1",
+      "name": "Universal Business Schema",
+      "count": 8
+    },
+    {
+      "id": "P2",
+      "name": "Database Generator",
+      "count": 5
+    },
+    {
+      "id": "P3",
+      "name": "Backend Generator",
+      "count": 7
+    },
+    {
+      "id": "P4",
+      "name": "Frontend Generator",
+      "count": 5
+    },
+    {
+      "id": "P5",
+      "name": "Business Studio",
+      "count": 6
+    },
+    {
+      "id": "P6",
+      "name": "Visualization",
+      "count": 5
+    },
+    {
+      "id": "P7",
+      "name": "Test Engine",
+      "count": 6
+    },
+    {
+      "id": "P8",
+      "name": "GitHub Integration",
+      "count": 7
+    },
+    {
+      "id": "P9",
+      "name": "CLI, Demo, MCP and Release",
+      "count": 6
+    },
+    {
+      "id": "EX",
+      "name": "Execution Graph Extensions",
+      "count": 7
+    },
+    {
+      "id": "BOOT",
+      "name": "Bootstrap Operations",
+      "count": 9
+    }
+  ],
+  "tasks": [
+    {
+      "id": "F-01",
+      "phase": "P0",
+      "title": "Khởi tạo solution .NET và React Studio",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "F-02",
+      "phase": "P0",
+      "title": "Pin version template và các package",
+      "status": "TODO",
+      "depends_on": [
+        "F-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "F-03",
+      "phase": "P0",
+      "title": "Project registry, isolation và project settings",
+      "status": "TODO",
+      "depends_on": [
+        "F-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "F-04",
+      "phase": "P0",
+      "title": "Workspace auth và role permissions",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "F-05",
+      "phase": "P0",
+      "title": "Metadata DB và generation job registry",
+      "status": "TODO",
+      "depends_on": [
+        "F-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "F-06",
+      "phase": "P0",
+      "title": "CI, logging, worker runtime",
+      "status": "TODO",
+      "depends_on": [
+        "F-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-01",
+      "phase": "P1",
+      "title": "Parser DSL, schema validator và contract tests",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-02",
+      "phase": "P1",
+      "title": "Entities, fields, datatypes, relationships",
+      "status": "TODO",
+      "depends_on": [
+        "B-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-03",
+      "phase": "P1",
+      "title": "Status representations: enum/constants/struct/class/lookup",
+      "status": "TODO",
+      "depends_on": [
+        "B-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-04",
+      "phase": "P1",
+      "title": "CRUD và feature input/output contracts",
+      "status": "TODO",
+      "depends_on": [
+        "B-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-05",
+      "phase": "P1",
+      "title": "Workflow/transitions/errors",
+      "status": "TODO",
+      "depends_on": [
+        "B-04"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-06",
+      "phase": "P1",
+      "title": "Roles/permissions/scopes",
+      "status": "TODO",
+      "depends_on": [
+        "B-04"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-07",
+      "phase": "P1",
+      "title": "Field/database/business validators",
+      "status": "TODO",
+      "depends_on": [
+        "B-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "B-08",
+      "phase": "P1",
+      "title": "IR, revisioning, stable IDs, typed diff",
+      "status": "TODO",
+      "depends_on": [
+        "B-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "D-01",
+      "phase": "P2",
+      "title": "IR to EF Core entity model",
+      "status": "TODO",
+      "depends_on": [
+        "B-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "D-02",
+      "phase": "P2",
+      "title": "PK/FK/index/constraints generation",
+      "status": "TODO",
+      "depends_on": [
+        "D-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "D-03",
+      "phase": "P2",
+      "title": "Schema diff và migrations",
+      "status": "TODO",
+      "depends_on": [
+        "D-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "D-04",
+      "phase": "P2",
+      "title": "Seed data và demo fixtures",
+      "status": "TODO",
+      "depends_on": [
+        "D-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "D-05",
+      "phase": "P2",
+      "title": "Migration safety/dry-run approval",
+      "status": "TODO",
+      "depends_on": [
+        "D-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BE-01",
+      "phase": "P3",
+      "title": "Clean Architecture project scaffolding",
+      "status": "TODO",
+      "depends_on": [
+        "F-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BE-02",
+      "phase": "P3",
+      "title": "CRUD commands/queries/DTOs/endpoints",
+      "status": "TODO",
+      "depends_on": [
+        "BE-01",
+        "D-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BE-03",
+      "phase": "P3",
+      "title": "Business action custom API/handler extension",
+      "status": "TODO",
+      "depends_on": [
+        "BE-01",
+        "B-04"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BE-04",
+      "phase": "P3",
+      "title": "Business validations và domain invariants",
+      "status": "TODO",
+      "depends_on": [
+        "B-07"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BE-05",
+      "phase": "P3",
+      "title": "Workflow to typed C# state transitions",
+      "status": "TODO",
+      "depends_on": [
+        "B-05"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BE-06",
+      "phase": "P3",
+      "title": "Authorization and resource scope policies",
+      "status": "TODO",
+      "depends_on": [
+        "B-06"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BE-07",
+      "phase": "P3",
+      "title": "Incremental generation, custom code ownership",
+      "status": "TODO",
+      "depends_on": [
+        "BE-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "FE-01",
+      "phase": "P4",
+      "title": "React template with routing and layouts",
+      "status": "TODO",
+      "depends_on": [
+        "F-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "FE-02",
+      "phase": "P4",
+      "title": "OpenAPI TypeScript client generation",
+      "status": "TODO",
+      "depends_on": [
+        "BE-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "FE-03",
+      "phase": "P4",
+      "title": "CRUD List/Create/Edit/Detail templates",
+      "status": "TODO",
+      "depends_on": [
+        "FE-01",
+        "FE-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "FE-04",
+      "phase": "P4",
+      "title": "Role-based navigation and workflow actions",
+      "status": "TODO",
+      "depends_on": [
+        "FE-01",
+        "B-06"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "FE-05",
+      "phase": "P4",
+      "title": "Custom UI extensions, regenerate protection",
+      "status": "TODO",
+      "depends_on": [
+        "FE-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "ST-01",
+      "phase": "P5",
+      "title": "Multi-project dashboard and repository binding",
+      "status": "TODO",
+      "depends_on": [
+        "F-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "ST-02",
+      "phase": "P5",
+      "title": "Entity/field/relation graphical editor",
+      "status": "TODO",
+      "depends_on": [
+        "B-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "ST-03",
+      "phase": "P5",
+      "title": "Feature and Business Rule editor",
+      "status": "TODO",
+      "depends_on": [
+        "B-04"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "ST-04",
+      "phase": "P5",
+      "title": "API and validation designer",
+      "status": "TODO",
+      "depends_on": [
+        "B-07",
+        "BE-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "ST-05",
+      "phase": "P5",
+      "title": "Permissions and revision diff reviewer",
+      "status": "TODO",
+      "depends_on": [
+        "B-06",
+        "B-08"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "ST-06",
+      "phase": "P5",
+      "title": "Code explorer and build/test result views",
+      "status": "TODO",
+      "depends_on": [
+        "ST-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "V-01",
+      "phase": "P6",
+      "title": "MSBuild/Roslyn C# symbol index",
+      "status": "TODO",
+      "depends_on": [
+        "BE-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "V-02",
+      "phase": "P6",
+      "title": "React/TypeScript source mapping",
+      "status": "TODO",
+      "depends_on": [
+        "FE-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "V-03",
+      "phase": "P6",
+      "title": "Unified business-to-code graph",
+      "status": "TODO",
+      "depends_on": [
+        "B-04",
+        "V-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "V-04",
+      "phase": "P6",
+      "title": "React Flow, ERD, Mermaid sequence views",
+      "status": "TODO",
+      "depends_on": [
+        "V-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "V-05",
+      "phase": "P6",
+      "title": "Click to source and impact analysis",
+      "status": "TODO",
+      "depends_on": [
+        "V-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "T-01",
+      "phase": "P7",
+      "title": "Rule Test Case Designer + simulation",
+      "status": "TODO",
+      "depends_on": [
+        "B-07"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "T-02",
+      "phase": "P7",
+      "title": "Generate NUnit domain/unit tests",
+      "status": "TODO",
+      "depends_on": [
+        "BE-04"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "T-03",
+      "phase": "P7",
+      "title": "Testcontainers PostgreSQL integration",
+      "status": "TODO",
+      "depends_on": [
+        "D-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "T-04",
+      "phase": "P7",
+      "title": "Playwright end-to-end tests",
+      "status": "TODO",
+      "depends_on": [
+        "FE-01",
+        "BE-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "T-05",
+      "phase": "P7",
+      "title": "Test profile switching and quality gates",
+      "status": "TODO",
+      "depends_on": [
+        "T-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "T-06",
+      "phase": "P7",
+      "title": "Regression, concurrency and regen tests",
+      "status": "TODO",
+      "depends_on": [
+        "T-02",
+        "T-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "G-01",
+      "phase": "P8",
+      "title": "GitHub App connections and scoped tokens",
+      "status": "TODO",
+      "depends_on": [
+        "F-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "G-02",
+      "phase": "P8",
+      "title": "Project-to-repository mapping",
+      "status": "TODO",
+      "depends_on": [
+        "G-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "G-03",
+      "phase": "P8",
+      "title": "Fetch main and generation job lock",
+      "status": "TODO",
+      "depends_on": [
+        "G-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "G-04",
+      "phase": "P8",
+      "title": "Isolated snapshot generation from main",
+      "status": "TODO",
+      "depends_on": [
+        "G-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "G-05",
+      "phase": "P8",
+      "title": "Generation ID, commit and audit metadata",
+      "status": "TODO",
+      "depends_on": [
+        "G-03"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "G-06",
+      "phase": "P8",
+      "title": "Push main fast-forward only, conflict handling",
+      "status": "TODO",
+      "depends_on": [
+        "G-03",
+        "G-05"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "G-07",
+      "phase": "P8",
+      "title": "Remote SHA verification/retry/status",
+      "status": "TODO",
+      "depends_on": [
+        "G-06"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "C-01",
+      "phase": "P9",
+      "title": "CLI create/import multiple projects",
+      "status": "TODO",
+      "depends_on": [
+        "F-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "C-02",
+      "phase": "P9",
+      "title": "CLI generate/diff/apply",
+      "status": "TODO",
+      "depends_on": [
+        "C-01",
+        "BE-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "C-03",
+      "phase": "P9",
+      "title": "CLI build and test",
+      "status": "TODO",
+      "depends_on": [
+        "C-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "C-04",
+      "phase": "P9",
+      "title": "Aspire demo, seed and artifacts",
+      "status": "TODO",
+      "depends_on": [
+        "C-01",
+        "FE-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "C-05",
+      "phase": "P9",
+      "title": "MacbookLocal MCP adapter",
+      "status": "TODO",
+      "depends_on": [
+        "C-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "C-06",
+      "phase": "P9",
+      "title": "Acceptance tests across CRM, Inventory, HRM and release",
+      "status": "TODO",
+      "depends_on": [
+        "C-02",
+        "T-06"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "EX-01",
+      "phase": "EX",
+      "title": "Reusable feature/method registry",
+      "status": "TODO",
+      "depends_on": [
+        "B-04"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "EX-02",
+      "phase": "EX",
+      "title": "Execution graph DSL/dependency validation",
+      "status": "TODO",
+      "depends_on": [
+        "EX-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "EX-03",
+      "phase": "EX",
+      "title": "Async/await/parallel C# mapping",
+      "status": "TODO",
+      "depends_on": [
+        "EX-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "EX-04",
+      "phase": "EX",
+      "title": "Durable background jobs and scheduling",
+      "status": "TODO",
+      "depends_on": [
+        "EX-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "EX-05",
+      "phase": "EX",
+      "title": "Typed external API client/resilience policies",
+      "status": "TODO",
+      "depends_on": [
+        "EX-02"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "EX-06",
+      "phase": "EX",
+      "title": "Custom handler/validator registry",
+      "status": "TODO",
+      "depends_on": [
+        "EX-01"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "EX-07",
+      "phase": "EX",
+      "title": "Outbox/idempotency/execution trace tests",
+      "status": "TODO",
+      "depends_on": [
+        "EX-04"
+      ],
+      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "notes": ""
+    },
+    {
+      "id": "BOOT-01",
+      "phase": "BOOT",
+      "title": "Clone reference repositories",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-02",
+      "phase": "BOOT",
+      "title": "Create source workspace skeleton",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-03",
+      "phase": "BOOT",
+      "title": "Link an existing external project",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-04",
+      "phase": "BOOT",
+      "title": "Package task registry and roadmap",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-05",
+      "phase": "BOOT",
+      "title": "Package documentation",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-06",
+      "phase": "BOOT",
+      "title": "Write model generator and MSBuild target",
+      "status": "IN_PROGRESS",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-07",
+      "phase": "BOOT",
+      "title": "Implement task status CLI",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-08",
+      "phase": "BOOT",
+      "title": "Initialize GitHub remote",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    },
+    {
+      "id": "BOOT-09",
+      "phase": "BOOT",
+      "title": "Push initial source to main",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Review actual execution result; do not mark DONE without evidence",
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+    }
+  ]
+}

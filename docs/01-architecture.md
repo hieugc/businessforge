@@ -1,0 +1,34 @@
+# Architecture and component boundaries
+
+```mermaid
+flowchart TB
+  U[Studio React] --> API[Control API .NET]
+  API --> DB[(BusinessForge Metadata DB)]
+  API --> W[Generation Worker]
+  W --> SC[Business Schema + Typed IR]
+  SC --> BG[Backend Generator / MSBuild]
+  SC --> FG[Frontend Generator / React]
+  SC --> EG[Execution Graph and Test Generation]
+  BG --> A[Generated Project Repo]
+  FG --> A
+  EG --> A
+  W --> G[GitHub Direct Main Push]
+  G --> A
+  A --> C[Roslyn/TypeScript Source Index]
+  C --> U
+```
+
+## Platform repository
+`src/BusinessForge.ControlApi` is an initial health and project catalog API; `tools/BusinessForge.ModelGen` is a real small schema-based C#/TS type generator. `BusinessForge.Build.proj` is an MSBuild orchestrator. The eventual orchestration worker, business compiler, EF migration generator and graph indexer are tasks, not shipped implementations.
+
+## Separation
+- **Control plane**: workspace/project registry, drafts, repo binding, audit, jobs, roles.
+- **Generation plane**: isolated per-project checkout of main, generator and test runners, artifact mapping.
+- **Application plane**: generated software, database, frontend, workers; each project owns its own repo.
+- **Runtime plane**: Aspire demo or production deployment outside generation.
+
+## Source ownership
+Generated files have stable markers and must be safely replaceable. Custom code lives in extension points or separate files; regeneration must not overwrite or silently bypass it. Generated inputs are revisioned business manifests, not uncontrolled runtime YAML. Use deterministic templates and output hashing.
+
+## Source and dependency graph
+Business IDs, API routes, symbol IDs, file spans, and Git SHA form a unified graph. Compile-time C# analysis uses Roslyn, frontend TypeScript compiler API, execution traces supplement dynamically dispatched calls. Static call graph is evidence, not proof of every possible runtime path.
