@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     name: Build and verify on MacBook M3
-    runs-on: [self-hosted, macOS, ARM64, businessforge]
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
 
     steps:
