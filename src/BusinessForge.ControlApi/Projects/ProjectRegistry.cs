@@ -18,7 +18,7 @@ public sealed record ProjectSummary(
     string Name,
     string Description,
     int EntityCount,
-    string ManifestFile,
+    string File,
     ProjectSettings Settings);
 
 internal sealed record ProjectRegistration(
@@ -368,7 +368,7 @@ public sealed class ProjectRegistry
 
     private static string ToDisplayName(string slug)
     {
-        return string.Join(' ', slug.Split('-', StringSplitOptions.RemoveEmptyEntries)
+        return string.Join(" ", slug.Split('-', StringSplitOptions.RemoveEmptyEntries)
             .Select(x => char.ToUpperInvariant(x[0]) + x[1..]));
     }
 

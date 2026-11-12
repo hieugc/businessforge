@@ -32,3 +32,9 @@ Generated files have stable markers and must be safely replaceable. Custom code 
 
 ## Source and dependency graph
 Business IDs, API routes, symbol IDs, file spans, and Git SHA form a unified graph. Compile-time C# analysis uses Roslyn, frontend TypeScript compiler API, execution traces supplement dynamically dispatched calls. Static call graph is evidence, not proof of every possible runtime path.
+
+## Project registry and isolation (P0)
+
+The Control API discovers existing manifests under `business/projects/<slug>.json` and persists a local registry index at `.businessforge/projects.json`. New projects receive an isolated manifest file and a separate settings file at `.businessforge/project-settings/<slug>.json`. Registry metadata and settings are workspace-local and must not be committed as application secrets or platform source.
+
+Project IDs are lowercase slugs, not filesystem paths. Every manifest/settings path is resolved under its configured directory; callers cannot supply an arbitrary path. Project settings are independently stored and validated per project (database provider, build configuration, backend generation and frontend generation). The metadata database migration is a separate task (F-05).

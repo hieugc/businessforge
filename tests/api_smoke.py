@@ -70,6 +70,7 @@ def main():
                 status, projects = request(base_url, "/api/projects")
                 assert status == 200
                 assert {item["id"] for item in projects} == {"crm", "hrm", "inventory"}
+                assert next(item for item in projects if item["id"] == "crm")["file"] == "crm.json"
 
                 status, created = request(
                     base_url,
@@ -79,6 +80,7 @@ def main():
                 )
                 assert status == 201, (status, created)
                 assert created["id"] == "smoke-project"
+                assert created["file"] == "smoke-project.json"
 
                 status, duplicate = request(
                     base_url,

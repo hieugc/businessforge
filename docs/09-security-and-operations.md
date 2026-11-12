@@ -10,3 +10,10 @@
 - Define supply-chain pinning and license review for upstream CleanArchitecture, Refine, React Flow, FluentValidation, Hangfire and other transitive packages.
 - Keep private project source in `connected-projects/` (gitignored). Do not include in BusinessForge platform commits.
 - Protect custom source by a manifest of file ownership and an implementation contract compatibility check.
+
+## Project filesystem boundary
+
+- Project IDs are validated as lowercase slugs; path separators, traversal segments and absolute paths are rejected.
+- Manifest files are resolved only below `business/projects`; settings are resolved only below `.businessforge/project-settings`.
+- Registry/settings writes use temporary files followed by atomic replacement, and concurrent registry operations are serialized within the API process.
+- The local registry index and per-project settings are ignored by Git. Secrets and credentials are not valid project settings.

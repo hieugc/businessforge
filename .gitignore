@@ -18,3 +18,5 @@ generated-apps/
 .businessforge/reference-lock.tsv
 __pycache__/
 *.pyc
+.businessforge/projects.json
+.businessforge/project-settings/
