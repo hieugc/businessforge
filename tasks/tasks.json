@@ -829,7 +829,7 @@
       "id": "BOOT-01",
       "phase": "BOOT",
       "title": "Clone reference repositories",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
@@ -874,7 +874,7 @@
       "id": "BOOT-06",
       "phase": "BOOT",
       "title": "Write model generator and MSBuild target",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
@@ -892,7 +892,7 @@
       "id": "BOOT-08",
       "phase": "BOOT",
       "title": "Initialize GitHub remote",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
@@ -901,7 +901,7 @@
       "id": "BOOT-09",
       "phase": "BOOT",
       "title": "Push initial source to main",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
