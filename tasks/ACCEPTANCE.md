@@ -13,6 +13,16 @@ A development task is DONE only when (1) source or config is committed; (2) focu
 - M3: Feature selection → execution graph → source spans; rule simulation/unit/integration/E2E.
 - M4: isolated job + direct fast-forward push to main + remote SHA verified + runnable demo + MCP.
 
+## Open-source and license gate
+
+Every new direct and transitive dependency must be recorded in `docs/11-resources.md` with repository, package name, SPDX/license identifier, intended use and whether it is a runtime or build-time dependency.
+
+Default approved license family: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and PostgreSQL License. LGPL dependencies require explicit architecture/license review. Commercial-license, RPL, GPL/AGPL and non-commercial dependencies are not part of the default stack.
+
+The upstream CleanArchitecture repository is MIT, but that does not automatically license its dependencies. The inspected upstream package manifest references AutoMapper 16.3.0 and MediatR 14.3.0; current versions require a commercial license or an RPL-1.5 licensing path. BE-01 must normalize these dependencies before generated projects use the template. Do not downgrade to unsupported historical versions merely to avoid licensing.
+
+The accepted baseline reuses packages for infrastructure and code generation, while BusinessForge owns only the business-specific adapters: manifest-to-IR, semantic rules, feature graph, custom workflow mapping, deterministic file ownership, generated acceptance scenarios and safe main-branch orchestration.
+
 ## Non-goals of the bootstrap
 
 The starter ships an actual model generator proof, REST project index and basic React Studio.

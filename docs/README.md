@@ -46,7 +46,7 @@ bash scripts/new-generated-app.sh crm
 ```
 
 `link-project` clones or symlinks an existing repo into `connected-projects/` (excluded from BusinessForge Git).
-`new-generated-app` uses the official CleanArchitecture template, but full manifest-to-app implementation is a future phase.
+`new-generated-app` uses the CleanArchitecture template. Before generating application projects, BE-01 must normalize dependencies that require commercial/RPL licensing. See `docs/12-oss-first-architecture.md`.
 
 ## GitHub `main` only, no PR or merge
 
@@ -68,4 +68,4 @@ bash scripts/task-status.sh list --phase P1
 bash scripts/task-status.sh set B-01 IN_PROGRESS
 ```
 
-Task register: `tasks/tasks.json` (68 development tasks + 9 bootstrap steps); architecture documents: `docs/`.
+Task register: `tasks/tasks.json` (69 development tasks + 9 bootstrap steps); architecture decisions and package/license matrix: `docs/12-oss-first-architecture.md` and `docs/11-resources.md`.

@@ -57,7 +57,9 @@ def main():
             try:
                 for _ in range(40):
                     if process.poll() is not None:
-                        raise RuntimeError(f"Control API exited early. Log: {log_path.read_text(encoding='utf-8')}")
+                        raise RuntimeError(
+                            f"Control API exited early. Log: {log_path.read_text(encoding='utf-8')}"
+                        )
                     try:
                         status, health = request(base_url, "/health")
                         if status == 200 and health["status"] == "ok":
@@ -65,29 +67,35 @@ def main():
                     except (URLError, TimeoutError):
                         time.sleep(0.25)
                 else:
-                    raise RuntimeError(f"Control API did not become healthy. Log: {log_path.read_text(encoding='utf-8')}")
+                    raise RuntimeError(
+                        f"Control API did not become healthy. Log: {log_path.read_text(encoding='utf-8')}"
+                    )
 
                 status, projects = request(base_url, "/api/projects")
                 assert status == 200
                 actual_ids = [item["id"] for item in projects]
-    actual_set = set(actual_ids)
-    expected_seed_ids = {"crm", "hrm", "inventory"}
+                actual_set = set(actual_ids)
+                expected_seed_ids = {"crm", "hrm", "inventory"}
 
-    missing = expected_seed_ids - actual_set
-    assert not missing, (
-        f"Missing seed projects: {sorted(missing)}; "
-        f"actual projects: {sorted(actual_set)}"
-    )
-    assert len(actual_ids) == len(actual_set), (
-        f"Duplicate project IDs: {actual_ids}"
-    )
+                missing = expected_seed_ids - actual_set
+                assert not missing, (
+                    f"Missing seed projects: {sorted(missing)}; "
+                    f"actual projects: {sorted(actual_set)}"
+                )
+                assert len(actual_ids) == len(actual_set), (
+                    f"Duplicate project IDs: {actual_ids}"
+                )
                 assert next(item for item in projects if item["id"] == "crm")["file"] == "crm.json"
 
                 status, created = request(
                     base_url,
                     "/api/projects",
                     "POST",
-                    {"slug": "smoke-project", "name": "Smoke Project", "description": "Registry integration test"},
+                    {
+                        "slug": "smoke-project",
+                        "name": "Smoke Project",
+                        "description": "Registry integration test",
+                    },
                 )
                 assert status == 201, (status, created)
                 assert created["id"] == "smoke-project"
@@ -101,7 +109,9 @@ def main():
                 )
                 assert status == 409, (status, duplicate)
 
-                status, default_settings = request(base_url, "/api/projects/smoke-project/settings")
+                status, default_settings = request(
+                    base_url, "/api/projects/smoke-project/settings"
+                )
                 assert status == 200
                 assert default_settings == {
                     "databaseProvider": "PostgreSQL",
@@ -154,7 +164,9 @@ def main():
 
                 assert (workspace / "business" / "projects" / "smoke-project.json").is_file()
                 assert (workspace / ".businessforge" / "projects.json").is_file()
-                assert (workspace / ".businessforge" / "project-settings" / "smoke-project.json").is_file()
+                assert (
+                    workspace / ".businessforge" / "project-settings" / "smoke-project.json"
+                ).is_file()
                 assert not (workspace / "business" / "escape.json").exists()
 
                 print("Project Registry API smoke tests passed.")

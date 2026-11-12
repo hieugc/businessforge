@@ -61,8 +61,14 @@ class ModelEditorTests(unittest.TestCase):
 class TaskRegistryTests(unittest.TestCase):
     def test_has_all_roadmap_tasks(self):
         data = taskctl.load()
-        self.assertEqual(len([x for x in data['tasks'] if x['phase'] != 'BOOT']), 68)
-        self.assertEqual(len([x for x in data['tasks'] if x['phase'] == 'BOOT']), 9)
+        phase_counts = {phase['id']: phase['count'] for phase in data['phases']}
+        actual_counts = {
+            phase_id: sum(1 for task in data['tasks'] if task['phase'] == phase_id)
+            for phase_id in phase_counts
+        }
+        self.assertEqual(actual_counts, phase_counts)
+        self.assertEqual(sum(actual_counts[p] for p in actual_counts if p != 'BOOT'), 69)
+        self.assertEqual(actual_counts['BOOT'], 9)
         ids = [x['id'] for x in data['tasks']]
         self.assertEqual(len(ids), len(set(ids)))
 
@@ -78,16 +84,34 @@ class TaskRegistryTests(unittest.TestCase):
 
 
 class ProjectSchemaTests(unittest.TestCase):
-    def test_project_manifests_are_distinct_and_have_entities(self):
-        projects = list((ROOT/'business'/'projects').glob('*.json'))
+    def test_reference_project_manifests_are_distinct_and_have_entities(self):
+        projects_dir = ROOT / 'business' / 'projects'
+        for slug in ('crm', 'hrm', 'inventory'):
+            path = projects_dir / f'{slug}.json'
+            self.assertTrue(path.is_file(), f'Missing reference project: {slug}')
+            data = json.loads(path.read_text())
+            self.assertEqual(data['schemaVersion'], '1.0')
+            self.assertEqual(data['project'], slug)
+            self.assertTrue(data['entities'], f'{slug} reference project must have entities')
+
+    def test_all_project_manifests_have_valid_entity_arrays(self):
+        projects = list((ROOT / 'business' / 'projects').glob('*.json'))
         self.assertGreaterEqual(len(projects), 3)
         slugs = set()
         for path in projects:
             data = json.loads(path.read_text())
             self.assertEqual(data['schemaVersion'], '1.0')
+            self.assertEqual(data['project'], path.stem)
             self.assertNotIn(data['project'], slugs)
             slugs.add(data['project'])
-            self.assertTrue(data['entities'])
+            self.assertIsInstance(data.get('entities'), list)
+
+    def test_oss_architecture_decision_is_registered(self):
+        data = taskctl.load()
+        task = taskctl.find_task(data, 'F-07')
+        self.assertIsNotNone(task)
+        self.assertEqual(task['status'], 'DONE')
+        self.assertTrue((ROOT / 'docs' / '12-oss-first-architecture.md').is_file())
 
     def test_msbuild_generator_outputs_both_languages(self):
         msbuild = (ROOT / 'BusinessForge.Build.proj').read_text()

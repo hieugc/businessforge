@@ -68,4 +68,9 @@ bash scripts/task-status.sh list --phase P1
 bash scripts/task-status.sh set B-01 IN_PROGRESS
 ```
 
-Task register: `tasks/tasks.json` (68 development tasks + 9 bootstrap steps); architecture documents: `docs/`.
+Task register: `tasks/tasks.json` (69 development tasks + 9 bootstrap steps); architecture decisions and package/license matrix: `docs/12-oss-first-architecture.md` and `docs/11-resources.md`.
+
+
+## OSS-first architecture
+
+The selected default is CleanArchitecture (MIT) + permissively licensed .NET packages + React/Vite + Refine (MIT). The package/license comparison and ABP alternative are documented in `docs/12-oss-first-architecture.md`. No production code or dependency was removed as part of this architecture review. Candidate packages are added only when their task is implemented.

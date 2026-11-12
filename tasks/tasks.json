@@ -11,7 +11,7 @@
     {
       "id": "P0",
       "name": "Foundation",
-      "count": 6
+      "count": 7
     },
     {
       "id": "P1",
@@ -106,8 +106,11 @@
       "phase": "P0",
       "title": "Workspace auth và role permissions",
       "status": "TODO",
-      "depends_on": [],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "depends_on": [
+        "F-03",
+        "F-07"
+      ],
+      "acceptance": "Use ASP.NET Core Identity/JWT Bearer and policy-based authorization; add workspace membership, tenant/resource scope and isolation tests. Do not add ABP dependency in the default stack.",
       "notes": ""
     },
     {
@@ -116,9 +119,10 @@
       "title": "Metadata DB và generation job registry",
       "status": "TODO",
       "depends_on": [
-        "F-03"
+        "F-03",
+        "F-07"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use EF Core + Npgsql/PostgreSQL for metadata and GenerationJob persistence; migrations, transactions, uniqueness/claim concurrency tests; keep business manifests as versioned project artifacts.",
       "notes": ""
     },
     {
@@ -127,18 +131,33 @@
       "title": "CI, logging, worker runtime",
       "status": "TODO",
       "depends_on": [
-        "F-01"
+        "F-05",
+        "F-07"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use .NET BackgroundService/HostedService for worker execution, OpenTelemetry for observability and Quartz.NET only where recurring schedules are required; prove cancellation, retries, shutdown and idempotency.",
       "notes": ""
+    },
+    {
+      "id": "F-07",
+      "phase": "P0",
+      "title": "OSS-first architecture, repository and license decision",
+      "status": "DONE",
+      "depends_on": [
+        "F-01",
+        "F-02"
+      ],
+      "acceptance": "Committed ADR and package/license matrix; compared ABP OSS against CleanArchitecture + permissive packages; recorded reusable components, custom adapters, license exclusions and migration plan. No existing production source or dependencies removed.",
+      "notes": "ADR: docs/12-oss-first-architecture.md. Default selected: CleanArchitecture MIT template + ASP.NET Core/EF Core/Npgsql + FluentValidation + Mapster + NJsonSchema + Scriban + Roslyn + NSwag + Refine + React Flow + Stateless + Quartz/OpenTelemetry/Testcontainers/Playwright. ABP remains a free but LGPL-3.0 alternative; ABP Suite is commercial and official modern React UI requires an ABP license holder. Current CleanArchitecture upstream package manifest references AutoMapper 16.3.0 and MediatR 14.3.0; current versions require commercial licensing or RPL-1.5. BE-01 must normalize these before generating projects."
     },
     {
       "id": "B-01",
       "phase": "P1",
       "title": "Parser DSL, schema validator và contract tests",
       "status": "TODO",
-      "depends_on": [],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "depends_on": [
+        "F-07"
+      ],
+      "acceptance": "Use NJsonSchema for JSON Schema parsing/validation/code generation where applicable; custom code is limited to Business Definition → normalized schema/IR adapter and semantic cross-reference validation.",
       "notes": ""
     },
     {
@@ -204,7 +223,7 @@
       "depends_on": [
         "B-02"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases.",
       "notes": ""
     },
     {
@@ -226,7 +245,7 @@
       "depends_on": [
         "B-02"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use EF Core entity configuration and Npgsql provider; custom adapter maps Business IR to EF metadata without building a custom ORM.",
       "notes": ""
     },
     {
@@ -248,7 +267,7 @@
       "depends_on": [
         "D-01"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use EF Core migrations/dotnet-ef; custom logic computes safe business-schema diffs, approval gates and rollback/compatibility checks.",
       "notes": ""
     },
     {
@@ -279,9 +298,10 @@
       "title": "Clean Architecture project scaffolding",
       "status": "TODO",
       "depends_on": [
-        "F-01"
+        "F-01",
+        "F-07"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Reuse pinned CleanArchitecture MIT structure/template. Before generation, replace current upstream AutoMapper >=15 and MediatR >=13 dependencies (commercial/RPL path) with Mapster and direct DI handlers, or record explicit license approval. Preserve existing custom code and generated ownership boundaries.",
       "notes": ""
     },
     {
@@ -293,7 +313,7 @@
         "BE-01",
         "D-01"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Generate CRUD contracts/handlers/endpoints using ASP.NET Core + EF Core + DI; no MediatR dependency required. Reuse NSwag/OpenAPI for downstream client generation.",
       "notes": ""
     },
     {
@@ -305,7 +325,7 @@
         "BE-01",
         "B-04"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use typed handler interfaces registered through Microsoft DI; only custom business orchestration and extension contracts are generated by BusinessForge.",
       "notes": ""
     },
     {
@@ -316,7 +336,7 @@
       "depends_on": [
         "B-07"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use FluentValidation for validators and async external checks; custom domain invariants remain explicit domain logic with independently generated tests.",
       "notes": ""
     },
     {
@@ -327,7 +347,7 @@
       "depends_on": [
         "B-05"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use Stateless for state/trigger/guard/entry-exit behavior and graph export; custom adapter maps BusinessForge workflow definitions to typed state machine configuration.",
       "notes": ""
     },
     {
@@ -360,7 +380,7 @@
       "depends_on": [
         "F-01"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Keep React/Vite base; evaluate Refine MIT for CRUD/admin resources rather than building list/form/filter/pagination state from scratch.",
       "notes": ""
     },
     {
@@ -371,7 +391,7 @@
       "depends_on": [
         "BE-02"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Generate TypeScript clients from ASP.NET Core OpenAPI using NSwag; do not hand-maintain duplicate API client types.",
       "notes": ""
     },
     {
@@ -383,7 +403,7 @@
         "FE-01",
         "FE-02"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Reuse Refine MIT hooks/components/data-provider patterns for List/Create/Edit/Show; custom code maps Business IR to resource metadata and bespoke screens.",
       "notes": ""
     },
     {
@@ -485,7 +505,7 @@
       "depends_on": [
         "BE-01"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use Roslyn syntax/semantic APIs and MSBuild project evaluation for symbol/source spans; custom code maps symbols to stable business feature IDs.",
       "notes": ""
     },
     {
@@ -519,7 +539,7 @@
       "depends_on": [
         "V-03"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use @xyflow/react (React Flow, MIT) for canvas interaction; custom code supplies business nodes, call edges, sequence data and source navigation.",
       "notes": ""
     },
     {
@@ -552,7 +572,7 @@
       "depends_on": [
         "BE-04"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use NUnit (MIT) already present in the CleanArchitecture template or xUnit (Apache-2.0); generator emits test cases from explicit business acceptance scenarios, not implementation-only assumptions.",
       "notes": ""
     },
     {
@@ -563,7 +583,7 @@
       "depends_on": [
         "D-01"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use Testcontainers for .NET (MIT) with PostgreSQL container; custom tests cover migration, tenant isolation, job concurrency and persistence semantics.",
       "notes": ""
     },
     {
@@ -575,7 +595,7 @@
         "FE-01",
         "BE-02"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use Microsoft Playwright (Apache-2.0) for browser E2E; custom tests cover generated CRUD/workflow/permission journeys.",
       "notes": ""
     },
     {
@@ -789,7 +809,7 @@
       "depends_on": [
         "EX-02"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use .NET BackgroundService for execution and Quartz.NET (Apache-2.0) only for durable schedules; GenerationJob status/audit/idempotency remain explicit BusinessForge domain data.",
       "notes": ""
     },
     {
@@ -800,7 +820,7 @@
       "depends_on": [
         "EX-02"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Use Microsoft.Extensions.Http.Resilience for retry/circuit-breaker/timeout policies and typed HttpClient; custom adapter maps per-business API policies and secrets references.",
       "notes": ""
     },
     {

@@ -1,6 +1,6 @@
-# Model generation and MSBuild
+# Business-to-code generation and MSBuild orchestration
 
-## Working bootstrap flow
+## Current bootstrap proof (already implemented)
 
 ```bash
 python3 scripts/modelctl.py init-project sales
@@ -15,19 +15,57 @@ Outputs:
 - Backend C#: `src/BusinessForge.GeneratedModels/Generated/Sales.g.cs`
 - Frontend TS: `studio/src/generated/sales.generated.ts`
 
-Build all (after `bash scripts/init.sh`):
+The current `BusinessForge.ModelGen` is a small custom model proof. Keep it until the NJsonSchema adapter reaches feature parity; do not delete or silently replace it.
+
+## Accepted reusable toolchain
+
+| Pipeline stage | Reusable engine | BusinessForge adapter still required |
+|---|---|---|
+| Business schema validation | NJsonSchema | Business DSL → JSON Schema, semantic/cross-entity checks |
+| C#/TypeScript models | NJsonSchema codegen | Naming, custom types, stable IDs and generation manifest |
+| Source files | Scriban templates | Business IR → template model, generated/custom ownership |
+| C# source inspection | Roslyn | Business feature ↔ symbol ↔ source-span graph |
+| Database model/migrations | EF Core + Npgsql + dotnet-ef | IR → EF metadata, schema diff, migration risk and approval |
+| API contract/client | ASP.NET Core OpenAPI + NSwag | Business API definition → endpoint/DTO/OpenAPI metadata |
+| CRUD UI | Refine CORE | Entity/field/resource metadata → Refine resources/forms/actions |
+| Workflow | Stateless | Business states/transitions/guards → typed state machine |
+| Test execution | NUnit or xUnit, Testcontainers, Playwright, Vitest | Acceptance scenarios → test cases and coverage mapping |
+
+## Planned MSBuild targets
+
+MSBuild coordinates tools; it does not understand business semantics by itself.
+
+| Target | Action |
+|---|---|
+| `ValidateBusiness` | NJsonSchema validation + custom semantic checks |
+| `CompileBusinessIR` | Normalize business manifests into stable typed IR |
+| `GenerateModels` | NJsonSchema C#/TypeScript generation; current ModelGen remains until parity |
+| `GenerateBackend` | EF metadata, Scriban templates, API/domain/application code |
+| `GenerateOpenApi` | Build/emit OpenAPI contract from ASP.NET Core |
+| `GenerateFrontendClient` | NSwag generates TypeScript clients |
+| `GenerateFrontendResources` | Emit Refine resource and screen metadata |
+| `GenerateTests` | Emit business test scenarios for NUnit/xUnit, Testcontainers and Playwright |
+| `BuildAll` | dotnet build + npm build |
+| `TestAll` | dotnet test + npm test + integration/E2E profiles |
+| `VerifyAll` | Validate → Generate → Build → Test → diff/ownership checks |
+
+The first implementation should add targets incrementally and keep current `FullBuild` behavior stable. A generated target must be deterministic and must not overwrite custom-owned files.
+
+## Example command contract (planned)
 
 ```bash
-dotnet msbuild BusinessForge.Build.proj -t:FullBuild
+dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness
+dotnet msbuild BusinessForge.Build.proj -t:GenerateAll
+dotnet msbuild BusinessForge.Build.proj -t:BuildAll
+dotnet msbuild BusinessForge.Build.proj -t:TestAll
+dotnet msbuild BusinessForge.Build.proj -t:VerifyAll
 ```
 
-`BusinessForge.Build.proj` contains custom targets invoking the generator before build. It does **not** claim that MSBuild natively generates CRUD. Generated code uses no database or API implementation; it proves same manifest to typed C# and TS output with deterministic file names.
-
-## Production target design
-`Business IR` → EF mappings/migration diff → domain/application handlers and OpenAPI → TypeScript clients/React resources → generated tests → build/verify. Keep backend and frontend builders separate: MSBuild orchestrates .NET; npm/Vite builds React. For major changes, check custom code compatibility and migration safety before commit.
+These targets are the planned interface; do not document them as implemented until they exist and CI verifies them.
 
 ## Existing repositories
-Use `scripts/link-project.sh OWNER/REPO slug` to bring an existing project into an ignored worktree; do not nest upstream Git histories in platform Git. An `import` analyzer will later map EF/Roslyn/OpenAPI/React source to business features; existing projects are never silently re-generated wholesale.
+
+Use `scripts/link-project.sh OWNER/REPO slug` to bring an existing project into an ignored worktree. Import analysis should reuse EF Core metadata, OpenAPI, Roslyn symbols and TypeScript compiler information. Existing project source must never be silently regenerated wholesale.
 
 ## Reproducible toolchain and dependency pins
 
@@ -38,4 +76,6 @@ Use `scripts/link-project.sh OWNER/REPO slug` to bring an existing project into 
 - Bootstrap uses `npm ci`, not a floating `npm install`.
 - Clean Architecture solution template: `Clean.Architecture.Solution.Template@10.8.0`.
 
-Upgrade policy: change direct package versions deliberately, regenerate the lockfile with npm, run the full self-hosted CI workflow, and commit the manifests and lockfile together. Do not silently float template or package versions during bootstrap.
+Before generating application projects, BE-01 must inspect and normalize the template dependency license set. The template repository's MIT license does not automatically cover third-party packages. See [ADR-001](12-oss-first-architecture.md) and [the package/license matrix](11-resources.md).
+
+Upgrade policy: change direct package versions deliberately, regenerate lockfiles, inspect transitive dependencies and licenses, run the full self-hosted CI workflow, and commit manifests and lockfiles together.
