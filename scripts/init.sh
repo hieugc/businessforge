@@ -21,7 +21,7 @@ for project in \
 done
 npm --prefix studio ci
 # Install the pinned official application template (not used for the Studio control plane itself).
-dotnet new install Clean.Architecture.Solution.Template::10.8.0
+dotnet new install Clean.Architecture.Solution.Template@10.8.0 --force
 # Generate backend and frontend models from the same source-of-truth manifests.
 dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
 python3 scripts/taskctl.py summary

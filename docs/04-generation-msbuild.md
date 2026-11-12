@@ -36,6 +36,6 @@ Use `scripts/link-project.sh OWNER/REPO slug` to bring an existing project into 
 - Node.js: CI uses the Node 22 LTS line.
 - Studio direct dependencies are exact versions in `studio/package.json`; `studio/package-lock.json` locks the full dependency graph.
 - Bootstrap uses `npm ci`, not a floating `npm install`.
-- Clean Architecture solution template: `Clean.Architecture.Solution.Template::10.8.0`.
+- Clean Architecture solution template: `Clean.Architecture.Solution.Template@10.8.0`.
 
 Upgrade policy: change direct package versions deliberately, regenerate the lockfile with npm, run the full self-hosted CI workflow, and commit the manifests and lockfile together. Do not silently float template or package versions during bootstrap.

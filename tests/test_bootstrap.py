@@ -151,7 +151,8 @@ class DependencyPinningTests(unittest.TestCase):
 
         self.assertIn('npm --prefix studio ci', script)
         self.assertNotIn('npm --prefix studio install', script)
-        self.assertIn('Clean.Architecture.Solution.Template::10.8.0', script)
+        self.assertIn('Clean.Architecture.Solution.Template@10.8.0 --force', script)
+        self.assertNotIn('Clean.Architecture.Solution.Template::', script)
 
     def test_dotnet_sdk_is_pinned(self):
         config = json.loads((ROOT / 'global.json').read_text())
