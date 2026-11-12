@@ -5,7 +5,7 @@ This is **not** the complete universal business-to-application compiler.
 
 ## Requirements (macOS)
 
-- .NET SDK 10.x, Node.js LTS + npm, Python 3, Git, GitHub CLI (`gh`)
+- .NET SDK pinned by `global.json` (10.0.100, latest-patch roll-forward), Node.js 22 + npm, Python 3, Git, GitHub CLI (`gh`)
 - Docker Desktop/Podman when running generated PostgreSQL projects
 - A GitHub account authenticated using `gh auth login`
 
@@ -46,7 +46,7 @@ bash scripts/new-generated-app.sh crm
 ```
 
 `link-project` clones or symlinks an existing repo into `connected-projects/` (excluded from BusinessForge Git).
-`new-generated-app` uses the official CleanArchitecture template, but full manifest-to-app implementation is a future phase.
+`new-generated-app` uses the official CleanArchitecture template pinned to 10.8.0, but full manifest-to-app implementation is a future phase.
 
 ## GitHub `main` only, no PR or merge
 

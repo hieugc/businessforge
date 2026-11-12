@@ -6,7 +6,7 @@ for cmd in dotnet node npm git python3; do
   command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }
 done
 if ! dotnet --list-sdks | grep -q '^10\.'; then
-  echo 'BusinessForge bootstrap requires .NET SDK 10.x' >&2; exit 1
+  echo 'BusinessForge bootstrap requires .NET SDK 10.x (see global.json)' >&2; exit 1
 fi
 if [[ ! -f BusinessForge.slnx ]]; then
   dotnet new sln --name BusinessForge
@@ -19,9 +19,9 @@ for project in \
     dotnet sln BusinessForge.slnx add "$project"
   fi
 done
-npm --prefix studio install
-# Install the official application template (not used for the Studio control plane itself).
-dotnet new install Clean.Architecture.Solution.Template
+npm --prefix studio ci
+# Install the pinned official application template (not used for the Studio control plane itself).
+dotnet new install Clean.Architecture.Solution.Template::10.8.0
 # Generate backend and frontend models from the same source-of-truth manifests.
 dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
 python3 scripts/taskctl.py summary

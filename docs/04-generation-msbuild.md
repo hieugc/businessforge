@@ -28,3 +28,14 @@ dotnet msbuild BusinessForge.Build.proj -t:FullBuild
 
 ## Existing repositories
 Use `scripts/link-project.sh OWNER/REPO slug` to bring an existing project into an ignored worktree; do not nest upstream Git histories in platform Git. An `import` analyzer will later map EF/Roslyn/OpenAPI/React source to business features; existing projects are never silently re-generated wholesale.
+
+## Reproducible toolchain and dependency pins
+
+- .NET SDK: `global.json` pins 10.0.100 and permits latest patch within that feature band.
+- GitHub Actions uses the same `global.json` through `actions/setup-dotnet`.
+- Node.js: CI uses the Node 22 LTS line.
+- Studio direct dependencies are exact versions in `studio/package.json`; `studio/package-lock.json` locks the full dependency graph.
+- Bootstrap uses `npm ci`, not a floating `npm install`.
+- Clean Architecture solution template: `Clean.Architecture.Solution.Template::10.8.0`.
+
+Upgrade policy: change direct package versions deliberately, regenerate the lockfile with npm, run the full self-hosted CI workflow, and commit the manifests and lockfile together. Do not silently float template or package versions during bootstrap.

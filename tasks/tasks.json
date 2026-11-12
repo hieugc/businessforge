@@ -74,21 +74,21 @@
       "id": "F-01",
       "phase": "P0",
       "title": "Khởi tạo solution .NET và React Studio",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "Foundation and reproducible dependency work in progress; awaiting focused self-hosted CI verification."
     },
     {
       "id": "F-02",
       "phase": "P0",
       "title": "Pin version template và các package",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "Foundation and reproducible dependency work in progress; awaiting focused self-hosted CI verification."
     },
     {
       "id": "F-03",

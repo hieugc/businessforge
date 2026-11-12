@@ -100,5 +100,65 @@ class ProjectSchemaTests(unittest.TestCase):
         self.assertIn('TsFieldType', cs)
 
 
+class FoundationScaffoldTests(unittest.TestCase):
+    def test_solution_contains_all_platform_projects(self):
+        import xml.etree.ElementTree as ET
+
+        solution = ET.parse(ROOT / 'BusinessForge.slnx').getroot()
+        project_paths = {node.attrib['Path'] for node in solution.iter('Project')}
+        expected = {
+            'src/BusinessForge.ControlApi/BusinessForge.ControlApi.csproj',
+            'src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj',
+            'tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj',
+        }
+        self.assertEqual(project_paths, expected)
+        for project in expected:
+            self.assertTrue((ROOT / project).is_file(), project)
+
+    def test_react_studio_has_entrypoint_and_build_script(self):
+        package = json.loads((ROOT / 'studio' / 'package.json').read_text())
+        html = (ROOT / 'studio' / 'index.html').read_text()
+        entry = (ROOT / 'studio' / 'src' / 'main.tsx').read_text()
+
+        self.assertIn('build', package['scripts'])
+        self.assertIn('tsc --noEmit && vite build', package['scripts']['build'])
+        self.assertIn('id="root"', html)
+        self.assertIn('/src/main.tsx', html)
+        self.assertIn('createRoot', entry)
+
+    def test_control_api_exposes_health_and_project_catalog(self):
+        project = (ROOT / 'src' / 'BusinessForge.ControlApi' / 'BusinessForge.ControlApi.csproj').read_text()
+        program = (ROOT / 'src' / 'BusinessForge.ControlApi' / 'Program.cs').read_text()
+
+        self.assertIn('<TargetFramework>net10.0</TargetFramework>', project)
+        self.assertIn('MapGet("/health"', program)
+        self.assertIn('MapGet("/api/projects"', program)
+
+
+class DependencyPinningTests(unittest.TestCase):
+    def test_direct_studio_dependencies_are_exact_and_match_lockfile(self):
+        package = json.loads((ROOT / 'studio' / 'package.json').read_text())
+        lock = json.loads((ROOT / 'studio' / 'package-lock.json').read_text())
+
+        for section in ('dependencies', 'devDependencies'):
+            for name, version in package[section].items():
+                self.assertRegex(version, r'^\d+\.\d+\.\d+$', name)
+                self.assertEqual(lock['packages'][''][section][name], version)
+                self.assertEqual(lock['packages'][f'node_modules/{name}']['version'], version)
+
+    def test_bootstrap_uses_clean_install_and_pinned_template(self):
+        script = (ROOT / 'scripts' / 'init.sh').read_text()
+
+        self.assertIn('npm --prefix studio ci', script)
+        self.assertNotIn('npm --prefix studio install', script)
+        self.assertIn('Clean.Architecture.Solution.Template::10.8.0', script)
+
+    def test_dotnet_sdk_is_pinned(self):
+        config = json.loads((ROOT / 'global.json').read_text())
+
+        self.assertEqual(config['sdk']['version'], '10.0.100')
+        self.assertEqual(config['sdk']['rollForward'], 'latestPatch')
+
+
 if __name__ == '__main__':
     unittest.main()
