@@ -94,12 +94,12 @@
       "id": "F-03",
       "phase": "P0",
       "title": "Project registry, isolation và project settings",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Next implementation: explicit project registry, per-project settings and filesystem isolation; no metadata database dependency yet (tracked separately in F-05)."
+      "notes": "Implemented ProjectRegistry service, project create/list/detail and per-project settings APIs; slug/path validation, duplicate protection, atomic file writes and process-level serialization. Verified by MacBook M3 self-hosted CI run 43151371815: 17 Python tests, .NET FullBuild, React/Vite build and API smoke tests passed."
     },
     {
       "id": "F-04",
