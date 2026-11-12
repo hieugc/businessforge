@@ -69,7 +69,18 @@ def main():
 
                 status, projects = request(base_url, "/api/projects")
                 assert status == 200
-                assert {item["id"] for item in projects} == {"crm", "hrm", "inventory"}
+                actual_ids = [item["id"] for item in projects]
+    actual_set = set(actual_ids)
+    expected_seed_ids = {"crm", "hrm", "inventory"}
+
+    missing = expected_seed_ids - actual_set
+    assert not missing, (
+        f"Missing seed projects: {sorted(missing)}; "
+        f"actual projects: {sorted(actual_set)}"
+    )
+    assert len(actual_ids) == len(actual_set), (
+        f"Duplicate project IDs: {actual_ids}"
+    )
                 assert next(item for item in projects if item["id"] == "crm")["file"] == "crm.json"
 
                 status, created = request(
