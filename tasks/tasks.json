@@ -74,32 +74,32 @@
       "id": "F-01",
       "phase": "P0",
       "title": "Khởi tạo solution .NET và React Studio",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Foundation and reproducible dependency work in progress; awaiting focused self-hosted CI verification."
+      "notes": "Committed .NET solution, Control API and React Studio scaffold; focused scaffold tests added. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed)."
     },
     {
       "id": "F-02",
       "phase": "P0",
       "title": "Pin version template và các package",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Foundation and reproducible dependency work in progress; awaiting focused self-hosted CI verification."
+      "notes": "Pinned .NET SDK 10.0.100 (latestPatch), exact Studio direct package versions + npm lockfile, Node 22 CI line, Clean Architecture template 10.8.0; bootstrap is repeatable with npm ci and template reinstall. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed)."
     },
     {
       "id": "F-03",
       "phase": "P0",
       "title": "Project registry, isolation và project settings",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "Next implementation: explicit project registry, per-project settings and filesystem isolation; no metadata database dependency yet (tracked separately in F-05)."
     },
     {
       "id": "F-04",
