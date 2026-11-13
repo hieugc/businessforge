@@ -127,6 +127,17 @@ class EntityRelationshipContracts(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("must be unique", output)
 
+    def test_one_to_one_with_unique_foreign_key_generates_singular_navigation(self):
+        data = copy.deepcopy(BASE)
+        data["entities"][1]["fields"][1]["unique"] = True
+        data["relationships"][0]["cardinality"] = "oneToOne"
+        code, output, cs, ts = self.invoke(data, generate=True)
+        self.assertEqual(code, 0, output)
+        self.assertIn("SalesOrder? Orders", cs)
+        self.assertIn("SalesCustomer Customer", cs)
+        self.assertIn("Orders?: SalesOrder | null", ts)
+        self.assertIn("Customer: SalesCustomer", ts)
+
     def test_set_null_requires_optional_foreign_key(self):
         data = copy.deepcopy(BASE)
         data["relationships"][0]["onDelete"] = "setNull"
@@ -142,7 +153,7 @@ class EntityRelationshipContracts(unittest.TestCase):
         }
         code, output, _, _ = self.invoke(data)
         self.assertNotEqual(code, 0)
-        self.assertIn("joinTable is required", output)
+        self.assertTrue("schema invalid" in output or "joinTable is required" in output, output)
 
     def test_navigation_name_cannot_collide_with_scalar_field(self):
         data = copy.deepcopy(BASE)

@@ -164,12 +164,12 @@
       "id": "B-02",
       "phase": "P1",
       "title": "Entities, fields, datatypes, relationships",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "Red tests committed on work/b02-entity-relations. Scope: additive v1 entity primary keys, extended primitive field types, decimal precision/scale, unique fields, one-to-one/one-to-many/many-to-one/many-to-many relationship declarations, FK/key type validation, delete-rule safety and deterministic C#/TS navigation generation. EF Core mappings/migrations remain D-01/D-02."
     },
     {
       "id": "B-03",
