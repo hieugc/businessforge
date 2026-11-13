@@ -29,3 +29,7 @@ The starter ships an actual model generator proof, REST project index and basic 
 It does NOT yet implement universal CRUD/DB/workflow generation, production GitHub App,
 Business Rule Studio, source call graph, or actual project deployment.
 These are tracked in tasks/tasks.json and must not be called complete until implemented.
+
+## Dependency-first generation gate
+
+Before implementing a business feature, record the canonical source model, evaluated OSS package/scaffolder, generated artifacts, residual custom logic, license/dependency scope, and focused tests. No hand-maintained duplicate DTO/client/entity schema when a pinned generator can derive it from the canonical contract. No generated file may overwrite a custom-owned file, and repeating generation with unchanged input must be deterministic. Generated acceptance tests must be derived from explicit business requirements, not solely from the generated implementation. Migration generation requires review, and applying migrations must not be a build/publish side effect. See `AGENTS.md` and `docs/13-dependency-first-code-generation.md`.

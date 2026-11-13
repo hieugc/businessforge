@@ -74,3 +74,7 @@ Task register: `tasks/tasks.json` (69 development tasks + 9 bootstrap steps); ar
 ## OSS-first architecture
 
 The selected default is CleanArchitecture (MIT) + permissively licensed .NET packages + React/Vite + Refine (MIT). The package/license comparison and ABP alternative are documented in `docs/12-oss-first-architecture.md`. No production code or dependency was removed as part of this architecture review. Candidate packages are added only when their task is implemented.
+
+## Dependency-first development and code generation
+
+New features must first evaluate maintained OSS packages and official code generators. Use the canonical Business Definition/IR for C#/TypeScript models, EF migrations, OpenAPI/NSwag clients, Refine resources and acceptance tests. Keep custom code only for business-specific adapters and rules. See [AGENTS.md](AGENTS.md) for mandatory coding-agent rules and [docs/13-dependency-first-code-generation.md](docs/13-dependency-first-code-generation.md) for the full capability matrix.
