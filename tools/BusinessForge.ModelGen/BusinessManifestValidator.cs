@@ -160,7 +160,11 @@ internal static class BusinessManifestValidator
 
             if (cardinality == "manyToMany")
             {
-                var joinTable = GetString(relationship, "joinTable");
+                if (!relationship.TryGetProperty("joinTable", out var joinTableElement) ||
+                    joinTableElement.ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(joinTableElement.GetString()))
+                    throw new InvalidOperationException($"{project}.{name}: joinTable is required for manyToMany");
+                var joinTable = joinTableElement.GetString()!;
                 if (!Regex.IsMatch(joinTable, @"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant))
                     throw new InvalidOperationException($"{project}.{name}: Invalid joinTable identifier: {joinTable}");
                 if (!joinTables.Add(joinTable))
@@ -170,7 +174,11 @@ internal static class BusinessManifestValidator
                 continue;
             }
 
-            var foreignKeyName = GetString(relationship, "foreignKey");
+            if (!relationship.TryGetProperty("foreignKey", out var foreignKeyElement) ||
+                foreignKeyElement.ValueKind != JsonValueKind.String ||
+                string.IsNullOrWhiteSpace(foreignKeyElement.GetString()))
+                throw new InvalidOperationException($"{project}.{name}: foreignKey is required for {cardinality}");
+            var foreignKeyName = foreignKeyElement.GetString()!;
             var isManyToOne = cardinality == "manyToOne";
             var dependentName = isManyToOne ? fromName : toName;
             var principalName = isManyToOne ? toName : fromName;
