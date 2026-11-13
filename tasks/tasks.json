@@ -164,12 +164,12 @@
       "id": "B-02",
       "phase": "P1",
       "title": "Entities, fields, datatypes, relationships",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Red tests committed on work/b02-entity-relations. Scope: additive v1 entity primary keys, extended primitive field types, decimal precision/scale, unique fields, one-to-one/one-to-many/many-to-one/many-to-many relationship declarations, FK/key type validation, delete-rule safety and deterministic C#/TS navigation generation. EF Core mappings/migrations remain D-01/D-02."
+      "notes": "Implemented additive v1 entity primary keys (default Id), 14 primitive data types, decimal precision/scale, unique field metadata, and oneToOne/oneToMany/manyToOne/manyToMany relationship declarations. Added FK/key storage-type checks, inverse navigation collision checks, one-to-one unique FK enforcement, SET NULL optional-FK safety, join-table validation, modelctl add-field/add-relationship CLI, and deterministic C#/TypeScript navigation generation. CRM/HRM/Inventory sample manifests now exercise one-to-many relationships. Verified at code commit 20d67ec09f333dcdc36472ae6bd67c23a6b10703 by MacBook M3 self-hosted CI run 43380772419: 22 Python tests, 9 B-01 schema contract tests, 15 B-02 relationship contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. EF Core persistence mappings and migrations remain separate D-01/D-02 tasks."
     },
     {
       "id": "B-03",
