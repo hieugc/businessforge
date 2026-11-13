@@ -3,8 +3,11 @@
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
   </PropertyGroup>
-  <Target Name="GenerateModels">
-    <Exec Command='dotnet run --project &quot;$(RepoRoot)tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --csharp &quot;$(RepoRoot)src/BusinessForge.GeneratedModels/Generated&quot; --typescript &quot;$(RepoRoot)studio/src/generated&quot;' />
+  <Target Name="ValidateBusiness">
+    <Exec Command='dotnet run --project &quot;$(RepoRoot)tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --validate-only true' />
+  </Target>
+  <Target Name="GenerateModels" DependsOnTargets="ValidateBusiness">
+    <Exec Command='dotnet run --project &quot;$(RepoRoot)tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --csharp &quot;$(RepoRoot)src/BusinessForge.GeneratedModels/Generated&quot; --typescript &quot;$(RepoRoot)studio/src/generated&quot;' />
   </Target>
   <Target Name="BuildBackend" DependsOnTargets="GenerateModels">
     <Exec Command='dotnet build &quot;$(RepoRoot)BusinessForge.slnx&quot; --configuration $(Configuration)' />

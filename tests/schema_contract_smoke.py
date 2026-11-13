@@ -1,0 +1,110 @@
+"""B-01 manifest contract tests. Run after the .NET FullBuild target."""
+import copy
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GENERATOR = ROOT / "tools" / "BusinessForge.ModelGen" / "BusinessForge.ModelGen.csproj"
+SCHEMA = ROOT / "business" / "schema" / "project-manifest-v1.schema.json"
+
+VALID = {
+    "schemaVersion": "1.0",
+    "project": "sales",
+    "types": [{"name": "Status", "kind": "enum", "values": ["Draft", "Paid"]}],
+    "entities": [{"name": "Order", "fields": [
+        {"name": "Id", "type": "uuid", "required": True},
+        {"name": "Status", "type": "Status", "required": True}
+    ]}],
+    "features": [{"id": "SALES.ORDER.PAY", "name": "PayOrder",
+                  "implementation": "custom", "steps": ["authorize", "save"]}]
+}
+
+
+class ManifestContracts(unittest.TestCase):
+    def invoke(self, data, *, filename="sales.json", generate=False):
+        with tempfile.TemporaryDirectory(prefix="bf-schema-contract-") as d:
+            directory = Path(d)
+            source = directory / "manifests"
+            source.mkdir()
+            (source / filename).write_text(json.dumps(data), encoding="utf-8")
+            command = [
+                "dotnet", "run", "--no-build", "--project", str(GENERATOR), "--",
+                "--input", str(source), "--schema", str(SCHEMA)
+            ]
+            if generate:
+                command += ["--csharp", str(directory / "output-cs"),
+                            "--typescript", str(directory / "output-ts")]
+            else:
+                command += ["--validate-only", "true"]
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+            return result.returncode, result.stdout + result.stderr, (
+                (directory / "output-cs").exists() or (directory / "output-ts").exists()
+            )
+
+    def test_valid_manifest(self):
+        status, output, created = self.invoke(VALID)
+        self.assertEqual(status, 0, output)
+        self.assertIn("Validated 1 project manifest(s)", output)
+        self.assertFalse(created)
+
+    def test_empty_entities_are_valid_new_projects(self):
+        data = copy.deepcopy(VALID)
+        data["entities"] = []
+        status, output, _ = self.invoke(data)
+        self.assertEqual(status, 0, output)
+
+    def test_required_entities_missing(self):
+        data = copy.deepcopy(VALID)
+        del data["entities"]
+        status, output, _ = self.invoke(data)
+        self.assertNotEqual(status, 0)
+        self.assertIn("schema invalid", output)
+
+    def test_required_field_must_be_boolean(self):
+        data = copy.deepcopy(VALID)
+        data["entities"][0]["fields"][0]["required"] = "yes"
+        status, output, _ = self.invoke(data)
+        self.assertNotEqual(status, 0)
+        self.assertIn("schema invalid", output)
+
+    def test_unknown_field_type_rejected(self):
+        data = copy.deepcopy(VALID)
+        data["entities"][0]["fields"][0]["type"] = "MissingType"
+        status, output, _ = self.invoke(data)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Unknown field type", output)
+
+    def test_duplicate_fields_rejected(self):
+        data = copy.deepcopy(VALID)
+        data["entities"][0]["fields"].append(
+            {"name": "Id", "type": "uuid", "required": True})
+        status, output, _ = self.invoke(data)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Duplicate field", output)
+
+    def test_duplicate_feature_ids_rejected(self):
+        data = copy.deepcopy(VALID)
+        data["features"].append(copy.deepcopy(data["features"][0]))
+        status, output, _ = self.invoke(data)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Duplicate feature id", output)
+
+    def test_project_must_match_manifest_filename(self):
+        status, output, _ = self.invoke(VALID, filename="different.json")
+        self.assertNotEqual(status, 0)
+        self.assertIn("project does not match filename", output)
+
+    def test_generator_does_not_write_outputs_for_invalid_input(self):
+        data = copy.deepcopy(VALID)
+        data["entities"][0]["fields"][0]["type"] = "UndefinedType"
+        status, output, created = self.invoke(data, generate=True)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Unknown field type", output)
+        self.assertFalse(created)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -116,6 +116,8 @@ class ProjectSchemaTests(unittest.TestCase):
     def test_msbuild_generator_outputs_both_languages(self):
         msbuild = (ROOT / 'BusinessForge.Build.proj').read_text()
         self.assertIn('Target Name="GenerateModels"', msbuild)
+        self.assertIn('Target Name="ValidateBusiness"', msbuild)
+        self.assertTrue((ROOT / "business" / "schema" / "project-manifest-v1.schema.json").is_file())
         self.assertIn('BusinessForge.GeneratedModels/Generated', msbuild)
         self.assertIn('studio/src/generated', msbuild)
         cs = (ROOT/'tools'/'BusinessForge.ModelGen'/'Program.cs').read_text()

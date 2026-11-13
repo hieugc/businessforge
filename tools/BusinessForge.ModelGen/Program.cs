@@ -8,13 +8,40 @@ try
 {
     var argsMap = ParseArgs(args);
     var input = Required(argsMap, "input");
-    var csharpDir = Required(argsMap, "csharp");
-    var typescriptDir = Required(argsMap, "typescript");
+    var schemaPath = Required(argsMap, "schema");
+    var validateOnly = argsMap.TryGetValue("validate-only", out var validateFlag) && validateFlag == "true";
+    if (argsMap.TryGetValue("validate-only", out validateFlag) && validateFlag is not ("true" or "false"))
+        throw new ArgumentException("--validate-only must be true or false");
     if (!Directory.Exists(input)) throw new InvalidOperationException($"Schema directory does not exist: {input}");
-    Directory.CreateDirectory(csharpDir);
-    Directory.CreateDirectory(typescriptDir);
+    if (!File.Exists(schemaPath)) throw new InvalidOperationException($"Manifest schema does not exist: {schemaPath}");
     var files = Directory.GetFiles(input, "*.json").OrderBy(x => x, StringComparer.Ordinal).ToArray();
     if (files.Length == 0) throw new InvalidOperationException("No project manifests found");
+
+    // NJsonSchema validates shape; BusinessForge checks cross-references.
+    // All manifests are checked before creating any generated files.
+    var schema = await NJsonSchema.JsonSchema.FromJsonAsync(File.ReadAllText(schemaPath));
+    var seenValidationProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    foreach (var file in files)
+    {
+        var raw = File.ReadAllText(file);
+        var errors = schema.Validate(raw);
+        if (errors.Count > 0)
+            throw new InvalidOperationException($"{Path.GetFileName(file)}: schema invalid: " +
+                string.Join("; ", errors.Select(error => $"{error.Path}: {error.Kind}")));
+        using var document = JsonDocument.Parse(raw);
+        BusinessManifestValidator.ValidateSemantics(document.RootElement, file, seenValidationProjects);
+    }
+
+    if (validateOnly)
+    {
+        Console.WriteLine($"Validated {files.Length} project manifest(s); no files generated.");
+        return;
+    }
+
+    var csharpDir = Required(argsMap, "csharp");
+    var typescriptDir = Required(argsMap, "typescript");
+    Directory.CreateDirectory(csharpDir);
+    Directory.CreateDirectory(typescriptDir);
     var seenProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     foreach (var file in files)

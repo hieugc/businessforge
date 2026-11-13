@@ -31,15 +31,15 @@ The current `BusinessForge.ModelGen` is a small custom model proof. Keep it unti
 | Workflow | Stateless | Business states/transitions/guards → typed state machine |
 | Test execution | NUnit or xUnit, Testcontainers, Playwright, Vitest | Acceptance scenarios → test cases and coverage mapping |
 
-## Planned MSBuild targets
+## MSBuild targets and implementation status
 
 MSBuild coordinates tools; it does not understand business semantics by itself.
 
 | Target | Action |
 |---|---|
-| `ValidateBusiness` | NJsonSchema validation + custom semantic checks |
+| `ValidateBusiness` | **Implemented B-01** — NJsonSchema 11.6.1 + semantic checks; no generated output |
 | `CompileBusinessIR` | Normalize business manifests into stable typed IR |
-| `GenerateModels` | NJsonSchema C#/TypeScript generation; current ModelGen remains until parity |
+| `GenerateModels` | **Implemented (model proof)** — custom C#/TS generator preflights with NJsonSchema; replacing model emission is future work |
 | `GenerateBackend` | EF metadata, Scriban templates, API/domain/application code |
 | `GenerateOpenApi` | Build/emit OpenAPI contract from ASP.NET Core |
 | `GenerateFrontendClient` | NSwag generates TypeScript clients |
@@ -55,13 +55,15 @@ The first implementation should add targets incrementally and keep current `Full
 
 ```bash
 dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness
+dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
+# Planned targets below (not implemented):
 dotnet msbuild BusinessForge.Build.proj -t:GenerateAll
 dotnet msbuild BusinessForge.Build.proj -t:BuildAll
 dotnet msbuild BusinessForge.Build.proj -t:TestAll
 dotnet msbuild BusinessForge.Build.proj -t:VerifyAll
 ```
 
-These targets are the planned interface; do not document them as implemented until they exist and CI verifies them.
+`ValidateBusiness` and `GenerateModels` are implemented; `GenerateAll`, `BuildAll`, `TestAll` and `VerifyAll` remain planned. Do not claim unimplemented targets work.
 
 ## Existing repositories
 

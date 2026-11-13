@@ -18,7 +18,7 @@ Do not create custom validators, DTO mappers, CRUD infrastructure, API clients, 
 - Generate C#/TypeScript models (NJsonSchema); application scaffolding (ASP.NET Core and vetted templates); DB migrations (EF Core); typed clients (NSwag); CRUD screens (Refine); validators (FluentValidation templates); state-machine adapters (Stateless); tests (NUnit/xUnit/Testcontainers/Playwright).
 - Use existing framework functionality directly when no generated code is needed.
 - No duplicate hand-maintained C# DTO, TypeScript DTO, HTTP client or database schema when it can derive from a canonical contract.
-- MSBuild *orchestrates* generation/build/test. It is not a business compiler. Existing implemented targets are only `GenerateModels`, `BuildBackend`, `BuildFrontend`, and `FullBuild`. Other targets described in docs are proposed until added, tested and verified.
+- MSBuild *orchestrates* generation/build/test. It is not a business compiler. Existing implemented targets are `ValidateBusiness`, `GenerateModels`, `BuildBackend`, `BuildFrontend`, and `FullBuild`. Other targets described in docs are proposed until added, tested and verified.
 
 ## Changes to generated output
 
