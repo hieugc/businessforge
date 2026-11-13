@@ -153,12 +153,12 @@
       "id": "B-01",
       "phase": "P1",
       "title": "Parser DSL, schema validator và contract tests",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-07"
       ],
       "acceptance": "Use NJsonSchema for JSON Schema parsing/validation/code generation where applicable; custom code is limited to Business Definition → normalized schema/IR adapter and semantic cross-reference validation.",
-      "notes": "NJsonSchema 11.6.1 build-time manifest schema validation; cross-reference semantic validation; ValidateBusiness MSBuild target; preflight all input before writing generated files; 9 executable contract smoke tests. Pending MacBook self-hosted CI validation before DONE."
+      "notes": "Implemented NJsonSchema 11.6.1 build-time JSON Schema v1 structural validator, BusinessManifestValidator semantic cross-references/duplicate IDs, ValidateBusiness MSBuild target, two-pass preflight before writing generated C#/TS files, and 9 independent CLI contract smoke tests. Verified on MacBook M3 self-hosted CI run 43352023445 at commit 43133a961aba5ef55eca8ba1d1bc00352a5ccf84: 19 Python bootstrap tests, 9 schema contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. Full Business IR typed revision graph remains B-08."
     },
     {
       "id": "B-02",
