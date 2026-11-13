@@ -58,6 +58,40 @@ class ModelEditorTests(unittest.TestCase):
             model.add_field(data, 'Lead', 'Unknown', 'UnmappedStatus', True)
 
 
+class RelationshipModelEditorTests(unittest.TestCase):
+    def test_add_relationship_creates_one_to_many_contract(self):
+        data = {'entities': [
+            {'name': 'Customer', 'fields': [{'name': 'Id', 'type': 'uuid', 'required': True}]},
+            {'name': 'Order', 'fields': [
+                {'name': 'Id', 'type': 'uuid', 'required': True},
+                {'name': 'CustomerId', 'type': 'uuid', 'required': True}
+            ]}
+        ], 'types': []}
+        model.add_relationship(
+            data, 'Orders', 'Customer', 'Order', 'oneToMany',
+            foreign_key='CustomerId', inverse_name='Customer', on_delete='restrict')
+        self.assertEqual(data['relationships'][0]['from'], 'Customer')
+        self.assertEqual(data['relationships'][0]['to'], 'Order')
+        self.assertEqual(data['relationships'][0]['foreignKey'], 'CustomerId')
+
+    def test_add_relationship_rejects_unknown_entity(self):
+        data = {'entities': [], 'types': []}
+        with self.assertRaisesRegex(ValueError, 'not found'):
+            model.add_relationship(data, 'Orders', 'Customer', 'Order', 'oneToMany',
+                                   foreign_key='CustomerId')
+
+    def test_add_field_accepts_extended_primitive_and_decimal_metadata(self):
+        data = {'entities': [], 'types': []}
+        model.add_entity(data, 'Invoice')
+        model.add_field(data, 'Invoice', 'Amount', 'decimal', True,
+                        precision=18, scale=2, unique=True)
+        model.add_field(data, 'Invoice', 'Elapsed', 'time', False)
+        self.assertEqual(data['entities'][0]['fields'][1]['precision'], 18)
+        self.assertEqual(data['entities'][0]['fields'][1]['scale'], 2)
+        self.assertTrue(data['entities'][0]['fields'][1]['unique'])
+        self.assertEqual(data['entities'][0]['fields'][2]['type'], 'time')
+
+
 class TaskRegistryTests(unittest.TestCase):
     def test_has_all_roadmap_tasks(self):
         data = taskctl.load()

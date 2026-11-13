@@ -7,4 +7,5 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 [[ -d studio/node_modules ]] || { echo 'Run bash scripts/init.sh first (missing node_modules)' >&2; exit 1; }
 dotnet msbuild BusinessForge.Build.proj -t:FullBuild
 python3 tests/schema_contract_smoke.py
+python3 tests/relationship_contract_smoke.py
 python3 tests/api_smoke.py
