@@ -31,3 +31,46 @@ A feature is identified by `featureId` and includes version, inputs/outputs, pre
 The bootstrap format now has a versioned JSON Schema in `business/schema/project-manifest-v1.schema.json`. The build-time ModelGen tool uses **NJsonSchema 11.6.1 (MIT)** to validate each manifest's structure before generation. Additional BusinessForge-specific semantic checks reject duplicate type/entity/field/feature IDs, unknown field types, invalid identifiers and filename/project mismatches. A new project with `entities: []` is valid.
 
 `dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. Contract tests: `tests/schema_contract_smoke.py` (run via `bash scripts/verify.sh`). This validates the existing v1 manifests; producing a full typed Business IR is tracked separately under B-08.
+
+
+## B-02 — Entities, fields, data types and relationships
+
+B-02 extends the v1 manifest additively; existing v1 projects without `primaryKey` or `relationships` remain valid.
+
+### Entity and field contract
+
+- Every entity has a single primary-key field. `primaryKey` names it; when omitted, it defaults to `Id`. The key must exist and be required. Composite keys are deferred.
+- A field retains `name`, `type`, and `required`. `unique` expresses a single-field uniqueness contract.
+- Decimal fields may specify `precision` and `scale` together. Precision is 1–38 and scale is 0–precision. This metadata is carried in the business model; database configuration is handled by the later persistence tasks.
+- Primitive types: `uuid`, `string`, `short`, `int`, `long`, `byte`, `float`, `double`, `decimal`, `bool`, `date`, `time`, `datetime`, `binary`. C# maps to Guid, CLR numeric/boolean types, DateOnly, TimeOnly, DateTimeOffset and byte[]; TypeScript maps to string/number/boolean/Uint8Array as appropriate.
+
+### Relationship contract
+
+A relationship is declared once in the project-level `relationships` array:
+
+```json
+{
+  "name": "Orders",
+  "from": "Customer",
+  "to": "Order",
+  "cardinality": "oneToMany",
+  "foreignKey": "CustomerId",
+  "inverseName": "Customer",
+  "onDelete": "restrict"
+}
+```
+
+| Cardinality | Foreign-key owner | Generated navigation |
+|---|---|---|
+| `oneToOne` | `to` entity; FK field must be unique | Singular on both sides |
+| `oneToMany` | `to` entity | Collection on `from`, singular inverse on `to` |
+| `manyToOne` | `from` entity | Singular on `from`, collection inverse on `to` |
+| `manyToMany` | Join table | Collections on both sides; requires `joinTable` |
+
+- `foreignKey` must exist on the dependent entity and its storage type must match the principal entity's primary-key storage type.
+- `inverseName` is optional. When present, it creates the reverse navigation property.
+- `onDelete`: `restrict`, `cascade`, `setNull`, or `noAction`. `setNull` requires an optional FK. Many-to-many relations use a join table and do not accept `onDelete` in this schema version.
+- Navigation names cannot collide with scalar fields or other navigation properties. Join-table names must be valid identifiers and unique within a project.
+- Relationship validation and C#/TypeScript navigation generation do not create EF Core migrations or apply database changes. Persistence configuration and approval-gated migrations remain separate tasks.
+
+The generator emits both C# navigation properties (`ICollection<T>` or nullable/non-nullable references) and TypeScript arrays/interfaces from this same manifest. `scripts/modelctl.py add-field` supports uniqueness and decimal metadata; `add-relationship` creates relationship declarations. The compiler remains the final semantic validator.

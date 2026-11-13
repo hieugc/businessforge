@@ -71,6 +71,12 @@
           "name": {
             "$ref": "#/definitions/identifier"
           },
+          "primaryKey": {
+            "$ref": "#/definitions/identifier"
+          },
+          "description": {
+            "type": "string"
+          },
           "fields": {
             "type": "array",
             "items": {
@@ -89,12 +95,125 @@
                 },
                 "required": {
                   "type": "boolean"
+                },
+                "unique": {
+                  "type": "boolean"
+                },
+                "precision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 38
+                },
+                "scale": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 38
                 }
               },
               "additionalProperties": true
             }
           }
         },
+        "additionalProperties": true
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "from",
+          "to",
+          "cardinality"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/definitions/identifier"
+          },
+          "from": {
+            "$ref": "#/definitions/identifier"
+          },
+          "to": {
+            "$ref": "#/definitions/identifier"
+          },
+          "cardinality": {
+            "enum": [
+              "oneToOne",
+              "oneToMany",
+              "manyToOne",
+              "manyToMany"
+            ]
+          },
+          "foreignKey": {
+            "$ref": "#/definitions/identifier"
+          },
+          "inverseName": {
+            "$ref": "#/definitions/identifier"
+          },
+          "joinTable": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "onDelete": {
+            "enum": [
+              "restrict",
+              "cascade",
+              "setNull",
+              "noAction"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "cardinality": {
+                  "const": "manyToMany"
+                }
+              },
+              "required": [
+                "cardinality"
+              ]
+            },
+            "then": {
+              "required": [
+                "joinTable"
+              ],
+              "not": {
+                "required": [
+                  "foreignKey"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "cardinality": {
+                  "enum": [
+                    "oneToOne",
+                    "oneToMany",
+                    "manyToOne"
+                  ]
+                }
+              },
+              "required": [
+                "cardinality"
+              ]
+            },
+            "then": {
+              "required": [
+                "foreignKey"
+              ],
+              "not": {
+                "required": [
+                  "joinTable"
+                ]
+              }
+            }
+          }
+        ],
         "additionalProperties": true
       }
     },

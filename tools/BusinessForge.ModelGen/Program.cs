@@ -54,6 +54,8 @@ try
         var prefix = Pascal(project);
         var types = ReadArray(root, "types");
         var entities = ReadArray(root, "entities");
+        var relationships = ReadArray(root, "relationships");
+        var navigationProperties = BuildNavigationProperties(entities, relationships);
         var definitions = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         foreach (var definition in types)
         {
@@ -124,13 +126,37 @@ try
                 var required = field.TryGetProperty("required", out var req) && req.GetBoolean();
                 var csType = CsFieldType(fieldType, definitions, prefix);
                 var tsType = TsFieldType(fieldType, definitions, prefix);
-                var isReferenceType = csType == "string";
                 var nullableSuffix = !required ? "?" : "";
-                var initializer = required && isReferenceType ? " = string.Empty;" : "";
+                var defaultInitializer = required && csType == "string" ? " = string.Empty;" :
+                    required && csType == "byte[]" ? " = System.Array.Empty<byte>();" : "";
                 cs.Append("    public ").Append(csType).Append(nullableSuffix).Append(' ').Append(fieldName)
-                  .Append(" { get; set; }").Append(initializer).Append('\n');
+                  .Append(" { get; set; }").Append(defaultInitializer).Append('\n');
                 ts.Append("  ").Append(fieldName).Append(required ? ": " : "?: ").Append(tsType)
                   .Append(required ? ";\n" : " | null;\n");
+            }
+
+            if (navigationProperties.TryGetValue(name, out var navigations))
+            {
+                foreach (var navigation in navigations.OrderBy(x => x.Name, StringComparer.Ordinal))
+                {
+                    var targetType = prefix + navigation.TargetEntity;
+                    if (navigation.IsCollection)
+                    {
+                        cs.Append("    public System.Collections.Generic.ICollection<").Append(targetType).Append("> ")
+                          .Append(navigation.Name).Append(" { get; set; } = new System.Collections.Generic.List<")
+                          .Append(targetType).Append(">();\n");
+                        ts.Append("  ").Append(navigation.Name).Append(": ").Append(targetType).Append("[];\n");
+                    }
+                    else
+                    {
+                        cs.Append("    public ").Append(targetType).Append(navigation.Required ? "" : "?").Append(' ')
+                          .Append(navigation.Name).Append(" { get; set; }");
+                        if (navigation.Required) cs.Append(" = null!;");
+                        cs.Append('\n');
+                        ts.Append("  ").Append(navigation.Name).Append(navigation.Required ? ": " : "?: ")
+                          .Append(targetType).Append(navigation.Required ? ";\n" : " | null;\n");
+                    }
+                }
             }
             cs.Append("}\n\n");
             ts.Append("}\n\n");
@@ -174,16 +200,78 @@ static string RequireIdentifier(string value)
 static string Pascal(string value) => char.ToUpperInvariant(value[0]) + value[1..];
 static string CsPrimitive(string type) => type switch
 {
-    "string" => "string", "uuid" => "System.Guid", "int" => "int", "long" => "long",
-    "decimal" => "decimal", "bool" => "bool", "date" => "System.DateOnly", "datetime" => "System.DateTimeOffset",
+    "string" => "string", "uuid" => "System.Guid", "short" => "short", "int" => "int",
+    "long" => "long", "byte" => "byte", "float" => "float", "double" => "double",
+    "decimal" => "decimal", "bool" => "bool", "date" => "System.DateOnly",
+    "time" => "System.TimeOnly", "datetime" => "System.DateTimeOffset", "binary" => "byte[]",
     _ => throw new InvalidOperationException("Unsupported primitive: " + type)
 };
 static string TsPrimitive(string type) => type switch
 {
-    "string" or "uuid" or "date" or "datetime" => "string",
-    "int" or "long" or "decimal" => "number", "bool" => "boolean",
+    "string" or "uuid" or "date" or "time" or "datetime" => "string",
+    "short" or "int" or "long" or "byte" or "float" or "double" or "decimal" => "number",
+    "bool" => "boolean", "binary" => "Uint8Array",
     _ => throw new InvalidOperationException("Unsupported primitive: " + type)
 };
+
+static Dictionary<string, List<NavigationProperty>> BuildNavigationProperties(
+    JsonElement[] entities, JsonElement[] relationships)
+{
+    var result = entities.ToDictionary(
+        entity => GetString(entity, "name"),
+        _ => new List<NavigationProperty>(),
+        StringComparer.Ordinal);
+
+    foreach (var relationship in relationships)
+    {
+        var from = GetString(relationship, "from");
+        var to = GetString(relationship, "to");
+        var name = GetString(relationship, "name");
+        var cardinality = GetString(relationship, "cardinality");
+        var inverseName = relationship.TryGetProperty("inverseName", out var inverse)
+            ? inverse.GetString()
+            : null;
+        var foreignKeyRequired = true;
+
+        if (cardinality != "manyToMany")
+        {
+            var foreignKeyName = GetString(relationship, "foreignKey");
+            var dependentName = cardinality == "manyToOne" ? from : to;
+            var dependent = entities.Single(entity => GetString(entity, "name") == dependentName);
+            var foreignKey = ReadArray(dependent, "fields")
+                .Single(field => GetString(field, "name") == foreignKeyName);
+            foreignKeyRequired = foreignKey.GetProperty("required").GetBoolean();
+        }
+
+        switch (cardinality)
+        {
+            case "oneToOne":
+                result[from].Add(new NavigationProperty(name, to, false, false));
+                if (!string.IsNullOrWhiteSpace(inverseName))
+                    result[to].Add(new NavigationProperty(inverseName, from, false, foreignKeyRequired));
+                break;
+            case "oneToMany":
+                result[from].Add(new NavigationProperty(name, to, true, true));
+                if (!string.IsNullOrWhiteSpace(inverseName))
+                    result[to].Add(new NavigationProperty(inverseName, from, false, foreignKeyRequired));
+                break;
+            case "manyToOne":
+                result[from].Add(new NavigationProperty(name, to, false, foreignKeyRequired));
+                if (!string.IsNullOrWhiteSpace(inverseName))
+                    result[to].Add(new NavigationProperty(inverseName, from, true, true));
+                break;
+            case "manyToMany":
+                result[from].Add(new NavigationProperty(name, to, true, true));
+                if (!string.IsNullOrWhiteSpace(inverseName))
+                    result[to].Add(new NavigationProperty(inverseName, from, true, true));
+                break;
+            default:
+                throw new InvalidOperationException("Unsupported relationship cardinality: " + cardinality);
+        }
+    }
+
+    return result;
+}
 static string CsFieldType(string type, Dictionary<string, JsonElement> definitions, string prefix)
 {
     if (definitions.TryGetValue(type, out var definition))
@@ -204,3 +292,5 @@ internal static readonly HashSet<string> Values = new(StringComparer.Ordinal)
     "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while"
 };
 }
+
+internal sealed record NavigationProperty(string Name, string TargetEntity, bool IsCollection, bool Required);

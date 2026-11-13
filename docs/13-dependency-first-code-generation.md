@@ -28,6 +28,7 @@ Reject handwritten duplication when a maintained generator can derive the output
 |---|---|---|---|---|---|
 | C# models, DTOs, enums | JSON Schema derived from IR | NJsonSchema.CodeGeneration.CSharp | C# types | Direct generation after adapter | B-01, B-02, B-03 |
 | TypeScript interfaces, enums | Same canonical schema | NJsonSchema.CodeGeneration.TypeScript | TS types | Direct generation after adapter | B-01, FE-02 |
+| Entity/relationship business model | Versioned project manifest | JSON Schema + BusinessManifestValidator + ModelGen | Validated entities, fields, keys, relationship graph and C#/TS navigation models | Direct validation + deterministic model generation | B-02 |
 | Entity/relationship persistence | Business IR → .NET entity model | EF Core + Npgsql; Scriban templates | EF entity config, PK/FK/index mappings | Template/adapter | D-01, D-02 |
 | Database schema changes | EF Core model and snapshot | dotnet-ef migrations | C# migration, generated SQL script | Direct generation, **manual approval** | D-03, D-05 |
 | CRUD API | C# model + DbContext | ASP.NET Core `dotnet aspnet-codegenerator minimalapi`; scoped templates | Basic endpoints | Official scaffolder for CRUD; customize extension/permission boundaries | BE-02 |
