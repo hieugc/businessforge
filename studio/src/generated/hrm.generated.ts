@@ -6,6 +6,7 @@ export interface HrmEmployee {
   Id: string;
   DisplayName: string;
   IsActive: boolean;
+  LeaveRequests: HrmLeaveRequest[];
 }
 
 export interface HrmLeaveRequest {
@@ -14,5 +15,6 @@ export interface HrmLeaveRequest {
   StartDate: string;
   EndDate: string;
   Status: HrmLeaveStatus;
+  Employee: HrmEmployee;
 }
 

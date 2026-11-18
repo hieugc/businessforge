@@ -8,6 +8,8 @@ export interface CrmContact {
   Id: string;
   Email: string;
   CustomerCode?: CrmCustomerCode | null;
+  LeadId?: string | null;
+  Lead?: CrmLead | null;
 }
 
 export interface CrmLead {
@@ -16,5 +18,6 @@ export interface CrmLead {
   Status: CrmLeadStatus;
   Source: CrmLeadSource;
   OwnerId?: string | null;
+  Contacts: CrmContact[];
 }
 

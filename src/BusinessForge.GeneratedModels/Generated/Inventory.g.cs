@@ -9,6 +9,7 @@ public sealed partial class InventoryProduct
     public System.Guid Id { get; set; }
     public string Sku { get; set; } = string.Empty;
     public decimal Price { get; set; }
+    public System.Collections.Generic.ICollection<InventoryStockItem> StockItems { get; set; } = new System.Collections.Generic.List<InventoryStockItem>();
 }
 
 public sealed partial class InventoryStockItem
@@ -17,5 +18,6 @@ public sealed partial class InventoryStockItem
     public System.Guid ProductId { get; set; }
     public int Quantity { get; set; }
     public InventoryStockStatus Status { get; set; }
+    public InventoryProduct Product { get; set; } = null!;
 }
 

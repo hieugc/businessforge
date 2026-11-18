@@ -9,6 +9,7 @@ public sealed partial class HrmEmployee
     public System.Guid Id { get; set; }
     public string DisplayName { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public System.Collections.Generic.ICollection<HrmLeaveRequest> LeaveRequests { get; set; } = new System.Collections.Generic.List<HrmLeaveRequest>();
 }
 
 public sealed partial class HrmLeaveRequest
@@ -18,5 +19,6 @@ public sealed partial class HrmLeaveRequest
     public System.DateOnly StartDate { get; set; }
     public System.DateOnly EndDate { get; set; }
     public HrmLeaveStatus Status { get; set; }
+    public HrmEmployee Employee { get; set; } = null!;
 }
 

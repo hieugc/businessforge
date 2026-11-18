@@ -15,6 +15,8 @@ public sealed partial class CrmContact
     public System.Guid Id { get; set; }
     public string Email { get; set; } = string.Empty;
     public CrmCustomerCode? CustomerCode { get; set; }
+    public System.Guid? LeadId { get; set; }
+    public CrmLead? Lead { get; set; }
 }
 
 public sealed partial class CrmLead
@@ -24,5 +26,6 @@ public sealed partial class CrmLead
     public CrmLeadStatus Status { get; set; }
     public string Source { get; set; } = string.Empty;
     public System.Guid? OwnerId { get; set; }
+    public System.Collections.Generic.ICollection<CrmContact> Contacts { get; set; } = new System.Collections.Generic.List<CrmContact>();
 }
 

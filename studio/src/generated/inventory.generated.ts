@@ -6,6 +6,7 @@ export interface InventoryProduct {
   Id: string;
   Sku: string;
   Price: number;
+  StockItems: InventoryStockItem[];
 }
 
 export interface InventoryStockItem {
@@ -13,5 +14,6 @@ export interface InventoryStockItem {
   ProductId: string;
   Quantity: number;
   Status: InventoryStockStatus;
+  Product: InventoryProduct;
 }
 
