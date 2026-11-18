@@ -1,0 +1,263 @@
+# Tasks: Workspace Authentication and Role Permissions
+
+**Input**: Design documents from `/specs/001-workspace-authentication-permissions/`
+
+**Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
+
+**Tests**: Tests are included per FR-011 (automated auth/authorization/isolation tests).
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: Project initialization and basic structure
+
+- [x] T001 [P] Create directory structure `src/BusinessForge.ControlApi/Auth/Models/`
+- [x] T002 [P] Create directory structure `src/BusinessForge.ControlApi/Auth/Services/`
+- [x] T003 [P] Create directory structure `src/BusinessForge.ControlApi/Auth/Authorization/`
+- [x] T004 [P] Create directory structure `src/BusinessForge.ControlApi/Auth/Endpoints/`
+- [x] T005 [P] Create directory structure `src/BusinessForge.ControlApi/Auth/Configuration/`
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Core identity and authorization framework that MUST complete before ANY user story
+
+### Infrastructure & Configuration
+
+- [ ] T010 [P] [Foundational] Create `src/BusinessForge.ControlApi/Auth/Configuration/IdentityOptions.cs` with `JwtOptions` binding to `appsettings.json` (token lifetime, secret key)
+- [ ] T011 [P] [Foundational] Create `custom-tokens.xml` file with scope definitions for BusinessForge.ControlApi endpoints
+- [ ] T012 [Foundational] Configure `AddAuthentication(JwtBearerDefaults.AuthenticationType)` with `AddJwtBearer` in `Program.cs` (template: `var builder = WebApplication.CreateBuilder(args); ... app.UseAuthentication(); app.UseAuthorization();`)
+
+### User Store Implementation (File-Based Identity)
+
+- [ ] T020 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserStore.cs` extending `IUserStore<User>` for identity management (create user, delete user, get user, update user from data-model.md User entity)
+- [ ] T021 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserPasswordStore.cs` extending `IUserPasswordStore<User>` using `PasswordHasher.VerifyHashedPassword` (PBKDF2, SHA-256, 100k iterations from data-model.md)
+- [ ] T022 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserStore.cn` extending `IUserStorè.m/User>` and `IRoleStore<User>` for multi-tenancy support with workspace scope from data-model.md Workspace entity
+
+### Workspace Membership Store
+
+- [ ] T030 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileWorkspaceMembershipStore.cs` for `WorkspaceMembership` entity persistence (user lookup by ID, workspace assignment validation per data-model.md)
+- [ ] T031 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/TokenService.cs` for JWT token issuance and claims generation (sub=User.Id, unique_name=User.Username, workspace_id=User.WorkspaceId, role=User.Role from data-model.md TokenClaims)
+
+### Authorization Components
+
+- [ ] T040 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAccessRequirement.cs` defining authorization requirement for workspace scoping (corresponds to data-model.md TokenClaims validation at request time)
+- [ ] T041 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAuthorizationHandler.cs` extending `AuthorizationHandler<WorkspaceAccessRequirement>` with custom logic for cross-workspace isolation (reads → 404, writes → 403 per data-model.md constraint)
+- [ ] T042 [P] [Foundational] [US1] Create policy definitions in `src/BusinessForge.ControlApi/Auth/Authorization/PolicyClaims.cs` (RequireAuthentication, RequireViewer=0, RequireEditor=1, RequireAdmin=2 from data-model.md Role enum)
+
+### Project Registry Integration
+
+- [ ] T050 [P] [Foundational] [US1] Refactor `src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs` to accept `workspaceId` parameter in all methods (paths updated to `.businessforge/workspaces/{workspaceId}/projects/` per data-model.md Project entity)
+- [ ] T051 [P] [Foundational] [US1] Add `WorkspaceAccessor` service to resolve user's workspace ID from JWT `workspace_id` claim (middleware pattern: `LookUpUserId` and `CreateWorkspaceIdIfMissing`)
+- [ ] T052 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/IdentityService.cs` for `User.Identity` functionality (load user by ID, create user with workspace assignment from data-model.md User entity)
+
+---
+
+## Phase 3: User Story 1 - Sign in and access own workspace data (P1) 🎯 MVP
+
+**Goal**: Enable users to register, authenticate with credentials, receive bearer token, and make protected API calls
+
+**Independent Test**: Test scenarios from quickstart.md Scenarios 1-2 + quickstart.md verification checklist
+
+### Tests for User Story 1
+
+- [ ] T060 [P] [US1] Unit test `TokenService.cs` JWT issuance and claim population (verify sub, unique_name, workspace_id, role from data-model.md TokenClaims)
+- [ ] T061 [P] [US1] Unit test `FileUserPasswordStore.VerifyHashedPassword()` with valid/invalid password (hashing per data-model.md PasswordHash)
+
+### Registration Endpoint
+
+- [ ] T070 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/register` with validation for `username` (pattern `^[a-zA-Z0-9_-]+$, minLength: 2, maxLength: 64 per data-model.md User.Username), `password` (minLength: 6), `role` enum (Viewer/Editor/Admin per data-model.md User.Role)
+- [ ] T071 [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/UserService.cs` `CreateUserAsync(username, password, role)` method (UPSERT logic, unique username check within workspace, membership assignment per data-model.md WorkspaceMembership entity)
+- [ ] T072 [US1] Create contract test `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/register with validation rules (username pattern, password minimum length, role enum per contracts/auth-api.json)
+
+### Login Endpoint
+
+- [ ] T080 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/login` with credential verification (generic 401 per FR-002, no user/role leak per data-model.md TokenClaims)
+- [ ] T081 [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/TokenService.cs` `GenerateTokenAsync(User)` returning JWT with claims from data-model.md TokenClaims (exp time: 1 hour default, configurable via JwtOptions)
+- [ ] T082 [US1] Create contract test `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/login with response schema (token as JWT, user object per contracts/auth-api.json)
+
+### Protected Project Endpoint Integration
+
+- [ ] T090 [US1] Update `src/BusinessForge.ControlApi/Projects/ProjectsEndpoint.cs` GET /api/projects to add `[Authorize]` attribute (requires authentication per FR-001, checks token validity per data-model.md TokenClaims validation at request time)
+- [ ] T091 [US1] Update `src/BusinessForge.ControlApi/Projects/ProjectsEndpoint.cs` POST /api/projects to add `[Authorize(Policy = "RequireEditor")]` attribute (editor or higher per data-model.md Role permission table)
+- [ ] T092 [US1] Create integration test `tests/BusinessForge.ControlApi.Tests/Authentication/Integration/UserStoriesTest_Us1_SigninAndAccessData.cs` covering: registration flow, login → token, token used to GET projects, unauthenticated → 401, expired token → 401 (per FR-001, FR-003, FR-011)
+
+### Bootstrap Admin Seeding
+
+- [ ] T100 [US1] Implement bootstrap admin creation in `src/BusinessForge.ControlApi/Program.cs` from `BootstrapAdmin` config section (Username, Password, WorkspaceName from data-model.md assumptions, skip if user exists)
+
+---
+
+## Phase 4: User Story 2 - Enforce role-based permissions (P2)
+
+**Goal**: Implement policy-based authorization with role hierarchy and permission enforcement
+
+**Independent Test**: Test scenarios from quickstart.md Scenarios 4-5 + quickstart.md verification checklist
+
+### Authorization Policy Configuration
+
+- [ ] T110 [US2] Configure policies in `src/BusinessForge.ControlApi/Program.cs` with hierarchical role requirements (RequireEditor checks role >= Editor, RequireAdmin checks role == Admin per data-model.md Role enum values)
+- [ ] T111 [US2] Update政策 accessor to include role-based permission checks (filter projects by user's role per data-model.md WorkspaceMembership.Role)
+
+### User Management Endpoints (Admin Only)
+
+- [ ] T120 [US2] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/UserEndpoints.cs` GET `/api/users` with `[Authorize(Policy = "RequireAdmin")]` (list users requires admin per contracts/user-management-api.json)
+- [ ] T121 [US2] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/UserEndpoints.cs` POST `/api/users` with `[Authorize(Policy = "RequireAdmin")]` (create user requires admin per contracts/user-management-api.json)
+- [ ] T122 [US2] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/UserEndpoints.cs` PUT `/api/users/{userId}/role` with `[Authorize(Policy = "RequireAdmin")]` (role change requires admin per contracts/user-management-api.json)
+- [ ] T123 [US2] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/UserEndpoints.cs` DELETE `/api/users/{userId}` with `[Authorize(Policy = "RequireAdmin")]` (remove user requires admin per contracts/user-management-api.json)
+
+### Role-Based Endpoint Protection
+
+- [ ] T130 [US2] Add `[Authorize(Policy = "RequireViewer")]` to project read endpoints (GET /api/projects, GET /api/projects/{slug}) per data-model.md Role permission table
+- [ ] T131 [US2] Add `[Authorize(Policy = "RequireEditor")]` to project settings update endpoint (PUT /api/projects/{slug}/settings) per data-model.md Role permission table
+- [ ] T132 [US2] Create authorization test `tests/BusinessForge.ControlApi.Tests/Authorization/Integration/RoleBasedAuthorizationTest.cs` testing:
+  - Viewer can read projects (200)
+  - Viewer attempts create project → 403 (FR-009, data-model.md Role permissions)
+  - Editor can create projects (200)
+  - Editor attempts user creation → 403 (FR-009)
+  - Admin can create users (201) per data-model.md Role permission table
+
+### Permission Enforcement Tests
+
+- [ ] T133 [US2] Create unit test `tests/BusinessForge.ControlApi.Tests/Authorization/Unit/PolicyAuthorizationHandlerTests.cs` for authorization handler logic (token claims validation, role comparison, policy enforcement per FR-005)
+- [ ] T134 [US2] Create integration test `tests/BusinessForge.ControlApi.Tests/Authorization/Integration/RoleEnforcementTest.cs` for role-based access denial (403 responses for unauthorized operations per FR-009)
+
+---
+
+## Phase 5: User Story 3 - Enforce workspace membership and resource isolation (P3)
+
+**Goal**: Implement cross-workspace isolation where users only see their own workspace's projects
+
+**Independent Test**: Test scenarios from quickstart.md Scenarios 7-8 + quickstart.md verification checklist
+
+### Workspace Membership Lookup
+
+- [ ] T140 [US3] Implement `src/BusinessForge.ControlApi/Auth/Services/WorkspaceMembershipService.cs` `GetUserMembershipAsync(userId)` method (validate membership exists per data-model.md WorkspaceMembership entity)
+- [ ] T141 [US3] Implement `src/BusinessForge.ControlApi/Auth/Services/WorkspaceMembershipService.cs` `RemoveUserMembershipAsync(userId)` method (set IsActive=false per data-model.md WorkspaceMembership validation)
+
+### Workspace Authorization Handler
+
+- [ ] T150 [US3] Update `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAuthorizationHandler.cs` HandleRequirementAsync with cross-workspace check logic (extract workspace_id from token claim, validate against requested resource's workspace, returns 404 for cross-workspace reads per FR-007, 403 for writes per data-model.md)
+- [ ] T151 [US3] Implement integration test `tests/BusinessForge.ControlApi.Tests/Isolation/Integration/CrossWorkspaceIsolationTest.cs` testing:
+  - User from workspace A attempts GET project from workspace B by ID → 404 (FR-007, quickstart.md Scenario 7)
+  - User from workspace A creates project in workspace A (201)
+  - User from workspace B attempts GET project from workspace A by ID → 404
+
+### Membership Revocation Tests
+
+- [ ] T160 [US3] Create integration test `tests/BusinessForge.ControlApi.Tests/Isolation/Integration/MembershipRevocationTest.cs` for revocation flow:
+  - Admin revokes user's membership → sets IsActive=false (data-model.md User.IsActive)
+  - Revoked user attempts protected operation → 401 (FR-003, data-model.md TokenClaims validation at request time)
+  - Token is not expired but user is inactive → 401 response
+
+### Workspace Scoping Migration
+
+- [ ] T170 [US3] Create migration for existing projects in `src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs` to assign to bootstrap admin's workspace (project ownership assignment per data-model.md Project entity WorkspaceId field)
+
+---
+
+## Phase N: Polish & Cross-Cutting Concerns
+
+**Purpose**: Improvements that affect multiple user stories
+
+### Security Hardening
+
+- [ ] T180 [P] [Polish] Validate JWT signature in `src/BusinessForge.ControlApi/Configuration/IdentityOptions.cs` using HMAC-SHA256 per data-model.md TokenClaims
+- [ ] T181 [P] [Polish] Add header parsing for Authorization header (Bearer {token}) in middleware from endpoint to endpoint
+
+### Documentation
+
+- [ ] T190 [P] [Polish] Create Quickstart validation guide `specs/001-workspace-authentication-permissions/quickstart.md` with steps for each scenario (registration, login, token, role testing, isolation tests)
+
+### Regression Tests on Existing Endpoints
+
+- [ ] T195 [P] [Polish] Create regression test `tests/BusinessForge.ControlApi.Tests/E2E/ExistingEndpointsRegressionTest.cs` for existing project endpoints (list, get, settings ensure backward compatibility after workspace scoping)
+
+### Verify Script
+
+- [ ] T200 [P] [Polish] Update `scripts/verify.sh` to include authentication tests (register user, login, get token, verify token usage, verify auth failure)
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (Phase 1)**: No dependencies - can start immediately
+- **Foundational (Phase 2)**: Depends on Setup completion - BLOCKS all user stories
+- **User Stories (Phase 3+)**: All depend on Foundational phase completion
+  - User stories can then proceed in priority order (P1 → P2 → P3)
+  - All marked [P] within each phase can run in parallel
+- **Polish**: Depends on all user stories being complete
+
+### Parallel Opportunities
+
+```bash
+# Phase 1 Setup - All [P] tasks:
+Task: T001 Create directory structure for Models
+Task: T002 Create directory structure for Services
+Task: T003 Create directory structure for Authorization
+Parallel execution: All file system ops are independent
+
+# Phase 2 Foundational - [P] tasks:
+Task: T020 Implement FileUserStore
+Task: T021 Implement FileUserPasswordStore
+Parallel execution: Store implementations use different files
+
+# Within User Stories:
+Models [P] can run before Services dependencies
+Services [P] can run before Endpoints dependencies
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First (User Story 1 Only)
+
+1. Complete Phase 1: Setup
+2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
+3. Complete Phase 3: User Story 1
+4. **STOP and VALIDATE**: Test US1 independently with quickstart.md scenarios 1-2
+5. Deploy/Demo if ready
+
+### Incremental Delivery
+
+1. Complete Setup + Foundational → Foundation ready
+2. Add User Story 2 → Test independently (role-based access)
+3. Add User Story 3 → Test independently (workspace isolation)
+4. Add Polish phase integration tests
+
+### Parallel Team Strategy
+
+Phase 1: All Setup tasks in parallel
+
+Phase 2: All Foundational tasks in parallel
+
+After Phase 2:
+- Team A: User Story 1 (Authentication MVP)
+- Team B: User Story 2 (Role-based permissions)
+- Team C: User Story 3 (Workspace isolation)
+
+---
+
+## Data Model Citations
+
+All tasks have been designed to cite and implement constraints from `data-model.md`:
+
+- `User.Username`: pattern `^[a-zA-Z0-9_-]+`, 2–64 chars, unique within workspace
+- `User.PasswordHash`: PBKDF2, SHA-256, 100k iterations
+- `User.WorkspaceId`: FK to Workspace.Id, one workspace per user
+- `User.Role`: enum Viewer(0)/Editor(1)/Admin(2)
+- `User.IsActive`: default true, false = membership revoked
+- `Workspace.Id`: FK from User, WorkspaceMembership
+- `Workspace.Name`: 2–100 chars, unique
+- `WorkspaceMembership.UserId`: unique, one membership per user
+- `WorkspaceMembership.WorkspaceId`: FK to Workspace
+- `WorkspaceMembership.Role`: enum Viewer/Editor/Admin with permission inheritance
+- `TokenClaims.sub`: User.Id as string
+- `TokenClaims.workspace_id`: User.WorkspaceId as string
+- `TokenClaims.role`: User.Role as string
+- `TokenClaims.exp`: token lifetime (default 1 hour)

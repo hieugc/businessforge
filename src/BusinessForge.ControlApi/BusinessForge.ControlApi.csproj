@@ -7,4 +7,9 @@
   <ItemGroup>
     <ProjectReference Include="../BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.0" />
+  </ItemGroup>
 </Project>
