@@ -105,7 +105,7 @@
       "id": "F-04",
       "phase": "P0",
       "title": "Workspace auth và role permissions",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-03",
         "F-07"
