@@ -26,8 +26,8 @@
 
 ### Infrastructure & Configuration
 
-- [ ] T010 [P] [Foundational] Create `src/BusinessForge.ControlApi/Auth/Configuration/IdentityOptions.cs` with `JwtOptions` binding to `appsettings.json` (token lifetime, secret key)
-- [ ] T011 [P] [Foundational] Create `custom-tokens.xml` file with scope definitions for BusinessForge.ControlApi endpoints
+- [x] T010 [P] [Foundational] Create `src/BusinessForge.ControlApi/Auth/Configuration/IdentityOptions.cs` with `JwtOptions` binding to `appsettings.json` (token lifetime, secret key)
+- [x] T011 [P] [Foundational] Create `custom-tokens.xml` file with scope definitions for BusinessForge.ControlApi endpoints
 - [ ] T012 [Foundational] Configure `AddAuthentication(JwtBearerDefaults.AuthenticationType)` with `AddJwtBearer` in `Program.cs` (template: `var builder = WebApplication.CreateBuilder(args); ... app.UseAuthentication(); app.UseAuthorization();`)
 
 ### User Store Implementation (File-Based Identity)

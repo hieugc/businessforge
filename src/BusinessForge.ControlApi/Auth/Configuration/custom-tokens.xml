@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Scope definitions for BusinessForge.ControlApi endpoints -->
+<tokens>
+  <token name="auth-register" scope="register" />
+  <token name="auth-login" scope="login" />
+  <token name="project-read" scope="project.read" />
+  <token name="project-write" scope="project.write" />
+  <!-- Add additional endpoint scopes as needed -->
+</tokens>
