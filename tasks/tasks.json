@@ -117,13 +117,13 @@
       "id": "F-05",
       "phase": "P0",
       "title": "Metadata DB và generation job registry",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-03",
         "F-07"
       ],
       "acceptance": "Use EF Core + Npgsql/PostgreSQL for metadata and GenerationJob persistence; migrations, transactions, uniqueness/claim concurrency tests; keep business manifests as versioned project artifacts.",
-      "notes": ""
+      "notes": "Added EF Core 10/Npgsql 10 metadata DbContext, initial generation_jobs migration, workspace-scoped idempotency uniqueness, transactional FOR UPDATE SKIP LOCKED claims, optional ConnectionStrings:Metadata registration, and PostgreSQL Testcontainers coverage. Verification: 84 .NET tests including 2 PostgreSQL tests, 22 Python tests, API smoke passed. Remaining: integrate job creation into an API/use case, verify project artifact references end-to-end, and complete migration operational wiring before DONE."
     },
     {
       "id": "F-06",

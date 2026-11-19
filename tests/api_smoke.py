@@ -12,9 +12,11 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def request(base_url, path, method="GET", payload=None):
+def request(base_url, path, method="GET", payload=None, token=None):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if data is not None else {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     req = Request(base_url + path, data=data, headers=headers, method=method)
     try:
         with urlopen(req, timeout=3) as response:
@@ -38,6 +40,15 @@ def main():
         base_url = f"http://127.0.0.1:{port}"
         environment = os.environ.copy()
         environment["BUSINESSFORGE_ROOT"] = str(workspace)
+        environment["JWT_SECRET"] = "api-smoke-test-only-" + os.urandom(32).hex()
+        environment["BootstrapAdmin__Username"] = "api-smoke-admin"
+        environment["BootstrapAdmin__Password"] = "ApiSmokePass123!"
+        smoke_workspace_id = "11111111-1111-4111-8111-111111111111"
+        environment["BootstrapAdmin__WorkspaceId"] = smoke_workspace_id
+        environment["BootstrapAdmin__WorkspaceName"] = "ApiSmokeWorkspace"
+        workspace_projects = workspace / ".businessforge" / "workspaces" / smoke_workspace_id / "projects"
+        workspace_projects.mkdir(parents=True)
+        shutil.copytree(ROOT / "business" / "projects", workspace_projects, dirs_exist_ok=True)
         log_path = workspace / "api.log"
         project = ROOT / "src" / "BusinessForge.ControlApi" / "BusinessForge.ControlApi.csproj"
 
@@ -71,7 +82,16 @@ def main():
                         f"Control API did not become healthy. Log: {log_path.read_text(encoding='utf-8')}"
                     )
 
-                status, projects = request(base_url, "/api/projects")
+                status, login = request(
+                    base_url,
+                    "/api/auth/login",
+                    "POST",
+                    {"username": "api-smoke-admin", "password": "ApiSmokePass123!"},
+                )
+                assert status == 200, (status, login)
+                token = login["token"]
+
+                status, projects = request(base_url, "/api/projects", token=token)
                 assert status == 200
                 actual_ids = [item["id"] for item in projects]
                 actual_set = set(actual_ids)
@@ -96,6 +116,7 @@ def main():
                         "name": "Smoke Project",
                         "description": "Registry integration test",
                     },
+                    token=token,
                 )
                 assert status == 201, (status, created)
                 assert created["id"] == "smoke-project"
@@ -106,11 +127,12 @@ def main():
                     "/api/projects",
                     "POST",
                     {"slug": "smoke-project", "name": "Duplicate Project"},
+                    token=token,
                 )
                 assert status == 409, (status, duplicate)
 
                 status, default_settings = request(
-                    base_url, "/api/projects/smoke-project/settings"
+                    base_url, "/api/projects/smoke-project/settings", token=token
                 )
                 assert status == 200
                 assert default_settings == {
@@ -130,13 +152,14 @@ def main():
                         "generateBackend": False,
                         "generateFrontend": True,
                     },
+                    token=token,
                 )
                 assert status == 200
                 assert updated_settings["databaseProvider"] == "SQLite"
                 assert updated_settings["buildConfiguration"] == "Release"
                 assert updated_settings["generateBackend"] is False
 
-                status, crm_settings = request(base_url, "/api/projects/crm/settings")
+                status, crm_settings = request(base_url, "/api/projects/crm/settings", token=token)
                 assert status == 200
                 assert crm_settings["databaseProvider"] == "PostgreSQL"
                 assert crm_settings["buildConfiguration"] == "Debug"
@@ -146,6 +169,7 @@ def main():
                     "/api/projects",
                     "POST",
                     {"slug": "../escape", "name": "Invalid Project"},
+                    token=token,
                 )
                 assert status == 400, (status, invalid)
 
@@ -159,13 +183,14 @@ def main():
                         "generateBackend": True,
                         "generateFrontend": True,
                     },
+                    token=token,
                 )
                 assert status == 400, (status, invalid_settings)
 
-                assert (workspace / "business" / "projects" / "smoke-project.json").is_file()
-                assert (workspace / ".businessforge" / "projects.json").is_file()
+                assert (workspace_projects / "smoke-project.json").is_file()
+                assert (workspace / ".businessforge" / "workspaces" / smoke_workspace_id / "projects.json").is_file()
                 assert (
-                    workspace / ".businessforge" / "project-settings" / "smoke-project.json"
+                    workspace / ".businessforge" / "workspaces" / smoke_workspace_id / "project-settings" / "smoke-project.json"
                 ).is_file()
                 assert not (workspace / "business" / "escape.json").exists()
 

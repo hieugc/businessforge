@@ -8,6 +8,8 @@ using BusinessForge.ControlApi.Auth.Endpoints;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Projects;
+using BusinessForge.ControlApi.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -126,6 +128,12 @@ builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
     builder.Services.AddSingleton<WorkspaceMembershipService>();
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
+
+var metadataConnectionString = builder.Configuration.GetConnectionString("Metadata");
+if (!string.IsNullOrWhiteSpace(metadataConnectionString))
+{
+    builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
+}
 
 // ---- Application ----------------------------------------------------------
 var app = builder.Build();
