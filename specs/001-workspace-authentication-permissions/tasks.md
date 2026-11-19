@@ -99,7 +99,7 @@
 ### Authorization Policy Configuration
 
 - [ ] T110 [US2] Configure policies in `src/BusinessForge.ControlApi/Program.cs` with hierarchical role requirements (RequireEditor checks role >= Editor, RequireAdmin checks role == Admin per data-model.md Role enum values)
-- [ ] T111 [US2] Update政策 accessor to include role-based permission checks (filter projects by user's role per data-model.md WorkspaceMembership.Role)
+- [ ] T111 [US2] Update policy accessor to include role-based permission checks (filter projects by user's role per data-model.md WorkspaceMembership.Role)
 
 ### User Management Endpoints (Admin Only)
 

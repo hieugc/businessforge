@@ -50,7 +50,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
         var seed = identityService.CreateUserAsync("testadmin", "TestAdminPass123!", _workspaceId, Role.Admin,
             CancellationToken.None).GetAwaiter().GetResult();
         if (!seed.Result.Succeeded)
-            throw new InvalidOperationException($"Failed to seed test admin user: {string.Join("; ", seed.Result.Errors)}");
+            throw new InvalidOperationException($"Failed to seed test admin user: {string.Join("; ", seed.Result.Errors.Select(e => e.Description))}");
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

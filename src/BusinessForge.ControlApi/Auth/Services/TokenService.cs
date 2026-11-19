@@ -43,8 +43,8 @@ public sealed class TokenService
             Encoding.UTF8.GetBytes(_jwtOptions.SecretKey ?? string.Empty));
 
         var token = new JwtSecurityToken(
-            issuer: "BusinessForge.ControlApi",
-            audience: "BusinessForge.ControlApi",
+            issuer: "businessforge",
+            audience: "businessforge",
             claims: claims,
             expires: expiresAt.UtcDateTime,
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));

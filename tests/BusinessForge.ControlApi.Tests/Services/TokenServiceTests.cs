@@ -67,8 +67,8 @@ public class TokenServiceTests
         token.Claims.Should().ContainSingle(c => c.Type == "unique_name" && c.Value == "testuser");
         token.Claims.Should().ContainSingle(c => c.Type == "workspace_id" && c.Value == workspaceId.ToString());
         token.Claims.Should().ContainSingle(c => c.Type == "role" && c.Value == "Admin");
-        token.Claims.Should().ContainSingle(c => c.Type == "iss" && c.Value == "BusinessForge.ControlApi");
-        token.Claims.Should().ContainSingle(c => c.Type == "aud" && c.Value == "BusinessForge.ControlApi");
+        token.Claims.Should().ContainSingle(c => c.Type == "iss" && c.Value == "businessforge");
+        token.Claims.Should().ContainSingle(c => c.Type == "aud" && c.Value == "businessforge");
     }
 
     [Fact]

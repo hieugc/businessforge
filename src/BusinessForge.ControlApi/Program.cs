@@ -56,6 +56,11 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
+        // Keep claims as-is (no remapping to ClaimTypes). The authorization
+        // policies and WorkspaceAccessor look up claims by their literal
+        // short names ("role", "workspace_id"), so inbound claim mapping
+        // would silently break them.
+        options.MapInboundClaims = false;
     });
 
 builder.Services.AddAuthorization(options =>
