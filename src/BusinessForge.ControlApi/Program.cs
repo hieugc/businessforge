@@ -1,26 +1,95 @@
+using System;
+using System.Security.Claims;
+using System.Text;
+using BusinessForge.ControlApi.Auth.Configuration;
+using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Projects;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ---- Configuration binding -------------------------------------------------
+var identityOptions = new IdentityOptions();
+builder.Configuration.Bind("Jwt", identityOptions.Jwt);
+
+// Resolve the JWT signing key from configuration, falling back to the
+// JWT_SECRET environment variable so the service can be configured via
+// environment variables alone (e.g. in containers and test hosts).
+if (string.IsNullOrEmpty(identityOptions.Jwt.SecretKey))
+{
+    identityOptions.Jwt.SecretKey = Environment.GetEnvironmentVariable("JWT_SECRET");
+}
+
+// Fail fast if no JWT secret is configured — a missing secret means tokens
+// cannot be signed or validated, so the service is unusable.
+if (string.IsNullOrEmpty(identityOptions.Jwt.SecretKey))
+{
+    throw new InvalidOperationException(
+        "JWT SecretKey is not configured. Set the 'Jwt:SecretKey' value in configuration or the JWT_SECRET environment variable.");
+}
+
+// ---- Services -------------------------------------------------------------
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = "businessforge",
+            ValidateAudience = true,
+            ValidAudience = "businessforge",
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(identityOptions.Jwt.SecretKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddHttpContextAccessor();
+
 var workspaceRoot = Environment.GetEnvironmentVariable("BUSINESSFORGE_ROOT")
     ?? Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", ".."));
 
+builder.Services.AddSingleton(new FileUserStore(workspaceRoot));
+builder.Services.AddSingleton<FileUserPasswordStore>();
+builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
 
+// ---- Application ----------------------------------------------------------
 var app = builder.Build();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "BusinessForge.ControlApi" }));
 
-app.MapGet("/api/projects", async (ProjectRegistry registry, CancellationToken cancellationToken) =>
-    Results.Ok(await registry.ListAsync(cancellationToken)));
+app.MapGet("/api/auth/me", (ClaimsPrincipal user) =>
+{
+    var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var workspaceId = user.FindFirst("workspace_id")?.Value;
+    var role = user.FindFirst(ClaimTypes.Role)?.Value;
+    return Results.Ok(new { userId, workspaceId, role });
+})
+.RequireAuthorization();
+
+app.MapGet("/api/projects", async (
+    ProjectRegistry registry,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+    Results.Ok(await registry.ListAsync(workspaceAccessor.GetRequiredWorkspaceId(), cancellationToken)));
 
 app.MapGet("/api/projects/{projectId}", async (
     string projectId,
     ProjectRegistry registry,
+    WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
 {
     try
     {
-        var project = await registry.GetAsync(projectId, cancellationToken);
+        var project = await registry.GetAsync(
+            workspaceAccessor.GetRequiredWorkspaceId(), projectId, cancellationToken);
         return project is null ? Results.NotFound() : Results.Ok(project);
     }
     catch (ArgumentException exception)
@@ -32,11 +101,13 @@ app.MapGet("/api/projects/{projectId}", async (
 app.MapPost("/api/projects", async (
     CreateProjectRequest request,
     ProjectRegistry registry,
+    WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
 {
     try
     {
-        var project = await registry.CreateAsync(request, cancellationToken);
+        var project = await registry.CreateAsync(
+            workspaceAccessor.GetRequiredWorkspaceId(), request, cancellationToken);
         return Results.Created($"/api/projects/{project.Id}", project);
     }
     catch (ProjectAlreadyExistsException exception)
@@ -52,11 +123,13 @@ app.MapPost("/api/projects", async (
 app.MapGet("/api/projects/{projectId}/settings", async (
     string projectId,
     ProjectRegistry registry,
+    WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
 {
     try
     {
-        var settings = await registry.GetSettingsAsync(projectId, cancellationToken);
+        var settings = await registry.GetSettingsAsync(
+            workspaceAccessor.GetRequiredWorkspaceId(), projectId, cancellationToken);
         return settings is null ? Results.NotFound() : Results.Ok(settings);
     }
     catch (ArgumentException exception)
@@ -69,11 +142,13 @@ app.MapPut("/api/projects/{projectId}/settings", async (
     string projectId,
     ProjectSettings settings,
     ProjectRegistry registry,
+    WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
 {
     try
     {
-        var updated = await registry.UpdateSettingsAsync(projectId, settings, cancellationToken);
+        var updated = await registry.UpdateSettingsAsync(
+            workspaceAccessor.GetRequiredWorkspaceId(), projectId, settings, cancellationToken);
         return updated is null ? Results.NotFound() : Results.Ok(updated);
     }
     catch (ArgumentException exception)

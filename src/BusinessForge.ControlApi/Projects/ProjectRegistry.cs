@@ -41,32 +41,34 @@ public sealed class ProjectRegistry
         WriteIndented = true
     };
 
-    private readonly string _manifestDirectory;
-    private readonly string _stateDirectory;
-    private readonly string _settingsDirectory;
-    private readonly string _registryPath;
+    private readonly string _workspaceRoot;
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    private sealed record WorkspaceLayout(
+        string StateDirectory,
+        string ManifestDirectory,
+        string SettingsDirectory,
+        string RegistryPath);
 
     public ProjectRegistry(string workspaceRoot)
     {
-        var root = Path.GetFullPath(workspaceRoot);
-        _manifestDirectory = Path.GetFullPath(Path.Combine(root, "business", "projects"));
-        _stateDirectory = Path.GetFullPath(Path.Combine(root, ".businessforge"));
-        _settingsDirectory = ResolveInside(_stateDirectory, "project-settings");
-        _registryPath = ResolveInside(_stateDirectory, "projects.json");
+        _workspaceRoot = Path.GetFullPath(workspaceRoot);
     }
 
-    public async Task<IReadOnlyList<ProjectSummary>> ListAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProjectSummary>> ListAsync(
+        Guid workspaceId,
+        CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            var registrations = await EnsureRegistryAsync(cancellationToken);
+            var layout = LayoutFor(workspaceId);
+            var registrations = await EnsureRegistryAsync(layout, cancellationToken);
             var projects = new List<ProjectSummary>();
 
             foreach (var registration in registrations.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
             {
-                var summary = await ToSummaryAsync(registration, cancellationToken);
+                var summary = await ToSummaryAsync(layout, registration, cancellationToken);
                 if (summary is not null)
                     projects.Add(summary);
             }
@@ -79,14 +81,18 @@ public sealed class ProjectRegistry
         }
     }
 
-    public async Task<ProjectSummary?> GetAsync(string projectId, CancellationToken cancellationToken = default)
+    public async Task<ProjectSummary?> GetAsync(
+        Guid workspaceId,
+        string projectId,
+        CancellationToken cancellationToken = default)
     {
         ValidateSlug(projectId);
-        var projects = await ListAsync(cancellationToken);
+        var projects = await ListAsync(workspaceId, cancellationToken);
         return projects.FirstOrDefault(x => string.Equals(x.Id, projectId, StringComparison.Ordinal));
     }
 
     public async Task<ProjectSummary> CreateAsync(
+        Guid workspaceId,
         CreateProjectRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -101,18 +107,20 @@ public sealed class ProjectRegistry
         if (description.Length > 500)
             throw new ArgumentException("Project description cannot exceed 500 characters.", nameof(request));
 
+        var layout = LayoutFor(workspaceId);
+
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            var registrations = await EnsureRegistryAsync(cancellationToken);
-            var manifestPath = ManifestPath(slug);
-            var settingsPath = SettingsPath(slug);
+            var registrations = await EnsureRegistryAsync(layout, cancellationToken);
+            var manifestPath = ManifestPath(layout, slug);
+            var settingsPath = SettingsPath(layout, slug);
 
             if (registrations.Any(x => x.Id == slug) || File.Exists(manifestPath))
                 throw new ProjectAlreadyExistsException(slug);
 
-            Directory.CreateDirectory(_manifestDirectory);
-            Directory.CreateDirectory(_settingsDirectory);
+            Directory.CreateDirectory(layout.ManifestDirectory);
+            Directory.CreateDirectory(layout.SettingsDirectory);
 
             var registration = new ProjectRegistration(
                 slug,
@@ -135,7 +143,7 @@ public sealed class ProjectRegistry
                 await WriteJsonAtomicallyAsync(manifestPath, manifest, cancellationToken);
                 await WriteJsonAtomicallyAsync(settingsPath, new ProjectSettings(), cancellationToken);
                 registrations.Add(registration);
-                await WriteRegistryAsync(registrations, cancellationToken);
+                await WriteRegistryAsync(layout, registrations, cancellationToken);
             }
             catch
             {
@@ -144,7 +152,7 @@ public sealed class ProjectRegistry
                 throw;
             }
 
-            return (await ToSummaryAsync(registration, cancellationToken))
+            return (await ToSummaryAsync(layout, registration, cancellationToken))
                 ?? throw new InvalidOperationException("Created project manifest could not be read.");
         }
         finally
@@ -154,18 +162,21 @@ public sealed class ProjectRegistry
     }
 
     public async Task<ProjectSettings?> GetSettingsAsync(
+        Guid workspaceId,
         string projectId,
         CancellationToken cancellationToken = default)
     {
         ValidateSlug(projectId);
+        var layout = LayoutFor(workspaceId);
+
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            var registrations = await EnsureRegistryAsync(cancellationToken);
-            if (!registrations.Any(x => x.Id == projectId) || !File.Exists(ManifestPath(projectId)))
+            var registrations = await EnsureRegistryAsync(layout, cancellationToken);
+            if (!registrations.Any(x => x.Id == projectId) || !File.Exists(ManifestPath(layout, projectId)))
                 return null;
 
-            return await ReadSettingsAsync(projectId, cancellationToken);
+            return await ReadSettingsAsync(layout, projectId, cancellationToken);
         }
         finally
         {
@@ -174,22 +185,24 @@ public sealed class ProjectRegistry
     }
 
     public async Task<ProjectSettings?> UpdateSettingsAsync(
+        Guid workspaceId,
         string projectId,
         ProjectSettings settings,
         CancellationToken cancellationToken = default)
     {
         ValidateSlug(projectId);
         var validated = ValidateSettings(settings);
+        var layout = LayoutFor(workspaceId);
 
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            var registrations = await EnsureRegistryAsync(cancellationToken);
-            if (!registrations.Any(x => x.Id == projectId) || !File.Exists(ManifestPath(projectId)))
+            var registrations = await EnsureRegistryAsync(layout, cancellationToken);
+            if (!registrations.Any(x => x.Id == projectId) || !File.Exists(ManifestPath(layout, projectId)))
                 return null;
 
-            Directory.CreateDirectory(_settingsDirectory);
-            await WriteJsonAtomicallyAsync(SettingsPath(projectId), validated, cancellationToken);
+            Directory.CreateDirectory(layout.SettingsDirectory);
+            await WriteJsonAtomicallyAsync(SettingsPath(layout, projectId), validated, cancellationToken);
             return validated;
         }
         finally
@@ -198,15 +211,28 @@ public sealed class ProjectRegistry
         }
     }
 
-    private async Task<List<ProjectRegistration>> EnsureRegistryAsync(CancellationToken cancellationToken)
+    private WorkspaceLayout LayoutFor(Guid workspaceId)
     {
-        Directory.CreateDirectory(_manifestDirectory);
-        Directory.CreateDirectory(_stateDirectory);
-        Directory.CreateDirectory(_settingsDirectory);
+        var stateDirectory = Path.GetFullPath(
+            Path.Combine(_workspaceRoot, ".businessforge", "workspaces", workspaceId.ToString("D")));
+        return new WorkspaceLayout(
+            stateDirectory,
+            ResolveInside(stateDirectory, "projects"),
+            ResolveInside(stateDirectory, "project-settings"),
+            ResolveInside(stateDirectory, "projects.json"));
+    }
 
-        var registryExists = File.Exists(_registryPath);
+    private async Task<List<ProjectRegistration>> EnsureRegistryAsync(
+        WorkspaceLayout layout,
+        CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(layout.ManifestDirectory);
+        Directory.CreateDirectory(layout.StateDirectory);
+        Directory.CreateDirectory(layout.SettingsDirectory);
+
+        var registryExists = File.Exists(layout.RegistryPath);
         var registrations = registryExists
-            ? await ReadRegistryAsync(cancellationToken)
+            ? await ReadRegistryAsync(layout, cancellationToken)
             : new List<ProjectRegistration>();
 
         var knownIds = new HashSet<string>(StringComparer.Ordinal);
@@ -218,7 +244,7 @@ public sealed class ProjectRegistry
         }
 
         var changed = false;
-        foreach (var manifestPath in Directory.EnumerateFiles(_manifestDirectory, "*.json").OrderBy(x => x, StringComparer.Ordinal))
+        foreach (var manifestPath in Directory.EnumerateFiles(layout.ManifestDirectory, "*.json").OrderBy(x => x, StringComparer.Ordinal))
         {
             var slug = Path.GetFileNameWithoutExtension(manifestPath);
             if (!SlugPattern.IsMatch(slug))
@@ -244,31 +270,35 @@ public sealed class ProjectRegistry
         }
 
         if (!registryExists || changed)
-            await WriteRegistryAsync(registrations, cancellationToken);
+            await WriteRegistryAsync(layout, registrations, cancellationToken);
 
         return registrations;
     }
 
-    private async Task<List<ProjectRegistration>> ReadRegistryAsync(CancellationToken cancellationToken)
+    private async Task<List<ProjectRegistration>> ReadRegistryAsync(
+        WorkspaceLayout layout,
+        CancellationToken cancellationToken)
     {
-        var json = await File.ReadAllTextAsync(_registryPath, cancellationToken);
+        var json = await File.ReadAllTextAsync(layout.RegistryPath, cancellationToken);
         return JsonSerializer.Deserialize<List<ProjectRegistration>>(json, JsonOptions)
             ?? new List<ProjectRegistration>();
     }
 
     private async Task WriteRegistryAsync(
+        WorkspaceLayout layout,
         IEnumerable<ProjectRegistration> registrations,
         CancellationToken cancellationToken)
     {
         var ordered = registrations.OrderBy(x => x.Id, StringComparer.Ordinal).ToList();
-        await WriteJsonAtomicallyAsync(_registryPath, ordered, cancellationToken);
+        await WriteJsonAtomicallyAsync(layout.RegistryPath, ordered, cancellationToken);
     }
 
     private async Task<ProjectSummary?> ToSummaryAsync(
+        WorkspaceLayout layout,
         ProjectRegistration registration,
         CancellationToken cancellationToken)
     {
-        var path = ManifestPath(registration.Id);
+        var path = ManifestPath(layout, registration.Id);
         if (!File.Exists(path))
             return null;
 
@@ -279,7 +309,7 @@ public sealed class ProjectRegistry
                 ? entities.GetArrayLength()
                 : 0;
 
-        var settings = await ReadSettingsAsync(registration.Id, cancellationToken);
+        var settings = await ReadSettingsAsync(layout, registration.Id, cancellationToken);
         return new ProjectSummary(
             registration.Id,
             registration.Name,
@@ -290,10 +320,11 @@ public sealed class ProjectRegistry
     }
 
     private async Task<ProjectSettings> ReadSettingsAsync(
+        WorkspaceLayout layout,
         string projectId,
         CancellationToken cancellationToken)
     {
-        var path = SettingsPath(projectId);
+        var path = SettingsPath(layout, projectId);
         if (!File.Exists(path))
             return new ProjectSettings();
 
@@ -327,16 +358,16 @@ public sealed class ProjectRegistry
         };
     }
 
-    private string ManifestPath(string slug)
+    private static string ManifestPath(WorkspaceLayout layout, string slug)
     {
         ValidateSlug(slug);
-        return ResolveInside(_manifestDirectory, slug + ".json");
+        return ResolveInside(layout.ManifestDirectory, slug + ".json");
     }
 
-    private string SettingsPath(string slug)
+    private static string SettingsPath(WorkspaceLayout layout, string slug)
     {
         ValidateSlug(slug);
-        return ResolveInside(_settingsDirectory, slug + ".json");
+        return ResolveInside(layout.SettingsDirectory, slug + ".json");
     }
 
     private static string ResolveInside(string directory, string child)
