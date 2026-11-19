@@ -53,7 +53,7 @@ public class WorkspaceAuthorizationHandler : AuthorizationHandler<WorkspaceAcces
         if (method == HttpMethods.Get || method == HttpMethods.Head || method == HttpMethods.Options)
         {
             // Read – treat as not found (404). We cannot set status here, but downstream can interpret the failure.
-            context.Fail(); // Failure will be turned into 403 by default; handling 404 is done elsewhere.
+            context.Fail(); // Failure will be turned into 404 for reads via custom middleware
         }
         else
         {

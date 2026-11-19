@@ -18,6 +18,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     private readonly JwtSecurityTokenHandler _tokenHandler;
     private readonly SigningCredentials _signingCredentials;
     private readonly Guid _workspaceId = Guid.NewGuid();
+    private string _adminUserId = string.Empty;
 
     public RegisterEndpointTests()
     {
@@ -51,6 +52,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
             CancellationToken.None).GetAwaiter().GetResult();
         if (!seed.Result.Succeeded)
             throw new InvalidOperationException($"Failed to seed test admin user: {string.Join("; ", seed.Result.Errors.Select(e => e.Description))}");
+        _adminUserId = seed.User!.Id;
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -61,7 +63,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
         Directory.Delete(_tempRoot, recursive: true);
     }
 
-    private string CreateToken(Guid workspaceId, string role, string userId = "testadmin")
+    private string CreateToken(Guid workspaceId, string role, string userId)
     {
         var token = new JwtSecurityToken(
             issuer: "businessforge",
@@ -96,7 +98,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Bearer", CreateToken(_workspaceId, "Admin"));
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
 
         var response = await client.SendAsync(
             CreateRegisterRequest("newuser", "NewPass123!", "Editor", null));
@@ -112,7 +114,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Bearer", CreateToken(_workspaceId, "Admin"));
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
 
         // First registration succeeds.
         (await client.SendAsync(CreateRegisterRequest("dupuser", "Pass12345!", "Viewer", null)))
@@ -137,7 +139,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Bearer", CreateToken(_workspaceId, "Admin"));
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
 
         var response = await client.SendAsync(CreateRegisterRequest("a", "Pass12345!", "Viewer", null));
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
@@ -148,7 +150,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Bearer", CreateToken(_workspaceId, "Admin"));
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
 
         var response = await client.SendAsync(CreateRegisterRequest("bad username!", "Pass12345!", "Viewer", null));
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
@@ -159,7 +161,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Bearer", CreateToken(_workspaceId, "Admin"));
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
 
         var response = await client.SendAsync(CreateRegisterRequest("shortpw", "abc", "Viewer", null));
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
@@ -170,7 +172,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Bearer", CreateToken(_workspaceId, "Admin"));
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
 
         var response = await client.SendAsync(CreateRegisterRequest("badrole", "Pass12345!", "SuperUser", null));
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
@@ -181,7 +183,7 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Bearer", CreateToken(_workspaceId, "Admin"));
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
 
         var response = await client.SendAsync(CreateRegisterRequest("defaultrole", "Pass12345!", null, null));
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.Created);

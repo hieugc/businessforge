@@ -1,4 +1,5 @@
 using System;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using BusinessForge.ControlApi.Auth.Authorization;
@@ -9,6 +10,7 @@ using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Projects;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -22,6 +24,33 @@ builder.Services.Configure<BootstrapAdminOptions>(builder.Configuration.GetSecti
 // ---- Configuration binding -------------------------------------------------
 var identityOptions = new IdentityOptions();
 builder.Configuration.Bind("Jwt", identityOptions.Jwt);
+
+    // Add JWT token validation event to check workspace membership liveness
+    builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+    {
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                          ?? context.Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out var userGuid))
+                {
+                    // No user ID claim or invalid format – clear authentication
+                    context.Fail("Invalid user ID claim");
+                    return;
+                }
+
+                var membershipService = context.HttpContext.RequestServices.GetRequiredService<WorkspaceMembershipService>();
+                var membership = await membershipService.GetUserMembershipAsync(userGuid, context.HttpContext.RequestAborted);
+                if (membership == null)
+                {
+                    // No active membership – clear authentication
+                    context.Fail("Inactive membership");
+                }
+            }
+        };
+    });
 
 // Resolve the JWT signing key from configuration, falling back to the
 // JWT_SECRET environment variable so the service can be configured via
@@ -63,7 +92,8 @@ builder.Services
         options.MapInboundClaims = false;
     });
 
-builder.Services.AddAuthorization(options =>
+builder.Services.AddSingleton<IAuthorizationHandler, WorkspaceAuthorizationHandler>();
+    builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(PolicyClaims.RequireAuthentication, policy => policy.RequireAuthenticatedUser());
     options.AddPolicy(PolicyClaims.RequireViewer, policy => policy.RequireAssertion(context =>
@@ -93,6 +123,7 @@ builder.Services.AddSingleton(new FileUserStore(workspaceRoot));
 builder.Services.AddSingleton<IdentityService>();
 builder.Services.AddSingleton<FileUserPasswordStore>();
 builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
+    builder.Services.AddSingleton<WorkspaceMembershipService>();
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
 

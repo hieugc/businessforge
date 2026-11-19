@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using BusinessForge.ControlApi.Auth.Configuration;
+using BusinessForge.ControlApi.Auth.Models;
+using BusinessForge.ControlApi.Auth.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -15,6 +17,8 @@ public class JwtAuthenticationTests : IAsyncLifetime
     private readonly string _tempRoot;
     private readonly JwtSecurityTokenHandler _tokenHandler;
     private readonly SigningCredentials _signingCredentials;
+    private string _testUserId = string.Empty;
+    private string _testWorkspaceId = string.Empty;
 
     public JwtAuthenticationTests()
     {
@@ -80,7 +84,7 @@ public class JwtAuthenticationTests : IAsyncLifetime
     public async Task AuthEndpoint_WithValidToken_Returns200()
     {
         var client = _factory.CreateClient();
-        var token = CreateToken("user-123", "ws-456", "Editor");
+        var token = CreateToken(_testUserId, _testWorkspaceId, "Editor");
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
         var response = await client.GetAsync("/api/auth/me");
@@ -105,7 +109,25 @@ public class JwtAuthenticationTests : IAsyncLifetime
         response.StatusCode.Should().BeOneOf(System.Net.HttpStatusCode.Unauthorized, System.Net.HttpStatusCode.Forbidden);
     }
 
-    public Task InitializeAsync() => Task.CompletedTask;
+    public async Task InitializeAsync()
+    {
+        var identityService = _factory.Services.GetRequiredService<IdentityService>();
+        _testWorkspaceId = Guid.NewGuid().ToString();
+        var seed = await identityService.CreateUserAsync(
+            "testuser",
+            "TestPass123!",
+            Guid.Parse(_testWorkspaceId),
+            Role.Editor,
+            CancellationToken.None);
+
+        if (!seed.Result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Failed to seed test user: {string.Join("; ", seed.Result.Errors.Select(error => error.Description))}");
+        }
+
+        _testUserId = seed.User!.Id;
+    }
 
     public async Task DisposeAsync()
     {
