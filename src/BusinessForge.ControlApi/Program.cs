@@ -178,7 +178,8 @@ app.MapGet("/api/projects/{projectId}/settings", async (
     {
         return Results.BadRequest(new { error = exception.Message });
     }
-});
+})
+.RequireAuthorization(PolicyClaims.RequireViewer);
 
 app.MapPut("/api/projects/{projectId}/settings", async (
     string projectId,
@@ -197,6 +198,135 @@ app.MapPut("/api/projects/{projectId}/settings", async (
     {
         return Results.BadRequest(new { error = exception.Message });
     }
-});
+})
+.RequireAuthorization(PolicyClaims.RequireEditor);
+
+app.MapGet("/api/users", async (
+    IdentityService identityService,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var allUsers = await identityService.UserStore.ListAllAsync(cancellationToken);
+        // Filter users from the current workspace only
+        var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+        var users = allUsers.Where(u => u.WorkspaceId == workspaceId).ToList();
+        return Results.Ok(users);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.NotFound(new { error = "No active workspace. Configure workspace in .businessforge/workspaces/{workspaceId}/workspace.json" });
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireAdmin);
+
+app.MapPost("/api/users", async (
+    CreateUserRequest request,
+    IdentityService identityService,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+        var result = await identityService.CreateUserAsync(request.Username, request.Password, workspaceId, Enum.Parse<BusinessForge.ControlApi.Auth.Models.Role>(request.Role), cancellationToken);
+
+        if (!result.Result.Succeeded)
+        {
+            if (result.Result.Errors is not null)
+            {
+                if (result.Result.Errors.Any(e => e.Description.Equals("A user with that username already exists", StringComparison.OrdinalIgnoreCase)))
+                {
+                    return Results.Conflict(result.Result.Errors.Select(e => e.Description).ToList());
+                }
+                return Results.BadRequest(result.Result.Errors.Select(e => e.Description).ToList());
+            }
+            return Results.BadRequest(new { error = "Failed to create user" });
+        }
+
+        return Results.Created($"/api/users/{result.User!.Id}", result.User);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.BadRequest(new { error = "Workspace not available" });
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireAdmin);
+
+app.MapPut("/api/users/{userId}/role", async (
+    string userId,
+    RoleRequest request,
+    IdentityService identityService,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        // Note: This is a slight change from the spec. The role should be updated in the user record
+        // rather than the workspace membership. The WorkspaceMembership entity may have been conflated
+        // with the user role. We will update the user's role directly.
+        var user = await identityService.LoadUserByIdAsync(userId, cancellationToken);
+        if (user is null)
+        {
+            return Results.NotFound(new { error = "User not found" });
+        }
+
+        // Check if user is actually in this workspace
+        var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+        if (user.WorkspaceId != workspaceId)
+        {
+            return Results.NotFound(new { error = "User not found in workspace" });
+        }
+
+        if (!Enum.IsDefined(typeof(BusinessForge.ControlApi.Auth.Models.Role), request.Role))
+        {
+            return Results.BadRequest(new { error = "Invalid role" });
+        }
+
+        // Update user role
+        var updated = await identityService.UpdateUserAsync(user.Id, new UpdateUserFields(Role: Enum.Parse<BusinessForge.ControlApi.Auth.Models.Role>(request.Role)), cancellationToken);
+        return Results.Ok(updated);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.NotFound(new { error = "User not found" });
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireAdmin);
+
+app.MapDelete("/api/users/{userId}", async (
+    string userId,
+    IdentityService identityService,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        await identityService.DeleteUserAsync(userId, cancellationToken);
+        return Results.Ok(new { message = "User deleted" });
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.NotFound(new { error = "User not found" });
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireAdmin);
 
 app.Run();

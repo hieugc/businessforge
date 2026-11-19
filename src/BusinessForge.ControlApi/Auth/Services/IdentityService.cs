@@ -111,6 +111,43 @@ public sealed class IdentityService
         return new CreateUserResult(IdentityResult.Success, user);
     }
 
+    /// <summary>
+    /// Updates a user with the provided fields.
+    /// </summary>
+    public async Task<UpdateUserResult> UpdateUserAsync(
+        string userId,
+        UpdateUserFields fields,
+        CancellationToken cancellationToken)
+    {
+        var user = await LoadUserByIdAsync(userId, cancellationToken);
+        if (user is null)
+            return new UpdateUserResult(
+                IdentityResult.Failed(new IdentityError { Description = "User not found." }),
+                null);
+
+        if (fields.Role.HasValue)
+            user.Role = fields.Role.Value;
+        if (fields.IsActive.HasValue)
+            user.IsActive = fields.IsActive.Value;
+
+        var result = await _userStore.UpdateAsync(user, cancellationToken);
+        return result.Succeeded
+            ? new UpdateUserResult(IdentityResult.Success, user)
+            : new UpdateUserResult(result, null);
+    }
+
+    /// <summary>
+    /// Deletes a user by ID.
+    /// </summary>
+    public async Task<IdentityResult> DeleteUserAsync(string userId, CancellationToken cancellationToken)
+    {
+        var user = await LoadUserByIdAsync(userId, cancellationToken);
+        if (user is null)
+            return IdentityResult.Failed(new IdentityError { Description = "User not found." });
+
+        return await _userStore.DeleteAsync(user, cancellationToken);
+    }
+
     private static IdentityError[]? Validate(string username, string password, Role role)
     {
         if (string.IsNullOrEmpty(username))
@@ -164,3 +201,8 @@ public sealed class IdentityService
 /// Result of a user creation attempt.
 /// </summary>
 public sealed record CreateUserResult(IdentityResult Result, User? User);
+
+/// <summary>
+/// Result of a user update attempt.
+/// </summary>
+public sealed record UpdateUserResult(IdentityResult Result, User? User);

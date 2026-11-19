@@ -152,6 +152,12 @@ public sealed class FileUserStore : IUserStore<User>, IUserPasswordStore<User>
         return IdentityResult.Success;
     }
 
+    public async Task<IList<User>> ListAllAsync(CancellationToken cancellationToken)
+    {
+        var users = await LoadAsync(cancellationToken);
+        return users.Select(FromStored).ToList();
+    }
+
     public void Dispose() { /* No unmanaged resources */ }
 
     // ---------- IUserPasswordStore implementation ----------
