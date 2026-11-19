@@ -21,3 +21,4 @@ __pycache__/
 .businessforge/projects.json
 .businessforge/project-settings/
 .superpowers/
+.worktrees/
