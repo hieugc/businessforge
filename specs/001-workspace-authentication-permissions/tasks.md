@@ -28,30 +28,30 @@
 
 - [x] T010 [P] [Foundational] Create `src/BusinessForge.ControlApi/Auth/Configuration/IdentityOptions.cs` with `JwtOptions` binding to `appsettings.json` (token lifetime, secret key)
 - [x] T011 [P] [Foundational] Create `custom-tokens.xml` file with scope definitions for BusinessForge.ControlApi endpoints
-- [ ] T012 [Foundational] Configure `AddAuthentication(JwtBearerDefaults.AuthenticationType)` with `AddJwtBearer` in `Program.cs` (template: `var builder = WebApplication.CreateBuilder(args); ... app.UseAuthentication(); app.UseAuthorization();`)
+- [x] T012 [Foundational] Configure `AddAuthentication(JwtBearerDefaults.AuthenticationType)` with `AddJwtBearer` in `Program.cs` (template: `var builder = WebApplication.CreateBuilder(args); ... app.UseAuthentication(); app.UseAuthorization();`)
 
 ### User Store Implementation (File-Based Identity)
 
-- [ ] T020 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserStore.cs` extending `IUserStore<User>` for identity management (create user, delete user, get user, update user from data-model.md User entity)
-- [ ] T021 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserPasswordStore.cs` extending `IUserPasswordStore<User>` using `PasswordHasher.VerifyHashedPassword` (PBKDF2, SHA-256, 100k iterations from data-model.md)
-- [ ] T022 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserStore.cn` extending `IUserStorè.m/User>` and `IRoleStore<User>` for multi-tenancy support with workspace scope from data-model.md Workspace entity
+- [x] T020 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserStore.cs` extending `IUserStore<User>` for identity management (create user, delete user, get user, update user from data-model.md User entity)
+- [x] T021 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileUserPasswordStore.cs` extending `IUserPasswordStore<User>` using `PasswordHasher.VerifyHashedPassword` (PBKDF2, SHA-256, 100k iterations from data-model.md)
+- [x] T022 [P] [Foundational] [US1] SUPERSEDED by T030 — role store not required; roles live on User entity + JWT claim. FileWorkspaceMembershipStore (T030) handles workspace membership persistence.
 
 ### Workspace Membership Store
 
-- [ ] T030 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileWorkspaceMembershipStore.cs` for `WorkspaceMembership` entity persistence (user lookup by ID, workspace assignment validation per data-model.md)
-- [ ] T031 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/TokenService.cs` for JWT token issuance and claims generation (sub=User.Id, unique_name=User.Username, workspace_id=User.WorkspaceId, role=User.Role from data-model.md TokenClaims)
+- [x] T030 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/FileWorkspaceMembershipStore.cs` for `WorkspaceMembership` entity persistence (user lookup by ID, workspace assignment validation per data-model.md)
+- [x] T031 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/TokenService.cs` for JWT token issuance and claims generation (sub=User.Id, unique_name=User.Username, workspace_id=User.WorkspaceId, role=User.Role from data-model.md TokenClaims)
 
 ### Authorization Components
 
-- [ ] T040 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAccessRequirement.cs` defining authorization requirement for workspace scoping (corresponds to data-model.md TokenClaims validation at request time)
-- [ ] T041 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAuthorizationHandler.cs` extending `AuthorizationHandler<WorkspaceAccessRequirement>` with custom logic for cross-workspace isolation (reads → 404, writes → 403 per data-model.md constraint)
-- [ ] T042 [P] [Foundational] [US1] Create policy definitions in `src/BusinessForge.ControlApi/Auth/Authorization/PolicyClaims.cs` (RequireAuthentication, RequireViewer=0, RequireEditor=1, RequireAdmin=2 from data-model.md Role enum)
+- [x] T040 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAccessRequirement.cs` defining authorization requirement for workspace scoping (corresponds to data-model.md TokenClaims validation at request time)
+- [x] T041 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAuthorizationHandler.cs` extending `AuthorizationHandler<WorkspaceAccessRequirement>` with custom logic for cross-workspace isolation (reads → 404, writes → 403 per data-model.md constraint)
+- [x] T042 [P] [Foundational] [US1] Create policy definitions in `src/BusinessForge.ControlApi/Auth/Authorization/PolicyClaims.cs` (RequireAuthentication, RequireViewer=0, RequireEditor=1, RequireAdmin=2 from data-model.md Role enum)
 
 ### Project Registry Integration
 
-- [ ] T050 [P] [Foundational] [US1] Refactor `src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs` to accept `workspaceId` parameter in all methods (paths updated to `.businessforge/workspaces/{workspaceId}/projects/` per data-model.md Project entity)
-- [ ] T051 [P] [Foundational] [US1] Add `WorkspaceAccessor` service to resolve user's workspace ID from JWT `workspace_id` claim (middleware pattern: `LookUpUserId` and `CreateWorkspaceIdIfMissing`)
-- [ ] T052 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/IdentityService.cs` for `User.Identity` functionality (load user by ID, create user with workspace assignment from data-model.md User entity)
+- [x] T050 [P] [Foundational] [US1] Refactor `src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs` to accept `workspaceId` parameter in all methods (paths updated to `.businessforge/workspaces/{workspaceId}/projects/` per data-model.md Project entity). Evidence: `ProjectRegistryWorkspaceScopeTests` 3/3 pass (CreateAsync scopes manifest to `.businessforge/workspaces/{A:D}/projects/test-app.json`; ListAsync/GetAsync isolate A vs B). Commit b31fd65.
+- [x] T051 [P] [Foundational] [US1] Add `WorkspaceAccessor` service to resolve user's workspace ID from JWT `workspace_id` claim (middleware pattern: `LookUpUserId` and `CreateWorkspaceIdIfMissing`). Evidence: `WorkspaceAccessorTests` 6/6 pass (valid claim → Guid; missing claim → null; non-GUID claim → null; unauthenticated → null; GetRequiredWorkspaceId throws when missing/unauthenticated). Full suite 28/28. Ruling: workspace is assigned at registration, so there is nothing to create at request time; the accessor resolves the existing claim only. Commit b31fd65.
+- [x] T052 [P] [Foundational] [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/IdentityService.cs` for `User.Identity` functionality (load user by ID, create user with workspace assignment from data-model.md User entity). Evidence: `IdentityServiceTests` 6/6 pass — `LoadUserByIdAsync_WhenUserExists_ReturnsUser`, `LoadUserByIdAsync_WhenUserMissing_ReturnsNull`, `CreateUserAsync_ValidUser_PersistsAndCreatesMembership`, `CreateUserAsync_DuplicateUsernameWithinWorkspace_Fails`, `CreateUserAsync_InvalidUsernamePattern_Fails`, `CreateUserAsync_TooShortPassword_Fails`. Full suite: 34/34 pass, 343ms. Commit 9d27c4a.
 
 ---
 
