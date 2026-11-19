@@ -8,6 +8,7 @@ using BusinessForge.ControlApi.Auth.Endpoints;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Projects;
+using BusinessForge.ControlApi.Projects.Migrations;
 using BusinessForge.ControlApi.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -128,6 +129,7 @@ builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
     builder.Services.AddSingleton<WorkspaceMembershipService>();
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
+builder.Services.AddSingleton(new WorkspaceMigrationWizard(workspaceRoot));
 
 var metadataConnectionString = builder.Configuration.GetConnectionString("Metadata");
 if (!string.IsNullOrWhiteSpace(metadataConnectionString))
@@ -140,6 +142,14 @@ var app = builder.Build();
 
 // Seed bootstrap admin user and workspace if configured
 await BootstrapSeeder.SeedBootstrapAdminAsync(app.Services);
+var bootstrapOptions = app.Services.GetRequiredService<IOptions<BootstrapAdminOptions>>().Value;
+var bootstrapAdmin = await app.Services.GetRequiredService<IdentityService>().UserStore
+    .FindByNameAsync(bootstrapOptions.Username!.ToUpperInvariant(), CancellationToken.None);
+if (bootstrapAdmin is not null)
+{
+    await app.Services.GetRequiredService<WorkspaceMigrationWizard>()
+        .MigrateAsync(bootstrapAdmin.WorkspaceId);
+}
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "BusinessForge.ControlApi" }));
 app.MapAuthEndpoints();
@@ -176,7 +186,8 @@ app.MapGet("/api/projects/{projectId}", async (
     {
         return Results.BadRequest(new { error = exception.Message });
     }
-});
+})
+.RequireAuthorization(PolicyClaims.RequireViewer);
 
 app.MapPost("/api/projects", async (
     CreateProjectRequest request,

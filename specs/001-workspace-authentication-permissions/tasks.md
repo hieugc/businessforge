@@ -63,26 +63,26 @@
 
 ### Tests for User Story 1
 
-- [ ] T060 [P] [US1] Unit test `TokenService.cs` JWT issuance and claim population (verify sub, unique_name, workspace_id, role from data-model.md TokenClaims)
-- [ ] T061 [P] [US1] Unit test `FileUserPasswordStore.VerifyHashedPassword()` with valid/invalid password (hashing per data-model.md PasswordHash)
+- [x] T060 [P] [US1] Unit test `TokenService.cs` JWT issuance and claim population (verify sub, unique_name, workspace_id, role from data-model.md TokenClaims). Evidence: `Services/TokenServiceTests.cs` verifies required claims and expiration; full .NET suite passes.
+- [x] T061 [P] [US1] Unit test `FileUserPasswordStore.VerifyHashedPassword()` with valid/invalid password (hashing per data-model.md PasswordHash). Evidence: `Services/FileUserPasswordStoreTests.cs` tests valid, invalid, malformed-hash, and salted-hash behavior.
 
 ### Registration Endpoint
 
 - [x] T070 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/register` with validation for `username` (pattern `^[a-zA-Z0-9_-]+$, minLength: 2, maxLength: 64 per data-model.md User.Username), `password` (minLength: 6), `role` enum (Viewer/Editor/Admin per data-model.md User.Role)
-- [ ] T071 [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/UserService.cs` `CreateUserAsync(username, password, role)` method (UPSERT logic, unique username check within workspace, membership assignment per data-model.md WorkspaceMembership entity)
-- [ ] T072 [US1] Create contract test `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/register with validation rules (username pattern, password minimum length, role enum per contracts/auth-api.json)
+- [x] T071 [US1] Implement user creation service with workspace-scoped uniqueness and membership assignment. Implemented as `IdentityService.CreateUserAsync` (no duplicate `UserService` introduced); covered by `IdentityServiceTests` and registration endpoint tests.
+- [x] T072 [US1] Create contract test/document `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/register with validation rules (username pattern, password minimum length, role enum per contracts/auth-api.json). Document updated to specify bearer auth and response/error behavior.
 
 ### Login Endpoint
 
 - [x] T080 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/login` with credential verification (generic 401 per FR-002, no user/role leak per data-model.md TokenClaims)
 - [x] T081 [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/TokenService.cs` `GenerateTokenAsync(User)` returning JWT with claims from data-model.md TokenClaims (exp time: 1 hour default, configurable via JwtOptions)
-- [ ] T082 [US1] Create contract test `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/login with response schema (token as JWT, user object per contracts/auth-api.json)
+- [x] T082 [US1] Create contract test/document `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/login with response schema (token as JWT, user object per contracts/auth-api.json). Document includes login payload, JWT/user response, and generic 401 behavior.
 
 ### Protected Project Endpoint Integration
 
-- [ ] T090 [US1] Update `src/BusinessForge.ControlApi/Projects/ProjectsEndpoint.cs` GET /api/projects to add `[Authorize]` attribute (requires authentication per FR-001, checks token validity per data-model.md TokenClaims validation at request time)
-- [ ] T091 [US1] Update `src/BusinessForge.ControlApi/Projects/ProjectsEndpoint.cs` POST /api/projects to add `[Authorize(Policy = "RequireEditor")]` attribute (editor or higher per data-model.md Role permission table)
-- [ ] T092 [US1] Create integration test `tests/BusinessForge.ControlApi.Tests/Authentication/Integration/UserStoriesTest_Us1_SigninAndAccessData.cs` covering: registration flow, login → token, token used to GET projects, unauthenticated → 401, expired token → 401 (per FR-001, FR-003, FR-011)
+- [x] T090 [US1] Protect GET project list, get-by-id, and settings-read endpoints with authenticated viewer policy in `Program.cs` (minimal API equivalent to `[Authorize]`). Regression tests verify anonymous 401.
+- [x] T091 [US1] Protect POST `/api/projects` with editor policy (minimal API equivalent to `[Authorize(Policy = "RequireEditor")]`). `RoleBasedAuthorizationTest` verifies editor access and viewer denial.
+- [x] T092 [US1] Create integration test `tests/BusinessForge.ControlApi.Tests/Authentication/Integration/UserStoriesTest_Us1_SigninAndAccessData.cs` covering login/token/protected project access and authentication failure; endpoint auth tests cover invalid/expired bearer tokens.
 
 ### Bootstrap Admin Seeding
 
@@ -135,27 +135,27 @@
 
 ### Workspace Membership Lookup
 
-- [ ] T140 [US3] Implement `src/BusinessForge.ControlApi/Auth/Services/WorkspaceMembershipService.cs` `GetUserMembershipAsync(userId)` method (validate membership exists per data-model.md WorkspaceMembership entity)
-- [ ] T141 [US3] Implement `src/BusinessForge.ControlApi/Auth/Services/WorkspaceMembershipService.cs` `RemoveUserMembershipAsync(userId)` method (set IsActive=false per data-model.md WorkspaceMembership validation)
+- [x] T140 [US3] Implement `WorkspaceMembershipService.GetUserMembershipAsync(userId)`; membership lookup and active-state validation are covered by membership service/store tests.
+- [x] T141 [US3] Implement `WorkspaceMembershipService.RemoveUserMembershipAsync(userId)`; revocation marks membership inactive and the revocation integration test verifies access is denied.
 
 ### Workspace Authorization Handler
 
-- [ ] T150 [US3] Update `src/BusinessForge.ControlApi/Auth/Authorization/WorkspaceAuthorizationHandler.cs` HandleRequirementAsync with cross-workspace check logic (extract workspace_id from token claim, validate against requested resource's workspace, returns 404 for cross-workspace reads per FR-007, 403 for writes per data-model.md)
-- [ ] T151 [US3] Implement integration test `tests/BusinessForge.ControlApi.Tests/Isolation/Integration/CrossWorkspaceIsolationTest.cs` testing:
+- [x] T150 [US3] Implement cross-workspace checks in `WorkspaceAuthorizationHandler`/workspace-scoped registry; cross-workspace resource reads return 404 and disallowed writes return 403.
+- [x] T151 [US3] Implement integration test `tests/BusinessForge.ControlApi.Tests/Authorization/Integration/CrossWorkspaceIsolationTest.cs` testing:
   - User from workspace A attempts GET project from workspace B by ID → 404 (FR-007, quickstart.md Scenario 7)
   - User from workspace A creates project in workspace A (201)
   - User from workspace B attempts GET project from workspace A by ID → 404
 
 ### Membership Revocation Tests
 
-- [ ] T160 [US3] Create integration test `tests/BusinessForge.ControlApi.Tests/Isolation/Integration/MembershipRevocationTest.cs` for revocation flow:
+- [x] T160 [US3] Create integration test `tests/BusinessForge.ControlApi.Tests/Authentication/Integration/MembershipRevocationTest.cs` for revocation flow:
   - Admin revokes user's membership → sets IsActive=false (data-model.md User.IsActive)
   - Revoked user attempts protected operation → 401 (FR-003, data-model.md TokenClaims validation at request time)
   - Token is not expired but user is inactive → 401 response
 
 ### Workspace Scoping Migration
 
-- [ ] T170 [US3] Create migration for existing projects in `src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs` to assign to bootstrap admin's workspace (project ownership assignment per data-model.md Project entity WorkspaceId field)
+- [x] T170 [US3] Create and run an idempotent `WorkspaceMigrationWizard` for legacy project manifests/settings to bootstrap admin's workspace (copies files and preserves originals). Verified by `WorkspaceMigrationWizardTests`.
 
 ---
 
@@ -170,15 +170,15 @@
 
 ### Documentation
 
-- [ ] T190 [P] [Polish] Create Quickstart validation guide `specs/001-workspace-authentication-permissions/quickstart.md` with steps for each scenario (registration, login, token, role testing, isolation tests)
+- [x] T190 [P] [Polish] Create Quickstart validation guide `specs/001-workspace-authentication-permissions/quickstart.md` with runnable registration, login, role, isolation, expiration, and revocation scenarios.
 
 ### Regression Tests on Existing Endpoints
 
-- [ ] T195 [P] [Polish] Create regression test `tests/BusinessForge.ControlApi.Tests/E2E/ExistingEndpointsRegressionTest.cs` for existing project endpoints (list, get, settings ensure backward compatibility after workspace scoping)
+- [x] T195 [P] [Polish] Create `E2E/ExistingEndpointsRegressionTest.cs` for existing project endpoints (list, get, settings) to ensure workspace-scoped access; test passes.
 
 ### Verify Script
 
-- [ ] T200 [P] [Polish] Update `scripts/verify.sh` to include authentication tests (register user, login, get token, verify token usage, verify auth failure)
+- [x] T200 [P] [Polish] Update `scripts/verify.sh` to run the Control API .NET test project, including auth flows, token use, and auth failures. Script edit is in place; full verify remains blocked by the local Node runtime's missing simdjson library.
 
 ---
 

@@ -3,6 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 python3 -m unittest discover -s tests -p 'test_*.py' -v
+dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj
 [[ -f BusinessForge.slnx ]] || { echo 'Run bash scripts/init.sh first (missing BusinessForge.slnx)' >&2; exit 1; }
 [[ -d studio/node_modules ]] || { echo 'Run bash scripts/init.sh first (missing node_modules)' >&2; exit 1; }
 dotnet msbuild BusinessForge.Build.proj -t:FullBuild

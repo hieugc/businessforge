@@ -108,6 +108,17 @@ public sealed class CrossWorkspaceIsolationTest : IAsyncLifetime
 
         var getResp = await client.GetAsync($"/api/projects/{project!.Id}");
         getResp.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var settingsResp = await client.GetAsync($"/api/projects/{project.Id}/settings");
+        settingsResp.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_CannotReadProjectOrSettings()
+    {
+        var client = _factory.CreateClient();
+
+        (await client.GetAsync("/api/projects/proj-a")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/api/projects/proj-a/settings")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
