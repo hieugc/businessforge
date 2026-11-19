@@ -1,14 +1,23 @@
 using System;
 using System.Security.Claims;
 using System.Text;
+using BusinessForge.ControlApi.Auth.Authorization;
 using BusinessForge.ControlApi.Auth.Configuration;
+using BusinessForge.ControlApi.Auth.Endpoints;
+using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Projects;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ---- Bootstrap Admin Configuration ------------------------------------------
+var bootstrapAdminOptions = new BootstrapAdminOptions();
+builder.Configuration.Bind("BootstrapAdmin", bootstrapAdminOptions);
+builder.Services.Configure<BootstrapAdminOptions>(builder.Configuration.GetSection("BootstrapAdmin"));
 
 // ---- Configuration binding -------------------------------------------------
 var identityOptions = new IdentityOptions();
@@ -49,21 +58,47 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(PolicyClaims.RequireAuthentication, policy => policy.RequireAuthenticatedUser());
+    options.AddPolicy(PolicyClaims.RequireViewer, policy => policy.RequireAssertion(context =>
+    {
+        var roleClaim = context.User.FindFirst("role")?.Value;
+        return Enum.TryParse<Role>(roleClaim, out var role) && role >= Role.Viewer;
+    }));
+    options.AddPolicy(PolicyClaims.RequireEditor, policy => policy.RequireAssertion(context =>
+    {
+        var roleClaim = context.User.FindFirst("role")?.Value;
+        return Enum.TryParse<Role>(roleClaim, out var role) && role >= Role.Editor;
+    }));
+    options.AddPolicy(PolicyClaims.RequireAdmin, policy => policy.RequireAssertion(context =>
+    {
+        var roleClaim = context.User.FindFirst("role")?.Value;
+        return Enum.TryParse<Role>(roleClaim, out var role) && role == Role.Admin;
+    }));
+});
 builder.Services.AddHttpContextAccessor();
 
 var workspaceRoot = Environment.GetEnvironmentVariable("BUSINESSFORGE_ROOT")
     ?? Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", ".."));
 
+builder.Services.AddSingleton(identityOptions.Jwt);
+builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(new FileUserStore(workspaceRoot));
+builder.Services.AddSingleton<IdentityService>();
 builder.Services.AddSingleton<FileUserPasswordStore>();
+builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
 
 // ---- Application ----------------------------------------------------------
 var app = builder.Build();
 
+// Seed bootstrap admin user and workspace if configured
+await BootstrapSeeder.SeedBootstrapAdminAsync(app.Services);
+
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "BusinessForge.ControlApi" }));
+app.MapAuthEndpoints();
 
 app.MapGet("/api/auth/me", (ClaimsPrincipal user) =>
 {
@@ -78,7 +113,8 @@ app.MapGet("/api/projects", async (
     ProjectRegistry registry,
     WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
-    Results.Ok(await registry.ListAsync(workspaceAccessor.GetRequiredWorkspaceId(), cancellationToken)));
+    Results.Ok(await registry.ListAsync(workspaceAccessor.GetRequiredWorkspaceId(), cancellationToken)))
+.RequireAuthorization(PolicyClaims.RequireViewer);
 
 app.MapGet("/api/projects/{projectId}", async (
     string projectId,
@@ -118,7 +154,8 @@ app.MapPost("/api/projects", async (
     {
         return Results.BadRequest(new { error = exception.Message });
     }
-});
+})
+.RequireAuthorization(PolicyClaims.RequireEditor);
 
 app.MapGet("/api/projects/{projectId}/settings", async (
     string projectId,

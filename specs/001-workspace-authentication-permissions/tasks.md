@@ -68,14 +68,14 @@
 
 ### Registration Endpoint
 
-- [ ] T070 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/register` with validation for `username` (pattern `^[a-zA-Z0-9_-]+$, minLength: 2, maxLength: 64 per data-model.md User.Username), `password` (minLength: 6), `role` enum (Viewer/Editor/Admin per data-model.md User.Role)
+- [x] T070 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/register` with validation for `username` (pattern `^[a-zA-Z0-9_-]+$, minLength: 2, maxLength: 64 per data-model.md User.Username), `password` (minLength: 6), `role` enum (Viewer/Editor/Admin per data-model.md User.Role)
 - [ ] T071 [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/UserService.cs` `CreateUserAsync(username, password, role)` method (UPSERT logic, unique username check within workspace, membership assignment per data-model.md WorkspaceMembership entity)
 - [ ] T072 [US1] Create contract test `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/register with validation rules (username pattern, password minimum length, role enum per contracts/auth-api.json)
 
 ### Login Endpoint
 
-- [ ] T080 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/login` with credential verification (generic 401 per FR-002, no user/role leak per data-model.md TokenClaims)
-- [ ] T081 [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/TokenService.cs` `GenerateTokenAsync(User)` returning JWT with claims from data-model.md TokenClaims (exp time: 1 hour default, configurable via JwtOptions)
+- [x] T080 [US1] Implement `src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs` POST `/api/auth/login` with credential verification (generic 401 per FR-002, no user/role leak per data-model.md TokenClaims)
+- [x] T081 [US1] Implement `src/BusinessForge.ControlApi/Auth/Services/TokenService.cs` `GenerateTokenAsync(User)` returning JWT with claims from data-model.md TokenClaims (exp time: 1 hour default, configurable via JwtOptions)
 - [ ] T082 [US1] Create contract test `tests/BusinessForge.ControlApi.Tests/Authentication/Contract/AuthEndpoints.json.md` for POST /api/auth/login with response schema (token as JWT, user object per contracts/auth-api.json)
 
 ### Protected Project Endpoint Integration

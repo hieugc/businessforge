@@ -33,6 +33,10 @@ public sealed class IdentityService
         _membershipStore = membershipStore;
     }
 
+    public FileUserStore UserStore => _userStore;
+    public FileUserPasswordStore PasswordStore => _passwordStore;
+    public FileWorkspaceMembershipStore MembershipStore => _membershipStore;
+
     /// <summary>
     /// Loads a user by ID, or null if not found.
     /// </summary>
