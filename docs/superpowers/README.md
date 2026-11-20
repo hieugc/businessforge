@@ -9,7 +9,7 @@
 - Current main baseline: `eb3298298d6526db77adcb8c5d3f4ced5e1ee4fa`.
 - Registry: 83 total tasks; 17 DONE; 66 TODO; 0 IN_PROGRESS; 0 BLOCKED.
 - CI run [44804709753](https://github.com/hieugc/businessforge/actions/runs/44804709753): PASS — 29 Python, 99 .NET Release, dependency audit, FullBuild, Studio production build, schema 9/9, relationship 15/15 and API smoke.
-- Operational follow-up: FullBuild currently inherits Debug from `BusinessForge.Build.proj`; Task 0.1 makes Release explicit before product implementation.
+- Operational follow-up: Task 0.1 changes the MSBuild default and verification command to Release; validation is pending on the next Actions run.
 
 ## Authoritative project documents
 

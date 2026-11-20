@@ -1,7 +1,7 @@
 <Project DefaultTargets="FullBuild">
   <PropertyGroup>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
-    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
   </PropertyGroup>
   <Target Name="ValidateBusiness">
     <Exec Command='dotnet run --project &quot;$(RepoRoot)tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --validate-only true' />

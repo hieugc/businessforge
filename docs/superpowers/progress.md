@@ -15,11 +15,12 @@
 - Evidence: 29/29 Python; 99/99 .NET Release tests, 0 skipped; dependency audit passed (22 direct decisions, 4 resolved NuGet and 69 npm licenses); FullBuild succeeded with 0 errors; Studio production build passed; schema smoke 9/9; relationship smoke 15/15; API smoke passed.
 - Existing warnings observed: NU1510 Microsoft.Extensions.Identity.Core; nullable diagnostics in BootstrapSeeder, TokenService, FileUserPasswordStore, ControlApi Program and test configuration; Node punycode deprecation; GitHub actions Node 20 deprecation. These are recorded for later targeted cleanup, not silently suppressed.
 
-## Task 0.1: in progress
+## Task 0.1: implementation committed; verification pending
 
-- Finding: `BusinessForge.Build.proj` defaults Configuration to Debug and `scripts/verify.sh` calls FullBuild without overriding it. The previous CI run's .NET test suite was Release, but the platform FullBuild was Debug.
-- Test-first action: add `BuildConfigurationTests.test_full_build_defaults_to_release`; expected RED on the current source.
-- Next: wait for the test-only CI run, then set the MSBuild default and verification invocation to Release; rerun full CI before B-03.
+- Finding: `BusinessForge.Build.proj` defaulted Configuration to Debug and `scripts/verify.sh` called FullBuild without overriding it. The previous CI run's .NET test suite was Release, but the platform FullBuild was Debug.
+- RED evidence: test-only commit `7acd3a2a1c2eb944bbf588fbd0a1089e85f22776`, Actions run `44805253759` failed exactly at `BuildConfigurationTests.test_full_build_defaults_to_release`; assertion showed the source still contained Debug.
+- GREEN change: set the MSBuild default to Release and pass `-p:Configuration=Release` explicitly from `scripts/verify.sh`.
+- Implementation commit: pending creation below. Do not start B-03 until the full Actions run passes.
 
 ## Product task ledger
 

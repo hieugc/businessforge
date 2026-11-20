@@ -8,7 +8,7 @@ python3 scripts/probe_template_dependencies.py
 dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --configuration Release
 [[ -f BusinessForge.slnx ]] || { echo 'Run bash scripts/init.sh first (missing BusinessForge.slnx)' >&2; exit 1; }
 [[ -d studio/node_modules ]] || { echo 'Run bash scripts/init.sh first (missing node_modules)' >&2; exit 1; }
-dotnet msbuild BusinessForge.Build.proj -t:FullBuild
+dotnet msbuild BusinessForge.Build.proj -t:FullBuild -p:Configuration=Release
 python3 tests/schema_contract_smoke.py
 python3 tests/relationship_contract_smoke.py
 python3 tests/api_smoke.py
