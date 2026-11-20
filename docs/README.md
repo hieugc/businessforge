@@ -69,3 +69,8 @@ bash scripts/task-status.sh set B-01 IN_PROGRESS
 ```
 
 Task register: `tasks/tasks.json` (69 development tasks + 9 bootstrap steps); architecture decisions and package/license matrix: `docs/12-oss-first-architecture.md` and `docs/11-resources.md`.
+
+## Architecture Engine
+
+- [Architecture Engine & Compiler Blueprint](14-architecture-engine-blueprint.md) — profile dimensions, typed IR, GenerationPlan, OSS adapters, compiler gates and worker integration.
+- [Merlin task handoff](merlin/README.md) — current task registry and execution order.
