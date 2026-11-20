@@ -50,11 +50,24 @@
 - Consumes: current `tasks/tasks.json` phase counts and current 83-task registry.
 - Produces: a dynamic consistency test, current execution entrypoint, design and master plan.
 
-- [ ] Replace the stale hard-coded 69 product-task assertion with assertions that the phase totals equal `len(data['tasks'])`, the observed task counts equal the phase registry, and BOOT remains 9.
-- [ ] Run `python3 -m unittest discover -s tests -p 'test_*.py' -v`; expected: all Python unit tests pass.
-- [ ] Run `bash scripts/verify.sh`; expected: Python, dependency audit, .NET Release tests, FullBuild, schema/relationship smoke and API smoke all pass.
-- [ ] Commit as `[BF-OPS-000001] restore registry verification and add Superpowers plan`.
-- [ ] Verify the GitHub Actions run against the exact new commit SHA before starting product tasks.
+- [x] Replace the stale hard-coded 69 product-task assertion with assertions that the phase totals equal `len(data['tasks'])`, the observed task counts equal the phase registry, and BOOT remains 9.
+- [x] Run `python3 -m unittest discover -s tests -p 'test_*.py' -v`; GitHub Actions run 44804709753: 29/29 passed.
+- [x] Run `bash scripts/verify.sh`; run 44804709753 passed: dependency audit, .NET Release tests 99/99, FullBuild, Studio production build, schema 9/9, relationships 15/15 and API smoke. FullBuild currently uses the project default Debug configuration; Task 0.1 corrects this.
+- [x] Commit as `[BF-OPS-000001] restore registry verification and add Superpowers plan` — `eb3298298d6526db77adcb8c5d3f4ced5e1ee4fa`.
+- [x] Verify GitHub Actions run 44804709753 against the exact commit SHA; conclusion: success.
+
+### Task 0.1: Enforce Release configuration in the full build (operational prerequisite; not one of the 83 product tasks)
+
+**Files:**
+- Modify: `BusinessForge.Build.proj`
+- Modify: `scripts/verify.sh`
+- Test: `tests/test_bootstrap.py`
+
+- [ ] Add `BuildConfigurationTests.test_full_build_defaults_to_release`; assert the MSBuild default is Release and `scripts/verify.sh` passes `-p:Configuration=Release`.
+- [ ] Run the focused Python suite and observe the expected failure on the current Debug default.
+- [ ] Change the MSBuild default to Release and explicitly pass `-p:Configuration=Release` from `scripts/verify.sh`.
+- [ ] Run `bash scripts/verify.sh`; expected: the entire platform build and tests execute in Release, all tests pass.
+- [ ] Commit as `[BF-OPS-000002] enforce Release verification configuration` and verify the Actions run before B-03.
 
 ## M1 — Universal Business IR
 

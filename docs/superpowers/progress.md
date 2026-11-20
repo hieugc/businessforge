@@ -1,0 +1,26 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-11-21-businessforge-application-factory.md
+
+## Execution environment and rulings
+
+- Execution method: inline Superpowers plan execution; no subagent dispatch tool is available.
+- Workspace constraint: user and repository explicitly require a single `main` branch and no PRs. No local shell/worktree tool is available in this session. Use GitHub Git Data API for atomic, fast-forward-only commits and the repository's MacBook M3 self-hosted Actions runner for command execution.
+- Ruling: execute directly on `main` rather than create a worktree/branch — explicit project-owner branch policy overrides Superpowers' default isolated branch workflow. Cost if wrong: a bad commit reaches shared main; mitigate with one-task commits, expected-SHA updates and CI before the next task.
+- Verification constraint: commands cannot be run interactively in this session; each task must be verified by a fresh GitHub Actions run against the exact commit SHA. A task is not DONE until that evidence exists.
+
+## Task 0: complete
+
+- Commit: `eb3298298d6526db77adcb8c5d3f4ced5e1ee4fa`
+- Change: replaced stale hard-coded product-task count 69 with dynamic consistency checks; added design/spec/plan and current Superpowers workflow entrypoint.
+- Verification: [Actions run 44804709753](https://github.com/hieugc/businessforge/actions/runs/44804709753) — success.
+- Evidence: 29/29 Python; 99/99 .NET Release tests, 0 skipped; dependency audit passed (22 direct decisions, 4 resolved NuGet and 69 npm licenses); FullBuild succeeded with 0 errors; Studio production build passed; schema smoke 9/9; relationship smoke 15/15; API smoke passed.
+- Existing warnings observed: NU1510 Microsoft.Extensions.Identity.Core; nullable diagnostics in BootstrapSeeder, TokenService, FileUserPasswordStore, ControlApi Program and test configuration; Node punycode deprecation; GitHub actions Node 20 deprecation. These are recorded for later targeted cleanup, not silently suppressed.
+
+## Task 0.1: in progress
+
+- Finding: `BusinessForge.Build.proj` defaults Configuration to Debug and `scripts/verify.sh` calls FullBuild without overriding it. The previous CI run's .NET test suite was Release, but the platform FullBuild was Debug.
+- Test-first action: add `BuildConfigurationTests.test_full_build_defaults_to_release`; expected RED on the current source.
+- Next: wait for the test-only CI run, then set the MSBuild default and verification invocation to Release; rerun full CI before B-03.
+
+## Product task ledger
+
+No product task has started. Registry remains 83 total / 17 DONE / 66 TODO / 0 IN_PROGRESS / 0 BLOCKED.

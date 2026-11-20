@@ -6,9 +6,10 @@
 
 - Repository: [hieugc/businessforge](https://github.com/hieugc/businessforge)
 - Branch policy: `main` only; no branches or pull requests.
-- Baseline commit when this workflow was adopted: `61ede3bec520b09486c8e25feaf8fe1fa3336b5e`.
+- Current main baseline: `eb3298298d6526db77adcb8c5d3f4ced5e1ee4fa`.
 - Registry: 83 total tasks; 17 DONE; 66 TODO; 0 IN_PROGRESS; 0 BLOCKED.
-- First observed CI blocker: `test_has_all_roadmap_tasks` has a stale hard-coded expectation of 69 product tasks; current registry has 74. Runner bootstrap succeeded, but the full Release verification was stopped by this Python failure.
+- CI run [44804709753](https://github.com/hieugc/businessforge/actions/runs/44804709753): PASS — 29 Python, 99 .NET Release, dependency audit, FullBuild, Studio production build, schema 9/9, relationship 15/15 and API smoke.
+- Operational follow-up: FullBuild currently inherits Debug from `BusinessForge.Build.proj`; Task 0.1 makes Release explicit before product implementation.
 
 ## Authoritative project documents
 
