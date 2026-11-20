@@ -99,7 +99,8 @@ class BuildConfigurationTests(unittest.TestCase):
         verify = (ROOT / 'scripts' / 'verify.sh').read_text()
         api_smoke = (ROOT / 'tests' / 'api_smoke.py').read_text()
 
-        self.assertIn('<Configuration Condition="\\'$(Configuration)\\' == \\'\\'">Release</Configuration>', build)
+        self.assertIn('Release</Configuration>', build)
+        self.assertNotIn('Debug</Configuration>', build)
         self.assertIn('-p:Configuration=Release', verify)
         self.assertIn('"--configuration", "Release"', api_smoke)
 
