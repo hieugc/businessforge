@@ -2,23 +2,24 @@
 
 > Status is controlled by python3 scripts/taskctl.py. Tasks default to TODO unless execution evidence exists.
 
-| Phase | Focus | Tasks | DONE | TODO |
-|---|---|---:|---:|---:|
-| P0 | Foundation | 7 | 7 | 0 |
-| P1 | Universal Business Schema | 8 | 2 | 6 |
-| P2 | Database Generator | 5 | 0 | 5 |
-| P3 | Backend Generator | 7 | 0 | 7 |
-| AR | Architecture Engine and Compiler | 5 | 0 | 5 |
-| P4 | Frontend Generator | 5 | 0 | 5 |
-| P5 | Business Studio | 6 | 0 | 6 |
-| P6 | Visualization | 5 | 0 | 5 |
-| P7 | Test Engine | 6 | 0 | 6 |
-| P8 | GitHub Integration | 7 | 0 | 7 |
-| P9 | CLI, Demo, MCP and Release | 6 | 0 | 6 |
-| EX | Execution Graph Extensions | 7 | 0 | 7 |
-| BOOT | Bootstrap Operations | 9 | 8 | 1 |
+| Phase | Focus | Tasks | DONE | IN_PROGRESS | TODO |
+|---|---|---:|---:|---:|---:|
+| P0 | Foundation | 7 | 7 | 0 | 0 |
+| P1 | Universal Business Schema | 8 | 2 | 1 | 5 |
+| P2 | Database Generator | 5 | 0 | 0 | 5 |
+| P3 | Backend Generator | 7 | 0 | 0 | 7 |
+| AR | Architecture Engine and Compiler | 5 | 0 | 0 | 5 |
+| P4 | Frontend Generator | 5 | 0 | 0 | 5 |
+| P5 | Business Studio | 6 | 0 | 0 | 6 |
+| P6 | Visualization | 5 | 0 | 0 | 5 |
+| P7 | Test Engine | 6 | 0 | 0 | 6 |
+| P8 | GitHub Integration | 7 | 0 | 0 | 7 |
+| P9 | CLI, Demo, MCP and Release | 6 | 0 | 0 | 6 |
+| EX | Execution Graph Extensions | 7 | 0 | 0 | 7 |
+| BOOT | Bootstrap Operations | 9 | 8 | 0 | 1 |
+| **Total** | | **83** | **17** | **1** | **65** |
 
-[Architecture Engine blueprint](../docs/14-architecture-engine-blueprint.md) · [Merlin handoff and detailed task order](../docs/merlin/README.md)
+[Architecture Engine blueprint](../docs/14-architecture-engine-blueprint.md) · [Superpowers execution plan](../docs/superpowers/README.md)
 
 ## Detailed task register
 
@@ -40,7 +41,7 @@
 |---|---|---|---|
 | [B-01](../docs/merlin/tasks/B-01.md) | Parser DSL, schema validator và contract tests | DONE | Use NJsonSchema for JSON Schema parsing/validation/code generation where applicable; custom code is limited to Business Definition → normalized schema/IR adapter and semantic cross-reference validation. |
 | [B-02](../docs/merlin/tasks/B-02.md) | Entities, fields, datatypes, relationships | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-03](../docs/merlin/tasks/B-03.md) | Status representations: enum/constants/struct/class/lookup | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-03](../docs/merlin/tasks/B-03.md) | Status representations: enum/constants/struct/class/lookup | IN_PROGRESS | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
 | [B-04](../docs/merlin/tasks/B-04.md) | CRUD và feature input/output contracts | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
 | [B-05](../docs/merlin/tasks/B-05.md) | Workflow/transitions/errors | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
 | [B-06](../docs/merlin/tasks/B-06.md) | Roles/permissions/scopes | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |

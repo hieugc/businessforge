@@ -63,11 +63,11 @@
 - Modify: `scripts/verify.sh`
 - Test: `tests/test_bootstrap.py`
 
-- [ ] Add `BuildConfigurationTests.test_full_build_and_api_smoke_use_release`; assert the MSBuild default is Release, `scripts/verify.sh` passes `-p:Configuration=Release`, and API smoke starts the already-built Release output.
-- [ ] Run the focused Python suite and observe the expected failure because `tests/api_smoke.py` still launches Debug.
-- [x] Change the MSBuild default to Release and explicitly pass `-p:Configuration=Release` from `scripts/verify.sh`.
-- [ ] Run `bash scripts/verify.sh`; expected: the entire platform build and tests execute in Release, all tests pass.
-- [ ] Commit as `[BF-OPS-000002] enforce Release verification configuration` and verify the Actions run before B-03.
+- [x] Add `BuildConfigurationTests.test_full_build_and_api_smoke_use_release`; assert the MSBuild default is Release, `scripts/verify.sh` passes `-p:Configuration=Release`, and API smoke starts the already-built Release output.
+- [x] Run the focused Python suite and observe the expected failure because `tests/api_smoke.py` still launched Debug (Actions run 44806200434).
+- [x] Change the MSBuild default to Release, pass `-p:Configuration=Release` from `scripts/verify.sh`, and start API smoke with `--configuration Release`.
+- [x] Run `bash scripts/verify.sh`; Actions run 44806505434 passed: 30 Python, 99 .NET Release, FullBuild, Studio, schema 9/9, relationship 15/15 and API smoke.
+- [x] Commit `c90b4711c069fb00c888254476002328d8d33d8f`; verify Actions run 44806505434 success.
 
 ## M1 — Universal Business IR
 
@@ -77,8 +77,8 @@
 
 **Interfaces:** consumes B-02 entity/type symbols; produces `StatusContract` with stable ID, kind, backing type, wire values and optional lookup entity. Preserve current enum/constants/recordStruct support and add class/value-object and lookup representations only through validated schema contracts.
 
-- [ ] Add contract tests for all supported kinds, stable wire values, duplicate wire-value rejection and label-only rename compatibility.
-- [ ] Verify RED with `python3 tests/status_contract_smoke.py`.
+- [ ] Add `tests/status_contract_smoke.py` for five representations, legacy-wire deserialization after label changes, duplicate wire-value rejection, C# compilation and TypeScript compilation.
+- [ ] Add the smoke test to `scripts/verify.sh`; observe RED on the current schema/validator before implementation.
 - [ ] Implement `StatusRepresentationEmitter.Bind(typeDef, symbols)` and `Emit(contract, target)`; share type mapping between C# and TypeScript emitters.
 - [ ] Verify GREEN with status, schema and relationship contract smoke tests; ensure invalid input creates no partial output.
 - [ ] Commit `[BF-B-03] add typed status representations`; update registry only with evidence.

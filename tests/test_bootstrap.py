@@ -209,6 +209,12 @@ class FoundationScaffoldTests(unittest.TestCase):
         self.assertIn('MapGet("/api/projects"', program)
 
 
+class StatusContractTestRegistration(unittest.TestCase):
+    def test_status_representation_smoke_is_part_of_release_verification(self):
+        verify = (ROOT / 'scripts' / 'verify.sh').read_text()
+        self.assertIn('python3 tests/status_contract_smoke.py', verify)
+
+
 class DependencyPinningTests(unittest.TestCase):
     def test_direct_studio_dependencies_are_exact_and_match_lockfile(self):
         package = json.loads((ROOT / 'studio' / 'package.json').read_text())

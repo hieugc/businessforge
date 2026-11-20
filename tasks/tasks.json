@@ -243,12 +243,12 @@
       "id": "B-03",
       "phase": "P1",
       "title": "Status representations: enum/constants/struct/class/lookup",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "TDD in progress: add five-kind status representation contract, stable wire values and cross-language compile/deserialize tests.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-03.md",
         "entry": "tools/BusinessForge.ModelGen/StatusRepresentationEmitter.cs",
