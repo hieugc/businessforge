@@ -1,6 +1,6 @@
 # BusinessForge — executable bootstrap kit
 
-[Tiến độ, kế hoạch và blueprint của 78 task cho Merlin](docs/merlin/README.md)
+[Tiến độ, kế hoạch và blueprint của 83 task cho Merlin](docs/merlin/README.md)
 
 
 A starter control plane and shared model-generation proof for a multi-project, business-driven .NET + React platform.
@@ -39,7 +39,7 @@ dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
 ```
 
 `Generated` files are generated-only. Do not manually edit them. Manifest JSON is the source of truth.
-Current generator supports primitive fields, enum/constants/recordStruct typed statuses. It does not generate complete CRUD endpoints, migrations, React forms, API calls, rules or workflows yet.
+Current ModelGen validates manifests and emits C#/TypeScript model files. It does not yet compile a typed Business IR or generate a complete backend/frontend application. The current worker executor stores the pinned manifest as an artifact; AR-05 connects the real application-generation pipeline.
 
 ## Existing repository / New generated application
 
@@ -71,7 +71,7 @@ bash scripts/task-status.sh list --phase P1
 bash scripts/task-status.sh set B-01 IN_PROGRESS
 ```
 
-Task register: `tasks/tasks.json` (69 development tasks + 9 bootstrap steps); architecture decisions and package/license matrix: `docs/12-oss-first-architecture.md` and `docs/11-resources.md`.
+Task register: `tasks/tasks.json` (74 development tasks + 9 bootstrap steps); architecture decisions: `docs/12-oss-first-architecture.md`; implementation blueprint: `docs/14-architecture-engine-blueprint.md`; package/license matrix: `docs/11-resources.md`.
 
 
 ## OSS-first architecture
@@ -80,4 +80,4 @@ The selected default is CleanArchitecture (MIT) + permissively licensed .NET pac
 
 ## Dependency-first development and code generation
 
-New features must first evaluate maintained OSS packages and official code generators. Use the canonical Business Definition/IR for C#/TypeScript models, EF migrations, OpenAPI/NSwag clients, Refine resources and acceptance tests. Keep custom code only for business-specific adapters and rules. See [AGENTS.md](AGENTS.md) for mandatory coding-agent rules and [docs/13-dependency-first-code-generation.md](docs/13-dependency-first-code-generation.md) for the full capability matrix.
+New features must first evaluate maintained OSS packages and official code generators. Use the canonical Business Definition/IR for C#/TypeScript models, EF migrations, OpenAPI/NSwag clients, Refine resources and acceptance tests. Keep custom code only for business-specific adapters and rules. See [AGENTS.md](AGENTS.md), [docs/13-dependency-first-code-generation.md](docs/13-dependency-first-code-generation.md) and [docs/14-architecture-engine-blueprint.md](docs/14-architecture-engine-blueprint.md) for coding rules, reuse-first capabilities and the Architecture Engine plan.
