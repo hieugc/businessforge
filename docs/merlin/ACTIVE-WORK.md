@@ -1,10 +1,10 @@
 # Task đang thi công
 
-## F-06 · CI, logging, worker runtime — IN_PROGRESS
+## F-06 · CI, logging, worker runtime — DONE
 
-Đã triển khai `GenerationWorker` BackgroundService có scoped claim loop, pinned-manifest executor, lease renewal, shutdown cancellation/recovery, retry cap, stale-worker fencing và terminal failure. Thêm migration lease fields, OTLP ActivitySource tracing và safe structured diagnostics. Test evidence: PG17 runtime tests bao phủ expiry/reclaim, attempt fencing, retry cap, sanitized error, trace tags; full Release .NET suite **99/99 pass**, Python **24/24 pass**, model/backend build và schema/relationship/API smoke pass.
+Đã triển khai `GenerationWorker` BackgroundService có scoped claim loop, pinned-manifest executor, lease renewal, shutdown cancellation/recovery, retry cap, stale-worker fencing và terminal failure. Thêm migration lease fields, OTLP ActivitySource tracing và safe structured diagnostics. Test evidence: PG17 runtime tests bao phủ expiry/reclaim, attempt fencing, retry cap, sanitized error, trace tags; full Release .NET suite **99/99 pass**, Python **22/22 pass**, FullBuild gồm model generation/backend/Studio TypeScript+Vite production build, schema smoke **9/9**, relationship smoke **15/15**, API smoke pass.
 
-Full `bash scripts/verify.sh` chưa hoàn tất tại máy này: Studio build gọi Node 26 Homebrew binary bị lỗi thiếu `/opt/homebrew/opt/simdjson/lib/libsimdjson.34.dylib`. Workflow đã pin Node 22; F-06 giữ IN_PROGRESS cho tới khi CI chạy đầy đủ bằng Node 22 và Studio TypeScript/Vite build pass. Chi tiết trong [`F-06.md`](tasks/F-06.md).
+Full `bash scripts/verify.sh` pass bằng Node 22.23.5 với PATH override; Node 26 system link không bị thay đổi. Chi tiết và evidence trong [`F-06.md`](tasks/F-06.md).
 
 ## F-04 · Workspace auth và role permissions — DONE
 
