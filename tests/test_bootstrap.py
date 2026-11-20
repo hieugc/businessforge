@@ -92,6 +92,18 @@ class RelationshipModelEditorTests(unittest.TestCase):
         self.assertEqual(data['entities'][0]['fields'][2]['type'], 'time')
 
 
+
+class BuildConfigurationTests(unittest.TestCase):
+    def test_full_build_and_api_smoke_use_release(self):
+        build = (ROOT / 'BusinessForge.Build.proj').read_text()
+        verify = (ROOT / 'scripts' / 'verify.sh').read_text()
+        api_smoke = (ROOT / 'tests' / 'api_smoke.py').read_text()
+
+        self.assertIn('<Configuration Condition="\\'$(Configuration)\\' == \\'\\'">Release</Configuration>', build)
+        self.assertIn('-p:Configuration=Release', verify)
+        self.assertIn('"--configuration", "Release"', api_smoke)
+
+
 class TaskRegistryTests(unittest.TestCase):
     def test_has_all_roadmap_tasks(self):
         data = taskctl.load()

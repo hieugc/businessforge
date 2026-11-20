@@ -20,7 +20,10 @@
 - Finding: `BusinessForge.Build.proj` defaulted Configuration to Debug and `scripts/verify.sh` called FullBuild without overriding it. The previous CI run's .NET test suite was Release, but the platform FullBuild was Debug.
 - RED evidence: test-only commit `7acd3a2a1c2eb944bbf588fbd0a1089e85f22776`, Actions run `44805253759` failed exactly at `BuildConfigurationTests.test_full_build_defaults_to_release`; assertion showed the source still contained Debug.
 - GREEN change: set the MSBuild default to Release and pass `-p:Configuration=Release` explicitly from `scripts/verify.sh`.
-- Implementation commit: pending creation below. Do not start B-03 until the full Actions run passes.
+- Implementation commit: `af40bbab7736a85ce359452668fd1c14c2db176c`.
+- CI run [44805506064](https://github.com/hieugc/businessforge/actions/runs/44805506064) exposed the next integration mismatch: Release build completed, but `tests/api_smoke.py` still invoked `dotnet run --no-build` with Debug defaults, so it failed to find `bin/Debug/net10.0/BusinessForge.ControlApi`.
+- Ruling: the first implementation commit accidentally used the pre-test Git tree as its base, which dropped the new BuildConfigurationTests class. Restore the regression test and always build Git trees from the current main tree SHA. Cost if wrong: a CI run can omit a test that was intended to guard the change; verify changed filenames and commit diff before every ref update.
+- Next: test both build and smoke configuration, observe RED, update API smoke to `--configuration Release`, then rerun full Actions. Do not start B-03 until green.
 
 ## Product task ledger
 

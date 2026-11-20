@@ -63,8 +63,8 @@
 - Modify: `scripts/verify.sh`
 - Test: `tests/test_bootstrap.py`
 
-- [ ] Add `BuildConfigurationTests.test_full_build_defaults_to_release`; assert the MSBuild default is Release and `scripts/verify.sh` passes `-p:Configuration=Release`.
-- [ ] Run the focused Python suite and observe the expected failure on the current Debug default.
+- [ ] Add `BuildConfigurationTests.test_full_build_and_api_smoke_use_release`; assert the MSBuild default is Release, `scripts/verify.sh` passes `-p:Configuration=Release`, and API smoke starts the already-built Release output.
+- [ ] Run the focused Python suite and observe the expected failure because `tests/api_smoke.py` still launches Debug.
 - [x] Change the MSBuild default to Release and explicitly pass `-p:Configuration=Release` from `scripts/verify.sh`.
 - [ ] Run `bash scripts/verify.sh`; expected: the entire platform build and tests execute in Release, all tests pass.
 - [ ] Commit as `[BF-OPS-000002] enforce Release verification configuration` and verify the Actions run before B-03.
