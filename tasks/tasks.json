@@ -29,6 +29,11 @@
       "count": 7
     },
     {
+      "id": "AR",
+      "name": "Architecture Engine and Compiler",
+      "count": 5
+    },
+    {
       "id": "P4",
       "name": "Frontend Generator",
       "count": 5
@@ -152,7 +157,6 @@
       ],
       "acceptance": "Use EF Core + Npgsql/PostgreSQL for metadata and GenerationJob persistence; migrations, transactions, uniqueness/claim concurrency tests; keep business manifests as versioned project artifacts.",
       "notes": "Complete: EF Core/Npgsql metadata registry uses additive migrations, workspace-scoped idempotency and PostgreSQL FOR UPDATE SKIP LOCKED claims. Jobs pin exact manifest bytes and SHA-256. Artifact files are atomically stored under workspace/job scope; completion recomputes size/hash from files before persisting metadata, and Viewer content delivery revalidates metadata (missing/tampered content fails 503). PG17 Testcontainers/WebApplicationFactory tests cover concurrency, migration idempotence, manifest validation, authorization/isolation, content delivery, and tamper detection. Verification: focused 6/6, full .NET suite and build, API smoke, JSON/diff checks.",
-
       "merlin": {
         "blueprint": "docs/merlin/tasks/F-05.md",
         "entry": "src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs",
@@ -191,7 +195,6 @@
       ],
       "acceptance": "Committed ADR and package/license matrix; compared ABP OSS against CleanArchitecture + permissive packages; recorded reusable components, custom adapters, license exclusions and migration plan. No existing production source or dependencies removed.",
       "notes": "ADR: docs/12-oss-first-architecture.md. Automated policy/inventory and generated-template provenance gate added: python3 scripts/audit_dependencies.py --report, scripts/probe_template_dependencies.py, both run from scripts/verify.sh. Verified generated starter dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5, runtime scope, Web + Infrastructure projects, evaluation-only approval; not added to BusinessForge runtime. Full verify passed (Python 29/29; .NET Release 99/99, 0 skipped; 22 direct decisions; 84 NuGet + 69 npm resolved licenses; FullBuild, Studio, schema/relationship/API smoke). CC-BY-4.0 exception is exact package/version-scoped to caniuse-lite data. Upstream CleanArchitecture template 10.8.0 restore is currently blocked by NuGet advisories for AutoMapper 16.1.1, Microsoft.OpenApi 2.0.0, OpenTelemetry 1.15.0 and System.Security.Cryptography.Pkcs/Xml 10.0.1; do not suppress; BE-01 must normalize/review before generated customer project release. See docs/11-resources.md and docs/merlin/tasks/F-07.md.",
-
       "merlin": {
         "blueprint": "docs/merlin/tasks/F-07.md",
         "entry": "docs/12-oss-first-architecture.md",
@@ -332,9 +335,13 @@
       "title": "IR, revisioning, stable IDs, typed diff",
       "status": "TODO",
       "depends_on": [
-        "B-01"
+        "B-03",
+        "B-04",
+        "B-05",
+        "B-06",
+        "B-07"
       ],
-      "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
+      "acceptance": "Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md.",
       "notes": "",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-08.md",
@@ -561,6 +568,105 @@
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Generate hai lần → lần 2 diff rỗng; sửa custom rồi generate → byte không đổi; simulate lỗi giữa publish → previous hoặc new revision hoàn chỉnh."
+      }
+    },
+    {
+      "id": "AR-01",
+      "phase": "AR",
+      "title": "Architecture Profile contract and capability catalog",
+      "status": "TODO",
+      "depends_on": [
+        "B-08"
+      ],
+      "acceptance": "Versioned profile schema/catalog, explicit project settings selection, legacy settings migration, immutable profile snapshot and digest pinned to GenerationJob; unsupported combinations fail closed.",
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/AR-01.md",
+        "entry": "src/BusinessForge.Architecture/Profiles/ArchitectureProfileValidator.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và lựa chọn kiến trúc",
+        "acceptanceCase": "Default profile validates; unsupported profile fails; legacy settings migrate idempotently; enqueue pins profile JSON/digest and idempotency fingerprint changes when profile changes."
+      }
+    },
+    {
+      "id": "AR-02",
+      "phase": "AR",
+      "title": "Compile Business IR into a deterministic GenerationPlan",
+      "status": "TODO",
+      "depends_on": [
+        "AR-01",
+        "B-08"
+      ],
+      "acceptance": "Pure compiler maps typed IR + exact profile + pinned toolchain into immutable project graph, output ownership and generator DAG; same inputs yield byte-identical plan digest.",
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/AR-02.md",
+        "entry": "src/BusinessForge.Architecture/Planning/GenerationPlanCompiler.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và lựa chọn kiến trúc",
+        "acceptanceCase": "CRM/HRM/Inventory plans compile without project-specific branches; stable digest; invalid project references/cycles/unsupported capabilities fail before filesystem writes."
+      }
+    },
+    {
+      "id": "AR-03",
+      "phase": "AR",
+      "title": "OSS-first generator adapter registry and orchestration",
+      "status": "TODO",
+      "depends_on": [
+        "AR-02",
+        "BE-01",
+        "D-01"
+      ],
+      "acceptance": "Deterministic adapter DAG execution in per-job staging; reuse dotnet templates, NJsonSchema, Scriban, EF Core/dotnet-ef and NSwag; enforce output declarations, process safety, license policy and BE-07 ownership.",
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/AR-03.md",
+        "entry": "src/BusinessForge.Generation/GenerationOrchestrator.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · Backend generator đầu tiên",
+        "acceptanceCase": "Topological adapter execution; missing adapter fails before writes; cancellation/failure leaves previous output intact; identical plan generates empty diff."
+      }
+    },
+    {
+      "id": "AR-04",
+      "phase": "AR",
+      "title": "Architecture conformance and generated-project validation",
+      "status": "TODO",
+      "depends_on": [
+        "AR-02",
+        "AR-03",
+        "BE-02"
+      ],
+      "acceptance": "Release build and architecture conformance are separate reports; validate project reference direction, namespace/layout, forbidden dependencies and bounded-context isolation using MSBuild/Roslyn.",
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/AR-04.md",
+        "entry": "src/BusinessForge.Generation/Validation/ArchitectureConformanceValidator.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · Backend generator đầu tiên",
+        "acceptanceCase": "Valid fixture passes; deliberate Domain→Infrastructure or Application→Web reference fails with stable diagnostic and blocks quality gate."
+      }
+    },
+    {
+      "id": "AR-05",
+      "phase": "AR",
+      "title": "Connect application-generation pipeline to GenerationWorker",
+      "status": "TODO",
+      "depends_on": [
+        "AR-03",
+        "AR-04",
+        "BE-02",
+        "D-01",
+        "F-06"
+      ],
+      "acceptance": "Replace manifest-only executor with a real IGenerationExecutor implementation; generate, Release-build, conformance-check and store immutable application/report artifacts while preserving leases, fencing, idempotency and workspace isolation.",
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/AR-05.md",
+        "entry": "src/BusinessForge.ControlApi/Workers/BusinessApplicationGenerationExecutor.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · Ứng dụng đầu tiên sinh end-to-end",
+        "acceptanceCase": "CRM job produces independently buildable source and reports; Viewer reads artifacts only in its workspace; duplicate request replays; changed inputs conflict; stale lease cannot publish; HRM/Inventory run without hardcoding."
       }
     },
     {
