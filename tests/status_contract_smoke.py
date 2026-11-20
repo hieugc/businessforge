@@ -19,16 +19,16 @@ VALID = {
             "name": "LeadStatus",
             "kind": "enum",
             "members": [
-                {"id": "lead-status-new", "wireValue": "NEW", "label": "New lead"},
-                {"id": "lead-status-qualified", "wireValue": "QUALIFIED", "label": "Qualified"},
+                {"id": "New", "wireValue": "NEW", "label": "New lead"},
+                {"id": "Qualified", "wireValue": "QUALIFIED", "label": "Qualified"},
             ],
         },
         {
             "name": "LeadSource",
             "kind": "constants",
             "members": [
-                {"id": "lead-source-web", "wireValue": "WEB", "label": "Website"},
-                {"id": "lead-source-referral", "wireValue": "REFERRAL", "label": "Referral"},
+                {"id": "Website", "wireValue": "WEB", "label": "Website"},
+                {"id": "Referral", "wireValue": "REFERRAL", "label": "Referral"},
             ],
         },
         {"name": "CustomerCode", "kind": "recordStruct", "baseType": "string"},
@@ -153,6 +153,7 @@ class StatusRepresentationContracts(unittest.TestCase):
             cs = generated_cs.read_text(encoding="utf-8")
             ts = generated_ts.read_text(encoding="utf-8")
             self.assertIn("public enum SalesLeadStatus", cs)
+            self.assertIn("SalesLeadStatus.New", cs)
             self.assertIn("JsonStringEnumMemberName", cs)
             self.assertIn("public static class SalesLeadSource", cs)
             self.assertIn("public readonly record struct SalesCustomerCode", cs)

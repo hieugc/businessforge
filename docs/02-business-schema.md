@@ -23,7 +23,7 @@ The v1 schema keeps the original `values: string[]` shape for existing `enum` an
 
 New enum/constant definitions may use `members: [{ id, wireValue, label }]`:
 
-- `id` is a stable, non-empty member identity.
+- `id` is a stable, non-empty member identity; generated C#/TypeScript member identifiers derive from this ID, never from the mutable label or serialized value.
 - `wireValue` is the persisted/API value and must be unique within the type.
 - `label` is display text; changing it does not change the serialized wire value.
 - C# enum output uses `JsonStringEnumMemberName`; TypeScript exposes a typed wire-value union and label metadata.

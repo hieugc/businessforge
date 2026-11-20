@@ -137,8 +137,10 @@ internal static class StatusRepresentationEmitter
             throw new InvalidOperationException($"{name}: lookup label field '{entityId}.{labelName}' was not found");
 
         var storageType = ResolveStorageType(GetString(keyField, "type"), symbols, $"{name}.{keyName}");
-        if (!IsTrue(keyField, "required") || !IsTrue(keyField, "unique"))
-            throw new InvalidOperationException($"{name}: lookup key field '{entityId}.{keyName}' must be required and unique");
+        var primaryKeyName = TryGetString(entity, "primaryKey") ?? "Id";
+        if (!IsTrue(keyField, "required") ||
+            (!IsTrue(keyField, "unique") && !string.Equals(keyName, primaryKeyName, StringComparison.Ordinal)))
+            throw new InvalidOperationException($"{name}: lookup key field '{entityId}.{keyName}' must be required and unique or be the entity primary key");
         if (GetString(labelField, "type") != "string" || !IsTrue(labelField, "required"))
             throw new InvalidOperationException($"{name}: lookup label field '{entityId}.{labelName}' must be a required string");
 
@@ -175,7 +177,7 @@ internal static class StatusRepresentationEmitter
                 throw new InvalidOperationException($"{context}: Duplicate wireValue '{wireValue}'");
             ValidateWireValue(wireValue, storageType, context);
 
-            var codeName = ToIdentifier(wireValue, context);
+            var codeName = ToIdentifier(id, context);
             if (!codeNames.Add(codeName))
                 throw new InvalidOperationException($"{context}: wire values produce duplicate generated identifier '{codeName}'");
             result.Add(new StatusValueContract(id, wireValue, label, codeName));
