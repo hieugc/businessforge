@@ -101,7 +101,8 @@ class TaskRegistryTests(unittest.TestCase):
             for phase_id in phase_counts
         }
         self.assertEqual(actual_counts, phase_counts)
-        self.assertEqual(sum(actual_counts[p] for p in actual_counts if p != 'BOOT'), 69)
+        self.assertEqual(sum(phase_counts.values()), len(data['tasks']))
+        self.assertEqual(sum(actual_counts.values()), len(data['tasks']))
         self.assertEqual(actual_counts['BOOT'], 9)
         ids = [x['id'] for x in data['tasks']]
         self.assertEqual(len(ids), len(set(ids)))

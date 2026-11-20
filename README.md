@@ -1,7 +1,6 @@
 # BusinessForge — executable bootstrap kit
 
-[Tiến độ, kế hoạch và blueprint của 83 task cho Merlin](docs/merlin/README.md)
-
+[Active engineering workflow, 83-task registry and Superpowers implementation plan](docs/superpowers/README.md)
 
 A starter control plane and shared model-generation proof for a multi-project, business-driven .NET + React platform.
 This is **not** the complete universal business-to-application compiler.
@@ -72,7 +71,6 @@ bash scripts/task-status.sh set B-01 IN_PROGRESS
 ```
 
 Task register: `tasks/tasks.json` (74 development tasks + 9 bootstrap steps); architecture decisions: `docs/12-oss-first-architecture.md`; implementation blueprint: `docs/14-architecture-engine-blueprint.md`; package/license matrix: `docs/11-resources.md`.
-
 
 ## OSS-first architecture
 
