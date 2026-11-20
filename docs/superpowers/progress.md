@@ -24,7 +24,9 @@
 - CI run [44805506064](https://github.com/hieugc/businessforge/actions/runs/44805506064) exposed the next integration mismatch: Release build completed, but `tests/api_smoke.py` still invoked `dotnet run --no-build` with Debug defaults, so it failed to find `bin/Debug/net10.0/BusinessForge.ControlApi`.
 - Ruling: the first implementation commit accidentally used the pre-test Git tree as its base, which dropped the new BuildConfigurationTests class. Restore the regression test and always build Git trees from the current main tree SHA. Cost if wrong: a CI run can omit a test that was intended to guard the change; verify changed filenames and commit diff before every ref update.
 - Test authoring correction: the first regression-test draft had invalid Python quoting. Replaced it with quote-safe assertions for Release present/Debug absent before interpreting the behavior-level RED.
-- Next: observe the API smoke Release assertion fail, update API smoke to `--configuration Release`, then rerun full Actions. Do not start B-03 until green.
+- RED evidence: test-only commit `6e87da181bb48abc26de83c7681ea97fc1219191`, Actions run `44806200434` failed exactly because `tests/api_smoke.py` did not contain the Release configuration argument.
+- GREEN change: API smoke now starts the prebuilt Control API with `dotnet run --configuration Release --no-build`.
+- Implementation commit: pending creation below. Do not start B-03 until the full Actions run passes.
 
 ## Product task ledger
 

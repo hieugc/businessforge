@@ -55,7 +55,7 @@ def main():
         with log_path.open("w", encoding="utf-8") as log:
             process = subprocess.Popen(
                 [
-                    "dotnet", "run", "--project", str(project),
+                    "dotnet", "run", "--configuration", "Release", "--project", str(project),
                     "--no-build", "--no-launch-profile",
                     "--urls", base_url,
                 ],
