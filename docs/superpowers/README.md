@@ -6,10 +6,10 @@
 
 - Repository: [hieugc/businessforge](https://github.com/hieugc/businessforge)
 - Branch policy: `main` only; no branches or pull requests.
-- Current main baseline: `eb3298298d6526db77adcb8c5d3f4ced5e1ee4fa`.
-- Registry: 83 total tasks; 17 DONE; 66 TODO; 0 IN_PROGRESS; 0 BLOCKED.
-- CI run [44804709753](https://github.com/hieugc/businessforge/actions/runs/44804709753): PASS — 29 Python, 99 .NET Release, dependency audit, FullBuild, Studio production build, schema 9/9, relationship 15/15 and API smoke.
-- Operational follow-up: Task 0.1 now aligns MSBuild, the verification command and API smoke to Release; validation is pending on the next Actions run.
+- Current main baseline: `81d4bf4f20193d5dd6aaf9e7f536a91471e77a29`.
+- Registry: 83 total tasks; 17 DONE; 65 TODO; 1 IN_PROGRESS; 0 BLOCKED.
+- Last passing CI run [44806505434](https://github.com/hieugc/businessforge/actions/runs/44806505434): PASS — 30 Python, 99 .NET Release, dependency audit, Release FullBuild, Studio production build, schema 9/9, relationship 15/15 and API smoke.
+- B-03 implementation and tests are pushed, but Actions runs [44808435892](https://github.com/hieugc/businessforge/actions/runs/44808435892), [44809981789](https://github.com/hieugc/businessforge/actions/runs/44809981789), [44810203101](https://github.com/hieugc/businessforge/actions/runs/44810203101), [44810629881](https://github.com/hieugc/businessforge/actions/runs/44810629881) and [44810884431](https://github.com/hieugc/businessforge/actions/runs/44810884431) remain queued for the self-hosted MacBook M3 runner. B-03 is not DONE.
 
 ## Authoritative project documents
 

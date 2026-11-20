@@ -77,11 +77,11 @@
 
 **Interfaces:** consumes B-02 entity/type symbols; produces `StatusContract` with stable ID, kind, backing type, wire values and optional lookup entity. Preserve current enum/constants/recordStruct support and add class/value-object and lookup representations only through validated schema contracts.
 
-- [ ] Add `tests/status_contract_smoke.py` for five representations, legacy-wire deserialization after label changes, duplicate wire-value rejection, C# compilation and TypeScript compilation.
-- [ ] Add the smoke test to `scripts/verify.sh`; observe RED on the current schema/validator before implementation.
-- [ ] Implement `StatusRepresentationEmitter.Bind(typeDef, symbols)` and `Emit(contract, target)`; share type mapping between C# and TypeScript emitters.
-- [ ] Verify GREEN with status, schema and relationship contract smoke tests; ensure invalid input creates no partial output.
-- [ ] Commit `[BF-B-03] add typed status representations`; update registry only with evidence.
+- [x] Add `tests/status_contract_smoke.py` for five representations, label-only rename compatibility, duplicate wire-value rejection, lookup-key validation, C# compilation and TypeScript compilation.
+- [x] Register the status smoke in `scripts/verify.sh` and the bootstrap test suite.
+- [x] Implement `StatusRepresentationEmitter.Bind(typeDef, symbols)` and target-specific C#/TypeScript `Emit`; integrate lookup storage-type mapping into relationship validation.
+- [ ] Observe the expected RED and then GREEN on the self-hosted runner. The test-first commit is present, but the runner has not picked up the queued Actions runs yet; no test result is claimed.
+- [x] Push implementation commits `ffa4faf`, `5211726`, `c6b9d9d` and `81d4bf4` to `main`; task remains IN_PROGRESS until full Release verification passes.
 
 ### Task 2: B-04 — CRUD and feature input/output contracts
 

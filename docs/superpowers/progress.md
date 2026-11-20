@@ -15,19 +15,24 @@
 - Evidence: 29/29 Python; 99/99 .NET Release tests, 0 skipped; dependency audit passed (22 direct decisions, 4 resolved NuGet and 69 npm licenses); FullBuild succeeded with 0 errors; Studio production build passed; schema smoke 9/9; relationship smoke 15/15; API smoke passed.
 - Existing warnings observed: NU1510 Microsoft.Extensions.Identity.Core; nullable diagnostics in BootstrapSeeder, TokenService, FileUserPasswordStore, ControlApi Program and test configuration; Node punycode deprecation; GitHub actions Node 20 deprecation. These are recorded for later targeted cleanup, not silently suppressed.
 
-## Task 0.1: implementation committed; verification pending
+## Task 0.1: complete
 
-- Finding: `BusinessForge.Build.proj` defaulted Configuration to Debug and `scripts/verify.sh` called FullBuild without overriding it. The previous CI run's .NET test suite was Release, but the platform FullBuild was Debug.
-- RED evidence: test-only commit `7acd3a2a1c2eb944bbf588fbd0a1089e85f22776`, Actions run `44805253759` failed exactly at `BuildConfigurationTests.test_full_build_defaults_to_release`; assertion showed the source still contained Debug.
-- GREEN change: set the MSBuild default to Release and pass `-p:Configuration=Release` explicitly from `scripts/verify.sh`.
-- Implementation commit: `af40bbab7736a85ce359452668fd1c14c2db176c`.
-- CI run [44805506064](https://github.com/hieugc/businessforge/actions/runs/44805506064) exposed the next integration mismatch: Release build completed, but `tests/api_smoke.py` still invoked `dotnet run --no-build` with Debug defaults, so it failed to find `bin/Debug/net10.0/BusinessForge.ControlApi`.
-- Ruling: the first implementation commit accidentally used the pre-test Git tree as its base, which dropped the new BuildConfigurationTests class. Restore the regression test and always build Git trees from the current main tree SHA. Cost if wrong: a CI run can omit a test that was intended to guard the change; verify changed filenames and commit diff before every ref update.
-- Test authoring correction: the first regression-test draft had invalid Python quoting. Replaced it with quote-safe assertions for Release present/Debug absent before interpreting the behavior-level RED.
-- RED evidence: test-only commit `6e87da181bb48abc26de83c7681ea97fc1219191`, Actions run `44806200434` failed exactly because `tests/api_smoke.py` did not contain the Release configuration argument.
-- GREEN change: API smoke now starts the prebuilt Control API with `dotnet run --configuration Release --no-build`.
-- Implementation commit: pending creation below. Do not start B-03 until the full Actions run passes.
+- Finding: `BusinessForge.Build.proj` defaulted Configuration to Debug and `scripts/verify.sh` called FullBuild without overriding it.
+- RED evidence: test-only commit `6e87da181bb48abc26de83c7681ea97fc1219191`, Actions run `44806200434` failed because API smoke did not select Release.
+- GREEN commits: `af40bbab7736a85ce359452668fd1c14c2db176c` changed the MSBuild default and verification invocation; `c90b4711c069fb00c888254476002328d8d33d8f` aligned API smoke to Release.
+- Verification: [Actions run 44806505434](https://github.com/hieugc/businessforge/actions/runs/44806505434) — success; 30 Python tests, 99/99 .NET Release tests, dependency audit, Release FullBuild (0 errors), Studio production build, schema 9/9, relationship 15/15 and API smoke.
+- Process correction: all Git trees are now built from the tree SHA of the current main commit; verify changed paths and commit diff before every ref update.
+
+## B-03: implementation pushed; verification pending
+
+- Registry status: `IN_PROGRESS`; dependency B-02 is DONE.
+- Test-first commit: `0d811eeae6aae750bf988afa34aed87ed621ce2b` adds the five-representation smoke, verify registration and bootstrap assertion.
+- Implementation commits: `ffa4faf095781fcd3e94d70aef0bebebc7358c51`, `52117261c2fde7fb0d81352166ab1fee78e680e9`, `c6b9d9d1b78842ac3d97d099db1fda096c9cd3e4`, `81d4bf4f20193d5dd6aaf9e7f536a91471e77a29`.
+- Scope: legacy values compatibility; structured id/wireValue/label; enum serialization attributes and label lookup; constants; record struct; class wrapper; lookup catalog with required/unique key and required string label validation; lookup-to-entity relationship storage-type matching.
+- Tests added: five-kind generated C# and TypeScript compile, old JSON wire value after label change, duplicate wire rejection, lookup key invariant and relationship mapping.
+- Verification status: Actions runs `44808435892`, `44809981789`, `44810203101`, `44810629881` and `44810884431` are queued. The self-hosted MacBook M3 runner has not accepted a job; no RED/GREEN result is claimed. A standalone TypeScript type-shape check passed, but it is not a substitute for generated-output verification.
+- Next: restore the self-hosted runner, run `bash scripts/verify.sh`, fix every failure and obtain a successful run for the latest source SHA. Do not start B-04 until B-03 is verified.
 
 ## Product task ledger
 
-No product task has started. Registry remains 83 total / 17 DONE / 66 TODO / 0 IN_PROGRESS / 0 BLOCKED.
+B-03 is the only active product task. Registry: 83 total / 17 DONE / 65 TODO / 1 IN_PROGRESS / 0 BLOCKED.
