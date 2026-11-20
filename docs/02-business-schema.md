@@ -17,6 +17,29 @@ Manifests live at `business/projects/<slug>.json`, one file per sample project. 
 
 Available primitives: `uuid`, `string`, `int`, `long`, `decimal`, `bool`, `date`, `datetime`. Type representations in bootstrap: `enum`, `constants` (C# static string constants; TS literal union), `recordStruct` with a primitive base. Unknown types cause generation to fail. Production support for smart class/lookup entity, relationships, constraints, nested business types and policies is tracked in `B-02/B-03`.
 
+## B-03 — Status and value representations
+
+The v1 schema keeps the original `values: string[]` shape for existing `enum` and `constants` definitions. Legacy entries normalize to `id = wireValue = label`, preserving existing manifests and generated public values.
+
+New enum/constant definitions may use `members: [{ id, wireValue, label }]`:
+
+- `id` is a stable, non-empty member identity.
+- `wireValue` is the persisted/API value and must be unique within the type.
+- `label` is display text; changing it does not change the serialized wire value.
+- C# enum output uses `JsonStringEnumMemberName`; TypeScript exposes a typed wire-value union and label metadata.
+
+Additional type kinds:
+
+| Kind | Manifest contract | Generated representation |
+|---|---|---|
+| `recordStruct` | `baseType: string/int/uuid` | C# readonly record struct; TypeScript primitive alias |
+| `class` | `baseType: string/int/uuid` | C# sealed record class; TypeScript branded primitive |
+| `lookup` | `lookupEntityId`, `keyField`, `labelField`, non-empty `seed[]` | Typed key wrapper and catalog in C#/TypeScript |
+
+In schema v1, `lookupEntityId` references an entity name; B-08 introduces stable entity IDs and the corresponding revision adapter. Lookup key fields must resolve to string/int/uuid or a value wrapper backed by one of those types. The label field must be string. Seed IDs and wire values are unique, and integer/UUID keys are type-checked before output is written.
+
+`StatusRepresentationEmitter.Bind(typeDef, symbols)` validates and creates a target-independent `StatusContract`. `Emit(contract, "csharp"|"typescript", generatedName)` emits deterministic source fragments. The binder is shared by manifest semantic validation and ModelGen; it performs no file IO. Database mapping consumes the same contract in D-01. Duplicate wire values, unresolved lookup fields and invalid seed keys fail before any generated file is written.
+
 ## Production business feature contract (planned)
 A feature is identified by `featureId` and includes version, inputs/outputs, preconditions, validation rules, permission scopes, steps, exceptions, reliability semantics, tests and source mappings. Feature-to-feature calls use stable IDs and typed signatures. A registry validates unknown references and cyclic dependencies. Complex C# is implemented through explicit custom interfaces, not arbitrary code in YAML.
 

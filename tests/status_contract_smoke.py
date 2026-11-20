@@ -48,6 +48,7 @@ VALID = {
     "entities": [
         {
             "name": "Priority",
+            "primaryKey": "Code",
             "fields": [
                 {"name": "Id", "type": "uuid", "required": True},
                 {"name": "Code", "type": "string", "required": True, "unique": True},
@@ -65,6 +66,17 @@ VALID = {
                 {"name": "Priority", "type": "LeadPriority", "required": False},
             ],
         },
+    ],
+    "relationships": [
+        {
+            "name": "PriorityRecord",
+            "from": "Lead",
+            "to": "Priority",
+            "cardinality": "manyToOne",
+            "foreignKey": "Priority",
+            "inverseName": "Leads",
+            "onDelete": "setNull",
+        }
     ],
 }
 

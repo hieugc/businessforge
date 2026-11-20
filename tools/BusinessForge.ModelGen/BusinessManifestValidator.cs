@@ -30,29 +30,6 @@ internal static class BusinessManifestValidator
             RequireIdentifier(name, "type");
             if (!typeDefinitions.TryAdd(name, type))
                 throw new InvalidOperationException($"{project}: Duplicate custom type: {name}");
-
-            var kind = GetString(type, "kind");
-            if (kind == "recordStruct")
-            {
-                if (!type.TryGetProperty("baseType", out var baseType) ||
-                    baseType.GetString() is not ("uuid" or "string" or "int"))
-                    throw new InvalidOperationException($"{project}.{name}: recordStruct needs string/int/uuid baseType");
-            }
-            else
-            {
-                var values = ReadArray(type, "values");
-                if (values.Length == 0)
-                    throw new InvalidOperationException($"{project}.{name}: enum/constants must have values");
-
-                var seenValues = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var value in values)
-                {
-                    var item = value.GetString()!;
-                    RequireIdentifier(item, "type value");
-                    if (!seenValues.Add(item))
-                        throw new InvalidOperationException($"{project}.{name}: Duplicate type value: {item}");
-                }
-            }
         }
 
         var entityElements = ReadArray(root, "entities");
@@ -93,7 +70,13 @@ internal static class BusinessManifestValidator
             navigationNames.Add(name, new HashSet<string>(fields.Keys, StringComparer.Ordinal));
         }
 
-        ValidateRelationships(project, root, entities, fieldsByEntity, typeDefinitions, navigationNames);
+        var symbols = new Dictionary<string, JsonElement>(typeDefinitions, StringComparer.Ordinal);
+        foreach (var entity in entities)
+            symbols.Add(entity.Key, entity.Value);
+        foreach (var type in typeDefinitions.Values)
+            _ = StatusRepresentationEmitter.Bind(type, symbols);
+
+        ValidateRelationships(project, root, entities, fieldsByEntity, typeDefinitions, symbols, navigationNames);
 
         var seenFeatures = new HashSet<string>(StringComparer.Ordinal);
         foreach (var feature in ReadArray(root, "features"))
@@ -132,6 +115,7 @@ internal static class BusinessManifestValidator
         Dictionary<string, JsonElement> entities,
         Dictionary<string, Dictionary<string, JsonElement>> fieldsByEntity,
         Dictionary<string, JsonElement> typeDefinitions,
+        Dictionary<string, JsonElement> symbols,
         Dictionary<string, HashSet<string>> navigationNames)
     {
         var joinTables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -189,8 +173,8 @@ internal static class BusinessManifestValidator
             var principalEntity = entities[principalName];
             var principalKeyName = GetPrimaryKeyName(principalEntity);
             var principalKey = fieldsByEntity[principalName][principalKeyName];
-            var expectedType = EffectiveStorageType(principalKey, typeDefinitions, $"{project}.{principalName}.{principalKeyName}");
-            var actualType = EffectiveStorageType(foreignKey, typeDefinitions, $"{project}.{dependentName}.{foreignKeyName}");
+            var expectedType = EffectiveStorageType(principalKey, typeDefinitions, $"{project}.{principalName}.{principalKeyName}", symbols);
+            var actualType = EffectiveStorageType(foreignKey, typeDefinitions, $"{project}.{dependentName}.{foreignKeyName}", symbols);
             if (!string.Equals(expectedType, actualType, StringComparison.Ordinal))
                 throw new InvalidOperationException(
                     $"{project}.{name}: Foreign key type {actualType} does not match primary key type {expectedType}");
@@ -218,16 +202,22 @@ internal static class BusinessManifestValidator
     }
 
     private static string EffectiveStorageType(
-        JsonElement field, Dictionary<string, JsonElement> typeDefinitions, string context)
+        JsonElement field,
+        Dictionary<string, JsonElement> typeDefinitions,
+        string context,
+        IReadOnlyDictionary<string, JsonElement>? symbols = null)
     {
         var type = GetString(field, "type");
         if (!typeDefinitions.TryGetValue(type, out var definition))
             return type;
 
-        if (GetString(definition, "kind") == "recordStruct")
+        var kind = GetString(definition, "kind");
+        if (kind is "recordStruct" or "class")
             return GetString(definition, "baseType");
+        if (kind == "lookup" && symbols is not null)
+            return StatusRepresentationEmitter.Bind(definition, symbols).BaseType!;
 
-        throw new InvalidOperationException($"{context}: Entity keys and foreign keys must use primitive or recordStruct types");
+        throw new InvalidOperationException($"{context}: Entity keys and foreign keys must use primitive, recordStruct, class or lookup types");
     }
 
     private static string GetPrimaryKeyName(JsonElement entity) =>
