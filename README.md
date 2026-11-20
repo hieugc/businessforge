@@ -1,5 +1,8 @@
 # BusinessForge — executable bootstrap kit
 
+[Tiến độ, kế hoạch và blueprint của 78 task cho Merlin](docs/merlin/README.md)
+
+
 A starter control plane and shared model-generation proof for a multi-project, business-driven .NET + React platform.
 This is **not** the complete universal business-to-application compiler.
 

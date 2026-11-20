@@ -77,7 +77,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Committed .NET solution, Control API and React Studio scaffold; focused scaffold tests added. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed)."
+      "notes": "Committed .NET solution, Control API and React Studio scaffold; focused scaffold tests added. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed).",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/F-01.md",
+        "entry": "BusinessForge.slnx",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Checkout sạch → restore, generate, build solution và studio; xác minh 3 manifest mẫu được đọc; chạy lại không sinh file ngoài thư mục owned."
+      }
     },
     {
       "id": "F-02",
@@ -88,7 +95,14 @@
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Pinned .NET SDK 10.0.100 (latestPatch), exact Studio direct package versions + npm lockfile, Node 22 CI line, Clean Architecture template 10.8.0; bootstrap is repeatable with npm ci and template reinstall. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed)."
+      "notes": "Pinned .NET SDK 10.0.100 (latestPatch), exact Studio direct package versions + npm lockfile, Node 22 CI line, Clean Architecture template 10.8.0; bootstrap is repeatable with npm ci and template reinstall. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed).",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/F-02.md",
+        "entry": "global.json",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Đổi thử một direct version nhưng giữ lock trong bản test → kiểm tra fail; hoàn nguyên fixture và chạy hai lượt clean install."
+      }
     },
     {
       "id": "F-03",
@@ -99,7 +113,14 @@
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implemented ProjectRegistry service, project create/list/detail and per-project settings APIs; slug/path validation, duplicate protection, atomic file writes and process-level serialization. Verified by MacBook M3 self-hosted CI run 43151371815: 17 Python tests, .NET FullBuild, React/Vite build and API smoke tests passed."
+      "notes": "Implemented ProjectRegistry service, project create/list/detail and per-project settings APIs; slug/path validation, duplicate protection, atomic file writes and process-level serialization. Verified by MacBook M3 self-hosted CI run 43151371815: 17 Python tests, .NET FullBuild, React/Vite build and API smoke tests passed.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/F-03.md",
+        "entry": "src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Tạo slug sales ở A và B; sửa settings tại A, đọc B phải vẫn là giá trị của B; cùng workspace tạo trùng dẫn tới conflict."
+      }
     },
     {
       "id": "F-04",
@@ -111,7 +132,14 @@
         "F-07"
       ],
       "acceptance": "Use ASP.NET Core Identity/JWT Bearer and policy-based authorization; add workspace membership, tenant/resource scope and isolation tests. Do not add ABP dependency in the default stack.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/F-04.md",
+        "entry": "src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs",
+        "entryInSnapshot": true,
+        "milestone": "Nền tảng và kiểm chứng",
+        "acceptanceCase": "Kiểm JSON đăng nhập bằng allowlist thuộc tính, kết quả /me với token thật, quyền tạo user từng role, đổi vai trò/thu hồi membership với token cũ, đọc ngoài workspace 404. Rerun 53 mục đối chiếu ở AUTH-CHECKLIST.md."
+      }
     },
     {
       "id": "F-05",
@@ -123,7 +151,14 @@
         "F-07"
       ],
       "acceptance": "Use EF Core + Npgsql/PostgreSQL for metadata and GenerationJob persistence; migrations, transactions, uniqueness/claim concurrency tests; keep business manifests as versioned project artifacts.",
-      "notes": "Added EF Core 10/Npgsql 10 metadata DbContext, initial generation_jobs migration, workspace-scoped idempotency uniqueness, transactional FOR UPDATE SKIP LOCKED claims, optional ConnectionStrings:Metadata registration, and PostgreSQL Testcontainers coverage. Verification: 84 .NET tests including 2 PostgreSQL tests, 22 Python tests, API smoke passed. Remaining: integrate job creation into an API/use case, verify project artifact references end-to-end, and complete migration operational wiring before DONE."
+      "notes": "Added EF Core 10/Npgsql 10 metadata DbContext, initial generation_jobs migration, workspace-scoped idempotency uniqueness, transactional FOR UPDATE SKIP LOCKED claims, optional ConnectionStrings:Metadata registration, and PostgreSQL Testcontainers coverage. Verification: 84 .NET tests including 2 PostgreSQL tests, 22 Python tests, API smoke passed. Remaining: integrate job creation into an API/use case, verify project artifact references end-to-end, and complete migration operational wiring before DONE.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/F-05.md",
+        "entry": "src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs",
+        "entryInSnapshot": true,
+        "milestone": "Nền tảng và kiểm chứng",
+        "acceptanceCase": "Testcontainers PG17: hai request cùng key song song trả cùng id; đổi project hoặc version trả 409; hai worker claim khác job; job A và artifact của nó trả 404 ở B. Chạy migration trên DB trống và DB đã migrate."
+      }
     },
     {
       "id": "F-06",
@@ -135,7 +170,14 @@
         "F-07"
       ],
       "acceptance": "Use .NET BackgroundService/HostedService for worker execution, OpenTelemetry for observability and Quartz.NET only where recurring schedules are required; prove cancellation, retries, shutdown and idempotency.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/F-06.md",
+        "entry": "src/BusinessForge.ControlApi/Workers/GenerationWorker.cs",
+        "entryInSnapshot": false,
+        "milestone": "Nền tảng và kiểm chứng",
+        "acceptanceCase": "Dừng worker sau claim, khởi động lại sau lease expiry: đúng một lượt thắng khi commit; test trace có jobId và loại bỏ secret. CI Release phải báo rõ skipped integration."
+      }
     },
     {
       "id": "F-07",
@@ -147,7 +189,14 @@
         "F-02"
       ],
       "acceptance": "Committed ADR and package/license matrix; compared ABP OSS against CleanArchitecture + permissive packages; recorded reusable components, custom adapters, license exclusions and migration plan. No existing production source or dependencies removed.",
-      "notes": "ADR: docs/12-oss-first-architecture.md. Default selected: CleanArchitecture MIT template + ASP.NET Core/EF Core/Npgsql + FluentValidation + Mapster + NJsonSchema + Scriban + Roslyn + NSwag + Refine + React Flow + Stateless + Quartz/OpenTelemetry/Testcontainers/Playwright. ABP remains a free but LGPL-3.0 alternative; ABP Suite is commercial and official modern React UI requires an ABP license holder. Current CleanArchitecture upstream package manifest references AutoMapper 16.3.0 and MediatR 14.3.0; current versions require commercial licensing or RPL-1.5. BE-01 must normalize these before generating projects."
+      "notes": "ADR: docs/12-oss-first-architecture.md. Default selected: CleanArchitecture MIT template + ASP.NET Core/EF Core/Npgsql + FluentValidation + Mapster + NJsonSchema + Scriban + Roslyn + NSwag + Refine + React Flow + Stateless + Quartz/OpenTelemetry/Testcontainers/Playwright. ABP remains a free but LGPL-3.0 alternative; ABP Suite is commercial and official modern React UI requires an ABP license holder. Current CleanArchitecture upstream package manifest references AutoMapper 16.3.0 and MediatR 14.3.0; current versions require commercial licensing or RPL-1.5. BE-01 must normalize these before generating projects.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/F-07.md",
+        "entry": "docs/12-oss-first-architecture.md",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Chọn một dependency trong output starter, truy từ package → version → scope → quyết định; generated solution có danh sách transitive kiểm được."
+      }
     },
     {
       "id": "B-01",
@@ -158,7 +207,14 @@
         "F-07"
       ],
       "acceptance": "Use NJsonSchema for JSON Schema parsing/validation/code generation where applicable; custom code is limited to Business Definition → normalized schema/IR adapter and semantic cross-reference validation.",
-      "notes": "Implemented NJsonSchema 11.6.1 build-time JSON Schema v1 structural validator, BusinessManifestValidator semantic cross-references/duplicate IDs, ValidateBusiness MSBuild target, two-pass preflight before writing generated C#/TS files, and 9 independent CLI contract smoke tests. Verified on MacBook M3 self-hosted CI run 43352023445 at commit 43133a961aba5ef55eca8ba1d1bc00352a5ccf84: 19 Python bootstrap tests, 9 schema contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. Full Business IR typed revision graph remains B-08."
+      "notes": "Implemented NJsonSchema 11.6.1 build-time JSON Schema v1 structural validator, BusinessManifestValidator semantic cross-references/duplicate IDs, ValidateBusiness MSBuild target, two-pass preflight before writing generated C#/TS files, and 9 independent CLI contract smoke tests. Verified on MacBook M3 self-hosted CI run 43352023445 at commit 43133a961aba5ef55eca8ba1d1bc00352a5ccf84: 19 Python bootstrap tests, 9 schema contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. Full Business IR typed revision graph remains B-08.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-01.md",
+        "entry": "tools/BusinessForge.ModelGen/BusinessManifestValidator.cs",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Một manifest đầu hợp lệ + manifest cuối sai tham chiếu: không được tạo file một phần. Chạy tests/schema_contract_smoke.py."
+      }
     },
     {
       "id": "B-02",
@@ -169,7 +225,14 @@
         "B-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implemented additive v1 entity primary keys (default Id), 14 primitive data types, decimal precision/scale, unique field metadata, and oneToOne/oneToMany/manyToOne/manyToMany relationship declarations. Added FK/key storage-type checks, inverse navigation collision checks, one-to-one unique FK enforcement, SET NULL optional-FK safety, join-table validation, modelctl add-field/add-relationship CLI, and deterministic C#/TypeScript navigation generation. CRM/HRM/Inventory sample manifests now exercise one-to-many relationships. Verified at code commit 20d67ec09f333dcdc36472ae6bd67c23a6b10703 by MacBook M3 self-hosted CI run 43380772419: 22 Python tests, 9 B-01 schema contract tests, 15 B-02 relationship contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. EF Core persistence mappings and migrations remain separate D-01/D-02 tasks."
+      "notes": "Implemented additive v1 entity primary keys (default Id), 14 primitive data types, decimal precision/scale, unique field metadata, and oneToOne/oneToMany/manyToOne/manyToMany relationship declarations. Added FK/key storage-type checks, inverse navigation collision checks, one-to-one unique FK enforcement, SET NULL optional-FK safety, join-table validation, modelctl add-field/add-relationship CLI, and deterministic C#/TypeScript navigation generation. CRM/HRM/Inventory sample manifests now exercise one-to-many relationships. Verified at code commit 20d67ec09f333dcdc36472ae6bd67c23a6b10703 by MacBook M3 self-hosted CI run 43380772419: 22 Python tests, 9 B-01 schema contract tests, 15 B-02 relationship contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. EF Core persistence mappings and migrations remain separate D-01/D-02 tasks.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-02.md",
+        "entry": "tools/BusinessForge.ModelGen/Program.cs",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "CRM Lead→Contact có LeadId optional + setNull; đổi LeadId thành required và vẫn setNull phải fail. Chạy tests/relationship_contract_smoke.py, đối chiếu C#/TS."
+      }
     },
     {
       "id": "B-03",
@@ -180,7 +243,14 @@
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-03.md",
+        "entry": "tools/BusinessForge.ModelGen/StatusRepresentationEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "LeadStatus đổi display label vẫn deserialize bản ghi cũ; trùng wireValue bị từ chối; snapshot 5 kiểu và compile output cả hai ngôn ngữ."
+      }
     },
     {
       "id": "B-04",
@@ -191,7 +261,14 @@
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-04.md",
+        "entry": "tools/BusinessForge.ModelGen/FeatureContractBinder.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "CRM.LEADS.ASSIGN nhận leadId + ownerId, trả lead DTO; thiếu typeRef phải lỗi trước khi ghi output; GET list và POST assign có operationId khác."
+      }
     },
     {
       "id": "B-05",
@@ -202,7 +279,14 @@
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-05.md",
+        "entry": "tools/BusinessForge.ModelGen/WorkflowBinder.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "New → Qualified qua Qualify; trigger trên terminal trả errorCode; sai stateId fail validation; cycle hợp lệ nếu business cho phép."
+      }
     },
     {
       "id": "B-06",
@@ -213,7 +297,14 @@
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-06.md",
+        "entry": "tools/BusinessForge.ModelGen/PermissionBinder.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Viewer chỉ list, Editor được Update trong workspace; owner scope thiếu owner field bị chặn; ma trận không phụ thuộc thứ tự role."
+      }
     },
     {
       "id": "B-07",
@@ -224,7 +315,14 @@
         "B-02"
       ],
       "acceptance": "Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-07.md",
+        "entry": "tools/BusinessForge.ModelGen/RuleBinder.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Amount âm → mã AMOUNT_MIN; hai request email trùng → DB bảo toàn unique; mô phỏng network rule phải nêu rõ cần fixture."
+      }
     },
     {
       "id": "B-08",
@@ -235,7 +333,14 @@
         "B-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/B-08.md",
+        "entry": "tools/BusinessForge.ModelGen/BusinessIrCompiler.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Đảo key JSON không đổi digest; đổi displayName cùng stableId ra rename; thay ID ra delete/add. Hai client cùng base chỉ một lần commit."
+      }
     },
     {
       "id": "D-01",
@@ -246,7 +351,14 @@
         "B-02"
       ],
       "acceptance": "Use EF Core entity configuration and Npgsql provider; custom adapter maps Business IR to EF metadata without building a custom ORM.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/D-01.md",
+        "entry": "tools/BusinessForge.ModelGen/EfModelEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "CRM Lead và Inventory cùng chạy một process → context thuộc hai assembly riêng; so EF metadata nullable và decimal với manifest; re-run không đổi byte."
+      }
     },
     {
       "id": "D-02",
@@ -257,7 +369,14 @@
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/D-02.md",
+        "entry": "tools/BusinessForge.ModelGen/EfRelationshipEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "PG thật từ chối FK không có parent; xóa Lead set Contact.LeadId null; one-to-one trùng FK bị chặn; many-to-many không sinh hai join table."
+      }
     },
     {
       "id": "D-03",
@@ -268,7 +387,14 @@
         "D-01"
       ],
       "acceptance": "Use EF Core migrations/dotnet-ef; custom logic computes safe business-schema diffs, approval gates and rollback/compatibility checks.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/D-03.md",
+        "entry": "tools/BusinessForge.ModelGen/MigrationPlanner.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Thêm nullable column sinh ADD, bỏ column có risk high; cùng input không tạo migration mới khi schema trùng; generate/build không mở kết nối apply production."
+      }
     },
     {
       "id": "D-04",
@@ -279,7 +405,14 @@
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/D-04.md",
+        "entry": "tools/BusinessForge.ModelGen/SeedFixtureEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Chạy seed CRM hai lần count bằng nhau; reference profile không tạo demo Lead; lỗi FK ở row cuối không để lại batch dở."
+      }
     },
     {
       "id": "D-05",
@@ -290,7 +423,14 @@
         "D-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/D-05.md",
+        "entry": "tools/BusinessForge.ModelGen/MigrationApprovalService.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Đổi một byte SQL sau duyệt → từ chối; migration đã applied → idempotent; thử restore bản backup trên PG test. Tách review khỏi FullBuild."
+      }
     },
     {
       "id": "BE-01",
@@ -302,7 +442,14 @@
         "F-07"
       ],
       "acceptance": "Reuse pinned CleanArchitecture MIT structure/template. Before generation, replace current upstream AutoMapper >=15 and MediatR >=13 dependencies (commercial/RPL path) with Mapster and direct DI handlers, or record explicit license approval. Preserve existing custom code and generated ownership boundaries.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BE-01.md",
+        "entry": "scripts/new-generated-app.sh",
+        "entryInSnapshot": true,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Tạo hai starter từ cùng fixture → layout tương đương, custom root có sẵn được bảo vệ; kiểm csproj và dependency tree đã review."
+      }
     },
     {
       "id": "BE-02",
@@ -314,7 +461,14 @@
         "D-01"
       ],
       "acceptance": "Generate CRUD contracts/handlers/endpoints using ASP.NET Core + EF Core + DI; no MediatR dependency required. Reuse NSwag/OpenAPI for downstream client generation.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BE-02.md",
+        "entry": "tools/BusinessForge.ModelGen/CrudEndpointEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Tạo Lead, list phân trang có order ổn định, sửa cùng version 2 lần → lần hai conflict; fetch khác workspace không trả entity."
+      }
     },
     {
       "id": "BE-03",
@@ -326,7 +480,14 @@
         "B-04"
       ],
       "acceptance": "Use typed handler interfaces registered through Microsoft DI; only custom business orchestration and extension contracts are generated by BusinessForge.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BE-03.md",
+        "entry": "tools/BusinessForge.ModelGen/BusinessActionEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Hai custom actions dùng một handler service vẫn map đúng opId; regenerate không ghi đè class implement; missing registration fail trước release."
+      }
     },
     {
       "id": "BE-04",
@@ -337,7 +498,14 @@
         "B-07"
       ],
       "acceptance": "Use FluentValidation for validators and async external checks; custom domain invariants remain explicit domain logic with independently generated tests.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BE-04.md",
+        "entry": "tools/BusinessForge.ModelGen/ValidatorEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Email sai và field bắt buộc rỗng ra đúng 2 lỗi, action không tạo row; concurrent unique được map cùng business error như validation."
+      }
     },
     {
       "id": "BE-05",
@@ -348,7 +516,14 @@
         "B-05"
       ],
       "acceptance": "Use Stateless for state/trigger/guard/entry-exit behavior and graph export; custom adapter maps BusinessForge workflow definitions to typed state machine configuration.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BE-05.md",
+        "entry": "tools/BusinessForge.ModelGen/StateMachineEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Qualify từ New thành Qualified; cùng trigger ở Converted trả lỗi định nghĩa; hai request đua chỉ một state change."
+      }
     },
     {
       "id": "BE-06",
@@ -359,7 +534,14 @@
         "B-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BE-06.md",
+        "entry": "tools/BusinessForge.ModelGen/ResourcePolicyEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Viewer list chỉ có entity trong scope; sửa ngoài quyền 403; detail ngoài scope 404; test tổng số items vẫn không lộ tenant khác."
+      }
     },
     {
       "id": "BE-07",
@@ -370,7 +552,14 @@
         "BE-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BE-07.md",
+        "entry": "tools/BusinessForge.ModelGen/GenerationWriter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Generate hai lần → lần 2 diff rỗng; sửa custom rồi generate → byte không đổi; simulate lỗi giữa publish → previous hoặc new revision hoàn chỉnh."
+      }
     },
     {
       "id": "FE-01",
@@ -381,7 +570,14 @@
         "F-01"
       ],
       "acceptance": "Keep React/Vite base; evaluate Refine MIT for CRUD/admin resources rather than building list/form/filter/pagination state from scratch.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/FE-01.md",
+        "entry": "tools/BusinessForge.ModelGen/templates/frontend/AppShell.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Mở deep link /leads/42 từ cold start → giữ return URL qua login; mobile nav đóng sau chọn; thiếu permission không hiện resource."
+      }
     },
     {
       "id": "FE-02",
@@ -392,7 +588,14 @@
         "BE-02"
       ],
       "acceptance": "Generate TypeScript clients from ASP.NET Core OpenAPI using NSwag; do not hand-maintain duplicate API client types.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/FE-02.md",
+        "entry": "tools/BusinessForge.ModelGen/templates/frontend/nswag.json",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Đổi optional property phía server → regenerate → TS compile; response 401 mở session flow một lần; abort request không hiển thị lỗi form."
+      }
     },
     {
       "id": "FE-03",
@@ -404,7 +607,14 @@
         "FE-02"
       ],
       "acceptance": "Reuse Refine MIT hooks/components/data-provider patterns for List/Create/Edit/Show; custom code maps Business IR to resource metadata and bespoke screens.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/FE-03.md",
+        "entry": "tools/BusinessForge.ModelGen/templates/frontend/ResourceScreens.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Tạo Lead từ UI rồi refresh detail; nullable FK về null; list zero/error/loading có nội dung; 409 giữ nguyên giá trị để người dùng so lại."
+      }
     },
     {
       "id": "FE-04",
@@ -416,7 +626,14 @@
         "B-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/FE-04.md",
+        "entry": "tools/BusinessForge.ModelGen/templates/frontend/PermissionActions.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Viewer thiếu edit không thấy Edit; khi role bị thu hồi giữa lúc mở trang, server denial phải dừng mutation, cập nhật UI; hai lần click không double-submit."
+      }
     },
     {
       "id": "FE-05",
@@ -427,7 +644,14 @@
         "FE-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/FE-05.md",
+        "entry": "tools/BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Đổi field label và regen → custom component byte-identical và vẫn mount; xóa slot đang dùng báo lỗi trước deploy."
+      }
     },
     {
       "id": "ST-01",
@@ -438,7 +662,14 @@
         "F-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/ST-01.md",
+        "entry": "studio/src/features/projects/ProjectDashboard.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Đăng nhập workspace A rồi B, request A trả muộn vẫn không hiện ở B; create duplicate slug nhận 409; refresh project list có nút retry."
+      }
     },
     {
       "id": "ST-02",
@@ -449,7 +680,14 @@
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/ST-02.md",
+        "entry": "studio/src/features/designer/EntityEditor.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Đổi Lead.Name giữ nguyên ID; xóa FK còn dùng phải hiện diagnostic; hai tab save trên cùng base không ghi đè. Export/import không mất inverseName."
+      }
     },
     {
       "id": "ST-03",
@@ -460,7 +698,14 @@
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/ST-03.md",
+        "entry": "studio/src/features/designer/FeatureRuleEditor.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Định nghĩa AssignLead cần ownerId và test thiếu ownerId → EXPECTED_OWNER_REQUIRED; rule sai kiểu không lưu; rename label giữ liên kết ruleId."
+      }
     },
     {
       "id": "ST-04",
@@ -472,7 +717,14 @@
         "BE-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/ST-04.md",
+        "entry": "studio/src/features/designer/ApiValidationDesigner.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Hai POST trùng route → focus route và không commit; required parameter thiếu trong sample → hiển thị rule tương ứng."
+      }
     },
     {
       "id": "ST-05",
@@ -484,7 +736,14 @@
         "B-08"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/ST-05.md",
+        "entry": "studio/src/features/review/PermissionDiff.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Viewer→Editor thêm write hiển thị đúng ô mới; head đổi giữa lúc xem và duyệt → 409, audit không ghi approved."
+      }
     },
     {
       "id": "ST-06",
@@ -495,7 +754,14 @@
         "ST-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/ST-06.md",
+        "entry": "studio/src/features/jobs/BuildExplorer.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Đổi job trước poll cũ trả về không lẫn log; terminal failed có test trượt và link hợp lệ; sửa artifact sau build thì không hiển thị như bản đã verify."
+      }
     },
     {
       "id": "V-01",
@@ -506,7 +772,14 @@
         "BE-01"
       ],
       "acceptance": "Use Roslyn syntax/semantic APIs and MSBuild project evaluation for symbol/source spans; custom code maps symbols to stable business feature IDs.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/V-01.md",
+        "entry": "tools/BusinessForge.SymbolIndex/CSharpIndexer.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Hai overload cùng tên map khác symbol; source generated và custom phân biệt; cùng SHA index giống nhau, diagnostic khi project load thiếu."
+      }
     },
     {
       "id": "V-02",
@@ -517,7 +790,14 @@
         "FE-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/V-02.md",
+        "entry": "tools/BusinessForge.TypeScriptIndex/index.ts",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Import alias và hai component cùng tên khác module phải tách node; file rename ở revision khác không mở span cũ; generated client map đúng CRUD page."
+      }
     },
     {
       "id": "V-03",
@@ -529,7 +809,14 @@
         "V-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/V-03.md",
+        "entry": "tools/BusinessForge.SymbolIndex/BusinessGraphBuilder.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "AssignLead nối validator, persistence, external call và notify; hai project cùng symbol name vẫn riêng; revision lệch không được gộp im lặng."
+      }
     },
     {
       "id": "V-04",
@@ -540,7 +827,14 @@
         "V-03"
       ],
       "acceptance": "Use @xyflow/react (React Flow, MIT) for canvas interaction; custom code supplies business nodes, call edges, sequence data and source navigation.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/V-04.md",
+        "entry": "studio/src/features/graph/GraphViews.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Lead–Contact hiện một-nhiều; chuyển tab giữ selection; label đặc biệt render dạng text; keyboard list mở cùng node với canvas."
+      }
     },
     {
       "id": "V-05",
@@ -551,7 +845,14 @@
         "V-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/V-05.md",
+        "entry": "studio/src/features/graph/ImpactPanel.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Một validator dùng cho 2 feature → trả đủ 2 đường; graph có vòng không treo; ref SHA cũ phải mở đúng nội dung hoặc báo unavailable."
+      }
     },
     {
       "id": "T-01",
@@ -562,7 +863,14 @@
         "B-07"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/T-01.md",
+        "entry": "studio/src/features/testing/ScenarioDesigner.tsx",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Given Converted lead, AssignLead → mã từ chối theo rule; sửa implementation không âm thầm đổi expected; thiếu fixture báo unsupported."
+      }
     },
     {
       "id": "T-02",
@@ -573,7 +881,14 @@
         "BE-04"
       ],
       "acceptance": "Use NUnit (MIT) already present in the CleanArchitecture template or xUnit (Apache-2.0); generator emits test cases from explicit business acceptance scenarios, not implementation-only assumptions.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/T-02.md",
+        "entry": "tools/BusinessForge.TestGen/DomainTestEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Thay đổi validator ngược với business case phải làm test đỏ; giữ nguyên expected; generate lặp tạo byte giống nhau."
+      }
     },
     {
       "id": "T-03",
@@ -584,7 +899,14 @@
         "D-01"
       ],
       "acceptance": "Use Testcontainers for .NET (MIT) with PostgreSQL container; custom tests cover migration, tenant isolation, job concurrency and persistence semantics.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/T-03.md",
+        "entry": "tests/BusinessForge.ControlApi.Tests/Services/GenerationJobPersistenceTests.cs",
+        "entryInSnapshot": true,
+        "milestone": "M1 · IR và backend có thể sinh lại",
+        "acceptanceCase": "Tám job → tám claim distinct; hai workspace cùng idempotencyKey có hai rows; generated CRM FK invalid rollback. Khi Docker thiếu, profile báo chưa chạy."
+      }
     },
     {
       "id": "T-04",
@@ -596,7 +918,14 @@
         "BE-02"
       ],
       "acceptance": "Use Microsoft Playwright (Apache-2.0) for browser E2E; custom tests cover generated CRUD/workflow/permission journeys.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/T-04.md",
+        "entry": "tests/BusinessForge.GeneratedApp.E2E/JourneyTests.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Editor tạo Lead rồi reload còn thấy, Viewer không tạo; chạy hai context độc lập. Dữ liệu test và screenshot không mang credential."
+      }
     },
     {
       "id": "T-05",
@@ -607,7 +936,14 @@
         "T-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/T-05.md",
+        "entry": "tools/BusinessForge.TestGen/TestProfileRunner.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Integration bị skip do thiếu Docker thì release gate không xanh; unit profile vẫn usable; cancellation hiện Cancelled và có partial report."
+      }
     },
     {
       "id": "T-06",
@@ -619,7 +955,14 @@
         "T-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/T-06.md",
+        "entry": "tests/BusinessForge.GeneratedApp.Regression/RegenerationTests.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Hai project generate đồng thời không ghi chéo; cùng project hai requests xử lý hoặc conflict rõ; crash giữa write không mất custom."
+      }
     },
     {
       "id": "G-01",
@@ -630,7 +973,14 @@
         "F-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/G-01.md",
+        "entry": "src/BusinessForge.ControlApi/GitHub/InstallationConnectionService.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Thu hồi installation khiến job mới dừng trước push; hai workspace không lấy được token của nhau; log redaction test."
+      }
     },
     {
       "id": "G-02",
@@ -641,7 +991,14 @@
         "G-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/G-02.md",
+        "entry": "src/BusinessForge.ControlApi/GitHub/RepositoryBindingService.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Repo rename giữ repositoryId → cập nhật displayName; hai project bind trùng trái policy báo 409; người A không đọc credential của B."
+      }
     },
     {
       "id": "G-03",
@@ -652,7 +1009,14 @@
         "G-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/G-03.md",
+        "entry": "src/BusinessForge.ControlApi/GitHub/GenerationLeaseService.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Hai jobs cùng repo chỉ một lease; sau expiry holder cũ không thể persist kết quả; remote advance được phát hiện ở G-06."
+      }
     },
     {
       "id": "G-04",
@@ -663,7 +1027,14 @@
         "G-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/G-04.md",
+        "entry": "src/BusinessForge.ControlApi/GitHub/SnapshotWorkspace.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Hai job không chia sẻ working tree; abort một job chỉ dọn path thuộc job đó; file custom ngoài plan không được stage."
+      }
     },
     {
       "id": "G-05",
@@ -674,7 +1045,14 @@
         "G-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/G-05.md",
+        "entry": "src/BusinessForge.ControlApi/GitHub/GenerationAuditWriter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Retry sau commit nhưng trước push dùng lại commit/ID cũ; diff trống không tạo commit rỗng; audit tra ra được job và case report."
+      }
     },
     {
       "id": "G-06",
@@ -686,7 +1064,14 @@
         "G-05"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/G-06.md",
+        "entry": "src/BusinessForge.ControlApi/GitHub/MainPublisher.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Dùng local bare origin, thêm commit độc lập giữa check và push → non-FF bị từ chối, lịch sử remote được bảo toàn; không force hoặc rewrite."
+      }
     },
     {
       "id": "G-07",
@@ -697,7 +1082,14 @@
         "G-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/G-07.md",
+        "entry": "src/BusinessForge.ControlApi/GitHub/RemoteReceiptVerifier.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Mất kết nối sau khi remote nhận commit → verify thấy commit, không tạo commit thứ hai; remote advance khác nhánh lịch sử báo conflict."
+      }
     },
     {
       "id": "C-01",
@@ -708,7 +1100,14 @@
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/C-01.md",
+        "entry": "tools/BusinessForge.Cli/ProjectCommands.cs",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Import repo có code custom → source ban đầu hash không đổi; tên trùng báo conflict; lặp create cùng slug không tạo file thứ hai."
+      }
     },
     {
       "id": "C-02",
@@ -720,7 +1119,14 @@
         "BE-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/C-02.md",
+        "entry": "tools/BusinessForge.Cli/GenerationCommands.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Diff không đổi source; chỉnh custom/manifest giữa diff và apply → in path conflict, không ghi một phần. So output CRM/HRM độc lập."
+      }
     },
     {
       "id": "C-03",
@@ -731,7 +1137,14 @@
         "C-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/C-03.md",
+        "entry": "tools/BusinessForge.Cli/BuildCommands.cs",
+        "entryInSnapshot": false,
+        "milestone": "M2 · UI CRUD chạy với API thật",
+        "acceptanceCase": "Compiler fail → CLI exit khác 0 và diagnostic file; suite required skip → gate fail; path có space vẫn build được."
+      }
     },
     {
       "id": "C-04",
@@ -743,7 +1156,14 @@
         "FE-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/C-04.md",
+        "entry": "tools/BusinessForge.AppHost/Program.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Chạy CRM và Inventory riêng tên resource, dừng một demo không ảnh hưởng demo khác; restart giữ hoặc reset dữ liệu theo profile."
+      }
     },
     {
       "id": "C-05",
@@ -754,7 +1174,14 @@
         "C-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/C-05.md",
+        "entry": "tools/BusinessForge.Mcp/FactoryTools.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Hai request trùng key tạo một job; lấy project ngoài scope bị từ chối; context trả đúng phiếu cần thiết thay vì gửi nguyên repo."
+      }
     },
     {
       "id": "C-06",
@@ -766,7 +1193,14 @@
         "T-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/C-06.md",
+        "entry": "tools/BusinessForge.Cli/ReleaseAcceptance.cs",
+        "entryInSnapshot": false,
+        "milestone": "M4 · Xuất bản và vận hành xưởng",
+        "acceptanceCase": "Cả 3 domain tạo CRUD đúng model và test business độc lập; một project fail → release gate fail nêu đúng domain; demo mở từ package không cần source tree."
+      }
     },
     {
       "id": "EX-01",
@@ -777,7 +1211,14 @@
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/EX-01.md",
+        "entry": "tools/BusinessForge.ModelGen/FeatureMethodRegistry.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "EnsureLeadAssignable dùng lại từ hai features, cùng ID → cùng descriptor; mismatch Guid/string phải fail trước emit."
+      }
     },
     {
       "id": "EX-02",
@@ -788,7 +1229,14 @@
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/EX-02.md",
+        "entry": "tools/BusinessForge.ModelGen/ExecutionGraphBinder.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Graph AssignLead: authorize→validate→HRM→save→notify; missing HRM contract báo rõ; hai node cycle bị reject kèm IDs."
+      }
     },
     {
       "id": "EX-03",
@@ -799,7 +1247,14 @@
         "EX-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/EX-03.md",
+        "entry": "tools/BusinessForge.ModelGen/AsyncPipelineEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Hai read độc lập chạy overlap, write đợi cả hai; cancel nhánh read khiến save không chạy; test deterministic mapping kết quả dù task về đảo thứ tự."
+      }
     },
     {
       "id": "EX-04",
@@ -810,7 +1265,14 @@
         "EX-02"
       ],
       "acceptance": "Use .NET BackgroundService for execution and Quartz.NET (Apache-2.0) only for durable schedules; GenerationJob status/audit/idempotency remain explicit BusinessForge domain data.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/EX-04.md",
+        "entry": "src/BusinessForge.ControlApi/Workers/ScheduledJobDispatcher.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Cùng occurrence được deliver hai lần → một job; restart trước acknowledgement → handler bảo toàn idempotency; dead letter có lý do và trace."
+      }
     },
     {
       "id": "EX-05",
@@ -821,7 +1283,14 @@
         "EX-02"
       ],
       "acceptance": "Use Microsoft.Extensions.Http.Resilience for retry/circuit-breaker/timeout policies and typed HttpClient; custom adapter maps per-business API policies and secrets references.",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/EX-05.md",
+        "entry": "tools/BusinessForge.ModelGen/ExternalClientEmitter.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Mock HRM 503 tạm cho GET, retry theo policy; POST có tác động không replay nếu thiếu idempotency contract; ct hủy phải kết thúc chờ."
+      }
     },
     {
       "id": "EX-06",
@@ -832,7 +1301,14 @@
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/EX-06.md",
+        "entry": "tools/BusinessForge.ModelGen/ExtensionBindingValidator.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Đăng ký hai implementations cho slot độc quyền → fail; custom source giữ nguyên khi regen; validator fail khiến side effect count bằng 0."
+      }
     },
     {
       "id": "EX-07",
@@ -843,7 +1319,14 @@
         "EX-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": ""
+      "notes": "",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/EX-07.md",
+        "entry": "tests/BusinessForge.GeneratedApp.Integration/OutboxDeliveryTests.cs",
+        "entryInSnapshot": false,
+        "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
+        "acceptanceCase": "Crash sau publish trước ghi sentAt → gửi lại nhưng chỉ một side effect ở consumer. Khi transaction gốc rollback thì outbox count=0."
+      }
     },
     {
       "id": "BOOT-01",
@@ -852,7 +1335,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-01.md",
+        "entry": "scripts/clone-references.sh",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Chạy minimal trong workspace test rồi chạy lại, kiểm không tạo project trùng; solution vẫn build khi không có .references."
+      }
     },
     {
       "id": "BOOT-02",
@@ -861,7 +1351,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-02.md",
+        "entry": "scripts/init.sh",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Clone sạch và init hai lượt; so solution membership, lock, generated files; thiếu SDK phải dừng trước khi tạo output."
+      }
     },
     {
       "id": "BOOT-03",
@@ -870,7 +1367,14 @@
       "status": "TODO",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-03.md",
+        "entry": "scripts/link-project.sh",
+        "entryInSnapshot": true,
+        "milestone": "Nền tảng và kiểm chứng",
+        "acceptanceCase": "Git fixture trong thư mục tạm → link, đọc HEAD và config; slug đã tồn tại bị từ chối; không chạy trên repo thật cho đến khi biết đích và quyền. Cập nhật status sau evidence onboarding."
+      }
     },
     {
       "id": "BOOT-04",
@@ -879,7 +1383,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-04.md",
+        "entry": "tasks/tasks.json",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "78 ID duy nhất, 69 development + 9 bootstrap; taskctl show F-05 hiển thị đúng note và đường dẫn blueprint."
+      }
     },
     {
       "id": "BOOT-05",
@@ -888,7 +1399,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-05.md",
+        "entry": "docs/README.md",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Đi từ README đến một task và source/test tham chiếu; CLI product chưa có trong source luôn ghi là đề xuất."
+      }
     },
     {
       "id": "BOOT-06",
@@ -897,7 +1415,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-06.md",
+        "entry": "BusinessForge.Build.proj",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "So output 3 manifest trước/sau lượt GenerateModels thứ hai, kiểm output biên dịch được. Thêm manifest mới phải sinh type mới không cần hardcode danh mục."
+      }
     },
     {
       "id": "BOOT-07",
@@ -906,7 +1431,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-07.md",
+        "entry": "scripts/taskctl.py",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Set B-05 DONE khi B-04 TODO phải fail trên fixture; show trả blueprint path; test round-trip giữ trường merlin sau cập nhật status."
+      }
     },
     {
       "id": "BOOT-08",
@@ -915,7 +1447,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-08.md",
+        "entry": "scripts/github-init.sh",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Trên bản clone mục tiêu, kiểm owner/repo/main khớp. Với ZIP đã giải nén, dùng clone chứa lịch sử trước khi dùng scripts/git-push-main.sh."
+      }
     },
     {
       "id": "BOOT-09",
@@ -924,7 +1463,14 @@
       "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted."
+      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "merlin": {
+        "blueprint": "docs/merlin/tasks/BOOT-09.md",
+        "entry": "scripts/git-push-main.sh",
+        "entryInSnapshot": true,
+        "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
+        "acceptanceCase": "Dùng bare remote fixture có commit cạnh tranh → dừng; no change không sinh commit mới. Không stage local secrets, artifacts hoặc thay đổi ngoài task vào batch."
+      }
     }
   ]
 }
