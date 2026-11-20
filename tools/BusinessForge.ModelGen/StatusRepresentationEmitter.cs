@@ -137,8 +137,10 @@ internal static class StatusRepresentationEmitter
             throw new InvalidOperationException($"{name}: lookup label field '{entityId}.{labelName}' was not found");
 
         var storageType = ResolveStorageType(GetString(keyField, "type"), symbols, $"{name}.{keyName}");
-        if (GetString(labelField, "type") != "string")
-            throw new InvalidOperationException($"{name}: lookup label field '{entityId}.{labelName}' must be string");
+        if (!IsTrue(keyField, "required") || !IsTrue(keyField, "unique"))
+            throw new InvalidOperationException($"{name}: lookup key field '{entityId}.{keyName}' must be required and unique");
+        if (GetString(labelField, "type") != "string" || !IsTrue(labelField, "required"))
+            throw new InvalidOperationException($"{name}: lookup label field '{entityId}.{labelName}' must be a required string");
 
         if (!TryGetArray(definition, "seed", out var seed))
             throw new InvalidOperationException($"{name}: lookup requires seed[]");
@@ -392,6 +394,9 @@ internal static class StatusRepresentationEmitter
         values = element.EnumerateArray().ToArray();
         return true;
     }
+
+    private static bool IsTrue(JsonElement obj, string name) =>
+        obj.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 
     private static string GetString(JsonElement obj, string name)
     {

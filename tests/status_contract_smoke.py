@@ -187,6 +187,18 @@ class StatusRepresentationContracts(unittest.TestCase):
             csharp_result = compile_and_run_csharp(root / "compile-label-change", generated_cs, "New prospect")
             self.assertEqual(csharp_result.returncode, 0, csharp_result.stdout + csharp_result.stderr)
 
+    def test_lookup_requires_a_unique_required_key(self):
+        with tempfile.TemporaryDirectory(prefix="bf-status-lookup-key-") as temp:
+            root = Path(temp)
+            manifest = copy.deepcopy(VALID)
+            manifest["entities"][0]["fields"][1]["unique"] = False
+            result, csharp, typescript = run_generator(root, manifest)
+            output = result.stdout + result.stderr
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("must be required and unique", output)
+            self.assertFalse(csharp.exists())
+            self.assertFalse(typescript.exists())
+
     def test_duplicate_wire_values_are_rejected_before_output(self):
         with tempfile.TemporaryDirectory(prefix="bf-status-duplicate-") as temp:
             root = Path(temp)

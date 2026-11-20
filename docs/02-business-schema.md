@@ -15,7 +15,7 @@ Manifests live at `business/projects/<slug>.json`, one file per sample project. 
 }
 ```
 
-Available primitives: `uuid`, `string`, `int`, `long`, `decimal`, `bool`, `date`, `datetime`. Type representations in bootstrap: `enum`, `constants` (C# static string constants; TS literal union), `recordStruct` with a primitive base. Unknown types cause generation to fail. Production support for smart class/lookup entity, relationships, constraints, nested business types and policies is tracked in `B-02/B-03`.
+Available primitives: `uuid`, `string`, `int`, `long`, `decimal`, `bool`, `date`, `datetime`. Supported type representations: `enum`, `constants`, `recordStruct`, `class` and `lookup`. Existing `enum/constants` manifests may continue to use `values: string[]`; new contracts can separate stable `id`, serialized `wireValue` and display `label`. Unknown types cause generation to fail.
 
 ## B-03 — Status and value representations
 
