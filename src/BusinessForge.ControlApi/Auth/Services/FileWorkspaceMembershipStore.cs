@@ -104,5 +104,17 @@ public sealed class FileWorkspaceMembershipStore : IDisposable
         return IdentityResult.Success;
     }
 
+    public async Task<IdentityResult> SetRoleAsync(Guid userId, Role role, CancellationToken ct)
+    {
+        var memberships = await LoadAsync(ct);
+        var membership = memberships.FirstOrDefault(m => m.UserId == userId);
+        if (membership is null)
+            return IdentityResult.Failed(new IdentityError { Description = "Membership not found." });
+
+        membership.Role = role;
+        await SaveAsync(memberships, ct);
+        return IdentityResult.Success;
+    }
+
     public void Dispose() { /* No unmanaged resources */ }
 }

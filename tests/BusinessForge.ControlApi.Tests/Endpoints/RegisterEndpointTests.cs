@@ -125,6 +125,40 @@ public sealed class RegisterEndpointTests : IAsyncLifetime
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.Conflict);
     }
 
+    [Theory]
+    [InlineData("Viewer", System.Net.HttpStatusCode.Forbidden)]
+    [InlineData("Editor", System.Net.HttpStatusCode.Forbidden)]
+    public async Task Register_NonAdminRole_ReturnsForbiddenWithoutCreatingMembership(
+        string role, System.Net.HttpStatusCode expectedStatus)
+    {
+        var user = await _factory.Services.GetRequiredService<IdentityService>()
+            .CreateUserAsync("ordinaryuser", "Pass12345!", _workspaceId, Enum.Parse<Role>(role), CancellationToken.None);
+        user.Result.Succeeded.Should().BeTrue();
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", CreateToken(_workspaceId, role, user.User!.Id));
+
+        var response = await client.SendAsync(CreateRegisterRequest("mustnotexist", "Pass12345!", "Viewer", null));
+
+        response.StatusCode.Should().Be(expectedStatus);
+        (await _factory.Services.GetRequiredService<IdentityService>().UserStore
+            .FindByNameAsync("MUSTNOTEXIST", CancellationToken.None)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("42")]
+    public async Task Register_NumericRole_Returns400(string role)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", CreateToken(_workspaceId, "Admin", _adminUserId));
+
+        var response = await client.SendAsync(CreateRegisterRequest("numericrole", "Pass12345!", role, null));
+
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Register_WithoutToken_Returns401()
     {

@@ -122,7 +122,7 @@ public sealed class UserStoriesTest_Us1_SigninAndAccessData : IAsyncLifetime
         loginBody.Should().NotBeNull();
         loginBody!.Token.Should().NotBeNullOrEmpty();
         loginBody.User.UserName.Should().Be("testuser");
-        loginBody.User.Role.Should().Be(Role.Editor);
+        loginBody.User.Role.Should().Be("Editor");
 
         // Act 3: Use token to access GET /api/projects
         var userClient = _factory.CreateClient();
@@ -222,6 +222,7 @@ public sealed class UserStoriesTest_Us1_SigninAndAccessData : IAsyncLifetime
     }
 
     public sealed record RegisterResponse(string Id, string Username, string WorkspaceId, string Role);
-    public sealed record LoginResponse(string Token, User User);
+    public sealed record LoginUserResponse(string Id, string? UserName, Guid WorkspaceId, string Role, DateTimeOffset CreatedAt, bool IsActive);
+    public sealed record LoginResponse(string Token, LoginUserResponse User);
     public sealed record ProjectDto(string Id, string Name, string Slug, string WorkspaceId);
 }

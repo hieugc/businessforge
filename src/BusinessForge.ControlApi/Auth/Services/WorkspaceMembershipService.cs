@@ -50,6 +50,11 @@ public sealed class WorkspaceMembershipService
     /// <returns>
     /// Success if membership was found and updated, failure if membership not found.
     /// </returns>
+    public Task<IdentityResult> UpdateRoleAsync(Guid userId, Role role, CancellationToken ct)
+    {
+        return _membershipStore.SetRoleAsync(userId, role, ct);
+    }
+
     public async Task<IdentityResult> RemoveUserMembershipAsync(Guid userId, CancellationToken ct)
     {
         // According to data-model.md: Revoking membership sets User.IsActive = false

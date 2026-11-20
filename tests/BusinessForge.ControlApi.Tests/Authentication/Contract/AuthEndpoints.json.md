@@ -4,7 +4,7 @@ Source contract: `specs/001-workspace-authentication-permissions/contracts/auth-
 
 ## POST `/api/auth/register`
 
-Requires a valid bearer token. The calling user's workspace is used for the new account.
+Requires a valid bearer token with the `Admin` role. The calling user's workspace is used for the new account.
 
 Request JSON:
 
@@ -18,9 +18,9 @@ Request JSON:
 
 - `username`: required, 2–64 characters, matches `^[a-zA-Z0-9_-]+$`.
 - `password`: required, minimum 6 characters.
-- `role`: `Viewer`, `Editor`, or `Admin`; defaults to `Viewer` when omitted.
+- `role`: `Viewer`, `Editor`, or `Admin`; defaults to `Viewer` when omitted. Numeric enum values are rejected.
 - Success: `201 Created`, body has `id`, `username`, `workspaceId`, `role`.
-- Invalid input: `400`; duplicate username in workspace: `409`; missing token: `401`.
+- Invalid input: `400`; duplicate username: `409`; missing/invalid token: `401`; authenticated non-admin: `403`.
 
 ## POST `/api/auth/login`
 
@@ -35,7 +35,8 @@ Request JSON:
 }
 ```
 
-- Success: `200 OK`, body contains `token` (JWT) and `user` (`id`, `userName`, `workspaceId`, `role`, `createdAt`, `isActive`). Password hashes are never returned.
+- Success: `200 OK`, body contains `token` (JWT) and `user` (`id`, `userName`, `workspaceId`, `role`, `createdAt`, `isActive`). Role is serialized as its name. Password hashes and identity security/concurrency stamps are never returned.
+- Usernames are globally unique in the current file-backed identity store; registration in another workspace with the same username returns `409`.
 - Invalid credentials, inactive user, or revoked membership: `401 Unauthorized` with no credential-specific details.
 
 ## Verification

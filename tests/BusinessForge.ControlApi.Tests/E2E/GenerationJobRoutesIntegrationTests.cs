@@ -1,0 +1,170 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using BusinessForge.ControlApi.Auth.Models;
+using BusinessForge.ControlApi.Auth.Services;
+using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Projects;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using Testcontainers.PostgreSql;
+
+namespace BusinessForge.ControlApi.Tests.E2E;
+
+public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
+{
+    private const string Secret = "generation-route-test-secret-key-at-least-32-chars";
+    private readonly string? _previousJwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET");
+    private readonly string? _previousRoot = Environment.GetEnvironmentVariable("BUSINESSFORGE_ROOT");
+    private readonly string? _previousMetadataConnection = Environment.GetEnvironmentVariable("ConnectionStrings__Metadata");
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "bf-generation-routes-" + Guid.NewGuid().ToString("N"));
+    private readonly Guid _workspaceId = Guid.NewGuid();
+    private readonly Guid _otherWorkspaceId = Guid.NewGuid();
+    private WebApplicationFactory<Program> _factory = null!;
+    private HttpClient _editor = null!;
+    private HttpClient _viewer = null!;
+    private HttpClient _otherWorkspaceViewer = null!;
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        Directory.CreateDirectory(_root);
+        Environment.SetEnvironmentVariable("JWT_SECRET", Secret);
+        Environment.SetEnvironmentVariable("BUSINESSFORGE_ROOT", _root);
+        Environment.SetEnvironmentVariable("ConnectionStrings__Metadata", _postgres.GetConnectionString());
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["BootstrapAdmin:Username"] = "generation-admin",
+                    ["BootstrapAdmin:Password"] = "GenerationPass123!",
+                    ["BootstrapAdmin:WorkspaceId"] = _workspaceId.ToString(),
+                    ["BootstrapAdmin:WorkspaceName"] = "Generation Workspace",
+                    ["ConnectionStrings:Metadata"] = _postgres.GetConnectionString()
+                })));
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<MetadataDbContext>().Database.MigrateAsync();
+
+        var identity = _factory.Services.GetRequiredService<IdentityService>();
+        var editor = await identity.CreateUserAsync("generation-editor", "GenerationPass123!", _workspaceId, Role.Editor, default);
+        var viewer = await identity.CreateUserAsync("generation-viewer", "GenerationPass123!", _workspaceId, Role.Viewer, default);
+        var other = await identity.CreateUserAsync("other-viewer", "GenerationPass123!", _otherWorkspaceId, Role.Viewer, default);
+        Assert.True(editor.Result.Succeeded);
+        Assert.True(viewer.Result.Succeeded);
+        Assert.True(other.Result.Succeeded);
+        _editor = ClientFor(editor.User!.Id, _workspaceId, Role.Editor);
+        _viewer = ClientFor(viewer.User!.Id, _workspaceId, Role.Viewer);
+        _otherWorkspaceViewer = ClientFor(other.User!.Id, _otherWorkspaceId, Role.Viewer);
+    }
+
+    public async Task DisposeAsync()
+    {
+        _editor.Dispose();
+        _viewer.Dispose();
+        _otherWorkspaceViewer.Dispose();
+        await _factory.DisposeAsync();
+        await _postgres.DisposeAsync();
+        Directory.Delete(_root, recursive: true);
+        Environment.SetEnvironmentVariable("JWT_SECRET", _previousJwtSecret);
+        Environment.SetEnvironmentVariable("BUSINESSFORGE_ROOT", _previousRoot);
+        Environment.SetEnvironmentVariable("ConnectionStrings__Metadata", _previousMetadataConnection);
+    }
+
+    [Fact]
+    public async Task Artifact_content_is_authorized_and_hash_verified_over_http()
+    {
+        var projects = _factory.Services.GetRequiredService<ProjectRegistry>();
+        var project = await projects.CreateAsync(_workspaceId, new CreateProjectRequest("artifact-project", "Artifact Project", null));
+        var snapshot = (await projects.GetManifestSnapshotAsync(_workspaceId, project.Id))!;
+        Guid jobId;
+        int attemptCount;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var jobs = scope.ServiceProvider.GetRequiredService<GenerationJobRegistry>();
+            var created = await jobs.CreateAsync(_workspaceId, "artifact-route-key", project.Id, snapshot.Version, snapshot.Sha256, snapshot.Content);
+            jobId = created.Job.Id;
+            var claimed = await jobs.ClaimNextAsync("route-worker");
+            attemptCount = claimed!.AttemptCount;
+        }
+
+        var store = _factory.Services.GetRequiredService<GenerationArtifactStore>();
+        var input = await store.WriteAsync(_workspaceId, jobId, "source", "src/Generated.cs",
+            new MemoryStream(Encoding.UTF8.GetBytes("public sealed class Generated;")));
+        await using (var scope = _factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<GenerationJobRegistry>()
+                .CompleteAsync(jobId, "route-worker", attemptCount, [input]);
+
+        await using var readScope = _factory.Services.CreateAsyncScope();
+        var job = (await readScope.ServiceProvider.GetRequiredService<GenerationJobRegistry>().GetAsync(_workspaceId, jobId))!;
+        var artifact = Assert.Single(job.Artifacts);
+        var contentPath = $"/api/generation-jobs/{jobId}/artifacts/{artifact.Id}/content";
+        var response = await _viewer.GetAsync(contentPath);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("public sealed class Generated;", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await _otherWorkspaceViewer.GetAsync(contentPath)).StatusCode);
+
+        var file = Path.Combine(_root, ".businessforge", "generation-artifacts", _workspaceId.ToString("D"), jobId.ToString("D"), "src", "Generated.cs");
+        await File.WriteAllTextAsync(file, "tampered");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await _viewer.GetAsync(contentPath)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_replay_conflict_and_workspace_scoped_reads_work_over_http()
+    {
+        var projects = _factory.Services.GetRequiredService<ProjectRegistry>();
+        var project = await projects.CreateAsync(_workspaceId, new CreateProjectRequest("generation-project", "Generation Project", null));
+        var snapshot = (await projects.GetManifestSnapshotAsync(_workspaceId, project.Id))!;
+        var path = $"/api/projects/{project.Id}/generation-jobs";
+        var payload = new { ManifestVersion = snapshot.Version, ManifestSha256 = snapshot.Sha256 };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(payload) };
+        request.Headers.Add("Idempotency-Key", "route-key-1");
+        var created = await _editor.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Accepted, created.StatusCode);
+        var body = await created.Content.ReadFromJsonAsync<GenerationJobResponse>();
+        Assert.NotNull(body);
+        Assert.Equal(snapshot.Sha256, body.ManifestSha256);
+
+        using var replayRequest = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(payload) };
+        replayRequest.Headers.Add("Idempotency-Key", "route-key-1");
+        var replay = await _editor.SendAsync(replayRequest);
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal(body.Id, (await replay.Content.ReadFromJsonAsync<GenerationJobResponse>())!.Id);
+
+        using var changedRequest = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = JsonContent.Create(new { ManifestVersion = snapshot.Version, ManifestSha256 = new string('a', 64) })
+        };
+        changedRequest.Headers.Add("Idempotency-Key", "route-key-1");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _editor.SendAsync(changedRequest)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await _viewer.GetAsync($"/api/generation-jobs/{body.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _otherWorkspaceViewer.GetAsync($"/api/generation-jobs/{body.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.PostAsJsonAsync(path, payload)).StatusCode);
+    }
+
+    private HttpClient ClientFor(string userId, Guid workspaceId, Role role)
+    {
+        var token = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            issuer: "businessforge",
+            audience: "businessforge",
+            claims:
+            [
+                new(JwtRegisteredClaimNames.Sub, userId),
+                new("workspace_id", workspaceId.ToString()),
+                new("role", role.ToString())
+            ],
+            expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)), SecurityAlgorithms.HmacSha256)));
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+}

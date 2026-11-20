@@ -1,39 +1,99 @@
+using System.Security.Cryptography;
+using System.Text;
 using BusinessForge.ControlApi.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace BusinessForge.ControlApi.Persistence;
 
-public sealed class GenerationJobRegistry(MetadataDbContext db)
+public sealed class IdempotencyConflictException : Exception;
+
+public sealed record GenerationArtifactInput(string Kind, string RelativePath, string Sha256, long SizeBytes);
+
+public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifactStore artifactStore)
 {
-    public async Task<GenerationJob> CreateAsync(Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion, CancellationToken cancellationToken = default)
+    public async Task<(GenerationJob Job, bool Created)> CreateAsync(Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion, string manifestSha256, string manifestSnapshot, CancellationToken cancellationToken = default)
     {
+        idempotencyKey = idempotencyKey.Trim();
+        if (idempotencyKey.Length is < 1 or > 200)
+            throw new ArgumentException("Idempotency-Key must contain 1–200 characters.", nameof(idempotencyKey));
+        if (string.IsNullOrWhiteSpace(projectId) || projectId.Length > 100)
+            throw new ArgumentException("Project id must contain 1–100 characters.", nameof(projectId));
+        if (string.IsNullOrWhiteSpace(manifestVersion) || manifestVersion.Length > 100)
+            throw new ArgumentException("Manifest version must contain 1–100 characters.", nameof(manifestVersion));
+        if (manifestSha256.Length != 64 || !manifestSha256.All(Uri.IsHexDigit))
+            throw new ArgumentException("Manifest SHA-256 is invalid.", nameof(manifestSha256));
+        var actualDigest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifestSnapshot))).ToLowerInvariant();
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actualDigest), Encoding.ASCII.GetBytes(manifestSha256.ToLowerInvariant())))
+            throw new ArgumentException("Manifest snapshot does not match its SHA-256.", nameof(manifestSnapshot));
+
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{projectId}\n{manifestVersion}\n{actualDigest}"))).ToLowerInvariant();
         var existing = await db.GenerationJobs.SingleOrDefaultAsync(
             job => job.WorkspaceId == workspaceId && job.IdempotencyKey == idempotencyKey,
             cancellationToken);
         if (existing is not null)
-            return existing;
+            return EnsureSameRequest(existing, fingerprint);
 
         var job = new GenerationJob
         {
             WorkspaceId = workspaceId,
             IdempotencyKey = idempotencyKey,
             ProjectId = projectId,
-            ManifestVersion = manifestVersion
+            ManifestVersion = manifestVersion,
+            ManifestSha256 = actualDigest,
+            ManifestSnapshot = manifestSnapshot,
+            RequestFingerprint = fingerprint
         };
         db.GenerationJobs.Add(job);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
-            return job;
+            return (job, true);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             db.Entry(job).State = EntityState.Detached;
-            return await db.GenerationJobs.SingleAsync(
+            var winner = await db.GenerationJobs.SingleAsync(
                 item => item.WorkspaceId == workspaceId && item.IdempotencyKey == idempotencyKey,
                 cancellationToken);
+            return EnsureSameRequest(winner, fingerprint);
         }
+    }
+
+    public Task<GenerationJob?> GetAsync(Guid workspaceId, Guid jobId, CancellationToken cancellationToken = default) =>
+        db.GenerationJobs.AsNoTracking().Include(job => job.Artifacts)
+            .SingleOrDefaultAsync(job => job.WorkspaceId == workspaceId && job.Id == jobId, cancellationToken);
+
+    public Task<GenerationArtifact?> GetArtifactAsync(Guid workspaceId, Guid jobId, Guid artifactId, CancellationToken cancellationToken = default) =>
+        db.GenerationArtifacts.AsNoTracking()
+            .Where(artifact => artifact.Id == artifactId && artifact.JobId == jobId && artifact.Job.WorkspaceId == workspaceId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task CompleteAsync(Guid jobId, string workerId, int attemptCount, IReadOnlyCollection<GenerationArtifactInput> artifacts, CancellationToken cancellationToken = default)
+    {
+        var job = await db.GenerationJobs.SingleOrDefaultAsync(
+            item => item.Id == jobId && item.Status == "Running" && item.WorkerId == workerId && item.AttemptCount == attemptCount,
+            cancellationToken) ?? throw new InvalidOperationException("The job is not owned by this worker attempt.");
+
+        foreach (var artifact in artifacts)
+        {
+            var verified = await artifactStore.DescribeAsync(job.WorkspaceId, jobId, artifact.Kind, artifact.RelativePath, cancellationToken);
+            if (artifact.SizeBytes != verified.SizeBytes
+                || !string.Equals(artifact.Sha256, verified.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Artifact metadata does not match generated file content.", nameof(artifacts));
+            db.GenerationArtifacts.Add(new GenerationArtifact
+            {
+                JobId = jobId,
+                Kind = artifact.Kind,
+                RelativePath = artifact.RelativePath,
+                Sha256 = verified.Sha256,
+                SizeBytes = verified.SizeBytes
+            });
+        }
+
+        job.Status = "Completed";
+        job.CompletedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<GenerationJob?> ClaimNextAsync(string workerId, CancellationToken cancellationToken = default)
@@ -53,5 +113,13 @@ public sealed class GenerationJobRegistry(MetadataDbContext db)
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return job;
+    }
+
+    private static (GenerationJob Job, bool Created) EnsureSameRequest(GenerationJob job, string fingerprint)
+    {
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(job.RequestFingerprint), Encoding.UTF8.GetBytes(fingerprint)))
+            throw new IdempotencyConflictException();
+        return (job, false);
     }
 }

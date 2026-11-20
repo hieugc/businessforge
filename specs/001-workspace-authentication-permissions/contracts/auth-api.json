@@ -9,7 +9,7 @@
       "method": "POST",
       "path": "/api/auth/register",
       "summary": "Register a new user in workspace (admin only)",
-      "auth": "none required",
+      "auth": "bearer required; Admin role",
       "requestBody": {
         "required": true,
         "content": {
@@ -17,7 +17,7 @@
             "schema": {
               "$id": "JsonCreateUserRequest",
               "type": "object",
-              "required": ["username", "password", "role"],
+              "required": ["username", "password"],
               "properties": {
                 "username": {
                   "type": "string",
@@ -35,7 +35,7 @@
                   "type": "string",
                   "enum": ["Viewer", "Editor", "Admin"],
                   "default": "Viewer",
-                  "description": "Assigned role"
+                  "description": "Assigned role; numeric values are rejected"
                 }
               }
             }
@@ -55,10 +55,16 @@
           }
         },
         "400": {
-          "description": "Invalid input (duplicate username, invalid password format)"
+          "description": "Invalid input (invalid username, role, or password)"
+        },
+        "401": {
+          "description": "Missing or invalid bearer token"
         },
         "403": {
-          "description": "Insufficient privileges to create user"
+          "description": "Authenticated caller is not an Admin"
+        },
+        "409": {
+          "description": "Username already exists in the instance"
         }
       }
     },
@@ -104,8 +110,18 @@
                     "description": "Bearer token (expires in 1 hour)"
                   },
                   "user": {
-                    "$ref": "../../data-model.md#User",
-                    "description": "Authenticated user"
+                    "$id": "LoginUserResponse",
+                    "type": "object",
+                    "required": ["id", "userName", "workspaceId", "role", "createdAt", "isActive"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "userName": { "type": ["string", "null"] },
+                      "workspaceId": { "type": "string", "format": "uuid" },
+                      "role": { "type": "string", "enum": ["Viewer", "Editor", "Admin"] },
+                      "createdAt": { "type": "string", "format": "date-time" },
+                      "isActive": { "type": "boolean" }
+                    },
+                    "description": "Public authenticated user projection; excludes identity credentials and stamps"
                   }
                 }
               }

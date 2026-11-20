@@ -24,7 +24,12 @@ public sealed record LoginRequest(string Username, string Password);
 /// <summary>
 /// Response body for POST /api/auth/login.
 /// </summary>
-public sealed record LoginResponse(string Token, User User);
+public sealed record LoginUserResponse(string Id, string? UserName, Guid WorkspaceId, string Role, DateTimeOffset CreatedAt, bool IsActive);
+
+/// <summary>
+/// Response body for POST /api/auth/login.
+/// </summary>
+public sealed record LoginResponse(string Token, LoginUserResponse User);
 
 public static class AuthEndpoints
 {
@@ -60,7 +65,9 @@ public static class AuthEndpoints
             {
                 role = Role.Viewer;
             }
-            else if (Enum.TryParse(request.Role, ignoreCase: true, out Role parsed))
+            else if (!int.TryParse(request.Role, out _)
+                && Enum.TryParse(request.Role, ignoreCase: true, out Role parsed)
+                && Enum.IsDefined(parsed))
             {
                 role = parsed;
             }
@@ -103,7 +110,7 @@ public static class AuthEndpoints
 
             return Results.Created($"/api/auth/users/{user.Id}", response);
         })
-        .RequireAuthorization();
+        .RequireAuthorization(BusinessForge.ControlApi.Auth.Authorization.PolicyClaims.RequireAdmin);
 
         routes.MapPost("/api/auth/login", async (
             LoginRequest request,
@@ -139,7 +146,13 @@ public static class AuthEndpoints
             var token = await tokenService.GenerateTokenAsync(user, cancellationToken);
 
             // Return token and user info (without password hash)
-            var response = new LoginResponse(token, user);
+            var response = new LoginResponse(token, new LoginUserResponse(
+                user.Id,
+                user.UserName,
+                user.WorkspaceId,
+                Enum.GetName(typeof(Role), user.Role) ?? string.Empty,
+                user.CreatedAt,
+                user.IsActive));
             return Results.Ok(response);
         });
     }

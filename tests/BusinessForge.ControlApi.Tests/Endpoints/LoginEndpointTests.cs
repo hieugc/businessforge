@@ -89,11 +89,19 @@ public sealed class LoginEndpointTests : IAsyncLifetime
         // Attempt login
         var response = await client.SendAsync(CreateLoginRequest("user1", "Password123!"));
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
-        body.Should().NotBeNull();
-        body!.User.UserName.Should().Be("user1");
-        body.User.Role.Should().Be(Role.Admin);
-        body.Token.Should().NotBeNullOrEmpty();
+        var json = await response.Content.ReadAsStringAsync();
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var root = document.RootElement;
+        root.EnumerateObject().Select(property => property.Name).Should().BeEquivalentTo("token", "user");
+        root.GetProperty("token").GetString().Should().NotBeNullOrEmpty();
+        var user = root.GetProperty("user");
+        user.EnumerateObject().Select(property => property.Name).Should()
+            .BeEquivalentTo("id", "userName", "workspaceId", "role", "createdAt", "isActive");
+        user.GetProperty("userName").GetString().Should().Be("user1");
+        user.GetProperty("role").GetString().Should().Be("Admin");
+        json.ToLowerInvariant().Should().NotContain("passwordhash");
+        json.ToLowerInvariant().Should().NotContain("securitystamp");
+        json.ToLowerInvariant().Should().NotContain("concurrencystamp");
     }
 
     [Fact]
@@ -123,5 +131,3 @@ public sealed class LoginEndpointTests : IAsyncLifetime
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
     }
 }
-
-public sealed record LoginResponse(string Token, User User);

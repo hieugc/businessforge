@@ -5,6 +5,8 @@ namespace BusinessForge.ControlApi.Projects;
 
 public sealed record CreateProjectRequest(string Slug, string Name, string? Description);
 
+public sealed record ManifestSnapshot(string Version, string Sha256, string Content);
+
 public sealed record ProjectSettings
 {
     public string DatabaseProvider { get; init; } = "PostgreSQL";
@@ -160,6 +162,41 @@ public sealed class ProjectRegistry
             _gate.Release();
         }
     }
+
+    public async Task<ManifestSnapshot?> GetManifestSnapshotAsync(
+        Guid workspaceId,
+        string projectId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateSlug(projectId);
+        var layout = LayoutFor(workspaceId);
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var registrations = await EnsureRegistryAsync(layout, cancellationToken);
+            var path = ManifestPath(layout, projectId);
+            if (!registrations.Any(item => item.Id == projectId) || !File.Exists(path))
+                return null;
+            var content = await File.ReadAllTextAsync(path, cancellationToken);
+            using var document = JsonDocument.Parse(content);
+            var version = GetString(document.RootElement, "schemaVersion");
+            if (version is null)
+                return null;
+            var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(content))).ToLowerInvariant();
+            return new ManifestSnapshot(version, digest, content);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<string?> GetManifestVersionAsync(
+        Guid workspaceId,
+        string projectId,
+        CancellationToken cancellationToken = default) =>
+        (await GetManifestSnapshotAsync(workspaceId, projectId, cancellationToken))?.Version;
 
     public async Task<ProjectSettings?> GetSettingsAsync(
         Guid workspaceId,

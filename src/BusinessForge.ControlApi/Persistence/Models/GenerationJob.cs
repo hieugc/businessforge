@@ -7,6 +7,10 @@ public sealed class GenerationJob
     public string IdempotencyKey { get; set; } = string.Empty;
     public string ProjectId { get; set; } = string.Empty;
     public string ManifestVersion { get; set; } = string.Empty;
+    public string ManifestSha256 { get; set; } = string.Empty;
+    public string ManifestSnapshot { get; set; } = string.Empty;
+    public string RequestFingerprint { get; set; } = string.Empty;
+    public ICollection<GenerationArtifact> Artifacts { get; set; } = new List<GenerationArtifact>();
     public string Status { get; set; } = "Pending";
     public string? WorkerId { get; set; }
     public int AttemptCount { get; set; }

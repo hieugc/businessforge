@@ -126,13 +126,13 @@
       "id": "F-04",
       "phase": "P0",
       "title": "Workspace auth và role permissions",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-03",
         "F-07"
       ],
       "acceptance": "Use ASP.NET Core Identity/JWT Bearer and policy-based authorization; add workspace membership, tenant/resource scope and isolation tests. Do not add ABP dependency in the default stack.",
-      "notes": "",
+      "notes": "Completed on clean verification clone at bc56e25316534fcee13fad0b6f4c29696b63b663. Login uses explicit public DTO; registration is Admin-only and rejects invalid/numeric roles; /me uses JWT claims; token validation checks current user, workspace and role; role changes update membership; global username uniqueness documented. bash scripts/verify.sh passed: 22 Python, 92 .NET, FullBuild/Studio build, schema and relationship smoke, API smoke. Original Node 26 Homebrew runtime was broken; verification used Node 22.23.5 from nvm. Changes remain uncommitted in /Users/phamminhhieu/Projects/main_projects/businessforge-clean.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/F-04.md",
         "entry": "src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs",
@@ -145,19 +145,20 @@
       "id": "F-05",
       "phase": "P0",
       "title": "Metadata DB và generation job registry",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-03",
         "F-07"
       ],
       "acceptance": "Use EF Core + Npgsql/PostgreSQL for metadata and GenerationJob persistence; migrations, transactions, uniqueness/claim concurrency tests; keep business manifests as versioned project artifacts.",
-      "notes": "Added EF Core 10/Npgsql 10 metadata DbContext, initial generation_jobs migration, workspace-scoped idempotency uniqueness, transactional FOR UPDATE SKIP LOCKED claims, optional ConnectionStrings:Metadata registration, and PostgreSQL Testcontainers coverage. Verification: 84 .NET tests including 2 PostgreSQL tests, 22 Python tests, API smoke passed. Remaining: integrate job creation into an API/use case, verify project artifact references end-to-end, and complete migration operational wiring before DONE.",
+      "notes": "Complete: EF Core/Npgsql metadata registry uses additive migrations, workspace-scoped idempotency and PostgreSQL FOR UPDATE SKIP LOCKED claims. Jobs pin exact manifest bytes and SHA-256. Artifact files are atomically stored under workspace/job scope; completion recomputes size/hash from files before persisting metadata, and Viewer content delivery revalidates metadata (missing/tampered content fails 503). PG17 Testcontainers/WebApplicationFactory tests cover concurrency, migration idempotence, manifest validation, authorization/isolation, content delivery, and tamper detection. Verification: focused 6/6, full .NET suite and build, API smoke, JSON/diff checks.",
+
       "merlin": {
         "blueprint": "docs/merlin/tasks/F-05.md",
         "entry": "src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs",
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
-        "acceptanceCase": "Testcontainers PG17: hai request cùng key song song trả cùng id; đổi project hoặc version trả 409; hai worker claim khác job; job A và artifact của nó trả 404 ở B. Chạy migration trên DB trống và DB đã migrate."
+        "acceptanceCase": "PG17 Testcontainers: cùng key song song trả cùng id; đổi project/version/digest conflict; claim 8 job không trùng; migration DB mới và migrate lại. WebApplicationFactory+PG: Editor create/replay/digest rejection; Viewer read; workspace khác 404; Viewer POST 403. Job lưu exact manifest bytes/SHA-256. Artifact bytes write atomically dưới workspace/job, completion recompute hash/size; download đúng bytes, content bị tamper trả 503."
       }
     },
     {

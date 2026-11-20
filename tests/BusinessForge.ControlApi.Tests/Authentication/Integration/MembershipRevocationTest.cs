@@ -60,6 +60,22 @@ public sealed class MembershipRevocationTest : IAsyncLifetime
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
             "Bearer", new JwtSecurityTokenHandler().WriteToken(token));
         (await client.GetAsync("/api/projects")).StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+        (await client.GetAsync("/api/auth/me")).StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+
+        var user = await identity.LoadUserByIdAsync(userId, default);
+        user!.Role = Role.Viewer;
+        (await identity.UserStore.UpdateAsync(user, default)).Succeeded.Should().BeTrue();
+        (await memberships.UpdateRoleAsync(Guid.Parse(userId), Role.Viewer, default)).Succeeded.Should().BeTrue();
+        (await client.GetAsync("/api/projects")).StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
+
+        var refreshedToken = new JwtSecurityToken("businessforge", "businessforge",
+            new[] { new Claim(JwtRegisteredClaimNames.Sub, userId), new Claim("workspace_id", _workspaceId.ToString()), new Claim("role", "Viewer") },
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", new JwtSecurityTokenHandler().WriteToken(refreshedToken));
+        (await client.GetAsync("/api/auth/me")).StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+        (await client.GetAsync("/api/projects")).StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
 
         (await memberships.RemoveUserMembershipAsync(Guid.Parse(userId), default)).Succeeded.Should().BeTrue();
         (await memberships.GetUserMembershipAsync(Guid.Parse(userId), default)).Should().BeNull();

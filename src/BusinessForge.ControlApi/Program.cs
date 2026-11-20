@@ -12,6 +12,7 @@ using BusinessForge.ControlApi.Projects.Migrations;
 using BusinessForge.ControlApi.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -44,12 +45,30 @@ builder.Configuration.Bind("Jwt", identityOptions.Jwt);
                     return;
                 }
 
+                var workspaceClaim = context.Principal.FindFirst("workspace_id")?.Value;
+                var roleClaim = context.Principal.FindFirst(ClaimTypes.Role)?.Value
+                    ?? context.Principal.FindFirst("role")?.Value;
+                if (!Guid.TryParse(workspaceClaim, out var workspaceGuid)
+                    || !Enum.TryParse<Role>(roleClaim, out var tokenRole)
+                    || !Enum.IsDefined(tokenRole))
+                {
+                    context.Fail("Invalid workspace or role claim");
+                    return;
+                }
+
                 var membershipService = context.HttpContext.RequestServices.GetRequiredService<WorkspaceMembershipService>();
                 var membership = await membershipService.GetUserMembershipAsync(userGuid, context.HttpContext.RequestAborted);
-                if (membership == null)
+                var userStore = context.HttpContext.RequestServices.GetRequiredService<FileUserStore>();
+                var user = await userStore.FindByIdAsync(userGuid.ToString(), context.HttpContext.RequestAborted);
+                if (membership is null
+                    || user is null
+                    || !user.IsActive
+                    || membership.WorkspaceId != workspaceGuid
+                    || user.WorkspaceId != workspaceGuid
+                    || membership.Role != tokenRole
+                    || user.Role != tokenRole)
                 {
-                    // No active membership – clear authentication
-                    context.Fail("Inactive membership");
+                    context.Fail("User, workspace, or role is no longer active");
                 }
             }
         };
@@ -130,15 +149,26 @@ builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
 builder.Services.AddSingleton(new WorkspaceMigrationWizard(workspaceRoot));
+builder.Services.AddSingleton(new GenerationArtifactStore(workspaceRoot));
 
 var metadataConnectionString = builder.Configuration.GetConnectionString("Metadata");
 if (!string.IsNullOrWhiteSpace(metadataConnectionString))
 {
     builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
+    builder.Services.AddScoped<GenerationJobRegistry>();
 }
 
 // ---- Application ----------------------------------------------------------
 var app = builder.Build();
+
+if (args.Contains("--migrate-metadata", StringComparer.Ordinal))
+{
+    if (string.IsNullOrWhiteSpace(metadataConnectionString))
+        throw new InvalidOperationException("ConnectionStrings:Metadata is required for --migrate-metadata.");
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<MetadataDbContext>().Database.MigrateAsync();
+    return;
+}
 
 // Seed bootstrap admin user and workspace if configured
 await BootstrapSeeder.SeedBootstrapAdminAsync(app.Services);
@@ -154,11 +184,109 @@ if (bootstrapAdmin is not null)
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "BusinessForge.ControlApi" }));
 app.MapAuthEndpoints();
 
-app.MapGet("/api/auth/me", (ClaimsPrincipal user) =>
+app.MapPost("/api/projects/{projectId}/generation-jobs", async (
+    string projectId,
+    HttpRequest request,
+    CreateGenerationJobRequest body,
+    ProjectRegistry projects,
+    [FromServices] GenerationJobRegistry jobs,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
 {
-    var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+    try
+    {
+        var snapshot = await projects.GetManifestSnapshotAsync(workspaceId, projectId, cancellationToken);
+        if (snapshot is null)
+            return Results.NotFound();
+        if (!string.Equals(snapshot.Version, body.ManifestVersion, StringComparison.Ordinal)
+            || !string.Equals(snapshot.Sha256, body.ManifestSha256, StringComparison.OrdinalIgnoreCase))
+            return Results.UnprocessableEntity(new { error = "Manifest version or digest does not match the current project artifact." });
+        if (!request.Headers.TryGetValue("Idempotency-Key", out var key) || key.Count != 1)
+            return Results.BadRequest(new { error = "A single Idempotency-Key header is required." });
+        var (job, created) = await jobs.CreateAsync(workspaceId, key[0]!, projectId, snapshot.Version, snapshot.Sha256, snapshot.Content, cancellationToken);
+        var location = $"/api/generation-jobs/{job.Id:D}";
+        return created
+            ? Results.Accepted(location, GenerationJobResponse.From(job))
+            : Results.Ok(GenerationJobResponse.From(job));
+    }
+    catch (IdempotencyConflictException)
+    {
+        return Results.Conflict(new { error = "Idempotency-Key was already used for a different request." });
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireEditor);
+
+app.MapGet("/api/generation-jobs/{jobId:guid}", async (
+    Guid jobId,
+    [FromServices] GenerationJobRegistry jobs,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    var job = await jobs.GetAsync(workspaceAccessor.GetRequiredWorkspaceId(), jobId, cancellationToken);
+    return job is null ? Results.NotFound() : Results.Ok(GenerationJobResponse.From(job));
+})
+.RequireAuthorization(PolicyClaims.RequireViewer);
+
+app.MapGet("/api/generation-jobs/{jobId:guid}/artifacts/{artifactId:guid}", async (
+    Guid jobId,
+    Guid artifactId,
+    [FromServices] GenerationJobRegistry jobs,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    var artifact = await jobs.GetArtifactAsync(
+        workspaceAccessor.GetRequiredWorkspaceId(), jobId, artifactId, cancellationToken);
+    return artifact is null
+        ? Results.NotFound()
+        : Results.Ok(new GenerationArtifactResponse(artifact.Id, artifact.Kind, artifact.RelativePath, artifact.Sha256, artifact.SizeBytes));
+})
+.RequireAuthorization(PolicyClaims.RequireViewer);
+
+app.MapGet("/api/generation-jobs/{jobId:guid}/artifacts/{artifactId:guid}/content", async (
+    Guid jobId,
+    Guid artifactId,
+    [FromServices] GenerationJobRegistry jobs,
+    GenerationArtifactStore artifactStore,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+    var artifact = await jobs.GetArtifactAsync(workspaceId, jobId, artifactId, cancellationToken);
+    if (artifact is null)
+        return Results.NotFound();
+    try
+    {
+        var file = await artifactStore.OpenVerifiedReadAsync(workspaceId, artifact, cancellationToken);
+        return Results.File(file.Content, file.ContentType, fileDownloadName: Path.GetFileName(artifact.RelativePath));
+    }
+    catch (IOException)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+    catch (InvalidDataException)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireViewer);
+
+app.MapGet("/api/auth/me",
+ (ClaimsPrincipal user) =>
+{
+    var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        ?? user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
     var workspaceId = user.FindFirst("workspace_id")?.Value;
-    var role = user.FindFirst(ClaimTypes.Role)?.Value;
+    var role = user.FindFirst(ClaimTypes.Role)?.Value
+        ?? user.FindFirst("role")?.Value;
     return Results.Ok(new { userId, workspaceId, role });
 })
 .RequireAuthorization();
@@ -317,13 +445,11 @@ app.MapPut("/api/users/{userId}/role", async (
     RoleRequest request,
     IdentityService identityService,
     WorkspaceAccessor workspaceAccessor,
+    WorkspaceMembershipService membershipService,
     CancellationToken cancellationToken) =>
 {
     try
     {
-        // Note: This is a slight change from the spec. The role should be updated in the user record
-        // rather than the workspace membership. The WorkspaceMembership entity may have been conflated
-        // with the user role. We will update the user's role directly.
         var user = await identityService.LoadUserByIdAsync(userId, cancellationToken);
         if (user is null)
         {
@@ -342,8 +468,14 @@ app.MapPut("/api/users/{userId}/role", async (
             return Results.BadRequest(new { error = "Invalid role" });
         }
 
-        // Update user role
-        var updated = await identityService.UpdateUserAsync(user.Id, new UpdateUserFields(Role: Enum.Parse<BusinessForge.ControlApi.Auth.Models.Role>(request.Role)), cancellationToken);
+        var newRole = Enum.Parse<BusinessForge.ControlApi.Auth.Models.Role>(request.Role);
+        var updated = await identityService.UpdateUserAsync(user.Id, new UpdateUserFields(Role: newRole), cancellationToken);
+        var membershipUpdate = await membershipService.UpdateRoleAsync(Guid.Parse(user.Id), newRole, cancellationToken);
+        if (!membershipUpdate.Succeeded)
+        {
+            return Results.Problem("The user's workspace membership could not be updated.");
+        }
+
         return Results.Ok(updated);
     }
     catch (ArgumentException exception)
@@ -380,3 +512,15 @@ app.MapDelete("/api/users/{userId}", async (
 .RequireAuthorization(PolicyClaims.RequireAdmin);
 
 app.Run();
+
+public sealed record CreateGenerationJobRequest(string ManifestVersion, string ManifestSha256);
+public sealed record GenerationArtifactResponse(Guid Id, string Kind, string RelativePath, string Sha256, long SizeBytes);
+public sealed record GenerationJobResponse(Guid Id, string Status, string ProjectId, string ManifestVersion, string ManifestSha256,
+    int AttemptCount, DateTimeOffset CreatedAt, DateTimeOffset? ClaimedAt, DateTimeOffset? CompletedAt,
+    IReadOnlyList<GenerationArtifactResponse> ArtifactRefs)
+{
+    public static GenerationJobResponse From(BusinessForge.ControlApi.Persistence.Models.GenerationJob job) => new(
+        job.Id, job.Status, job.ProjectId, job.ManifestVersion, job.ManifestSha256, job.AttemptCount, job.CreatedAt,
+        job.ClaimedAt, job.CompletedAt,
+        job.Artifacts.Select(item => new GenerationArtifactResponse(item.Id, item.Kind, item.RelativePath, item.Sha256, item.SizeBytes)).ToList());
+}

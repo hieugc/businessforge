@@ -6,6 +6,7 @@ namespace BusinessForge.ControlApi.Persistence;
 public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> options) : DbContext(options)
 {
     public DbSet<GenerationJob> GenerationJobs => Set<GenerationJob>();
+    public DbSet<GenerationArtifact> GenerationArtifacts => Set<GenerationArtifact>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -17,6 +18,9 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.Property(item => item.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(200).IsRequired();
         job.Property(item => item.ProjectId).HasColumnName("project_id").HasMaxLength(100).IsRequired();
         job.Property(item => item.ManifestVersion).HasColumnName("manifest_version").HasMaxLength(100).IsRequired();
+        job.Property(item => item.ManifestSha256).HasColumnName("manifest_sha256").HasMaxLength(64).IsRequired();
+        job.Property(item => item.ManifestSnapshot).HasColumnName("manifest_snapshot").HasColumnType("text").IsRequired();
+        job.Property(item => item.RequestFingerprint).HasColumnName("request_fingerprint").HasMaxLength(64).IsRequired();
         job.Property(item => item.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         job.Property(item => item.WorkerId).HasColumnName("worker_id").HasMaxLength(200);
         job.Property(item => item.AttemptCount).HasColumnName("attempt_count");
@@ -25,5 +29,19 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.Property(item => item.CompletedAt).HasColumnName("completed_at");
         job.HasIndex(item => new { item.WorkspaceId, item.IdempotencyKey }).IsUnique();
         job.HasIndex(item => new { item.Status, item.CreatedAt });
+
+        var artifact = modelBuilder.Entity<GenerationArtifact>();
+        artifact.ToTable("generation_artifacts");
+        artifact.HasKey(item => item.Id);
+        artifact.Property(item => item.Id).HasColumnName("id");
+        artifact.Property(item => item.JobId).HasColumnName("job_id");
+        artifact.Property(item => item.Kind).HasColumnName("kind").HasMaxLength(100).IsRequired();
+        artifact.Property(item => item.RelativePath).HasColumnName("relative_path").HasMaxLength(1000).IsRequired();
+        artifact.Property(item => item.Sha256).HasColumnName("sha256").HasMaxLength(64).IsRequired();
+        artifact.Property(item => item.SizeBytes).HasColumnName("size_bytes");
+        artifact.Property(item => item.CreatedAt).HasColumnName("created_at");
+        artifact.HasOne(item => item.Job).WithMany(item => item.Artifacts)
+            .HasForeignKey(item => item.JobId).OnDelete(DeleteBehavior.Cascade);
+        artifact.HasIndex(item => new { item.JobId, item.RelativePath }).IsUnique();
     }
 }
