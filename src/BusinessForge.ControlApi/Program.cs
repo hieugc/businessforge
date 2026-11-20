@@ -10,6 +10,7 @@ using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Projects;
 using BusinessForge.ControlApi.Projects.Migrations;
 using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Workers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +18,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -150,12 +152,18 @@ builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
 builder.Services.AddSingleton(new WorkspaceMigrationWizard(workspaceRoot));
 builder.Services.AddSingleton(new GenerationArtifactStore(workspaceRoot));
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing
+        .AddSource(GenerationWorker.ActivitySource.Name)
+        .AddOtlpExporter());
 
 var metadataConnectionString = builder.Configuration.GetConnectionString("Metadata");
 if (!string.IsNullOrWhiteSpace(metadataConnectionString))
 {
     builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
     builder.Services.AddScoped<GenerationJobRegistry>();
+    builder.Services.AddSingleton<IGenerationExecutor, PinnedManifestGenerationExecutor>();
+    builder.Services.AddHostedService<GenerationWorker>();
 }
 
 // ---- Application ----------------------------------------------------------

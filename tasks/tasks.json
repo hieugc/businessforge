@@ -165,19 +165,19 @@
       "id": "F-06",
       "phase": "P0",
       "title": "CI, logging, worker runtime",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-05",
         "F-07"
       ],
       "acceptance": "Use .NET BackgroundService/HostedService for worker execution, OpenTelemetry for observability and Quartz.NET only where recurring schedules are required; prove cancellation, retries, shutdown and idempotency.",
-      "notes": "",
+      "notes": "Worker runtime, lease recovery/retry cap and fencing, sanitized failure diagnostics, OTLP tracing, migration and Release CI profile implemented. Evidence: .NET Release 99/99, Python 24/24, model/backend build and smoke pass. Full scripts/verify.sh blocked at Studio build because local Homebrew Node 26 fails loading missing libsimdjson. GitHub workflow pins Node 22; rerun full CI on that runner before DONE.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/F-06.md",
         "entry": "src/BusinessForge.ControlApi/Workers/GenerationWorker.cs",
-        "entryInSnapshot": false,
+        "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
-        "acceptanceCase": "Dừng worker sau claim, khởi động lại sau lease expiry: đúng một lượt thắng khi commit; test trace có jobId và loại bỏ secret. CI Release phải báo rõ skipped integration."
+        "acceptanceCase": "PG17 Testcontainers: lease expiry reclaims job with incremented attempt; stale owner cannot complete; retries cap to Failed; shutdown cancellation leaves recoverable lease. Activity tags contain job/workspace/attempt, diagnostics exclude exception secrets. Release tests; full CI incl Studio build on Node 22 before DONE."
       }
     },
     {

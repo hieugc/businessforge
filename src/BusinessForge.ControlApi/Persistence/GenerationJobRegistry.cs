@@ -9,9 +9,14 @@ namespace BusinessForge.ControlApi.Persistence;
 public sealed class IdempotencyConflictException : Exception;
 
 public sealed record GenerationArtifactInput(string Kind, string RelativePath, string Sha256, long SizeBytes);
-
-public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifactStore artifactStore)
+public sealed record GenerationLeaseOptions(TimeSpan Duration, int MaxAttempts)
 {
+    public static GenerationLeaseOptions Default { get; } = new(TimeSpan.FromMinutes(5), 3);
+}
+
+public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifactStore artifactStore, GenerationLeaseOptions? leaseOptions = null)
+{
+    private readonly GenerationLeaseOptions _leaseOptions = leaseOptions ?? GenerationLeaseOptions.Default;
     public async Task<(GenerationJob Job, bool Created)> CreateAsync(Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion, string manifestSha256, string manifestSnapshot, CancellationToken cancellationToken = default)
     {
         idempotencyKey = idempotencyKey.Trim();
@@ -92,28 +97,74 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
         }
 
         job.Status = "Completed";
+        job.LeaseExpiresAt = null;
         job.CompletedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<GenerationJob?> ClaimNextAsync(string workerId, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(workerId) || workerId.Length > 200)
+            throw new ArgumentException("Worker id must contain 1–200 characters.", nameof(workerId));
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var jobs = await db.GenerationJobs
-            .FromSqlRaw("SELECT * FROM generation_jobs WHERE status = 'Pending' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1")
-            .ToListAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        await db.GenerationJobs.Where(item => item.Status == "Running"
+                && item.LeaseExpiresAt < now && item.AttemptCount >= _leaseOptions.MaxAttempts)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, "Failed")
+                .SetProperty(item => item.WorkerId, (string?)null)
+                .SetProperty(item => item.LeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(item => item.FailureCode, "LeaseExpired"), cancellationToken);
+        var jobs = await db.GenerationJobs.FromSqlInterpolated($"""
+            SELECT * FROM generation_jobs
+            WHERE (status = 'Pending' OR (status = 'Running' AND lease_expires_at < {now}))
+              AND attempt_count < {_leaseOptions.MaxAttempts}
+            ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
+            """).ToListAsync(cancellationToken);
         var job = jobs.SingleOrDefault();
         if (job is null)
+        {
+            await transaction.CommitAsync(cancellationToken);
             return null;
+        }
 
         job.Status = "Running";
         job.WorkerId = workerId;
-        job.ClaimedAt = DateTimeOffset.UtcNow;
+        job.ClaimedAt = now;
+        job.LeaseExpiresAt = now.Add(_leaseOptions.Duration);
+        job.FailureCode = null;
+        job.FailureDetail = null;
         job.AttemptCount++;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return job;
     }
+
+    public async Task<bool> RenewLeaseAsync(Guid jobId, string workerId, int attemptCount, CancellationToken cancellationToken = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var updated = await db.GenerationJobs.Where(item => item.Id == jobId
+                && item.Status == "Running" && item.WorkerId == workerId && item.AttemptCount == attemptCount
+                && item.LeaseExpiresAt > now)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.LeaseExpiresAt, now.Add(_leaseOptions.Duration)), cancellationToken);
+        return updated == 1;
+    }
+
+    public async Task FailAsync(Guid jobId, string workerId, int attemptCount, string failureCode, string failureDetail, CancellationToken cancellationToken = default)
+    {
+        var job = await db.GenerationJobs.SingleOrDefaultAsync(item => item.Id == jobId && item.Status == "Running"
+                && item.WorkerId == workerId && item.AttemptCount == attemptCount, cancellationToken)
+            ?? throw new InvalidOperationException("The job is not owned by this worker attempt.");
+        job.Status = job.AttemptCount >= _leaseOptions.MaxAttempts ? "Failed" : "Pending";
+        job.WorkerId = null;
+        job.LeaseExpiresAt = null;
+        job.FailureCode = Sanitize(failureCode, 100);
+        job.FailureDetail = "Generation attempt failed; see structured logs for the exception type.";
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static string Sanitize(string value, int maximumLength) =>
+        new string(value.Where(character => !char.IsControl(character)).Take(maximumLength).ToArray());
 
     private static (GenerationJob Job, bool Created) EnsureSameRequest(GenerationJob job, string fingerprint)
     {

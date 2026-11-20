@@ -24,11 +24,15 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.Property(item => item.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         job.Property(item => item.WorkerId).HasColumnName("worker_id").HasMaxLength(200);
         job.Property(item => item.AttemptCount).HasColumnName("attempt_count");
+        job.Property(item => item.LeaseExpiresAt).HasColumnName("lease_expires_at");
+        job.Property(item => item.FailureCode).HasColumnName("failure_code").HasMaxLength(100);
+        job.Property(item => item.FailureDetail).HasColumnName("failure_detail").HasMaxLength(1000);
         job.Property(item => item.CreatedAt).HasColumnName("created_at");
         job.Property(item => item.ClaimedAt).HasColumnName("claimed_at");
         job.Property(item => item.CompletedAt).HasColumnName("completed_at");
         job.HasIndex(item => new { item.WorkspaceId, item.IdempotencyKey }).IsUnique();
         job.HasIndex(item => new { item.Status, item.CreatedAt });
+        job.HasIndex(item => new { item.Status, item.LeaseExpiresAt });
 
         var artifact = modelBuilder.Entity<GenerationArtifact>();
         artifact.ToTable("generation_artifacts");

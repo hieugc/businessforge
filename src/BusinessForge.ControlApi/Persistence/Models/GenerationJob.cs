@@ -14,6 +14,9 @@ public sealed class GenerationJob
     public string Status { get; set; } = "Pending";
     public string? WorkerId { get; set; }
     public int AttemptCount { get; set; }
+    public DateTimeOffset? LeaseExpiresAt { get; set; }
+    public string? FailureCode { get; set; }
+    public string? FailureDetail { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? ClaimedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
