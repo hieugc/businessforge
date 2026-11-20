@@ -190,13 +190,14 @@
         "F-02"
       ],
       "acceptance": "Committed ADR and package/license matrix; compared ABP OSS against CleanArchitecture + permissive packages; recorded reusable components, custom adapters, license exclusions and migration plan. No existing production source or dependencies removed.",
-      "notes": "ADR: docs/12-oss-first-architecture.md. Default selected: CleanArchitecture MIT template + ASP.NET Core/EF Core/Npgsql + FluentValidation + Mapster + NJsonSchema + Scriban + Roslyn + NSwag + Refine + React Flow + Stateless + Quartz/OpenTelemetry/Testcontainers/Playwright. ABP remains a free but LGPL-3.0 alternative; ABP Suite is commercial and official modern React UI requires an ABP license holder. Current CleanArchitecture upstream package manifest references AutoMapper 16.3.0 and MediatR 14.3.0; current versions require commercial licensing or RPL-1.5. BE-01 must normalize these before generating projects.",
+      "notes": "ADR: docs/12-oss-first-architecture.md. Automated policy/inventory and generated-template provenance gate added: python3 scripts/audit_dependencies.py --report, scripts/probe_template_dependencies.py, both run from scripts/verify.sh. Verified generated starter dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5, runtime scope, Web + Infrastructure projects, evaluation-only approval; not added to BusinessForge runtime. Full verify passed (Python 29/29; .NET Release 99/99, 0 skipped; 22 direct decisions; 84 NuGet + 69 npm resolved licenses; FullBuild, Studio, schema/relationship/API smoke). CC-BY-4.0 exception is exact package/version-scoped to caniuse-lite data. Upstream CleanArchitecture template 10.8.0 restore is currently blocked by NuGet advisories for AutoMapper 16.1.1, Microsoft.OpenApi 2.0.0, OpenTelemetry 1.15.0 and System.Security.Cryptography.Pkcs/Xml 10.0.1; do not suppress; BE-01 must normalize/review before generated customer project release. See docs/11-resources.md and docs/merlin/tasks/F-07.md.",
+
       "merlin": {
         "blueprint": "docs/merlin/tasks/F-07.md",
         "entry": "docs/12-oss-first-architecture.md",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Chọn một dependency trong output starter, truy từ package → version → scope → quyết định; generated solution có danh sách transitive kiểm được."
+        "acceptanceCase": "PASS — generated starter probe traces Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5 → runtime → evaluation-only approved decision; resolved inventory checked by policy (84 NuGet, 69 npm). Full verify passed. Upstream template restore advisories recorded as BE-01 release risk; no advisory suppression."
       }
     },
     {

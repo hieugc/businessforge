@@ -6,6 +6,12 @@
 
 Full `bash scripts/verify.sh` pass bằng Node 22.23.5 với PATH override; Node 26 system link không bị thay đổi. Chi tiết và evidence trong [`F-06.md`](tasks/F-06.md).
 
+## F-07 · OSS-first architecture, repository and license decision — DONE
+
+Đã thêm policy/register dependency provenance và license gate cho direct + resolved NuGet/npm graph; policy audit và generated CleanArchitecture template probe được gọi trong `scripts/verify.sh`. Starter probe chứng minh `Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5` xuất hiện trong Web/Infrastructure, scope runtime, approved chỉ cho đánh giá template. Full verification pass: Python 29/29, .NET Release 99/99, dependency audit 22 direct + 84 NuGet + 69 npm licenses, FullBuild/Studio/schema/relationship/API smoke.
+
+Lưu ý release: `dotnet restore` output của template 10.8.0 hiện fail NuGet advisories (AutoMapper, Microsoft.OpenApi, OpenTelemetry, crypto XML/PKCS); không suppress. BE-01 phải normalize/review trước khi phát hành generated project. Chi tiết: [`F-07.md`](tasks/F-07.md) và [`11-resources.md`](../11-resources.md).
+
 ## F-04 · Workspace auth và role permissions — DONE
 
 Đã triển khai và xác minh trên clone sạch tại `bc56e25316534fcee13fad0b6f4c29696b63b663`. `bash scripts/verify.sh` pass: 22 Python tests, 92 .NET tests, model generation, FullBuild, Studio TypeScript/Vite build, schema/relationship smoke và API smoke. Studio dependencies được cài bằng `npm ci`; do Node 26 Homebrew thiếu `libsimdjson.34.dylib`, các lệnh npm chạy với Node 22.23.5 trong PATH. Không thay đổi cài đặt hệ thống.

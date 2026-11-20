@@ -1,5 +1,11 @@
 # Open-source resources and dependency/license matrix
 
+## Audited dependency provenance
+
+`config/dependency-policy.json` is the authoritative direct-package decision register: exact ecosystem/version, resolved license, runtime/development/test/build scope, approval, and rationale. The starter template `Clean.Architecture.Solution.Template@10.8.0` is pinned in `scripts/init.sh` and separately marked as scaffolding-time only. Run `python3 scripts/audit_dependencies.py --report` for a JSON inventory of direct decisions and resolved NuGet/npm licenses; `scripts/verify.sh` enforces the audit. It detects manifest/policy drift, unapproved direct packages, unknown/disallowed resolved licenses, stale exceptions and template-pin drift.
+
+The sole non-permissive resolved license exception is `caniuse-lite@1.0.30001826` (`CC-BY-4.0`), a transitive browser-compatibility dataset used by Browserslist in Studio tooling, not executable application code. It has a package+version-scoped rationale and upstream license URL in the policy; CC-BY is not part of the general software-license allowlist. Legacy NuGet license URL mappings are similarly restricted to exact package, version and nuspec URL.
+
 Review date: 2026-11-12. This is an architecture baseline, not a lockfile. Pin exact versions only after .NET 10 / Node 22 compatibility, security advisories and transitive licenses are checked.
 
 ## Backend architecture comparison
