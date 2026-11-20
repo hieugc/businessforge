@@ -192,6 +192,7 @@ class StatusRepresentationContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="bf-status-lookup-key-") as temp:
             root = Path(temp)
             manifest = copy.deepcopy(VALID)
+            manifest["entities"][0].pop("primaryKey")
             manifest["entities"][0]["fields"][1]["unique"] = False
             result, csharp, typescript = run_generator(root, manifest)
             output = result.stdout + result.stderr

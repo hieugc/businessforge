@@ -362,9 +362,9 @@ internal static class StatusRepresentationEmitter
 
     private static string ToIdentifier(string value, string context)
     {
-        var words = Regex.Matches(value, "[A-Za-z0-9]+", RegexOptions.CultureInvariant)
-            .Select(match => match.Value)
-            .ToArray();
+        var words = new List<string>();
+        foreach (Match match in Regex.Matches(value, "[A-Za-z0-9]+", RegexOptions.CultureInvariant))
+            words.Add(match.Value);
         var identifier = string.Concat(words.Select(word =>
             char.ToUpperInvariant(word[0]) + (word.Length > 1 ? word[1..].ToLowerInvariant() : string.Empty)));
         if (identifier.Length == 0)

@@ -36,7 +36,7 @@ Additional type kinds:
 | `class` | `baseType: string/int/uuid` | C# sealed record class; TypeScript branded primitive |
 | `lookup` | `lookupEntityId`, `keyField`, `labelField`, non-empty `seed[]` | Typed key wrapper and catalog in C#/TypeScript |
 
-In schema v1, `lookupEntityId` references an entity name; B-08 introduces stable entity IDs and the corresponding revision adapter. Lookup key fields must resolve to string/int/uuid or a value wrapper backed by one of those types. The label field must be string. Seed IDs and wire values are unique, and integer/UUID keys are type-checked before output is written.
+In schema v1, `lookupEntityId` references an entity name; B-08 introduces stable entity IDs and the corresponding revision adapter. Lookup key fields must resolve to string/int/uuid or a value wrapper backed by one of those types; they must be required and unique or be the entity primary key. The label field must be a required string. Seed IDs and wire values are unique, and integer/UUID keys are type-checked before output is written.
 
 `StatusRepresentationEmitter.Bind(typeDef, symbols)` validates and creates a target-independent `StatusContract`. `Emit(contract, "csharp"|"typescript", generatedName)` emits deterministic source fragments. The binder is shared by manifest semantic validation and ModelGen; it performs no file IO. Database mapping consumes the same contract in D-01. Duplicate wire values, unresolved lookup fields and invalid seed keys fail before any generated file is written.
 
