@@ -279,12 +279,12 @@
       "id": "B-05",
       "phase": "P1",
       "title": "Workflow/transitions/errors",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Started after B-04 completion. Scope: bind workflow states/transitions to B-03 status contracts and B-04 feature trigger IDs; validate unknown states, terminal-state error codes and deterministic allowed-transition preview. Test-first implementation in progress; no completion claim until full Release verification.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-05.md",
         "entry": "tools/BusinessForge.ModelGen/WorkflowBinder.cs",
