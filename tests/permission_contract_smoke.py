@@ -13,16 +13,7 @@ CRM = ROOT / "business" / "projects" / "crm.json"
 
 
 def permission_manifest():
-    data = json.loads(CRM.read_text(encoding="utf-8"))
-    data["roles"] = [
-        {"id": "Viewer", "parents": []},
-        {"id": "Editor", "parents": ["Viewer"]},
-    ]
-    data["grants"] = [
-        {"roleId": "Viewer", "featureId": "CRM.LEADS.LIST", "action": "List", "scopeKind": "workspace"},
-        {"roleId": "Editor", "featureId": "CRM.LEADS.ASSIGN", "action": "Update", "scopeKind": "workspace"},
-    ]
-    return data
+    return json.loads(CRM.read_text(encoding="utf-8"))
 
 
 class PermissionContracts(unittest.TestCase):
