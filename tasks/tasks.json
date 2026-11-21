@@ -284,11 +284,11 @@
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Started after B-04 completion. Scope: bind workflow states/transitions to B-03 status contracts and B-04 feature trigger IDs; validate unknown states, terminal-state error codes and deterministic allowed-transition preview. Test-first implementation in progress; no completion claim until full Release verification.",
+      "notes": "Implementation pushed to main: WorkflowBinder binds entity/status/feature references, validates terminal states, guards, unique source+trigger pairs, stable error codes and permits cycles; Program exposes deterministic --workflow-preview. CRM LeadLifecycle fixture and workflow_contract_smoke.py added to scripts/verify.sh with registration guard. CI initially exposed test-harness configuration mismatch: FullBuild compiles Release but dotnet run --no-build selected Debug. Fixed test invocation with --configuration Release in b407b442a2d27b8108d610f80380834d97bc805f. Blueprint updated. Await full Release verification on latest main before DONE.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-05.md",
         "entry": "tools/BusinessForge.ModelGen/WorkflowBinder.cs",
-        "entryInSnapshot": false,
+        "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "New → Qualified qua Qualify; trigger trên terminal trả errorCode; sai stateId fail validation; cycle hợp lệ nếu business cho phép."
       }
