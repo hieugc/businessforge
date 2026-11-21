@@ -39,6 +39,7 @@ class ValidationContracts(unittest.TestCase):
         self.assertIn('"errorCode":"AMOUNT_MIN"', output)
         self.assertIn('"kind":"minimum"', output)
         self.assertIn('"validatorTarget":"fluentValidation"', output)
+        self.assertIn('GreaterThanOrEqualTo(0m)', output)
 
     def test_unique_email_maps_to_database_unique_constraint(self):
         code, output = self.invoke(rule_manifest())
@@ -46,6 +47,7 @@ class ValidationContracts(unittest.TestCase):
         self.assertIn('"id":"CONTACT_EMAIL_UNIQUE"', output)
         self.assertIn('"constraintName":"UX_Contact_Email"', output)
         self.assertIn('"validatorTarget":"databaseUnique"', output)
+        self.assertIn('HasDatabaseName(\\\"UX_Contact_Email\\\")', output)
 
     def test_async_custom_rule_requires_fixture_id(self):
         data = rule_manifest()
@@ -60,6 +62,7 @@ class ValidationContracts(unittest.TestCase):
         self.assertIn('"isAsync":true', output)
         self.assertIn('"fixtureId":"contact-email-domain-fixture"', output)
         self.assertIn('"requiresFixture":true', output)
+        self.assertIn('MustAsync', output)
 
     def test_unknown_rule_field_is_rejected_before_generation(self):
         data = rule_manifest()
