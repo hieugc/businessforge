@@ -26,7 +26,7 @@ def permission_manifest():
 
 
 class PermissionContracts(unittest.TestCase):
-    def invoke(self, data, *, role="Editor"):
+    def invoke(self, data, *, role="crm.Editor"):
         with tempfile.TemporaryDirectory(prefix="bf-permission-contract-") as temp:
             root = Path(temp)
             source = root / "manifests"
@@ -42,7 +42,7 @@ class PermissionContracts(unittest.TestCase):
             return result.returncode, result.stdout + result.stderr
 
     def test_viewer_receives_only_list_permission(self):
-        code, output = self.invoke(permission_manifest(), role="Viewer")
+        code, output = self.invoke(permission_manifest(), role="crm.Viewer")
         self.assertEqual(code, 0, output)
         self.assertIn('"action":"List"', output)
         self.assertNotIn('"action":"Update"', output)
@@ -91,6 +91,47 @@ class PermissionContracts(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("Role inheritance cycle", output)
 
+
+
+    def test_required_policy_is_resolved_for_editor_update(self):
+        data = permission_manifest()
+        with tempfile.TemporaryDirectory(prefix="bf-permission-policy-") as temp:
+            root = Path(temp)
+            source = root / "manifests"
+            source.mkdir()
+            (source / "crm.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+            command = [
+                "dotnet", "run", "--no-build", "--configuration", "Release",
+                "--project", str(GENERATOR), "--",
+                "--input", str(source), "--schema", str(SCHEMA),
+                "--validate-only", "true",
+                "--permission-role", "crm.Editor",
+                "--permission-feature", "CRM.LEADS.ASSIGN",
+                "--permission-action", "Update",
+            ]
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('"scopeKind":"workspace"', result.stdout)
+
+    def test_required_policy_denies_missing_viewer_update(self):
+        data = permission_manifest()
+        with tempfile.TemporaryDirectory(prefix="bf-permission-deny-") as temp:
+            root = Path(temp)
+            source = root / "manifests"
+            source.mkdir()
+            (source / "crm.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+            command = [
+                "dotnet", "run", "--no-build", "--configuration", "Release",
+                "--project", str(GENERATOR), "--",
+                "--input", str(source), "--schema", str(SCHEMA),
+                "--validate-only", "true",
+                "--permission-role", "crm.Viewer",
+                "--permission-feature", "CRM.LEADS.ASSIGN",
+                "--permission-action", "Update",
+            ]
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Permission denied", result.stdout + result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
