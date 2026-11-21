@@ -112,12 +112,14 @@
 
 **Blueprint:** `docs/merlin/tasks/B-06.md`
 
-**Interfaces:** consumes B-04 feature/action IDs and entity fields; produces `RoleDef`, expanded permission matrix and `PolicyDescriptor`. This is authorization for the generated business application, separate from Control API workspace roles in F-04.
+**Interfaces:** consumes B-04 feature/action IDs and entity fields; produces `RoleDefinition`, effective permission matrices and stable `PermissionPolicy`. Generated app authorization is separate from Control API workspace roles in F-04.
 
-- [ ] Add tests for Viewer list-only, Editor update, owner-scope missing owner field rejection, role inheritance cycle rejection and order-independent matrix output.
-- [ ] Verify RED; implement `PermissionBinder.Bind(roles, grants, features)` and `GetRequiredPolicy(featureId, operation)`.
-- [ ] Verify permission contract smoke and workspace auth regression.
-- [ ] Commit `[BF-B-06] add business permission contracts`; record evidence.
+- [x] Add test-first acceptance suite for Viewer list-only, Editor inherited list + workspace Update, owner-scope field validation, inheritance cycles, deny-by-default lookup and order-independent output.
+- [x] Add additive `roles`/`grants` manifest schema and CRM Viewer/Editor fixture.
+- [x] Implement `PermissionBinder.Bind(manifest, entities, features)` and `GetRequiredPolicy(matrix, featureId, action)`.
+- [x] Integrate permission binding into semantic validation and expose CLI matrix/policy previews.
+- [ ] Verify focused permission tests and full Release verification on the latest `main` SHA; inspect logs.
+- [ ] Mark registry DONE only after verification passes.
 
 ### Task 5: B-07 — Field, database and business validators
 

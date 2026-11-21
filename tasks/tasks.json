@@ -297,16 +297,16 @@
       "id": "B-06",
       "phase": "P1",
       "title": "Roles/permissions/scopes",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Started after B-04; B-06 is independent of B-05 and blocks B-08. Added additive roles/grants manifest schema, stable Lead.OwnerId field ID, PermissionBinder with deterministic parent-role expansion, scope-field validation and deny-by-default GetRequiredPolicy, CLI matrix/policy previews, and permission smoke tests registered in scripts/verify.sh. Current implementation awaits full Release CI. Test file was authored before binder implementation; CI will provide RED/GREEN evidence.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-06.md",
         "entry": "tools/BusinessForge.ModelGen/PermissionBinder.cs",
-        "entryInSnapshot": false,
+        "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Viewer chỉ list, Editor được Update trong workspace; owner scope thiếu owner field bị chặn; ma trận không phụ thuộc thứ tự role."
       }
