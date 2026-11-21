@@ -130,6 +130,7 @@
 - [x] Add six test-first acceptance cases for Amount minimum/error code, unique Email mapping, async fixture requirement, unknown field and deterministic ordering.
 - [x] Add additive rules schema and CRM Amount/Email/rule fixtures.
 - [x] Implement `RuleBinder.Bind(manifest, entities, features)`, required/unique derivation, numeric operands and async fixture enforcement.
+- [x] Implement `RuleBinder.Emit(contract, template)` fragments for FluentValidation, EF unique indexes and DI custom sync/async rules.
 - [x] Integrate manifest semantic validation and `--rules-preview true`.
 - [ ] Verify focused RED/GREEN and full Release CI on latest `main`.
 - [ ] Verify generated FluentValidation and EF unique constraint source/runtime integration in dependent backend/persistence tasks before marking end-to-end validation complete.
