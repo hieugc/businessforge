@@ -243,12 +243,12 @@
       "id": "B-03",
       "phase": "P1",
       "title": "Status representations: enum/constants/struct/class/lookup",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "TDD in progress: add five-kind status representation contract, stable wire values and cross-language compile/deserialize tests.",
+      "notes": "Implemented StatusContract binding and C#/TypeScript emitters for enum/constants/recordStruct/class/lookup representations. Verified by GitHub Actions run 44865345074 on commit fe139cc1c48baaf3a84e484a6a34df9ed9771a35: workflow completed successfully; includes full Release verification and status contract smoke. Follow-up B-04 feature contracts remain separate.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-03.md",
         "entry": "tools/BusinessForge.ModelGen/StatusRepresentationEmitter.cs",
@@ -261,12 +261,12 @@
       "id": "B-04",
       "phase": "P1",
       "title": "CRUD và feature input/output contracts",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Added failing contract tests for input/output typeRef resolution before generation and unique API operationId. Added semantic validation for typed feature parameters/output and operationId uniqueness; enriched CRM.LEADS.ASSIGN with leadId + ownerId inputs, Lead output and POST /api/leads/{leadId}/assign operationId crm_leads_assign. Commits: 79f5d69 (tests), cdab118 (validation), 97913d2 (CRM contract), ea296a1 (diagnostics). CI verification pending on self-hosted MacBook M3 runner; do not mark DONE until full Release verification passes.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-04.md",
         "entry": "tools/BusinessForge.ModelGen/FeatureContractBinder.cs",
