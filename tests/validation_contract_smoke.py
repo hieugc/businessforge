@@ -1,5 +1,4 @@
 """B-07 field, database and business validation contracts."""
-import copy
 import json
 import subprocess
 import tempfile
@@ -14,6 +13,10 @@ CRM = ROOT / "business" / "projects" / "crm.json"
 
 def rule_manifest():
     return json.loads(CRM.read_text(encoding="utf-8"))
+
+
+def preview_by_id(output):
+    return {rule["id"]: rule for rule in json.loads(output)}
 
 
 class ValidationContracts(unittest.TestCase):
@@ -32,25 +35,30 @@ class ValidationContracts(unittest.TestCase):
             result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
             return result.returncode, result.stdout + result.stderr
 
-    def test_amount_minimum_has_stable_error_code_and_fluent_validation_target(self):
+    def test_amount_minimum_has_stable_error_code_and_accepts_zero(self):
         code, output = self.invoke(rule_manifest())
         self.assertEqual(code, 0, output)
-        self.assertIn('"id":"LEAD_AMOUNT_MIN"', output)
-        self.assertIn('"errorCode":"AMOUNT_MIN"', output)
-        self.assertIn('"kind":"minimum"', output)
-        self.assertIn('"validatorTarget":"fluentValidation"', output)
-        self.assertIn('GreaterThanOrEqualTo(0m)', output)
-        self.assertIn('"id":"Lead_Amount_REQUIRED"', output)
-        self.assertIn('NotNull()', output)
-        self.assertNotIn('RuleFor(x => x.Amount).NotEmpty()', output)
+        rules = preview_by_id(output)
+        amount_min = rules["LEAD_AMOUNT_MIN"]
+        self.assertEqual(amount_min["errorCode"], "AMOUNT_MIN")
+        self.assertEqual(amount_min["kind"], "minimum")
+        self.assertEqual(amount_min["validatorTarget"], "fluentValidation")
+        self.assertIn("GreaterThanOrEqualTo(0m)", amount_min["generatedFragment"])
+
+        # Required on a numeric property must check presence/nullability, not reject zero.
+        amount_required = rules["Lead_Amount_REQUIRED"]
+        self.assertIn("NotNull()", amount_required["generatedFragment"])
+        self.assertNotIn(".NotEmpty()", amount_required["generatedFragment"])
 
     def test_unique_email_maps_to_database_unique_constraint(self):
         code, output = self.invoke(rule_manifest())
         self.assertEqual(code, 0, output)
-        self.assertIn('"id":"CONTACT_EMAIL_UNIQUE"', output)
-        self.assertIn('"constraintName":"UX_Contact_Email"', output)
-        self.assertIn('"validatorTarget":"databaseUnique"', output)
-        self.assertIn('HasDatabaseName(\\\"UX_Contact_Email\\\")', output)
+        rules = preview_by_id(output)
+        unique = rules["Contact_Email_UNIQUE"]
+        self.assertEqual(unique["constraintName"], "UX_Contact_Email")
+        self.assertEqual(unique["validatorTarget"], "databaseUnique")
+        self.assertIn('HasDatabaseName("UX_Contact_Email")', unique["generatedFragment"])
+        self.assertIn(".IsUnique()", unique["generatedFragment"])
 
     def test_async_custom_rule_requires_fixture_id(self):
         data = rule_manifest()
@@ -59,13 +67,14 @@ class ValidationContracts(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("async custom rule requires fixtureId", output)
 
-    def test_async_custom_rule_exposes_fixture_requirement(self):
+    def test_async_custom_rule_exposes_fixture_and_async_emitter(self):
         code, output = self.invoke(rule_manifest())
         self.assertEqual(code, 0, output)
-        self.assertIn('"isAsync":true', output)
-        self.assertIn('"fixtureId":"contact-email-domain-fixture"', output)
-        self.assertIn('"requiresFixture":true', output)
-        self.assertIn('MustAsync', output)
+        rule = preview_by_id(output)["CONTACT_EMAIL_DOMAIN"]
+        self.assertTrue(rule["isAsync"])
+        self.assertEqual(rule["fixtureId"], "contact-email-domain-fixture")
+        self.assertTrue(rule["requiresFixture"])
+        self.assertIn("MustAsync", rule["generatedFragment"])
 
     def test_unknown_rule_field_is_rejected_before_generation(self):
         data = rule_manifest()
