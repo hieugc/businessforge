@@ -124,6 +124,30 @@
         "path": "/api/leads/{leadId}/assign",
         "operationId": "crm_leads_assign"
       }
+    },
+    {
+      "id": "CRM.LEADS.LIST",
+      "name": "ListLeads",
+      "entityId": "Lead",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "lead-list",
+        "name": "Leads",
+        "typeRef": "Lead",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/leads",
+        "operationId": "crm_leads_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
     }
   ],
   "relationships": [
