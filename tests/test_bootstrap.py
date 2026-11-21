@@ -261,3 +261,9 @@ class DependencyPinningTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BusinessIrContractTestRegistration(unittest.TestCase):
+    def test_business_ir_contract_smoke_is_part_of_release_verification(self):
+        verify = (ROOT / 'scripts' / 'verify.sh').read_text()
+        self.assertIn('python3 tests/business_ir_contract_smoke.py', verify)
