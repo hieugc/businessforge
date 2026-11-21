@@ -98,12 +98,15 @@
 
 **Blueprint:** `docs/merlin/tasks/B-05.md`
 
-**Interfaces:** consumes B-04 feature and B-03 status contracts; produces `WorkflowContract`, ordered `Transition` values and stable error codes for BE-05 and Studio simulation.
+**Interfaces:** consumes B-04 feature and B-03 status contracts; produces typed `WorkflowContract`, deterministic transition preview and stable terminal error codes.
 
-- [ ] Add tests for New → Qualified via Qualify, terminal-state trigger error code, unknown state rejection and allowed cycles.
-- [ ] Verify RED; implement `WorkflowBinder.Bind(workflow, statuses, features)` and `AllowedTransitions(contract, state)`.
-- [ ] Verify deterministic transition ordering and all prior manifest tests.
-- [ ] Commit `[BF-B-05] add workflow transition contracts`; record evidence.
+- [x] Add tests for New → Qualified via Qualify, terminal-state preview error code, unknown state/trigger rejection, schema shape and allowed cycles.
+- [x] Implement `WorkflowBinder.Bind` and `AllowedTransitions`; integrate semantic validation before generation.
+- [x] Add additive workflow manifest schema, CRM LeadLifecycle fixture and CLI `--workflow-preview`.
+- [x] Register workflow smoke in `scripts/verify.sh` and guard registration in bootstrap tests.
+- [x] Diagnose CI harness mismatch: Release FullBuild followed by default Debug `dotnet run --no-build`; update focused smoke to explicitly run Release.
+- [ ] Verify full Release workflow and inspect logs on the exact latest `main` SHA.
+- [ ] Mark registry DONE only after verification passes.
 
 ### Task 4: B-06 — Roles, permissions and scopes
 
