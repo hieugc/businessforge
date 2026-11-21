@@ -138,5 +138,22 @@ class ManifestContracts(unittest.TestCase):
         self.assertNotEqual(status, 0)
         self.assertIn("Duplicate feature operationId", output)
 
+
+    def test_crm_assign_lead_has_typed_input_and_lead_output(self):
+        crm = json.loads((ROOT / "business" / "projects" / "crm.json").read_text(encoding="utf-8"))
+        assign = next(feature for feature in crm["features"] if feature["id"] == "CRM.LEADS.ASSIGN")
+        self.assertEqual([(item["name"], item["typeRef"], item["required"]) for item in assign["input"]],
+                         [("leadId", "uuid", True), ("ownerId", "uuid", True)])
+        self.assertEqual(assign["output"]["typeRef"], "Lead")
+        self.assertEqual(assign["api"]["method"], "POST")
+        self.assertEqual(assign["api"]["operationId"], "crm_leads_assign")
+
+    def test_crm_get_list_and_post_assign_have_distinct_operation_ids(self):
+        crm = json.loads((ROOT / "business" / "projects" / "crm.json").read_text(encoding="utf-8"))
+        operations = {feature["api"]["method"]: feature["api"]["operationId"] for feature in crm["features"] if "api" in feature}
+        self.assertIn("GET", operations)
+        self.assertIn("POST", operations)
+        self.assertNotEqual(operations["GET"], operations["POST"])
+
 if __name__ == "__main__":
     unittest.main()
