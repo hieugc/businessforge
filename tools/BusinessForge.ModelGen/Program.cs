@@ -21,6 +21,7 @@ try
     // All manifests are checked before creating any generated files.
     var schema = await NJsonSchema.JsonSchema.FromJsonAsync(File.ReadAllText(schemaPath));
     var seenValidationProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var workflowContracts = new Dictionary<string, WorkflowContract>(StringComparer.Ordinal);
     foreach (var file in files)
     {
         var raw = File.ReadAllText(file);
@@ -29,12 +30,36 @@ try
             throw new InvalidOperationException($"{Path.GetFileName(file)}: schema invalid: " +
                 string.Join("; ", errors.Select(error => $"{error.Path}: {error.Kind}")));
         using var document = JsonDocument.Parse(raw);
-        BusinessManifestValidator.ValidateSemantics(document.RootElement, file, seenValidationProjects);
+        var boundWorkflows = BusinessManifestValidator.ValidateSemantics(document.RootElement, file, seenValidationProjects);
+        foreach (var workflow in boundWorkflows)
+        {
+            if (!workflowContracts.TryAdd(workflow.Id, workflow))
+                throw new InvalidOperationException($"Duplicate workflow id: {workflow.Id}");
+        }
     }
+
+    if (argsMap.ContainsKey("workflow-preview") && !validateOnly)
+        throw new ArgumentException("--workflow-preview requires --validate-only true");
+    if (argsMap.ContainsKey("state") && !argsMap.ContainsKey("workflow-preview"))
+        throw new ArgumentException("--state requires --workflow-preview");
 
     if (validateOnly)
     {
-        Console.WriteLine($"Validated {files.Length} project manifest(s); no files generated.");
+        if (argsMap.TryGetValue("workflow-preview", out var workflowId))
+        {
+            var stateId = Required(argsMap, "state");
+            if (!workflowContracts.TryGetValue(workflowId, out var workflow))
+                throw new InvalidOperationException($"Unknown workflow: {workflowId}");
+            var preview = WorkflowBinder.AllowedTransitions(workflow, stateId);
+            Console.WriteLine(JsonSerializer.Serialize(preview, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            }));
+        }
+        else
+        {
+            Console.WriteLine($"Validated {files.Length} project manifest(s); no files generated.");
+        }
         return;
     }
 
