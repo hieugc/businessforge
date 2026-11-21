@@ -2,8 +2,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 /// <summary>
-/// Binds field, database and business validation metadata into deterministic rule contracts.
-/// It is a pure manifest compiler stage: it does not access a database or network.
+/// Binds validation metadata into deterministic contracts and emits source fragments for
+/// FluentValidation, EF unique indexes, and DI-owned custom rules. This stage performs no I/O.
 /// </summary>
 internal static class RuleBinder
 {
@@ -35,8 +35,8 @@ internal static class RuleBinder
                 if (GetBoolean(field, "required"))
                 {
                     var id = $"{entityId}_{fieldName}_REQUIRED";
-                    Add(rules, new RuleContract(
-                        id, entityId, null, fieldId, "required", null, false,
+                    AddEmitted(rules, new RuleContract(
+                        id, entityId, null, fieldId, fieldName, fieldType, "required", null, false,
                         $"{entityId}_{fieldName}_REQUIRED",
                         $"{fieldName} is required",
                         "fluentValidation", null, false, []));
@@ -45,8 +45,8 @@ internal static class RuleBinder
                 if (GetBoolean(field, "unique"))
                 {
                     var id = $"{entityId}_{fieldName}_UNIQUE";
-                    Add(rules, new RuleContract(
-                        id, entityId, null, fieldId, "unique", null, false,
+                    AddEmitted(rules, new RuleContract(
+                        id, entityId, null, fieldId, fieldName, fieldType, "unique", null, false,
                         $"{entityId}_{fieldName}_DUPLICATE",
                         $"{fieldName} must be unique",
                         "databaseUnique", $"UX_{entityId}_{fieldName}", false, []));
@@ -79,31 +79,24 @@ internal static class RuleBinder
                 throw new InvalidOperationException($"{id}: Unique validation is derived from field.unique");
 
             var fieldId = OptionalString(rule, "fieldId");
-            JsonElement? field = null;
-            if (fieldId is not null)
-            {
-                var matches = ReadArray(entity, "fields")
-                    .Where(candidate => (OptionalString(candidate, "id") ?? $"{entityId}.{RequiredString(candidate, "name")}") == fieldId)
-                    .ToArray();
-                if (matches.Length == 0)
-                    throw new InvalidOperationException($"{id}: Unknown validation field: {fieldId}");
-                if (matches.Length > 1)
-                    throw new InvalidOperationException($"{id}: Ambiguous validation field: {fieldId}");
-                field = matches[0];
-            }
-            else if (kind is "minimum" or "maximum")
-            {
-                throw new InvalidOperationException($"{id}: {kind} validation requires fieldId");
-            }
+            if (fieldId is null)
+                throw new InvalidOperationException($"{id}: Validation rule requires fieldId");
+            var matches = ReadArray(entity, "fields")
+                .Where(candidate => (OptionalString(candidate, "id") ?? $"{entityId}.{RequiredString(candidate, "name")}") == fieldId)
+                .ToArray();
+            if (matches.Length == 0)
+                throw new InvalidOperationException($"{id}: Unknown validation field: {fieldId}");
+            if (matches.Length > 1)
+                throw new InvalidOperationException($"{id}: Ambiguous validation field: {fieldId}");
+            var field = matches[0];
+            var fieldName = RequiredString(field, "name");
+            var fieldType = RequiredString(field, "type");
 
             JsonElement? operand = rule.TryGetProperty("operand", out var operandValue)
                 ? operandValue.Clone()
                 : null;
             if (kind is "minimum" or "maximum")
             {
-                if (field is null)
-                    throw new InvalidOperationException($"{id}: {kind} validation requires a field");
-                var fieldType = RequiredString(field.Value, "type");
                 if (!NumericTypes.Contains(fieldType))
                     throw new InvalidOperationException($"{id}: {kind} requires a numeric field, found {fieldType}");
                 if (operand is null || operand.Value.ValueKind != JsonValueKind.Number)
@@ -132,8 +125,8 @@ internal static class RuleBinder
                 : "fluentValidation";
 
             var examples = ReadExamples(rule, id);
-            Add(rules, new RuleContract(
-                id, entityId, featureId, fieldId, kind, operand, isAsync,
+            AddEmitted(rules, new RuleContract(
+                id, entityId, featureId, fieldId, fieldName, fieldType, kind, operand, isAsync,
                 errorCode, message, validatorTarget, null, isAsync, examples));
         }
 
@@ -141,6 +134,59 @@ internal static class RuleBinder
             .OrderBy(rule => rule.EntityId, StringComparer.Ordinal)
             .ThenBy(rule => rule.Id, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    /// <summary>
+    /// Emits a C# fragment for the selected target. The caller owns class/DI/template placement.
+    /// </summary>
+    internal static string Emit(RuleContract contract, string template = "default")
+    {
+        if (template != "default")
+            throw new ArgumentException($"Unknown validation template: {template}");
+        if (string.IsNullOrWhiteSpace(contract.FieldName))
+            throw new InvalidOperationException($"{contract.Id}: Source emission requires a field");
+
+        var property = $"x => x.{contract.FieldName}";
+        var errorCode = JsonSerializer.Serialize(contract.ErrorCode);
+        var message = JsonSerializer.Serialize(contract.Message);
+
+        if (contract.ValidatorTarget == "databaseUnique")
+            return $"builder.HasIndex({property}).IsUnique().HasDatabaseName({JsonSerializer.Serialize(contract.ConstraintName)});";
+
+        if (contract.ValidatorTarget == "customAsync")
+            return $"RuleFor({property}).MustAsync((value, cancellationToken) => businessRuleExecutor.ValidateAsync({JsonSerializer.Serialize(contract.Id)}, value, cancellationToken)).WithErrorCode({errorCode}).WithMessage({message});";
+
+        if (contract.ValidatorTarget == "customSync")
+            return $"RuleFor({property}).Must(value => businessRuleExecutor.Validate({JsonSerializer.Serialize(contract.Id)}, value)).WithErrorCode({errorCode}).WithMessage({message});";
+
+        var rule = contract.Kind switch
+        {
+            "required" => "NotEmpty()",
+            "minimum" => $"GreaterThanOrEqualTo({FormatOperand(contract)})",
+            "maximum" => $"LessThanOrEqualTo({FormatOperand(contract)})",
+            _ => throw new InvalidOperationException($"{contract.Id}: No FluentValidation emitter for {contract.Kind}")
+        };
+        return $"RuleFor({property}).{rule}.WithErrorCode({errorCode}).WithMessage({message});";
+    }
+
+    private static string FormatOperand(RuleContract contract)
+    {
+        var raw = contract.Operand?.GetRawText()
+            ?? throw new InvalidOperationException($"{contract.Id}: Missing numeric operand");
+        return contract.FieldType switch
+        {
+            "decimal" => raw + "m",
+            "float" => raw + "f",
+            "long" => raw + "L",
+            _ => raw
+        };
+    }
+
+    private static void AddEmitted(IDictionary<string, RuleContract> rules, RuleContract contract)
+    {
+        var emitted = contract with { GeneratedFragment = Emit(contract) };
+        if (!rules.TryAdd(emitted.Id, emitted))
+            throw new InvalidOperationException($"Duplicate validation rule id: {emitted.Id}");
     }
 
     private static IReadOnlyList<ValidationExample> ReadExamples(JsonElement rule, string ruleId)
@@ -192,6 +238,8 @@ internal sealed record RuleContract(
     string EntityId,
     string? FeatureId,
     string? FieldId,
+    string? FieldName,
+    string? FieldType,
     string Kind,
     JsonElement? Operand,
     bool IsAsync,
@@ -200,7 +248,10 @@ internal sealed record RuleContract(
     string ValidatorTarget,
     string? ConstraintName,
     bool RequiresFixture,
-    IReadOnlyList<ValidationExample> Examples);
+    IReadOnlyList<ValidationExample> Examples)
+{
+    public string GeneratedFragment { get; init; } = string.Empty;
+}
 
 internal sealed record ValidationExample(JsonElement Given, bool ExpectedValid);
 
