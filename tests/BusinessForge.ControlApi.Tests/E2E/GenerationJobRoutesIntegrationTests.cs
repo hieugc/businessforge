@@ -182,7 +182,7 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         Assert.NotNull(head);
         Assert.Contains(responses, response =>
             response.StatusCode == HttpStatusCode.Created &&
-            response.Headers.Location?.EndsWith(head.Id.ToString(), StringComparison.OrdinalIgnoreCase) == true);
+            response.Headers.Location?.ToString().EndsWith(head.Id.ToString(), StringComparison.OrdinalIgnoreCase) == true);
 
         Assert.Equal(HttpStatusCode.NotFound,
             (await _otherWorkspaceViewer.GetAsync($"/api/projects/{project.Id}/revisions/head")).StatusCode);
