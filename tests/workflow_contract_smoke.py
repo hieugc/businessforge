@@ -14,7 +14,7 @@ CRM = ROOT / "business" / "projects" / "crm.json"
 
 def valid_workflow():
     data = json.loads(CRM.read_text(encoding="utf-8"))
-    data["features"].extend([
+    trigger_features = [
         {
             "id": "CRM.LEADS.QUALIFY",
             "name": "Qualify",
@@ -35,7 +35,9 @@ def valid_workflow():
             "output": {"id": "lead-result", "name": "Lead", "typeRef": "Lead", "required": True},
             "steps": ["authorize", "validate", "save"],
         },
-    ])
+    ]
+    existing_feature_ids = {feature["id"] for feature in data["features"]}
+    data["features"].extend(feature for feature in trigger_features if feature["id"] not in existing_feature_ids)
     data["workflows"] = [{
         "id": "CRM.LEADS.LIFECYCLE",
         "name": "LeadLifecycle",
