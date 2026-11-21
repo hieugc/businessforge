@@ -7,6 +7,7 @@ using System.Text;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Persistence.Models;
 using BusinessForge.ControlApi.Projects;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -149,6 +150,46 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await _otherWorkspaceViewer.GetAsync($"/api/generation-jobs/{body.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.PostAsJsonAsync(path, payload)).StatusCode);
     }
+
+    [Fact]
+    public async Task Project_revision_commit_is_workspace_scoped_and_conflicts_on_same_base()
+    {
+        var projects = _factory.Services.GetRequiredService<ProjectRegistry>();
+        var project = await projects.CreateAsync(
+            _workspaceId, new CreateProjectRequest("revision-project", "Revision Project", null));
+        var path = $"/api/projects/{project.Id}/revisions";
+        const string rootSnapshot = "{\"projectId\":\"revision-project\",\"version\":1}";
+        var rootResponse = await _editor.PostAsJsonAsync(path,
+            new CommitProjectRevisionRequest(null, rootSnapshot, Digest(rootSnapshot)));
+        Assert.Equal(HttpStatusCode.Created, rootResponse.StatusCode);
+        var root = await rootResponse.Content.ReadFromJsonAsync<ProjectRevision>();
+        Assert.NotNull(root);
+
+        const string writerOne = "{\"projectId\":\"revision-project\",\"version\":2,\"writer\":1}";
+        const string writerTwo = "{\"projectId\":\"revision-project\",\"version\":2,\"writer\":2}";
+        var responses = await Task.WhenAll(
+            _editor.PostAsJsonAsync(path,
+                new CommitProjectRevisionRequest(root.Id, writerOne, Digest(writerOne))),
+            _editor.PostAsJsonAsync(path,
+                new CommitProjectRevisionRequest(root.Id, writerTwo, Digest(writerTwo))));
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+
+        var headResponse = await _viewer.GetAsync($"/api/projects/{project.Id}/revisions/head");
+        Assert.Equal(HttpStatusCode.OK, headResponse.StatusCode);
+        var head = await headResponse.Content.ReadFromJsonAsync<ProjectRevision>();
+        Assert.NotNull(head);
+        Assert.Contains(responses, response =>
+            response.StatusCode == HttpStatusCode.Created &&
+            response.Headers.Location?.EndsWith(head.Id.ToString(), StringComparison.OrdinalIgnoreCase) == true);
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _otherWorkspaceViewer.GetAsync($"/api/projects/{project.Id}/revisions/head")).StatusCode);
+    }
+
+    private static string Digest(string content) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content))).ToLowerInvariant();
 
     private HttpClient ClientFor(string userId, Guid workspaceId, Role role)
     {
