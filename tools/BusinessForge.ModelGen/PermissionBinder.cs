@@ -144,7 +144,7 @@ internal static class PermissionBinder
     {
         if (action == "List" && feature.Kind != "query")
             throw new InvalidOperationException($"List permission requires a query feature: {featureId}");
-        if (action is "Create" or "Update" or "Delete" or "Execute" && feature.Kind == "query")
+        if ((action is "Create" or "Update" or "Delete" or "Execute") && feature.Kind == "query")
             throw new InvalidOperationException($"{action} permission requires an action or CRUD feature: {featureId}");
     }
 
