@@ -24,6 +24,7 @@ try
     var workflowContracts = new Dictionary<string, WorkflowContract>(StringComparer.Ordinal);
     var permissionMatrices = new Dictionary<string, PermissionMatrix>(StringComparer.Ordinal);
     var ruleContracts = new List<RuleContract>();
+    var irSnapshots = new List<BusinessIrSnapshot>();
     foreach (var file in files)
     {
         var raw = File.ReadAllText(file);
@@ -45,10 +46,12 @@ try
                 throw new InvalidOperationException($"Duplicate permission role: {key}");
         }
         ruleContracts.AddRange(contracts.Rules);
+        irSnapshots.Add(BusinessIrCompiler.Compile(document.RootElement, contracts));
     }
 
     if ((argsMap.ContainsKey("workflow-preview") || argsMap.ContainsKey("permissions-preview") ||
-         argsMap.ContainsKey("permission-role") || argsMap.ContainsKey("rules-preview")) && !validateOnly)
+         argsMap.ContainsKey("permission-role") || argsMap.ContainsKey("rules-preview") ||
+         argsMap.ContainsKey("ir-preview") || argsMap.ContainsKey("ir-diff")) && !validateOnly)
         throw new ArgumentException("Preview options require --validate-only true");
     if (argsMap.ContainsKey("state") && !argsMap.ContainsKey("workflow-preview"))
         throw new ArgumentException("--state requires --workflow-preview");
@@ -61,7 +64,11 @@ try
     }
     if (argsMap.TryGetValue("rules-preview", out var rulesPreviewFlag) && rulesPreviewFlag != "true")
         throw new ArgumentException("--rules-preview must be true");
-    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview" }.Count(argsMap.ContainsKey) > 1)
+    if (argsMap.TryGetValue("ir-preview", out var irPreviewFlag) && irPreviewFlag != "true")
+        throw new ArgumentException("--ir-preview must be true");
+    if (argsMap.TryGetValue("ir-diff", out var previousInput) && !Directory.Exists(previousInput))
+        throw new InvalidOperationException($"Previous manifest directory does not exist: {previousInput}");
+    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview", "ir-preview", "ir-diff" }.Count(argsMap.ContainsKey) > 1)
         throw new ArgumentException("Choose only one preview operation");
 
     if (validateOnly)
@@ -103,6 +110,50 @@ try
             Console.WriteLine(JsonSerializer.Serialize(ruleContracts
                 .OrderBy(rule => rule.EntityId, StringComparer.Ordinal)
                 .ThenBy(rule => rule.Id, StringComparer.Ordinal), new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            }));
+        }
+        else if (argsMap.ContainsKey("ir-preview"))
+        {
+            Console.WriteLine(JsonSerializer.Serialize(irSnapshots, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            }));
+        }
+        else if (argsMap.TryGetValue("ir-diff", out var previousDirectory))
+        {
+            var previousFiles = Directory.GetFiles(previousDirectory, "*.json")
+                .OrderBy(path => path, StringComparer.Ordinal).ToArray();
+            if (previousFiles.Length == 0)
+                throw new InvalidOperationException("No previous project manifests found");
+            var previousSeenProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var previousByProject = new Dictionary<string, BusinessIrSnapshot>(StringComparer.Ordinal);
+            foreach (var previousFile in previousFiles)
+            {
+                var raw = File.ReadAllText(previousFile);
+                var errors = schema.Validate(raw);
+                if (errors.Count > 0)
+                    throw new InvalidOperationException($"{Path.GetFileName(previousFile)}: previous schema invalid: " +
+                        string.Join("; ", errors.Select(error => $"{error.Path}: {error.Kind}")));
+                using var previousDocument = JsonDocument.Parse(raw);
+                var contracts = BusinessManifestValidator.ValidateSemantics(
+                    previousDocument.RootElement, previousFile, previousSeenProjects);
+                var snapshot = BusinessIrCompiler.Compile(previousDocument.RootElement, contracts);
+                previousByProject.Add(snapshot.Ir.ProjectId, snapshot);
+            }
+
+            var previews = irSnapshots.Select(current =>
+            {
+                if (!previousByProject.TryGetValue(current.Ir.ProjectId, out var previous))
+                    throw new InvalidOperationException($"Previous revision missing project: {current.Ir.ProjectId}");
+                return new BusinessIrDiffPreview(
+                    current.Ir.ProjectId,
+                    previous.Digest,
+                    current.Digest,
+                    RevisionDiffer.Compare(previous.Ir, current.Ir));
+            }).ToArray();
+            Console.WriteLine(JsonSerializer.Serialize(previews, new JsonSerializerOptions
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             }));
