@@ -54,7 +54,8 @@
         {
           "name": "OwnerId",
           "type": "uuid",
-          "required": false
+          "required": false,
+          "id": "lead-owner-id"
         }
       ]
     },
