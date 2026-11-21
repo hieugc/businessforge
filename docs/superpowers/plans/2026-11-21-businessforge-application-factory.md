@@ -125,12 +125,14 @@
 
 **Blueprint:** `docs/merlin/tasks/B-07.md`
 
-**Interfaces:** consumes B-02 fields and B-04 contracts; produces `RuleContract` with typed operand, sync/async classification, error code and independent examples.
+**Interfaces:** consumes B-02 fields and B-04 features; produces typed `RuleContract` metadata for FluentValidation, DB unique constraints and DI custom validators.
 
-- [ ] Add tests for Amount minimum error AMOUNT_MIN, unique email constraint under concurrent writes, and explicit fixture requirement for network-dependent rules.
-- [ ] Verify RED; implement `RuleBinder.Bind(rule, fields, contracts)` and map built-in rules to FluentValidation/EF constraints while custom rules use typed DI adapters.
-- [ ] Verify generated rule cases are derived from examples, not only generated implementation.
-- [ ] Commit `[BF-B-07] add typed business validation contracts`; record evidence.
+- [x] Add six test-first acceptance cases for Amount minimum/error code, unique Email mapping, async fixture requirement, unknown field and deterministic ordering.
+- [x] Add additive rules schema and CRM Amount/Email/rule fixtures.
+- [x] Implement `RuleBinder.Bind(manifest, entities, features)`, required/unique derivation, numeric operands and async fixture enforcement.
+- [x] Integrate manifest semantic validation and `--rules-preview true`.
+- [ ] Verify focused RED/GREEN and full Release CI on latest `main`.
+- [ ] Verify generated FluentValidation and EF unique constraint source/runtime integration in dependent backend/persistence tasks before marking end-to-end validation complete.
 
 ### Task 6: B-08 — Canonical Business IR, revisioning and typed diff
 

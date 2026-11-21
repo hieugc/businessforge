@@ -9,7 +9,7 @@
 - Current main baseline: `81d4bf4f20193d5dd6aaf9e7f536a91471e77a29`.
 - Registry: 83 total tasks; 19 DONE; 62 TODO; 2 IN_PROGRESS; 0 BLOCKED.
 - Last passing CI run [44806505434](https://github.com/hieugc/businessforge/actions/runs/44806505434): PASS — 30 Python, 99 .NET Release, dependency audit, Release FullBuild, Studio production build, schema 9/9, relationship 15/15 and API smoke.
-- B-03 and B-04 are DONE. B-05 verification is pending the Release-config test harness correction; B-06 implementation is in progress. B-04 full Release verification passed in [Actions run 44867721617](https://github.com/hieugc/businessforge/actions/runs/44867721617): 31 Python tests, 99 .NET Release tests, dependency audit, FullBuild, Studio production build, schema 15/15, status 4/4, relationships 15/15 and API smoke.
+- B-03 and B-04 are DONE. B-05/B-06 implementation is committed with earlier Release CI passes on their candidate SHAs; final integrated latest-main verification remains queued. B-07 implementation is in progress. B-04 full Release verification passed in [Actions run 44867721617](https://github.com/hieugc/businessforge/actions/runs/44867721617): 31 Python tests, 99 .NET Release tests, dependency audit, FullBuild, Studio production build, schema 15/15, status 4/4, relationships 15/15 and API smoke.
 
 ## Authoritative project documents
 
