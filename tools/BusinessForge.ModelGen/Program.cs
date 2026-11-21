@@ -22,6 +22,7 @@ try
     var schema = await NJsonSchema.JsonSchema.FromJsonAsync(File.ReadAllText(schemaPath));
     var seenValidationProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     var workflowContracts = new Dictionary<string, WorkflowContract>(StringComparer.Ordinal);
+    var permissionMatrices = new Dictionary<string, PermissionMatrix>(StringComparer.Ordinal);
     foreach (var file in files)
     {
         var raw = File.ReadAllText(file);
@@ -30,18 +31,34 @@ try
             throw new InvalidOperationException($"{Path.GetFileName(file)}: schema invalid: " +
                 string.Join("; ", errors.Select(error => $"{error.Path}: {error.Kind}")));
         using var document = JsonDocument.Parse(raw);
-        var boundWorkflows = BusinessManifestValidator.ValidateSemantics(document.RootElement, file, seenValidationProjects);
-        foreach (var workflow in boundWorkflows)
+        var contracts = BusinessManifestValidator.ValidateSemantics(document.RootElement, file, seenValidationProjects);
+        foreach (var workflow in contracts.Workflows)
         {
             if (!workflowContracts.TryAdd(workflow.Id, workflow))
                 throw new InvalidOperationException($"Duplicate workflow id: {workflow.Id}");
         }
+        foreach (var matrix in contracts.PermissionMatrices)
+        {
+            var key = $"{contracts.Project}.{matrix.RoleId}";
+            if (!permissionMatrices.TryAdd(key, matrix))
+                throw new InvalidOperationException($"Duplicate permission role: {key}");
+        }
     }
 
-    if (argsMap.ContainsKey("workflow-preview") && !validateOnly)
-        throw new ArgumentException("--workflow-preview requires --validate-only true");
+    if ((argsMap.ContainsKey("workflow-preview") || argsMap.ContainsKey("permissions-preview") ||
+         argsMap.ContainsKey("permission-role")) && !validateOnly)
+        throw new ArgumentException("Preview options require --validate-only true");
     if (argsMap.ContainsKey("state") && !argsMap.ContainsKey("workflow-preview"))
         throw new ArgumentException("--state requires --workflow-preview");
+    if (argsMap.ContainsKey("permission-feature") || argsMap.ContainsKey("permission-action"))
+    {
+        if (!argsMap.ContainsKey("permission-role") ||
+            !argsMap.ContainsKey("permission-feature") ||
+            !argsMap.ContainsKey("permission-action"))
+            throw new ArgumentException("--permission-role, --permission-feature and --permission-action must be provided together");
+    }
+    if (new[] { "workflow-preview", "permissions-preview", "permission-role" }.Count(argsMap.ContainsKey) > 1)
+        throw new ArgumentException("Choose only one preview operation");
 
     if (validateOnly)
     {
@@ -52,6 +69,27 @@ try
                 throw new InvalidOperationException($"Unknown workflow: {workflowId}");
             var preview = WorkflowBinder.AllowedTransitions(workflow, stateId);
             Console.WriteLine(JsonSerializer.Serialize(preview, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            }));
+        }
+        else if (argsMap.TryGetValue("permissions-preview", out var roleKey))
+        {
+            if (!permissionMatrices.TryGetValue(roleKey, out var matrix))
+                throw new InvalidOperationException($"Unknown permission role: {roleKey}");
+            Console.WriteLine(JsonSerializer.Serialize(matrix, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            }));
+        }
+        else if (argsMap.TryGetValue("permission-role", out var policyRole))
+        {
+            var featureId = Required(argsMap, "permission-feature");
+            var action = Required(argsMap, "permission-action");
+            if (!permissionMatrices.TryGetValue(policyRole, out var matrix))
+                throw new InvalidOperationException($"Unknown permission role: {policyRole}");
+            var policy = PermissionBinder.GetRequiredPolicy(matrix, featureId, action);
+            Console.WriteLine(JsonSerializer.Serialize(policy, new JsonSerializerOptions
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             }));
