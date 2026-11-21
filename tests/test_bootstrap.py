@@ -221,6 +221,12 @@ class WorkflowContractTestRegistration(unittest.TestCase):
         self.assertIn('python3 tests/workflow_contract_smoke.py', verify)
 
 
+class ValidationContractTestRegistration(unittest.TestCase):
+    def test_validation_contract_smoke_is_part_of_release_verification(self):
+        verify = (ROOT / 'scripts' / 'verify.sh').read_text()
+        self.assertIn('python3 tests/validation_contract_smoke.py', verify)
+
+
 class PermissionContractTestRegistration(unittest.TestCase):
     def test_permission_contract_smoke_is_part_of_release_verification(self):
         verify = (ROOT / 'scripts' / 'verify.sh').read_text()
