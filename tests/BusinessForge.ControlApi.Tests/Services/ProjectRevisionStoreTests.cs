@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 
