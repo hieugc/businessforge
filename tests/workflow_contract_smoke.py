@@ -68,7 +68,7 @@ class WorkflowContracts(unittest.TestCase):
             source.mkdir()
             (source / "crm.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
             command = [
-                "dotnet", "run", "--no-build", "--project", str(GENERATOR), "--",
+                "dotnet", "run", "--no-build", "--configuration", "Release", "--project", str(GENERATOR), "--",
                 "--input", str(source), "--schema", str(SCHEMA),
             ]
             if generate:
