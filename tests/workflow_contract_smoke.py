@@ -87,6 +87,7 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn('"id":"QUALIFY"', output)
         self.assertIn('"triggerId":"CRM.LEADS.QUALIFY"', output)
+        self.assertIn('"triggerName":"Qualify"', output)
 
     def test_terminal_state_returns_stable_error_code(self):
         code, output, _ = self.invoke(valid_workflow(), preview_state="Converted")
