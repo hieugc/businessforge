@@ -40,6 +40,9 @@ class ValidationContracts(unittest.TestCase):
         self.assertIn('"kind":"minimum"', output)
         self.assertIn('"validatorTarget":"fluentValidation"', output)
         self.assertIn('GreaterThanOrEqualTo(0m)', output)
+        self.assertIn('"id":"Lead_Amount_REQUIRED"', output)
+        self.assertIn('NotNull()', output)
+        self.assertNotIn('RuleFor(x => x.Amount).NotEmpty()', output)
 
     def test_unique_email_maps_to_database_unique_constraint(self):
         code, output = self.invoke(rule_manifest())
