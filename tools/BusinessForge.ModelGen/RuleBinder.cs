@@ -39,7 +39,7 @@ internal static class RuleBinder
                         id, entityId, null, fieldId, fieldName, fieldType, "required", null, false,
                         $"{entityId}_{fieldName}_REQUIRED",
                         $"{fieldName} is required",
-                        "fluentValidation", null, false, []));
+                        "fluentValidation", null, null, false, []));
                 }
 
                 if (GetBoolean(field, "unique"))
@@ -49,7 +49,7 @@ internal static class RuleBinder
                         id, entityId, null, fieldId, fieldName, fieldType, "unique", null, false,
                         $"{entityId}_{fieldName}_DUPLICATE",
                         $"{fieldName} must be unique",
-                        "databaseUnique", $"UX_{entityId}_{fieldName}", false, []));
+                        "databaseUnique", $"UX_{entityId}_{fieldName}", null, false, []));
                 }
             }
         }
@@ -127,7 +127,7 @@ internal static class RuleBinder
             var examples = ReadExamples(rule, id);
             AddEmitted(rules, new RuleContract(
                 id, entityId, featureId, fieldId, fieldName, fieldType, kind, operand, isAsync,
-                errorCode, message, validatorTarget, null, isAsync, examples));
+                errorCode, message, validatorTarget, null, fixtureId, isAsync, examples));
         }
 
         return rules.Values
@@ -161,13 +161,21 @@ internal static class RuleBinder
 
         var rule = contract.Kind switch
         {
-            "required" => "NotEmpty()",
+            "required" => RequiredRule(contract.FieldType),
             "minimum" => $"GreaterThanOrEqualTo({FormatOperand(contract)})",
             "maximum" => $"LessThanOrEqualTo({FormatOperand(contract)})",
             _ => throw new InvalidOperationException($"{contract.Id}: No FluentValidation emitter for {contract.Kind}")
         };
         return $"RuleFor({property}).{rule}.WithErrorCode({errorCode}).WithMessage({message});";
     }
+
+    private static string RequiredRule(string? fieldType) => fieldType switch
+    {
+        // Presence validation must not reject valid default values such as 0 or false.
+        "short" or "int" or "long" or "byte" or "float" or "double" or "decimal" or
+        "bool" or "date" or "time" or "datetime" => "NotNull()",
+        _ => "NotEmpty()"
+    };
 
     private static string FormatOperand(RuleContract contract)
     {
@@ -247,6 +255,7 @@ internal sealed record RuleContract(
     string Message,
     string ValidatorTarget,
     string? ConstraintName,
+    string? FixtureId,
     bool RequiresFixture,
     IReadOnlyList<ValidationExample> Examples)
 {
