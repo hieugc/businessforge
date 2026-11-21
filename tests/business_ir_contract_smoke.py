@@ -64,7 +64,7 @@ class BusinessIrContracts(unittest.TestCase):
         old = crm_with_stable_name_id()
         new = copy.deepcopy(old)
         lead = next(entity for entity in new["entities"] if entity["name"] == "Lead")
-        name = next(field for field in lead["fields"] if field["id"] == "lead-name")
+        name = next(field for field in lead["fields"] if field.get("id") == "lead-name")
         name["name"] = "DisplayName"
 
         with tempfile.TemporaryDirectory(prefix="bf-ir-rename-") as temp:
@@ -86,7 +86,7 @@ class BusinessIrContracts(unittest.TestCase):
         old = crm_with_stable_name_id()
         new = copy.deepcopy(old)
         lead = next(entity for entity in new["entities"] if entity["name"] == "Lead")
-        name = next(field for field in lead["fields"] if field["id"] == "lead-name")
+        name = next(field for field in lead["fields"] if field.get("id") == "lead-name")
         name["type"] = "int"
         name["required"] = False
 
@@ -107,7 +107,7 @@ class BusinessIrContracts(unittest.TestCase):
         old = crm_with_stable_name_id()
         new = copy.deepcopy(old)
         lead = next(entity for entity in new["entities"] if entity["name"] == "Lead")
-        name = next(field for field in lead["fields"] if field["id"] == "lead-name")
+        name = next(field for field in lead["fields"] if field.get("id") == "lead-name")
         name["id"] = "lead-title"
         name["name"] = "Title"
 
