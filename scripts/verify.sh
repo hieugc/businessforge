@@ -11,5 +11,6 @@ dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.
 dotnet msbuild BusinessForge.Build.proj -t:FullBuild -p:Configuration=Release
 python3 tests/schema_contract_smoke.py
 python3 tests/status_contract_smoke.py
+python3 tests/workflow_contract_smoke.py
 python3 tests/relationship_contract_smoke.py
 python3 tests/api_smoke.py
