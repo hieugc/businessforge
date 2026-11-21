@@ -56,6 +56,14 @@
           "type": "uuid",
           "required": false,
           "id": "lead-owner-id"
+        },
+        {
+          "id": "lead-amount",
+          "name": "Amount",
+          "type": "decimal",
+          "required": true,
+          "precision": 18,
+          "scale": 2
         }
       ]
     },
@@ -70,7 +78,9 @@
         {
           "name": "Email",
           "type": "string",
-          "required": true
+          "required": true,
+          "id": "contact-email",
+          "unique": true
         },
         {
           "name": "CustomerCode",
@@ -279,6 +289,38 @@
       "featureId": "CRM.LEADS.ASSIGN",
       "action": "Update",
       "scopeKind": "workspace"
+    }
+  ],
+  "rules": [
+    {
+      "id": "LEAD_AMOUNT_MIN",
+      "entityId": "Lead",
+      "featureId": "CRM.LEADS.ASSIGN",
+      "fieldId": "lead-amount",
+      "kind": "minimum",
+      "operand": 0,
+      "errorCode": "AMOUNT_MIN",
+      "message": "Amount must be zero or greater",
+      "examples": [
+        {
+          "given": -1,
+          "expectedValid": false
+        },
+        {
+          "given": 0,
+          "expectedValid": true
+        }
+      ]
+    },
+    {
+      "id": "CONTACT_EMAIL_DOMAIN",
+      "entityId": "Contact",
+      "fieldId": "contact-email",
+      "kind": "custom",
+      "isAsync": true,
+      "fixtureId": "contact-email-domain-fixture",
+      "errorCode": "EMAIL_DOMAIN_INVALID",
+      "message": "Email domain is not permitted"
     }
   ]
 }

@@ -203,8 +203,3 @@ internal sealed record PermissionPolicy(
     string Action,
     string ScopeKind,
     string? ScopeFieldId);
-
-internal sealed record ManifestSemanticContracts(
-    string Project,
-    IReadOnlyList<WorkflowContract> Workflows,
-    IReadOnlyList<PermissionMatrix> PermissionMatrices);

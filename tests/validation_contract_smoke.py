@@ -13,44 +13,7 @@ CRM = ROOT / "business" / "projects" / "crm.json"
 
 
 def rule_manifest():
-    data = json.loads(CRM.read_text(encoding="utf-8"))
-    lead = next(entity for entity in data["entities"] if entity["name"] == "Lead")
-    lead["fields"].append({
-        "id": "lead-amount",
-        "name": "Amount",
-        "type": "decimal",
-        "required": True,
-        "precision": 18,
-        "scale": 2,
-    })
-    contact = next(entity for entity in data["entities"] if entity["name"] == "Contact")
-    email = next(field for field in contact["fields"] if field["name"] == "Email")
-    email["id"] = "contact-email"
-    email["unique"] = True
-    data["rules"] = [
-        {
-            "id": "LEAD_AMOUNT_MIN",
-            "entityId": "Lead",
-            "featureId": "CRM.LEADS.ASSIGN",
-            "fieldId": "lead-amount",
-            "kind": "minimum",
-            "operand": 0,
-            "errorCode": "AMOUNT_MIN",
-            "message": "Amount must be zero or greater",
-        },
-        {
-            "id": "CONTACT_EMAIL_DOMAIN",
-            "entityId": "Contact",
-            "featureId": "CRM.LEADS.ASSIGN",
-            "fieldId": "contact-email",
-            "kind": "custom",
-            "isAsync": True,
-            "fixtureId": "contact-email-domain-fixture",
-            "errorCode": "EMAIL_DOMAIN_INVALID",
-            "message": "Email domain is not permitted",
-        },
-    ]
-    return data
+    return json.loads(CRM.read_text(encoding="utf-8"))
 
 
 class ValidationContracts(unittest.TestCase):
