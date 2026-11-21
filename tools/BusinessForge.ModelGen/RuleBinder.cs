@@ -203,3 +203,9 @@ internal sealed record RuleContract(
     IReadOnlyList<ValidationExample> Examples);
 
 internal sealed record ValidationExample(JsonElement Given, bool ExpectedValid);
+
+internal sealed record ManifestSemanticContracts(
+    string Project,
+    IReadOnlyList<WorkflowContract> Workflows,
+    IReadOnlyList<PermissionMatrix> PermissionMatrices,
+    IReadOnlyList<RuleContract> Rules);

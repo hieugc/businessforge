@@ -23,6 +23,7 @@ try
     var seenValidationProjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     var workflowContracts = new Dictionary<string, WorkflowContract>(StringComparer.Ordinal);
     var permissionMatrices = new Dictionary<string, PermissionMatrix>(StringComparer.Ordinal);
+    var ruleContracts = new List<RuleContract>();
     foreach (var file in files)
     {
         var raw = File.ReadAllText(file);
@@ -43,10 +44,11 @@ try
             if (!permissionMatrices.TryAdd(key, matrix))
                 throw new InvalidOperationException($"Duplicate permission role: {key}");
         }
+        ruleContracts.AddRange(contracts.Rules);
     }
 
     if ((argsMap.ContainsKey("workflow-preview") || argsMap.ContainsKey("permissions-preview") ||
-         argsMap.ContainsKey("permission-role")) && !validateOnly)
+         argsMap.ContainsKey("permission-role") || argsMap.ContainsKey("rules-preview")) && !validateOnly)
         throw new ArgumentException("Preview options require --validate-only true");
     if (argsMap.ContainsKey("state") && !argsMap.ContainsKey("workflow-preview"))
         throw new ArgumentException("--state requires --workflow-preview");
@@ -57,7 +59,9 @@ try
             !argsMap.ContainsKey("permission-action"))
             throw new ArgumentException("--permission-role, --permission-feature and --permission-action must be provided together");
     }
-    if (new[] { "workflow-preview", "permissions-preview", "permission-role" }.Count(argsMap.ContainsKey) > 1)
+    if (argsMap.TryGetValue("rules-preview", out var rulesPreviewFlag) && rulesPreviewFlag != "true")
+        throw new ArgumentException("--rules-preview must be true");
+    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview" }.Count(argsMap.ContainsKey) > 1)
         throw new ArgumentException("Choose only one preview operation");
 
     if (validateOnly)
@@ -90,6 +94,15 @@ try
                 throw new InvalidOperationException($"Unknown permission role: {policyRole}");
             var policy = PermissionBinder.GetRequiredPolicy(matrix, featureId, action);
             Console.WriteLine(JsonSerializer.Serialize(policy, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            }));
+        }
+        else if (argsMap.ContainsKey("rules-preview"))
+        {
+            Console.WriteLine(JsonSerializer.Serialize(ruleContracts
+                .OrderBy(rule => rule.EntityId, StringComparer.Ordinal)
+                .ThenBy(rule => rule.Id, StringComparer.Ordinal), new JsonSerializerOptions
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             }));

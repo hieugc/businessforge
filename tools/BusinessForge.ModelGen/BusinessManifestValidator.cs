@@ -101,7 +101,8 @@ internal static class BusinessManifestValidator
             .Select(workflow => WorkflowBinder.Bind(workflow, entities, statusContracts, featureContracts))
             .ToArray();
         var permissionMatrices = PermissionBinder.Bind(root, entities, featureContracts);
-        return new ManifestSemanticContracts(project, workflows, permissionMatrices);
+        var rules = RuleBinder.Bind(root, entities, featureContracts);
+        return new ManifestSemanticContracts(project, workflows, permissionMatrices, rules);
     }
 
     
