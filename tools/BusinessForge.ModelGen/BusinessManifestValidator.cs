@@ -87,69 +87,13 @@ internal static class BusinessManifestValidator
             if (!seenFeatures.Add(id))
                 throw new InvalidOperationException($"{project}: Duplicate feature id: {id}");
 
-            ValidateFeatureParameters(project, feature, "input", symbols, entities, typeDefinitions);
-            ValidateFeatureOutput(project, feature, symbols, entities, typeDefinitions);
-
-            if (feature.TryGetProperty("api", out var api) &&
-                api.ValueKind == JsonValueKind.Object &&
-                api.TryGetProperty("operationId", out var operationIdElement))
-            {
-                var operationId = operationIdElement.GetString();
-                if (string.IsNullOrWhiteSpace(operationId))
-                    throw new InvalidOperationException($"{project}.{id}: API operationId must not be empty");
-                if (!seenOperationIds.Add(operationId))
-                    throw new InvalidOperationException($"{project}: Duplicate feature operationId: {operationId}");
-            }
+            var contract = FeatureContractBinder.Bind(feature, entities, symbols);
+            if (!seenOperationIds.Add(contract.Api.OperationId))
+                throw new InvalidOperationException($"{project}: Duplicate feature operationId: {contract.Api.OperationId}");
         }
     }
 
     
-    private static void ValidateFeatureParameters(
-        string project,
-        JsonElement feature,
-        string propertyName,
-        IReadOnlyDictionary<string, JsonElement> symbols,
-        IReadOnlyDictionary<string, JsonElement> entities,
-        IReadOnlyDictionary<string, JsonElement> typeDefinitions)
-    {
-        if (!feature.TryGetProperty(propertyName, out var parameters))
-            return;
-        if (parameters.ValueKind != JsonValueKind.Array)
-            throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: feature {propertyName} must be an array");
-
-        var seenIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var parameter in parameters.EnumerateArray())
-        {
-            var parameterId = GetString(parameter, "id");
-            if (!seenIds.Add(parameterId))
-                throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: Duplicate {propertyName} parameter id: {parameterId}");
-            var typeRef = GetString(parameter, "typeRef");
-            if (!Primitives.Contains(typeRef) && !symbols.ContainsKey(typeRef))
-                throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: Unknown feature {propertyName} type: {typeRef}");
-        }
-    }
-
-    private static void ValidateFeatureOutput(
-        string project,
-        JsonElement feature,
-        IReadOnlyDictionary<string, JsonElement> symbols,
-        IReadOnlyDictionary<string, JsonElement> entities,
-        IReadOnlyDictionary<string, JsonElement> typeDefinitions)
-    {
-        if (!feature.TryGetProperty("output", out var output) || output.ValueKind == JsonValueKind.Null)
-            return;
-        if (output.ValueKind == JsonValueKind.Array)
-        {
-            ValidateFeatureParameters(project, feature, "output", symbols, entities, typeDefinitions);
-            return;
-        }
-        if (output.ValueKind != JsonValueKind.Object)
-            throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: feature output must be an object or array");
-        var typeRef = GetString(output, "typeRef");
-        if (!Primitives.Contains(typeRef) && !symbols.ContainsKey(typeRef))
-            throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: Unknown feature output type: {typeRef}");
-    }
-
     private static void ValidateFieldMetadata(
         string project, string entity, string fieldName, JsonElement field, string fieldType)
     {
