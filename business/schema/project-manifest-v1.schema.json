@@ -529,6 +529,112 @@
         },
         "additionalProperties": true
       }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/identifier"
+          },
+          "parents": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/definitions/identifier"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "grants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "roleId",
+          "featureId",
+          "action",
+          "scopeKind"
+        ],
+        "properties": {
+          "roleId": {
+            "$ref": "#/definitions/identifier"
+          },
+          "featureId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "enum": [
+              "List",
+              "Read",
+              "Create",
+              "Update",
+              "Delete",
+              "Execute"
+            ]
+          },
+          "scopeKind": {
+            "enum": [
+              "global",
+              "workspace",
+              "owner"
+            ]
+          },
+          "scopeFieldId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "scopeKind": {
+                  "const": "owner"
+                }
+              },
+              "required": [
+                "scopeKind"
+              ]
+            },
+            "then": {
+              "required": [
+                "scopeFieldId"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "scopeKind": {
+                  "enum": [
+                    "global",
+                    "workspace"
+                  ]
+                }
+              },
+              "required": [
+                "scopeKind"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "scopeFieldId"
+                ]
+              }
+            }
+          }
+        ]
+      }
     }
   },
   "definitions": {
