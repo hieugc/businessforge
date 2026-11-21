@@ -302,7 +302,7 @@
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Started after B-04; B-06 is independent of B-05 and blocks B-08. Added additive roles/grants manifest schema, stable Lead.OwnerId field ID, PermissionBinder with deterministic parent-role expansion, scope-field validation and deny-by-default GetRequiredPolicy, CLI matrix/policy previews, and permission smoke tests registered in scripts/verify.sh. Current implementation awaits full Release CI. Test file was authored before binder implementation; CI will provide RED/GREEN evidence.",
+      "notes": "Started after B-04; B-06 is independent of B-05 and blocks B-08. Added additive roles/grants manifest schema, stable Lead.OwnerId field ID, PermissionBinder with deterministic parent-role expansion, scope-field validation and deny-by-default GetRequiredPolicy, CLI matrix/policy previews, and permission smoke tests registered in scripts/verify.sh. Current implementation awaits full Release CI. Test file was authored before binder implementation; CI will provide RED/GREEN evidence. CI on 3cc7ecc exposed one remaining test argument mismatch: Editor preview passed bare 'Editor' while Program keys matrices by '<project>.<role>'. Corrected test to pass 'crm.Editor'; the role binder and CRM fixture were not the cause. Await integrated Release CI on latest main.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-06.md",
         "entry": "tools/BusinessForge.ModelGen/PermissionBinder.cs",

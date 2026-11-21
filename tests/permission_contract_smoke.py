@@ -39,7 +39,7 @@ class PermissionContracts(unittest.TestCase):
         self.assertNotIn('"action":"Update"', output)
 
     def test_editor_inherits_viewer_list_and_gets_workspace_update(self):
-        code, output = self.invoke(permission_manifest(), role="Editor")
+        code, output = self.invoke(permission_manifest(), role="crm.Editor")
         self.assertEqual(code, 0, output)
         self.assertIn('"action":"List"', output)
         self.assertIn('"action":"Update"', output)
