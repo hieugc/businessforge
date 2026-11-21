@@ -279,12 +279,12 @@
       "id": "B-05",
       "phase": "P1",
       "title": "Workflow/transitions/errors",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implementation pushed to main: WorkflowBinder binds entity/status/feature references, validates terminal states, guards, unique source+trigger pairs, stable error codes and permits cycles; Program exposes deterministic --workflow-preview. CRM LeadLifecycle fixture and workflow_contract_smoke.py added to scripts/verify.sh with registration guard. CI initially exposed test-harness configuration mismatch: FullBuild compiles Release but dotnet run --no-build selected Debug. Fixed test invocation with --configuration Release in b407b442a2d27b8108d610f80380834d97bc805f. Blueprint updated. Await full Release verification on latest main before DONE.",
+      "notes": "WorkflowBinder + deterministic preview; workflow smoke passed 6 tests. Integrated Release verification: GitHub Actions run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74 — success. Evidence: bootstrap Python 34 tests; .NET ControlApi 99/99; FullBuild succeeded; schema 15, status 4, workflow 6, permission 8, validation 6, relationship 15 smoke tests; dependency audit 0 vulnerabilities.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-05.md",
         "entry": "tools/BusinessForge.ModelGen/WorkflowBinder.cs",
@@ -297,12 +297,12 @@
       "id": "B-06",
       "phase": "P1",
       "title": "Roles/permissions/scopes",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Started after B-04; B-06 is independent of B-05 and blocks B-08. Added additive roles/grants manifest schema, stable Lead.OwnerId field ID, PermissionBinder with deterministic parent-role expansion, scope-field validation and deny-by-default GetRequiredPolicy, CLI matrix/policy previews, and permission smoke tests registered in scripts/verify.sh. Current implementation awaits full Release CI. Test file was authored before binder implementation; CI will provide RED/GREEN evidence. CI on 3cc7ecc exposed one remaining test argument mismatch: Editor preview passed bare 'Editor' while Program keys matrices by '<project>.<role>'. Corrected test to pass 'crm.Editor'; the role binder and CRM fixture were not the cause. Await integrated Release CI on latest main.",
+      "notes": "PermissionBinder + inheritance/scope/policy previews; permission smoke passed 8 tests, including corrected project-qualified crm.Editor preview. Integrated Release verification: GitHub Actions run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74 — success. Evidence: bootstrap Python 34 tests; .NET ControlApi 99/99; FullBuild succeeded; schema 15, status 4, workflow 6, permission 8, validation 6, relationship 15 smoke tests; dependency audit 0 vulnerabilities.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-06.md",
         "entry": "tools/BusinessForge.ModelGen/PermissionBinder.cs",
@@ -315,12 +315,12 @@
       "id": "B-07",
       "phase": "P1",
       "title": "Field/database/business validators",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases.",
-      "notes": "Started B-07 test-first. Added validation_contract_smoke.py (6 acceptance tests) and registered it in scripts/verify.sh with bootstrap guard. Added additive rules schema, CRM Lead.Amount decimal + Contact.Email unique metadata, minimum Amount rule (AMOUNT_MIN) and async custom email-domain rule with fixture ID. Implemented RuleBinder.Bind for required/minimum/maximum/custom rules, database unique index contracts, typed operands, stable error codes, fixture enforcement and deterministic ordering; integrated semantic validation and --rules-preview CLI. Full Release CI on current main is queued; do not mark DONE until CI passes and emitted validator/database artifacts are verified. Added RuleBinder.Emit(contract, template) and GeneratedFragment output: FluentValidation NotEmpty/GreaterThanOrEqualTo/LessThanOrEqualTo, EF HasIndex(...).IsUnique().HasDatabaseName(...), and DI custom Must/MustAsync fragments. Added assertions for generated fragments. Latest full Release CI is queued; await it before claiming green.",
+      "notes": "RuleBinder binds required/minimum/maximum/custom rules; emits FluentValidation/EF unique/DI fragments; preserves FixtureId; numeric/bool required maps to NotNull so 0/false remain valid. Validation smoke passed 6 tests. Runtime validator classes and migration/application remain downstream BE-04/D-02/D-03.Integrated Release verification: GitHub Actions run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74 — success. Evidence: bootstrap Python 34 tests; .NET ControlApi 99/99; FullBuild succeeded; schema 15, status 4, workflow 6, permission 8, validation 6, relationship 15 smoke tests; dependency audit 0 vulnerabilities.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-07.md",
         "entry": "tools/BusinessForge.ModelGen/RuleBinder.cs",
@@ -333,7 +333,7 @@
       "id": "B-08",
       "phase": "P1",
       "title": "IR, revisioning, stable IDs, typed diff",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-03",
         "B-04",
@@ -342,11 +342,11 @@
         "B-07"
       ],
       "acceptance": "Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md.",
-      "notes": "",
+      "notes": "Started after B-03–B-07 dependencies passed integrated Release verification (run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74). Current source has immutable GenerationJob manifest snapshots and SHA-256, but no typed canonical BusinessIr, project revision ledger or expected-base revision commit API. B-08 begins test-first: canonical JSON invariance, stable-ID diff, type/nullability risk and PostgreSQL concurrent revision commits.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-08.md",
         "entry": "tools/BusinessForge.ModelGen/BusinessIrCompiler.cs",
-        "entryInSnapshot": false,
+        "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Đảo key JSON không đổi digest; đổi displayName cùng stableId ra rename; thay ID ra delete/add. Hai client cùng base chỉ một lần commit."
       }

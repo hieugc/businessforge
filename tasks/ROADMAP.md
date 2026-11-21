@@ -5,7 +5,7 @@
 | Phase | Focus | Tasks | DONE | IN_PROGRESS | TODO |
 |---|---|---:|---:|---:|---:|
 | P0 | Foundation | 7 | 7 | 0 | 0 |
-| P1 | Universal Business Schema | 8 | 2 | 1 | 5 |
+| P1 | Universal Business Schema | 8 | 7 | 1 | 0 |
 | P2 | Database Generator | 5 | 0 | 0 | 5 |
 | P3 | Backend Generator | 7 | 0 | 0 | 7 |
 | AR | Architecture Engine and Compiler | 5 | 0 | 0 | 5 |
@@ -17,7 +17,7 @@
 | P9 | CLI, Demo, MCP and Release | 6 | 0 | 0 | 6 |
 | EX | Execution Graph Extensions | 7 | 0 | 0 | 7 |
 | BOOT | Bootstrap Operations | 9 | 8 | 0 | 1 |
-| **Total** | | **83** | **17** | **1** | **65** |
+| **Total** | | **83** | **22** | **1** | **60** |
 
 [Architecture Engine blueprint](../docs/14-architecture-engine-blueprint.md) · [Superpowers execution plan](../docs/superpowers/README.md)
 
@@ -41,12 +41,12 @@
 |---|---|---|---|
 | [B-01](../docs/merlin/tasks/B-01.md) | Parser DSL, schema validator và contract tests | DONE | Use NJsonSchema for JSON Schema parsing/validation/code generation where applicable; custom code is limited to Business Definition → normalized schema/IR adapter and semantic cross-reference validation. |
 | [B-02](../docs/merlin/tasks/B-02.md) | Entities, fields, datatypes, relationships | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-03](../docs/merlin/tasks/B-03.md) | Status representations: enum/constants/struct/class/lookup | IN_PROGRESS | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-04](../docs/merlin/tasks/B-04.md) | CRUD và feature input/output contracts | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-05](../docs/merlin/tasks/B-05.md) | Workflow/transitions/errors | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-06](../docs/merlin/tasks/B-06.md) | Roles/permissions/scopes | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-07](../docs/merlin/tasks/B-07.md) | Field/database/business validators | TODO | Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases. |
-| [B-08](../docs/merlin/tasks/B-08.md) | IR, revisioning, stable IDs, typed diff | TODO | Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md. |
+| [B-03](../docs/merlin/tasks/B-03.md) | Status representations: enum/constants/struct/class/lookup | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-04](../docs/merlin/tasks/B-04.md) | CRUD và feature input/output contracts | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-05](../docs/merlin/tasks/B-05.md) | Workflow/transitions/errors | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-06](../docs/merlin/tasks/B-06.md) | Roles/permissions/scopes | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-07](../docs/merlin/tasks/B-07.md) | Field/database/business validators | DONE | Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases. |
+| [B-08](../docs/merlin/tasks/B-08.md) | IR, revisioning, stable IDs, typed diff | IN_PROGRESS | Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md. |
 
 ### P2 — Database Generator
 

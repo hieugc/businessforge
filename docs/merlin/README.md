@@ -1,18 +1,18 @@
 # BusinessForge — Merlin handoff
 
-**Điểm bắt đầu:** F-01–F-07 và B-01/B-02 đã DONE. Bắt đầu từ **B-03**, hoàn thiện Business IR đến B-08, sau đó AR-01–AR-05 để chuyển worker từ artifact manifest sang sinh ứng dụng thực tế.
+**Điểm bắt đầu:** F-01–F-07 và B-01–B-07 đã DONE. Đang triển khai **B-08** (canonical Business IR, revisioning, stable IDs, typed diff), sau đó tiếp tục Architecture Engine và các emitter.
 
 ## Progress snapshot
 
 | Metric | Current |
 |---|---:|
 | Total tasks | 83 |
-| DONE | 17 |
-| IN_PROGRESS | 0 |
-| TODO | 66 |
+| DONE | 22 |
+| IN_PROGRESS | 1 |
+| TODO | 60 |
 | BLOCKED | 0 |
 | Product tasks | 74 |
-| Product tasks DONE | 9 |
+| Product tasks DONE | 14 |
 | Bootstrap tasks | 9 |
 
 Progress is task-count progress, not engineering-effort estimation. tasks/tasks.json is the status source of truth.
@@ -23,7 +23,8 @@ Progress is task-count progress, not engineering-effort estimation. tasks/tasks.
 - F-05: PostgreSQL job registry, idempotency, pinned manifest snapshot, artifact storage and hash verification are complete.
 - F-06: worker leases, renewal, retry/fencing, cancellation and telemetry are complete.
 - F-07: OSS-first architecture decision and dependency/license audit are complete.
-- B-01/B-02: manifest validation, entities, fields, data types and relationships are complete.
+- B-01–B-07: typed status, feature, workflow, permission and validation contracts are complete; integrated Release verification passed (Actions `44873551666`, SHA `cea5f64e1c15f229717b6fe6977d995630330f74`).
+- B-08 is IN_PROGRESS: canonical typed IR, immutable project revisions and stable-ID diff are not yet implemented.
 - ModelGen still reads manifest JSON and emits C#/TypeScript model files; typed canonical IR is not complete.
 - PinnedManifestGenerationExecutor currently stores manifest.json only. It does not generate a backend/frontend application.
 - scripts/new-generated-app.sh scaffolds CleanArchitecture but does not map the manifest into a complete application.
@@ -65,12 +66,12 @@ This sequence is a recommendation; declared registry dependencies remain authori
 |---|---|---|---|
 | [B-01](tasks/B-01.md) | Parser DSL, schema validator và contract tests | DONE | Use NJsonSchema for JSON Schema parsing/validation/code generation where applicable; custom code is limited to Business Definition → normalized schema/IR adapter and semantic cross-reference validation. |
 | [B-02](tasks/B-02.md) | Entities, fields, datatypes, relationships | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-03](tasks/B-03.md) | Status representations: enum/constants/struct/class/lookup | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-04](tasks/B-04.md) | CRUD và feature input/output contracts | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-05](tasks/B-05.md) | Workflow/transitions/errors | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-06](tasks/B-06.md) | Roles/permissions/scopes | TODO | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
-| [B-07](tasks/B-07.md) | Field/database/business validators | TODO | Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases. |
-| [B-08](tasks/B-08.md) | IR, revisioning, stable IDs, typed diff | TODO | Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md. |
+| [B-03](tasks/B-03.md) | Status representations: enum/constants/struct/class/lookup | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-04](tasks/B-04.md) | CRUD và feature input/output contracts | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-05](tasks/B-05.md) | Workflow/transitions/errors | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-06](tasks/B-06.md) | Roles/permissions/scopes | DONE | Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review |
+| [B-07](tasks/B-07.md) | Field/database/business validators | DONE | Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases. |
+| [B-08](tasks/B-08.md) | IR, revisioning, stable IDs, typed diff | IN_PROGRESS | Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md. |
 
 ### P2 — Database Generator
 

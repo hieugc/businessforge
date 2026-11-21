@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Complete the 66 unfinished BusinessForge tasks and turn the current bootstrap into a deterministic, testable application factory.
+**Goal:** Complete the 60 unfinished BusinessForge tasks and turn the current bootstrap into a deterministic, testable application factory.
 
 **Architecture:** Finish the Business IR first, then build the database/backend emitters, versioned Architecture Engine, frontend and Studio consumers, visualization/test engine, GitHub publication, and CLI/MCP execution graph. The first fully supported profile is Modular Monolith + Clean Architecture + DDD tactical where justified + Vertical Slice + Minimal API + EF Core/PostgreSQL + React SPA.
 
@@ -105,8 +105,8 @@
 - [x] Add additive workflow manifest schema, CRM LeadLifecycle fixture and CLI `--workflow-preview`.
 - [x] Register workflow smoke in `scripts/verify.sh` and guard registration in bootstrap tests.
 - [x] Diagnose CI harness mismatch: Release FullBuild followed by default Debug `dotnet run --no-build`; update focused smoke to explicitly run Release.
-- [ ] Verify full Release workflow and inspect logs on the exact latest `main` SHA.
-- [ ] Mark registry DONE only after verification passes.
+- [x] Verify integrated Release run `44873551666` on SHA `cea5f64e1c15f229717b6fe6977d995630330f74`; workflow smoke passed 6 tests.
+- [x] Mark B-05 DONE in registry and blueprint.
 
 ### Task 4: B-06 — Roles, permissions and scopes
 
@@ -118,8 +118,8 @@
 - [x] Add additive `roles`/`grants` manifest schema and CRM Viewer/Editor fixture.
 - [x] Implement `PermissionBinder.Bind(manifest, entities, features)` and `GetRequiredPolicy(matrix, featureId, action)`.
 - [x] Integrate permission binding into semantic validation and expose CLI matrix/policy previews.
-- [ ] Verify focused permission tests and full Release verification on the latest `main` SHA; inspect logs.
-- [ ] Mark registry DONE only after verification passes.
+- [x] Verify permission smoke 8/8 and integrated Release run `44873551666` on SHA `cea5f64e1c15f229717b6fe6977d995630330f74`.
+- [x] Correct preview role to project-qualified `crm.Editor`; mark B-06 DONE.
 
 ### Task 5: B-07 — Field, database and business validators
 
@@ -132,8 +132,8 @@
 - [x] Implement `RuleBinder.Bind(manifest, entities, features)`, required/unique derivation, numeric operands and async fixture enforcement.
 - [x] Implement `RuleBinder.Emit(contract, template)` fragments for FluentValidation, EF unique indexes and DI custom sync/async rules.
 - [x] Integrate manifest semantic validation and `--rules-preview true`.
-- [ ] Verify focused RED/GREEN and full Release CI on latest `main`.
-- [ ] Verify generated FluentValidation and EF unique constraint source/runtime integration in dependent backend/persistence tasks before marking end-to-end validation complete.
+- [x] Verify focused RED/GREEN and full Release run `44873551666` on SHA `cea5f64e1c15f229717b6fe6977d995630330f74`; validation smoke passed 6/6.
+- [x] Mark the B-07 contract compiler DONE. Runtime validator classes remain BE-04; EF model/index and migration integration remain D-01/D-02/D-03.
 
 ### Task 6: B-08 — Canonical Business IR, revisioning and typed diff
 
@@ -141,6 +141,7 @@
 
 **Interfaces:** consumes all B-03–B-07 contracts; produces immutable `BusinessIr`, `Revision`, `TypedChange[]`, canonical UTF-8 bytes and lowercase SHA-256 digest.
 
+- [x] Confirm prerequisites B-03–B-07 are DONE and passed integrated Release run `44873551666`.
 - [ ] Add tests for JSON property-order invariance, stable-ID rename vs delete/add, type/nullability breaking changes and two writers using the same base revision.
 - [ ] Verify RED; implement `BusinessIrCompiler.Compile(manifests, previousRevision?)` and `RevisionDiffer.Compare(oldIr, newIr)`.
 - [ ] Keep compilation pure; use stable IDs for identity and preserve business-significant list order.
