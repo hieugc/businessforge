@@ -106,5 +106,37 @@ class ManifestContracts(unittest.TestCase):
         self.assertFalse(created)
 
 
+
+    def test_feature_input_type_ref_must_resolve_before_generation(self):
+        data = copy.deepcopy(VALID)
+        data["features"][0]["input"] = [
+            {"id": "order-id", "name": "orderId", "typeRef": "MissingType", "required": True}
+        ]
+        status, output, created = self.invoke(data, generate=True)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Unknown feature input type", output)
+        self.assertFalse(created)
+
+    def test_feature_output_type_ref_must_resolve(self):
+        data = copy.deepcopy(VALID)
+        data["features"][0]["output"] = {
+            "id": "order-result", "name": "Order", "typeRef": "MissingType", "required": True
+        }
+        status, output, created = self.invoke(data, generate=True)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Unknown feature output type", output)
+        self.assertFalse(created)
+
+    def test_feature_operation_ids_must_be_unique(self):
+        data = copy.deepcopy(VALID)
+        data["features"][0]["api"] = {"method": "GET", "path": "/orders", "operationId": "orders_list"}
+        second = copy.deepcopy(data["features"][0])
+        second.update({"id": "SALES.ORDER.CREATE", "name": "CreateOrder"})
+        second["api"] = {"method": "POST", "path": "/orders", "operationId": "orders_list"}
+        data["features"].append(second)
+        status, output, _ = self.invoke(data)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Duplicate feature operationId", output)
+
 if __name__ == "__main__":
     unittest.main()
