@@ -96,7 +96,34 @@
         "external-api:HRM",
         "save",
         "background:Notify"
-      ]
+      ],
+      "entityId": "Lead",
+      "kind": "action",
+      "input": [
+        {
+          "id": "lead-id",
+          "name": "leadId",
+          "typeRef": "uuid",
+          "required": true
+        },
+        {
+          "id": "owner-id",
+          "name": "ownerId",
+          "typeRef": "uuid",
+          "required": true
+        }
+      ],
+      "output": {
+        "id": "lead-result",
+        "name": "Lead",
+        "typeRef": "Lead",
+        "required": true
+      },
+      "api": {
+        "method": "POST",
+        "path": "/api/leads/{leadId}/assign",
+        "operationId": "crm_leads_assign"
+      }
     }
   ],
   "relationships": [
