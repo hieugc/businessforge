@@ -89,10 +89,10 @@
 
 **Interfaces:** consumes entity/status symbols; produces `FeatureContract`, typed `Param`, error references and stable API operation IDs.
 
-- [ ] Add CRM AssignLead tests: leadId + ownerId input, Lead DTO output, missing typeRef fails before output, GET list and POST assign have distinct operation IDs.
-- [ ] Verify RED; implement `FeatureContractBinder.Bind(feature, entities)` and `ProjectApi(contract)`.
-- [ ] Verify schema/feature contract smoke and Release ModelGen tests.
-- [ ] Commit `[BF-B-04] add feature input output contracts`; record evidence.
+- [x] Add CRM AssignLead tests: required leadId + ownerId UUID input, Lead DTO output, missing/unknown typeRef fails before output, GET ListLeads and POST AssignLead have distinct operation IDs.
+- [x] Verify RED; implement pure `FeatureContractBinder.Bind(feature, entities, symbols)` and `ProjectApi(feature, id, name)`; integrate with semantic validation before generation.
+- [x] Verify schema/feature contract smoke and full Release CI: Actions run 44867721617 passed (31 Python, 99 .NET, Release FullBuild, Studio, schema 15/15, status 4/4, relationships 15/15, API smoke).
+- [x] Commit feature contracts and record evidence in `tasks/tasks.json`; completion commit `4d8c43f`.
 
 ### Task 3: B-05 — Workflow, transitions and errors
 
