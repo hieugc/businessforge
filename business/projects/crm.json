@@ -148,6 +148,58 @@
         "authorize",
         "query"
       ]
+    },
+    {
+      "id": "CRM.LEADS.QUALIFY",
+      "name": "Qualify",
+      "entityId": "Lead",
+      "kind": "action",
+      "implementation": "custom",
+      "input": [
+        {
+          "id": "lead-id",
+          "name": "leadId",
+          "typeRef": "uuid",
+          "required": true
+        }
+      ],
+      "output": {
+        "id": "lead-result",
+        "name": "Lead",
+        "typeRef": "Lead",
+        "required": true
+      },
+      "steps": [
+        "authorize",
+        "validate",
+        "save"
+      ]
+    },
+    {
+      "id": "CRM.LEADS.CONVERT",
+      "name": "ConvertLead",
+      "entityId": "Lead",
+      "kind": "action",
+      "implementation": "custom",
+      "input": [
+        {
+          "id": "lead-id",
+          "name": "leadId",
+          "typeRef": "uuid",
+          "required": true
+        }
+      ],
+      "output": {
+        "id": "lead-result",
+        "name": "Lead",
+        "typeRef": "Lead",
+        "required": true
+      },
+      "steps": [
+        "authorize",
+        "validate",
+        "save"
+      ]
     }
   ],
   "relationships": [
@@ -159,6 +211,47 @@
       "foreignKey": "LeadId",
       "inverseName": "Lead",
       "onDelete": "setNull"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "CRM.LEADS.LIFECYCLE",
+      "name": "LeadLifecycle",
+      "entityId": "Lead",
+      "statusType": "LeadStatus",
+      "stateField": "Status",
+      "initialStateId": "New",
+      "states": [
+        {
+          "id": "New",
+          "terminal": false
+        },
+        {
+          "id": "Qualified",
+          "terminal": false
+        },
+        {
+          "id": "Converted",
+          "terminal": true,
+          "terminalErrorCode": "LEAD_TERMINAL"
+        }
+      ],
+      "transitions": [
+        {
+          "id": "QUALIFY",
+          "fromStateId": "New",
+          "toStateId": "Qualified",
+          "triggerId": "CRM.LEADS.QUALIFY",
+          "guardIds": []
+        },
+        {
+          "id": "CONVERT",
+          "fromStateId": "Qualified",
+          "toStateId": "Converted",
+          "triggerId": "CRM.LEADS.CONVERT",
+          "guardIds": []
+        }
+      ]
     }
   ]
 }
