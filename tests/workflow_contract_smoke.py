@@ -121,5 +121,14 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(code, 0, output)
 
 
+
+    def test_schema_rejects_non_boolean_terminal_flag(self):
+        data = valid_workflow()
+        data["workflows"][0]["states"][0]["terminal"] = "false"
+        code, output, created = self.invoke(data)
+        self.assertNotEqual(code, 0)
+        self.assertIn("schema invalid", output)
+        self.assertFalse(created)
+
 if __name__ == "__main__":
     unittest.main()
