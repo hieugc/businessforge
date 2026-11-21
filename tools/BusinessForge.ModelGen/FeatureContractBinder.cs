@@ -81,7 +81,7 @@ internal static class FeatureContractBinder
                 throw new InvalidOperationException($"{featureId}: Duplicate {property} parameter id: {id}");
             var name = RequiredString(item, "name");
             var typeRef = RequiredString(item, "typeRef");
-            EnsureKnownType(typeRef, symbols, $"{featureId}.{property}.{name}");
+            EnsureKnownType(typeRef, symbols, $"{featureId}.{property}.{name}", property);
             var required = item.TryGetProperty("required", out var requiredValue) &&
                 requiredValue.ValueKind == JsonValueKind.True;
             var collection = item.TryGetProperty("collection", out var collectionValue) &&
@@ -104,7 +104,7 @@ internal static class FeatureContractBinder
             throw new InvalidOperationException($"{featureId}: feature output must be an object or array");
 
         var typeRef = RequiredString(output, "typeRef");
-        EnsureKnownType(typeRef, symbols, $"{featureId}.output");
+        EnsureKnownType(typeRef, symbols, $"{featureId}.output", "output");
         return [new FeatureParameter(
             RequiredString(output, "id"),
             RequiredString(output, "name"),
@@ -131,10 +131,10 @@ internal static class FeatureContractBinder
         return result;
     }
 
-    private static void EnsureKnownType(string typeRef, IReadOnlyDictionary<string, JsonElement> symbols, string context)
+    private static void EnsureKnownType(string typeRef, IReadOnlyDictionary<string, JsonElement> symbols, string context, string contractPart)
     {
         if (!PrimitiveTypes.Contains(typeRef) && !symbols.ContainsKey(typeRef))
-            throw new InvalidOperationException($"{context}: Unknown feature type: {typeRef}");
+            throw new InvalidOperationException($"{context}: Unknown feature {contractPart} type: {typeRef}");
     }
 
     private static string StableOperationId(string featureId) =>
