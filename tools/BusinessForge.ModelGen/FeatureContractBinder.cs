@@ -38,9 +38,9 @@ internal static class FeatureContractBinder
     {
         if (!feature.TryGetProperty("api", out var api) || api.ValueKind == JsonValueKind.Null)
         {
-            var operationId = StableOperationId(id);
+            var fallbackOperationId = StableOperationId(id);
             var route = "/api/features/" + Regex.Replace(id.ToLowerInvariant(), @"[^a-z0-9]+", "-").Trim('-');
-            return new FeatureApiProjection("POST", route, operationId);
+            return new FeatureApiProjection("POST", route, fallbackOperationId);
         }
 
         if (api.ValueKind != JsonValueKind.Object)
