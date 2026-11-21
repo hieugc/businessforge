@@ -7,6 +7,7 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
 {
     public DbSet<GenerationJob> GenerationJobs => Set<GenerationJob>();
     public DbSet<GenerationArtifact> GenerationArtifacts => Set<GenerationArtifact>();
+    public DbSet<ProjectRevision> ProjectRevisions => Set<ProjectRevision>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +34,21 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.HasIndex(item => new { item.WorkspaceId, item.IdempotencyKey }).IsUnique();
         job.HasIndex(item => new { item.Status, item.CreatedAt });
         job.HasIndex(item => new { item.Status, item.LeaseExpiresAt });
+
+        var revision = modelBuilder.Entity<ProjectRevision>();
+        revision.ToTable("project_revisions");
+        revision.HasKey(item => item.Id);
+        revision.Property(item => item.Id).HasColumnName("id");
+        revision.Property(item => item.WorkspaceId).HasColumnName("workspace_id");
+        revision.Property(item => item.ProjectId).HasColumnName("project_id").HasMaxLength(100).IsRequired();
+        revision.Property(item => item.ParentRevisionId).HasColumnName("parent_revision_id");
+        revision.Property(item => item.BaseRevisionKey).HasColumnName("base_revision_key").HasMaxLength(32).IsRequired();
+        revision.Property(item => item.Digest).HasColumnName("digest").HasMaxLength(64).IsRequired();
+        revision.Property(item => item.CanonicalSnapshot).HasColumnName("canonical_snapshot").HasColumnType("text").IsRequired();
+        revision.Property(item => item.CreatedAt).HasColumnName("created_at");
+        revision.HasIndex(item => new { item.WorkspaceId, item.ProjectId, item.BaseRevisionKey })
+            .IsUnique().HasDatabaseName("UX_project_revisions_workspace_project_base");
+        revision.HasIndex(item => new { item.WorkspaceId, item.ProjectId, item.CreatedAt });
 
         var artifact = modelBuilder.Entity<GenerationArtifact>();
         artifact.ToTable("generation_artifacts");

@@ -162,6 +162,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
 {
     builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
     builder.Services.AddScoped<GenerationJobRegistry>();
+    builder.Services.AddScoped<ProjectRevisionStore>();
     builder.Services.AddSingleton<IGenerationExecutor, PinnedManifestGenerationExecutor>();
     builder.Services.AddHostedService<GenerationWorker>();
 }
@@ -340,6 +341,61 @@ app.MapPost("/api/projects", async (
     catch (ProjectAlreadyExistsException exception)
     {
         return Results.Conflict(new { error = exception.Message });
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireEditor);
+
+app.MapGet("/api/projects/{projectId}/revisions/head", async (
+    string projectId,
+    ProjectRegistry projects,
+    ProjectRevisionStore revisions,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+        if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
+            return Results.NotFound();
+        var head = await revisions.GetHeadAsync(workspaceId, projectId, cancellationToken);
+        return head is null ? Results.NoContent() : Results.Ok(head);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireViewer);
+
+app.MapPost("/api/projects/{projectId}/revisions", async (
+    string projectId,
+    CommitProjectRevisionRequest request,
+    ProjectRegistry projects,
+    ProjectRevisionStore revisions,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+        if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
+            return Results.NotFound();
+        var revision = await revisions.CommitAsync(
+            workspaceId,
+            projectId,
+            request.BaseRevisionId,
+            request.CanonicalSnapshot,
+            request.Digest,
+            cancellationToken);
+        return Results.Created($"/api/projects/{projectId}/revisions/{revision.Id}", revision);
+    }
+    catch (RevisionConflictException exception)
+    {
+        return Results.Conflict(new { code = "REVISION_CONFLICT", error = exception.Message });
     }
     catch (ArgumentException exception)
     {
