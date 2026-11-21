@@ -13,7 +13,7 @@ internal static class BusinessManifestValidator
         "decimal", "bool", "date", "time", "datetime", "binary"
     };
 
-    internal static void ValidateSemantics(JsonElement root, string file, HashSet<string> seenProjects)
+    internal static IReadOnlyList<WorkflowContract> ValidateSemantics(JsonElement root, string file, HashSet<string> seenProjects)
     {
         var project = GetString(root, "project");
         RequireIdentifier(project, "project");
@@ -73,13 +73,16 @@ internal static class BusinessManifestValidator
         var symbols = new Dictionary<string, JsonElement>(typeDefinitions, StringComparer.Ordinal);
         foreach (var entity in entities)
             symbols.Add(entity.Key, entity.Value);
-        foreach (var type in typeDefinitions.Values)
-            _ = StatusRepresentationEmitter.Bind(type, symbols);
+        var statusContracts = typeDefinitions.ToDictionary(
+            item => item.Key,
+            item => StatusRepresentationEmitter.Bind(item.Value, symbols),
+            StringComparer.Ordinal);
 
         ValidateRelationships(project, root, entities, fieldsByEntity, typeDefinitions, symbols, navigationNames);
 
         var seenFeatures = new HashSet<string>(StringComparer.Ordinal);
         var seenOperationIds = new HashSet<string>(StringComparer.Ordinal);
+        var featureContracts = new Dictionary<string, FeatureContract>(StringComparer.Ordinal);
         foreach (var feature in ReadArray(root, "features"))
         {
             var id = GetString(feature, "id");
@@ -88,9 +91,16 @@ internal static class BusinessManifestValidator
                 throw new InvalidOperationException($"{project}: Duplicate feature id: {id}");
 
             var contract = FeatureContractBinder.Bind(feature, entities, symbols);
+            if (!featureContracts.TryAdd(contract.Id, contract))
+                throw new InvalidOperationException($"{project}: Duplicate feature id: {contract.Id}");
             if (!seenOperationIds.Add(contract.Api.OperationId))
                 throw new InvalidOperationException($"{project}: Duplicate feature operationId: {contract.Api.OperationId}");
         }
+
+        var workflows = ReadArray(root, "workflows")
+            .Select(workflow => WorkflowBinder.Bind(workflow, entities, statusContracts, featureContracts))
+            .ToArray();
+        return workflows;
     }
 
     
