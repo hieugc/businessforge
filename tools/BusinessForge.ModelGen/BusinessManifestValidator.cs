@@ -13,7 +13,7 @@ internal static class BusinessManifestValidator
         "decimal", "bool", "date", "time", "datetime", "binary"
     };
 
-    internal static IReadOnlyList<WorkflowContract> ValidateSemantics(JsonElement root, string file, HashSet<string> seenProjects)
+    internal static ManifestSemanticContracts ValidateSemantics(JsonElement root, string file, HashSet<string> seenProjects)
     {
         var project = GetString(root, "project");
         RequireIdentifier(project, "project");
@@ -100,7 +100,8 @@ internal static class BusinessManifestValidator
         var workflows = ReadArray(root, "workflows")
             .Select(workflow => WorkflowBinder.Bind(workflow, entities, statusContracts, featureContracts))
             .ToArray();
-        return workflows;
+        var permissionMatrices = PermissionBinder.Bind(root, entities, featureContracts);
+        return new ManifestSemanticContracts(project, workflows, permissionMatrices);
     }
 
     
