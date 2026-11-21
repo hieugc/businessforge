@@ -261,18 +261,18 @@
       "id": "B-04",
       "phase": "P1",
       "title": "CRUD và feature input/output contracts",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added failing contract tests for input/output typeRef resolution before generation and unique API operationId. Added semantic validation for typed feature parameters/output and operationId uniqueness; enriched CRM.LEADS.ASSIGN with leadId + ownerId inputs, Lead output and POST /api/leads/{leadId}/assign operationId crm_leads_assign. Commits: 79f5d69 (tests), cdab118 (validation), 97913d2 (CRM contract), ea296a1 (diagnostics). CI verification pending on self-hosted MacBook M3 runner; do not mark DONE until full Release verification passes.",
+      "notes": "Implemented pure FeatureContractBinder.Bind/ProjectApi and typed FeatureContract, FeatureParameter and FeatureApiProjection. BusinessManifestValidator now binds all features before output creation; validates entity/type refs, required input/output shape, duplicate parameter IDs/error refs, HTTP method/path and unique operationId. CRM fixture now contains ListLeads GET /api/leads (crm_leads_list) and AssignLead POST /api/leads/{leadId}/assign (crm_leads_assign), with required leadId/ownerId UUID inputs and Lead DTO output. RED evidence: run 44867431801 failed only because CRM ListLeads fixture was not yet present; compile RED evidence: run 44867527488 exposed CS0136 local-name collision, fixed in 7f607de. Full verification PASS on exact commit 7f607de6024c425ea3d77b58ed34d95937659869, Actions run 44867721617: 31 Python tests, 99/99 .NET Release tests, dependency audit 0 vulnerabilities, Release FullBuild, Studio production build, schema 15/15, status 4/4, relationships 15/15 and API smoke. Commits: 0bb6b1c tests; 3b6cb62 CRM list fixture; de87721 binder; 482f7dd validator integration; 309fdcb missing-typeRef test; 25dddf3 diagnostic correction; 7f607de compiler fix.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-04.md",
         "entry": "tools/BusinessForge.ModelGen/FeatureContractBinder.cs",
-        "entryInSnapshot": false,
-        "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "CRM.LEADS.ASSIGN nhận leadId + ownerId, trả lead DTO; thiếu typeRef phải lỗi trước khi ghi output; GET list và POST assign có operationId khác."
+        "entryInSnapshot": true,
+        "milestone": "Đã hoàn tất · verified Release CI run 44867721617",
+        "acceptanceCase": "CRM ListLeads GET and AssignLead POST bind to distinct stable operation IDs; AssignLead receives required leadId/ownerId UUID and returns Lead; missing/unknown typeRef fails before any generated output; all CRM/HRM/Inventory manifests validate and full Release verification passes."
       }
     },
     {
