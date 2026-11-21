@@ -352,7 +352,7 @@ app.MapPost("/api/projects", async (
 app.MapGet("/api/projects/{projectId}/revisions/head", async (
     string projectId,
     ProjectRegistry projects,
-    ProjectRevisionStore revisions,
+    [FromServices] ProjectRevisionStore revisions,
     WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
 {
@@ -375,7 +375,7 @@ app.MapPost("/api/projects/{projectId}/revisions", async (
     string projectId,
     CommitProjectRevisionRequest request,
     ProjectRegistry projects,
-    ProjectRevisionStore revisions,
+    [FromServices] ProjectRevisionStore revisions,
     WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
 {
