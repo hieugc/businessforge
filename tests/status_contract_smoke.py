@@ -111,12 +111,13 @@ using BusinessForge.Generated.Models;
 
 var options = new JsonSerializerOptions();
 options.Converters.Add(new JsonStringEnumConverter());
-var status = JsonSerializer.Deserialize<SalesLeadStatus>("NEW", options);
-if (status is not SalesLeadStatus value) return 1;
-if (SalesLeadStatusLabels.GetLabel(value) != {json.dumps(expected_label)}) return 2;
+var status = JsonSerializer.Deserialize<SalesLeadStatus>("\\\"NEW\\\"", options);
+if (status != SalesLeadStatus.New)
+    throw new InvalidOperationException("Stable wire value did not deserialize to the expected enum member.");
+if (SalesLeadStatusLabels.GetLabel(status) != {json.dumps(expected_label)})
+    throw new InvalidOperationException("Display label did not match the generated label.");
 Console.WriteLine("Stable wire value deserialized.");
 """
-    program = program.replace('Deserialize<SalesLeadStatus>("NEW"', 'Deserialize<SalesLeadStatus>("\\\"NEW\\\""')
     (project / "Program.cs").write_text(program, encoding="utf-8")
     (project / "GeneratedCompile.csproj").write_text(
         """<Project Sdk="Microsoft.NET.Sdk">
