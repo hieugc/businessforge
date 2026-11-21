@@ -155,5 +155,16 @@ class ManifestContracts(unittest.TestCase):
         self.assertIn("POST", operations)
         self.assertNotEqual(operations["GET"], operations["POST"])
 
+
+    def test_missing_feature_input_type_ref_fails_before_output(self):
+        data = copy.deepcopy(VALID)
+        data["features"][0]["input"] = [
+            {"id": "order-id", "name": "orderId", "required": True}
+        ]
+        status, output, created = self.invoke(data, generate=True)
+        self.assertNotEqual(status, 0)
+        self.assertIn("Missing or invalid typeRef", output)
+        self.assertFalse(created)
+
 if __name__ == "__main__":
     unittest.main()
