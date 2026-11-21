@@ -266,6 +266,8 @@ internal sealed record ValidationExample(JsonElement Given, bool ExpectedValid);
 
 internal sealed record ManifestSemanticContracts(
     string Project,
+    IReadOnlyList<StatusContract> Statuses,
+    IReadOnlyList<FeatureContract> Features,
     IReadOnlyList<WorkflowContract> Workflows,
     IReadOnlyList<PermissionMatrix> PermissionMatrices,
     IReadOnlyList<RuleContract> Rules);

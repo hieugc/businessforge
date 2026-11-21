@@ -102,7 +102,13 @@ internal static class BusinessManifestValidator
             .ToArray();
         var permissionMatrices = PermissionBinder.Bind(root, entities, featureContracts);
         var rules = RuleBinder.Bind(root, entities, featureContracts);
-        return new ManifestSemanticContracts(project, workflows, permissionMatrices, rules);
+        return new ManifestSemanticContracts(
+            project,
+            statusContracts.Values.OrderBy(item => item.Id, StringComparer.Ordinal).ToArray(),
+            featureContracts.Values.OrderBy(item => item.Id, StringComparer.Ordinal).ToArray(),
+            workflows,
+            permissionMatrices,
+            rules);
     }
 
     
