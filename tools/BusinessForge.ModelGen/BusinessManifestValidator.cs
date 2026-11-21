@@ -125,7 +125,7 @@ internal static class BusinessManifestValidator
                 throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: Duplicate {propertyName} parameter id: {parameterId}");
             var typeRef = GetString(parameter, "typeRef");
             if (!Primitives.Contains(typeRef) && !symbols.ContainsKey(typeRef))
-                throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: Unknown feature input type: {typeRef}");
+                throw new InvalidOperationException($"{project}.{GetString(feature, "id")}: Unknown feature {propertyName} type: {typeRef}");
         }
     }
 
