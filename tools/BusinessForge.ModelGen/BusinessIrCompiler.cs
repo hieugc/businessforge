@@ -37,7 +37,9 @@ internal sealed record RelationshipIr(
     string To,
     string Cardinality,
     string? ForeignKey,
-    string? InverseName);
+    string? InverseName,
+    string? JoinTable,
+    string? OnDelete);
 
 internal sealed record BusinessIrSnapshot(
     BusinessIr Ir,
@@ -96,15 +98,22 @@ internal static class BusinessIrCompiler
 
         var relationships = ReadArray(manifest, "relationships")
             .Select(relationship => new RelationshipIr(
-                OptionalString(relationship, "id") ?? RequiredString(relationship, "name"),
+                OptionalString(relationship, "id") ?? $"{RequiredString(relationship, "from")}.{RequiredString(relationship, "name")}",
                 RequiredString(relationship, "name"),
                 RequiredString(relationship, "from"),
                 RequiredString(relationship, "to"),
                 RequiredString(relationship, "cardinality"),
                 OptionalString(relationship, "foreignKey"),
-                OptionalString(relationship, "inverseName")))
+                OptionalString(relationship, "inverseName"),
+                OptionalString(relationship, "joinTable"),
+                OptionalString(relationship, "onDelete")))
             .OrderBy(relationship => relationship.StableId, StringComparer.Ordinal)
             .ToArray();
+
+        var duplicateRelationship = relationships.GroupBy(item => item.StableId, StringComparer.Ordinal)
+            .FirstOrDefault(group => group.Count() > 1);
+        if (duplicateRelationship is not null)
+            throw new InvalidOperationException($"Duplicate relationship stable ID: {duplicateRelationship.Key}");
 
         var ir = new BusinessIr(
             schemaVersion,

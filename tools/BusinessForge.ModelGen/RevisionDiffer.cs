@@ -73,11 +73,56 @@ internal static class RevisionDiffer
                     "Breaking"));
         }
 
+        CompareRelationships(previous.Relationships, current.Relationships, changes);
+
         return changes
             .OrderBy(change => change.StableId, StringComparer.Ordinal)
             .ThenBy(change => change.Kind, StringComparer.Ordinal)
             .ToArray();
     }
+
+    private static void CompareRelationships(
+        IReadOnlyList<RelationshipIr> previous,
+        IReadOnlyList<RelationshipIr> current,
+        List<TypedChange> changes)
+    {
+        var oldById = previous.ToDictionary(item => item.StableId, StringComparer.Ordinal);
+        var newById = current.ToDictionary(item => item.StableId, StringComparer.Ordinal);
+        foreach (var id in oldById.Keys.Union(newById.Keys, StringComparer.Ordinal)
+                     .OrderBy(id => id, StringComparer.Ordinal))
+        {
+            if (!oldById.TryGetValue(id, out var oldItem))
+            {
+                var added = newById[id];
+                changes.Add(new TypedChange(id, "Added", RelationshipPath(added), null, added.Name, "Breaking"));
+                continue;
+            }
+            if (!newById.TryGetValue(id, out var newItem))
+            {
+                changes.Add(new TypedChange(id, "Deleted", RelationshipPath(oldItem), oldItem.Name, null, "Breaking"));
+                continue;
+            }
+
+            var path = RelationshipPath(newItem);
+            void CompareValue(string kind, string property, string? before, string? after, string risk = "Breaking")
+            {
+                if (!string.Equals(before, after, StringComparison.Ordinal))
+                    changes.Add(new TypedChange(id, kind, $"{path}/{property}", before, after, risk));
+            }
+
+            CompareValue("Renamed", "name", oldItem.Name, newItem.Name, "NonBreaking");
+            CompareValue("SourceChanged", "from", oldItem.From, newItem.From);
+            CompareValue("TargetChanged", "to", oldItem.To, newItem.To);
+            CompareValue("CardinalityChanged", "cardinality", oldItem.Cardinality, newItem.Cardinality);
+            CompareValue("ForeignKeyChanged", "foreignKey", oldItem.ForeignKey, newItem.ForeignKey);
+            CompareValue("InverseNameChanged", "inverseName", oldItem.InverseName, newItem.InverseName);
+            CompareValue("JoinTableChanged", "joinTable", oldItem.JoinTable, newItem.JoinTable);
+            CompareValue("DeleteBehaviorChanged", "onDelete", oldItem.OnDelete, newItem.OnDelete);
+        }
+    }
+
+    private static string RelationshipPath(RelationshipIr item) =>
+        $"relationships/{item.StableId}";
 
     private static string PathFor(FieldIr field) =>
         $"entities/{field.EntityId}/fields/{field.Name}";
