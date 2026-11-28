@@ -16,5 +16,6 @@ python3 tests/permission_contract_smoke.py
 python3 tests/validation_contract_smoke.py
 python3 tests/business_ir_contract_smoke.py
 python3 tests/ef_model_contract_smoke.py
+python3 tests/generation_plan_contract_smoke.py
 python3 tests/relationship_contract_smoke.py
 python3 tests/api_smoke.py

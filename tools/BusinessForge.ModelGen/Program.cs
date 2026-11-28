@@ -51,7 +51,7 @@ try
 
     if ((argsMap.ContainsKey("workflow-preview") || argsMap.ContainsKey("permissions-preview") ||
          argsMap.ContainsKey("permission-role") || argsMap.ContainsKey("rules-preview") ||
-         argsMap.ContainsKey("ir-preview") || argsMap.ContainsKey("ir-diff") || argsMap.ContainsKey("ef-preview")) && !validateOnly)
+         argsMap.ContainsKey("ir-preview") || argsMap.ContainsKey("ir-diff") || argsMap.ContainsKey("ef-preview") || argsMap.ContainsKey("plan-preview")) && !validateOnly)
         throw new ArgumentException("Preview options require --validate-only true");
     if (argsMap.ContainsKey("state") && !argsMap.ContainsKey("workflow-preview"))
         throw new ArgumentException("--state requires --workflow-preview");
@@ -70,7 +70,7 @@ try
         throw new InvalidOperationException($"Previous manifest directory does not exist: {previousInput}");
     if (argsMap.TryGetValue("ef-preview", out var efFlag) && efFlag != "true")
         throw new ArgumentException("--ef-preview must be true");
-    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview", "ir-preview", "ir-diff", "ef-preview" }.Count(argsMap.ContainsKey) > 1)
+    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview", "ir-preview", "ir-diff", "ef-preview", "plan-preview" }.Count(argsMap.ContainsKey) > 1)
         throw new ArgumentException("Choose only one preview operation");
 
     if (validateOnly)
@@ -115,6 +115,12 @@ try
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             }));
+        }
+        else if (argsMap.TryGetValue("plan-preview", out var profilePath))
+        {
+            var profile = ArchitectureProfileCatalog.Resolve(File.ReadAllText(profilePath));
+            Console.WriteLine(JsonSerializer.Serialize(irSnapshots.Select(snapshot => GenerationPlanCompiler.Compile(snapshot, profile)),
+                ArchitectureProfileCatalog.JsonOptions));
         }
         else if (argsMap.ContainsKey("ef-preview"))
         {
