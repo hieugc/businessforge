@@ -342,7 +342,7 @@
         "B-07"
       ],
       "acceptance": "Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md.",
-      "notes": "Started after B-03–B-07 dependencies passed integrated Release verification (run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74). Current source has immutable GenerationJob manifest snapshots and SHA-256, but no typed canonical BusinessIr, project revision ledger or expected-base revision commit API. B-08 begins test-first: canonical JSON invariance, stable-ID diff, type/nullability risk and PostgreSQL concurrent revision commits.",
+      "notes": "Typed IR compiler, revision persistence, relationship policies/join tables, feature execution order, duplicate stable-ID rejection, stable entity/field identity and typed diff across contracts implemented. Regression tests added in tests/business_ir_contract_smoke.py. Prior baseline run 44875772438 passed before the November 28 changes. Latest B-08 commit 8ac442b81cb1449a59372390fadc3330979f4ebe; Release verification and old snapshot compatibility review pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-08.md",
         "entry": "tools/BusinessForge.ModelGen/BusinessIrCompiler.cs",
@@ -355,12 +355,12 @@
       "id": "D-01",
       "phase": "P2",
       "title": "IR to EF Core entity model",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Use EF Core entity configuration and Npgsql provider; custom adapter maps Business IR to EF metadata without building a custom ORM.",
-      "notes": "",
+      "notes": "Initial source emitter EfModelEmitter.cs and --ef-preview; maps typed IR to independent EF Core DbContext source including nullable fields, precision and converters. Commit 94d00f1e576e8f2870e53d8b0fbb67facacd15d8. Npgsql 10.0.3 reused. Real EF metadata smoke is committed; .NET execution pending. Separate application assembly and full acceptance remain unverified.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-01.md",
         "entry": "tools/BusinessForge.ModelGen/EfModelEmitter.cs",
@@ -373,12 +373,12 @@
       "id": "D-02",
       "phase": "P2",
       "title": "PK/FK/index/constraints generation",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Initial Fluent API key, unique index, FK/cardinality, join table and delete behavior emission in EfModelEmitter.cs; commit 94d00f1e576e8f2870e53d8b0fbb67facacd15d8. Metadata test committed. Real PostgreSQL constraint tests and provider verification still required.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-02.md",
         "entry": "tools/BusinessForge.ModelGen/EfRelationshipEmitter.cs",
@@ -391,12 +391,12 @@
       "id": "D-03",
       "phase": "P2",
       "title": "Schema diff và migrations",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "D-01"
       ],
       "acceptance": "Use EF Core migrations/dotnet-ef; custom logic computes safe business-schema diffs, approval gates and rollback/compatibility checks.",
-      "notes": "",
+      "notes": "MigrationRiskClassifier + --migration-review pre-review of typed IR diff, commit 8ac442b81cb1449a59372390fadc3330979f4ebe. Does not generate SQL or actual EF migration operations yet. Requires actual EF design-time scaffold and regression verification.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-03.md",
         "entry": "tools/BusinessForge.ModelGen/MigrationPlanner.cs",
@@ -427,12 +427,12 @@
       "id": "D-05",
       "phase": "P2",
       "title": "Migration safety/dry-run approval",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "D-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Conservative pre-review marks backfill, deletion, rename and schema risks; canApply=false and sqlGenerated=false for all IR-only reports. Commit 8ac442b81cb1449a59372390fadc3330979f4ebe. Database approval binding, checksum, locking, backup and apply service remain TODO.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-05.md",
         "entry": "tools/BusinessForge.ModelGen/MigrationApprovalService.cs",
@@ -445,13 +445,13 @@
       "id": "BE-01",
       "phase": "P3",
       "title": "Clean Architecture project scaffolding",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-01",
         "F-07"
       ],
       "acceptance": "Reuse pinned CleanArchitecture MIT structure/template. Before generation, replace current upstream AutoMapper >=15 and MediatR >=13 dependencies (commercial/RPL path) with Mapster and direct DI handlers, or record explicit license approval. Preserve existing custom code and generated ownership boundaries.",
-      "notes": "",
+      "notes": "Independent .NET starter scaffold from GenerationPlan using official SDK classlib/web templates; script scripts/generate_application.py, commit ac344cf5dff5ad1a06ea664368e2ffb60e63f335 and follow-up 10d38901782cb9ba01ff036dafbdf4671b8c631f. Chosen to avoid excluded AutoMapper/MediatR dependencies in upstream template. Does not claim full CleanArchitecture template parity; optional Release build and path guards unverified.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-01.md",
         "entry": "scripts/new-generated-app.sh",
@@ -574,12 +574,12 @@
       "id": "AR-01",
       "phase": "AR",
       "title": "Architecture Profile contract and capability catalog",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-08"
       ],
       "acceptance": "Versioned profile schema/catalog, explicit project settings selection, legacy settings migration, immutable profile snapshot and digest pinned to GenerationJob; unsupported combinations fail closed.",
-      "notes": "",
+      "notes": "Explicit profile JSON + schema and strict supported-profile resolver in GenerationPlanCompiler.cs; commit 73c4ce7fd355825f064e8b0683273a55ea0c9669. Profile settings migration and job snapshot pinning not implemented; full Release verification pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/AR-01.md",
         "entry": "src/BusinessForge.Architecture/Profiles/ArchitectureProfileValidator.cs",
@@ -592,13 +592,13 @@
       "id": "AR-02",
       "phase": "AR",
       "title": "Compile Business IR into a deterministic GenerationPlan",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "AR-01",
         "B-08"
       ],
       "acceptance": "Pure compiler maps typed IR + exact profile + pinned toolchain into immutable project graph, output ownership and generator DAG; same inputs yield byte-identical plan digest.",
-      "notes": "",
+      "notes": "Pure plan preview with project reference graph, planned outputs, ordered steps and digests; commit 73c4ce7fd355825f064e8b0683273a55ea0c9669. Adapter steps intentionally marked unimplemented until registered. Full output declarations, toolchain patch pins, conformance and compiler target tests pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/AR-02.md",
         "entry": "src/BusinessForge.Architecture/Planning/GenerationPlanCompiler.cs",
@@ -673,12 +673,12 @@
       "id": "FE-01",
       "phase": "P4",
       "title": "React template with routing and layouts",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-01"
       ],
       "acceptance": "Keep React/Vite base; evaluate Refine MIT for CRUD/admin resources rather than building list/form/filter/pagination state from scratch.",
-      "notes": "",
+      "notes": "Independent React/Vite starter shell and resource metadata generated by scripts/generate_application.py, commits ac344cf5dff5ad1a06ea664368e2ffb60e63f335 and 10d38901782cb9ba01ff036dafbdf4671b8c631f. Reuses pinned Studio React/Vite packages and lockfile. Refine, real route/auth provider and CRUD UI are not integrated; build unverified.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/FE-01.md",
         "entry": "tools/BusinessForge.ModelGen/templates/frontend/AppShell.tsx",
@@ -765,12 +765,12 @@
       "id": "ST-01",
       "phase": "P5",
       "title": "Multi-project dashboard and repository binding",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "F-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Studio login/me, memory-only bearer, scoped list with cancellation, create project and retry/error states, commit 859b304587e0af21c60c048c08d37b6e6175c578. Local Node 22.16.0 test on exact Git blobs 3405c66f2ea0050ffd6a72e4570e47319b5aab84 and 40357181bff50bb2d831fec382a6240c5d824b05: 3/3 passed. Browser E2E, repository binding and full build still pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-01.md",
         "entry": "studio/src/features/projects/ProjectDashboard.tsx",
@@ -911,13 +911,13 @@
       "id": "V-03",
       "phase": "P6",
       "title": "Unified business-to-code graph",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-04",
         "V-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "BusinessInspectionEmitter declared IR graph with project/revision scope and feature step, rule, workflow and grant edges; commit 10d38901782cb9ba01ff036dafbdf4671b8c631f. partial=true; static source indices and runtime trace merge not implemented. Contract test committed, .NET verification pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/V-03.md",
         "entry": "tools/BusinessForge.SymbolIndex/BusinessGraphBuilder.cs",
@@ -966,12 +966,12 @@
       "id": "T-01",
       "phase": "P7",
       "title": "Rule Test Case Designer + simulation",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-07"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "BusinessInspectionEmitter simulates explicitly supplied numeric min/max acceptance examples and reports external fixture cases Unsupported; commit 10d38901782cb9ba01ff036dafbdf4671b8c631f. Scenario designer, execution engine and full rule coverage not implemented. Contract test committed, .NET verification pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/T-01.md",
         "entry": "studio/src/features/testing/ScenarioDesigner.tsx",
@@ -1166,13 +1166,13 @@
       "id": "G-06",
       "phase": "P8",
       "title": "Push main fast-forward only, conflict handling",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "G-03",
         "G-05"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Local git main adapter scripts/main_publication.py; explicit caller-verified candidate, pinned base, fetch/push URL match, ordinary fast-forward push; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Local Python bare-origin tests 4/4 passed on exact Git blobs 6b6e2c09b70ad5378e056147d04c6fd11c4f9976 and dfacddd31bfc2f1fba4738ec82e04202adf54d8a. GitHub App scope, lease, job receipt attestation and remote integration remain pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/G-06.md",
         "entry": "src/BusinessForge.ControlApi/GitHub/MainPublisher.cs",
@@ -1185,12 +1185,12 @@
       "id": "G-07",
       "phase": "P8",
       "title": "Remote SHA verification/retry/status",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "G-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Local git remote receipt adapter identifies VerifiedAtHead, VerifiedThenAdvanced, Ready, Conflict, NotPublished and Unknown, verifies ancestry after transport errors; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Same local bare-origin suite passed 4/4. Server-side durable retries, job audit and lease integration remain pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/G-07.md",
         "entry": "src/BusinessForge.ControlApi/GitHub/RemoteReceiptVerifier.cs",

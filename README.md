@@ -40,6 +40,25 @@ dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
 `Generated` files are generated-only. Do not manually edit them. Manifest JSON is the source of truth.
 Current ModelGen validates manifests and emits C#/TypeScript model files. It does not yet compile a typed Business IR or generate a complete backend/frontend application. The current worker executor stores the pinned manifest as an artifact; AR-05 connects the real application-generation pipeline.
 
+## Application starter and inspection previews (work in progress)
+
+The November 28 implementation adds a real **starter-source** generation path, not yet a production-ready application factory. Build the ModelGen tool in Release first:
+
+```bash
+dotnet build tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj --configuration Release
+dotnet run --no-build --configuration Release --project tools/BusinessForge.ModelGen -- \
+  --input business/projects --schema business/schema/project-manifest-v1.schema.json \
+  --validate-only true --ef-preview true
+dotnet run --no-build --configuration Release --project tools/BusinessForge.ModelGen -- \
+  --input business/projects --schema business/schema/project-manifest-v1.schema.json \
+  --validate-only true --plan-preview business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json
+python3 scripts/generate_application.py business/projects/crm.json --output generated-apps/crm-starter --verify
+```
+
+The starter uses official .NET SDK templates, project references declared by the plan, generated domain models, EF Core source, pinned React/Vite dependencies and a resource catalog. Existing directories are never overwritten. It enables only a health endpoint; executable business APIs, application auth, migrations and Refine CRUD remain incomplete. The optional `--verify` builds the generated starter; the November 28 commits have not yet passed integrated Release CI.
+
+Other ModelGen operations: `--inspection-preview true` (declared graph and numeric acceptance-example checks), `--migration-review PREVIOUS_MANIFEST_DIRECTORY` (IR risk review only, no SQL or database changes). Studio now calls the login/me endpoints and keeps its session token in memory. Local main publication/receipt adapter: `scripts/main_publication.py --help`; it does not replace the future GitHub App, distributed job leases or server-side quality gate.
+
 ## Existing repository / New generated application
 
 ```bash

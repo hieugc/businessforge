@@ -1,5 +1,19 @@
 # SDD ledger — plan: docs/superpowers/plans/2026-11-21-businessforge-application-factory.md
 
+## 2026-11-28 — P1–P8 incremental implementation
+
+Owner requested proceeding with code without waiting for CI/CD between tasks. Tasks with committed but incomplete or unverified work are IN_PROGRESS; existing DONE tasks retain their previous verification. No production database migration or generated-app publication was performed.
+
+- D-01/D-02: EF model smoke test 263fc54, emitter 94d00f1.
+- AR-01/AR-02: profile/plan contract test 6c59b41, implementation 73c4ce7.
+- ST-01: API client test 4f97a97, implementation 859b304; local Node 22.16.0 API client tests 3/3 passed on matching Git blob SHAs.
+- BE-01/FE-01: path/graph tests 522f579, independent starter scaffold ac344cf, frontend isolation fix 10d3890.
+- V-03/T-01: declared graph and scenario test 2918947, implementation 10d3890.
+- G-06/G-07: bare-origin tests f9036d7, publication/receipt adapter 42acc9a; local Python 3.13.5 tests 4/4 passed on matching Git blob SHAs.
+- B-08/D-03/D-05: stable entity/backfill tests 792729f, typed diff and IR-only migration risk review 8ac442b.
+
+The execution container has no .NET SDK. GitHub Actions remain queued; C# compilation, generated starter full build, PostgreSQL integration and browser E2E are unverified. The application generator is only a starter; no complete CRUD or deployment claim is made. See tasks/tasks.json for per-task residual scope and evidence.
+
 ## Execution environment and rulings
 
 - Execution method: inline Superpowers plan execution; no subagent dispatch tool is available.
