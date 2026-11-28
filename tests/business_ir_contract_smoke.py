@@ -226,5 +226,47 @@ class BusinessIrContracts(unittest.TestCase):
             self.assertIn("Duplicate entity stable ID: duplicate-entity", result.stderr + result.stdout)
 
 
+
+    def test_stable_entity_rename_does_not_move_its_fields(self):
+        old = {"schemaVersion":"1.0", "project":"crm", "types":[],
+               "entities":[{"id":"record-1","name":"OldRecord",
+                            "fields":[{"name":"Id","type":"uuid","required":True},
+                                      {"id":"record-label","name":"Label","type":"string","required":False}]}]}
+        new = copy.deepcopy(old)
+        new["entities"][0]["name"] = "NewRecord"
+        with tempfile.TemporaryDirectory(prefix="bf-ir-entity-rename-") as temp:
+            previous, current = Path(temp) / "previous", Path(temp) / "current"
+            self.write_manifest(previous, old)
+            self.write_manifest(current, new)
+            result = self.run_generator(current, "--ir-diff", str(previous))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            changes = json.loads(result.stdout)[0]["changes"]
+            self.assertTrue(any(c["kind"] == "EntityRenamed" and c["stableId"] == "record-1" for c in changes))
+            self.assertFalse(any(c["kind"] in ("Added", "Deleted", "OwnerChanged") for c in changes))
+
+    def test_migration_review_requires_backfill_for_new_required_field(self):
+        old = crm_with_stable_name_id()
+        new = copy.deepcopy(old)
+        lead = next(e for e in new["entities"] if e["name"] == "Lead")
+        lead["fields"].extend([{"name":"RequiredCode","type":"string","required":True},
+                               {"name":"OptionalCode","type":"string","required":False}])
+        with tempfile.TemporaryDirectory(prefix="bf-migration-review-") as temp:
+            previous, current = Path(temp) / "previous", Path(temp) / "current"
+            self.write_manifest(previous, old)
+            self.write_manifest(current, new)
+            result = self.run_generator(current, "--ir-diff", str(previous))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            diff = json.loads(result.stdout)[0]
+            changes = {c["stableId"]:c for c in diff["changes"] if c["kind"] == "Added"}
+            self.assertEqual(changes["Lead.RequiredCode"]["risk"], "Breaking")
+            self.assertEqual(changes["Lead.OptionalCode"]["risk"], "NonBreaking")
+            result = self.run_generator(current, "--migration-review", str(previous))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            report = json.loads(result.stdout)[0]
+            self.assertEqual(report["status"], "ApprovalRequired")
+            self.assertFalse(report["sqlGenerated"])
+            self.assertTrue(any(i["stableId"] == "Lead.RequiredCode" and i["code"] == "BACKFILL_REQUIRED" for i in report["risks"]))
+
+
 if __name__ == "__main__":
     unittest.main()
