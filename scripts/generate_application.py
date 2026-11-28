@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Generate an isolated, independent starter from the versioned GenerationPlan.
+
+Uses official .NET SDK project templates and the repository's already-pinned React/Vite
+dependencies. This deliberately does NOT generate executable business CRUD or publish to GitHub.
+The CleanArchitecture upstream template's excluded runtime dependencies are not imported.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[1]
+GEN = ROOT / "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
+SCHEMA = ROOT / "business/schema/project-manifest-v1.schema.json"
+PROFILE = ROOT / "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
+
+def run(*args, cwd=ROOT):
+    completed = subprocess.run(list(map(str, args)), cwd=cwd, check=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600)
+    return completed.stdout
+
+def safe_path(root, relative):
+    if not isinstance(relative, str) or "\\" in relative:
+        raise ValueError("Invalid output path")
+    parts = PurePosixPath(relative)
+    if parts.is_absolute() or not parts.parts or ".." in parts.parts:
+        raise ValueError("Output path must remain inside staging")
+    result = root
+    for part in parts.parts:
+        result = result / part
+        if result.is_symlink():
+            raise ValueError("Symlink in output path")
+    return result
+
+def validate_target(target):
+    if target.exists() or target.is_symlink():
+        raise FileExistsError("Refusing to overwrite: " + str(target))
+
+def validate_graph(projects, refs):
+    ids = [p["projectId"] for p in projects]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Duplicate project")
+    allowed = {("Application", "Domain"), ("Infrastructure", "Domain"),
+               ("Infrastructure", "Application"), ("Web", "Application"),
+               ("Web", "Infrastructure")}
+    pairs = [(r["fromProject"], r["toProject"]) for r in refs]
+    if len(set(pairs)) != len(pairs) or any(a not in ids or b not in ids or (a, b) not in allowed for a, b in pairs):
+        raise ValueError("Invalid architecture project reference")
+    if set(pairs) != allowed:
+        raise ValueError("Missing mandatory architecture project reference")
+
+def write(root, path, content):
+    target = safe_path(root, path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    return target
+
+def add_package(project, name, version):
+    tree = ET.parse(project)
+    group = ET.SubElement(tree.getroot(), "ItemGroup")
+    ET.SubElement(group, "PackageReference", Include=name, Version=version)
+    ET.indent(tree, space="  ")
+    tree.write(project, encoding="utf-8", xml_declaration=False)
+
+def generator(input_dir, *options):
+    return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
+               "--input", input_dir, "--schema", SCHEMA, *options)
+
+def frontend(stage, ir, project_root):
+    folder = safe_path(stage, project_root)
+    folder.mkdir(parents=True, exist_ok=True)
+    # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
+    package = json.loads((ROOT / "studio/package.json").read_text())
+    lock = json.loads((ROOT / "studio/package-lock.json").read_text())
+    package["name"] = "generated-" + ir["projectId"]
+    lock["name"] = package["name"]
+    lock["packages"][""]["name"] = package["name"]
+    write(stage, project_root + "/package.json", json.dumps(package, indent=2) + "\n")
+    write(stage, project_root + "/package-lock.json", json.dumps(lock, indent=2) + "\n")
+    for filename in ("tsconfig.json", "vite.config.ts"):
+        shutil.copyfile(ROOT / "studio" / filename, folder / filename)
+    write(stage, project_root + "/index.html",
+          '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Generated application</title><div id="root"></div><script type="module" src="/src/main.tsx"></script></html>\n')
+    resources = [{"id": e["stableId"], "name": e["name"], "fields": [f["name"] for f in e["fields"]]} for e in ir["entities"]]
+    write(stage, project_root + "/src/generated/resources.json", json.dumps(resources, indent=2) + "\n")
+    # JSON metadata is generated as TypeScript too, so no resolveJsonModule setting is necessary.
+    write(stage, project_root + "/src/generated/resources.ts",
+          "export const resources = " + json.dumps(resources, ensure_ascii=True) + " as const;\n")
+    write(stage, project_root + "/src/main.tsx", """import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { resources } from './generated/resources';
+function App() {
+  return <main style={{fontFamily:'system-ui',maxWidth:960,margin:'40px auto',padding:'0 20px'}}>
+    <h1>Application resource catalog</h1>
+    <p>Generated model preview. Business endpoints and authorization are not wired yet.</p>
+    <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:16}}>
+      {resources.map(resource => <article key={resource.id} style={{border:'1px solid #ccc',padding:16,borderRadius:8}}>
+        <h2>{resource.name}</h2><ul>{resource.fields.map(field => <li key={field}>{field}</li>)}</ul>
+      </article>)}
+    </section>
+  </main>;
+}
+createRoot(document.getElementById('root')!).render(<App />);
+""")
+
+def generate(manifest, target, verify=False):
+    validate_target(target)
+    raw = json.loads(manifest.read_text(encoding="utf-8"))
+    project_id = raw["project"]
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", project_id) or manifest.stem != project_id:
+        raise ValueError("Manifest filename must equal a supported project identifier")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    run("dotnet", "build", GEN, "--configuration", "Release")
+    with tempfile.TemporaryDirectory(prefix=".bf-stage-", dir=target.parent) as temporary:
+        temp = Path(temporary)
+        inputs, stage, cs, ts = (temp / name for name in ("input", "app", "cs", "ts"))
+        inputs.mkdir()
+        stage.mkdir()
+        shutil.copyfile(manifest, inputs / manifest.name)
+        preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", PROFILE))[0]
+        plan = preview["plan"]
+        ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
+        ef = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true"))[0]["source"]
+        validate_graph(plan["projects"], plan["projectReferences"])
+        if plan["projectId"] != project_id or ir["projectId"] != project_id:
+            raise ValueError("Plan project mismatch")
+        write(stage, "generation-plan.json", json.dumps(preview, indent=2) + "\n")
+        write(stage, "global.json", (ROOT / "global.json").read_text())
+        run("dotnet", "new", "sln", "--name", "App", "--format", "slnx", cwd=stage)
+        solution = stage / "App.slnx"
+        projects = {}
+        for p in plan["projects"]:
+            if p["projectKind"] not in ("Library", "Web"):
+                continue
+            project = safe_path(stage, p["relativeRoot"])
+            template = "web" if p["projectKind"] == "Web" else "classlib"
+            name = p["namespaceRoot"]
+            run("dotnet", "new", template, "--name", name, "--framework", "net10.0",
+                "--no-restore", "--output", project, cwd=stage)
+            csproj = project / (name + ".csproj")
+            projects[p["projectId"]] = csproj
+            run("dotnet", "sln", solution, "add", csproj, cwd=stage)
+            starter = project / "Class1.cs"
+            if starter.is_file():
+                starter.unlink()
+        for ref in plan["projectReferences"]:
+            run("dotnet", "add", projects[ref["fromProject"]], "reference", projects[ref["toProject"]], cwd=stage)
+        add_package(projects["Infrastructure"], "Npgsql.EntityFrameworkCore.PostgreSQL", "10.0.3")
+        generator(inputs, "--csharp", cs, "--typescript", ts)
+        prefix = project_id[0].upper() + project_id[1:]
+        for output in plan["outputs"]:
+            path = output["relativePath"]
+            if output["generatorId"] == "models":
+                source = cs / (prefix + ".g.cs") if output["contentKind"] == "CSharp" else ts / (project_id + ".generated.ts")
+                write(stage, path, source.read_text(encoding="utf-8"))
+            elif output["generatorId"] == "database":
+                write(stage, path, ef)
+        web = projects["Web"].parent
+        (web / "Program.cs").write_text(f"""using BusinessForge.Generated.Persistence;
+using Microsoft.EntityFrameworkCore;
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<{prefix}DbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Application")
+        ?? throw new InvalidOperationException("Configure ConnectionStrings__Application.")));
+var app = builder.Build();
+app.MapGet("/health", () => Results.Ok(new {{ status = "ok", stage = "starter" }}));
+app.Run();
+""", encoding="utf-8")
+        front = next(p["relativeRoot"] for p in plan["projects"] if p["projectId"] == "Frontend")
+        frontend(stage, ir, front)
+        write(stage, "README.md", "# Generated starter: " + project_id +
+              "\n\nIndependent .NET/React source. Not a production application. Only health endpoint and model catalog are enabled. "
+              "CRUD, auth, migrations and business execution are pending. Set ConnectionStrings__Application for persistence when needed.\n")
+        if verify:
+            run("dotnet", "build", solution, "--configuration", "Release", cwd=stage)
+            run("npm", "ci", cwd=safe_path(stage, front))
+            run("npm", "run", "build", cwd=safe_path(stage, front))
+            write(stage, "reports/release-build.json", json.dumps({"configuration":"Release","backend":"passed","frontend":"passed","scope":"starter"}, indent=2) + "\n")
+            shutil.rmtree(safe_path(stage, front) / "node_modules")
+            shutil.rmtree(safe_path(stage, front) / "dist")
+            for project in projects.values():
+                for name in ("bin", "obj"):
+                    path = project.parent / name
+                    if path.is_dir():
+                        shutil.rmtree(path)
+        write(stage, ".gitignore", "bin/\nobj/\nnode_modules/\ndist/\n.env\n")
+        # Claim an absent destination before publication; never replace pre-existing files.
+        target.mkdir()
+        try:
+            os.replace(stage, target)
+        except OSError:
+            if target.is_dir() and not any(target.iterdir()):
+                target.rmdir()
+            raise
+    return target
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--verify", action="store_true", help="Build the generated starter locally")
+    args = parser.parse_args()
+    try:
+        print(generate(args.manifest.resolve(), args.output.absolute(), args.verify))
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(error.stdout + error.stderr) from error
+
+if __name__ == "__main__":
+    main()
