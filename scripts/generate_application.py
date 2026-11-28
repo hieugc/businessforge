@@ -83,15 +83,16 @@ def frontend(stage, ir, project_root):
     lock["packages"][""]["name"] = package["name"]
     write(stage, project_root + "/package.json", json.dumps(package, indent=2) + "\n")
     write(stage, project_root + "/package-lock.json", json.dumps(lock, indent=2) + "\n")
-    for filename in ("tsconfig.json", "vite.config.ts"):
-        shutil.copyfile(ROOT / "studio" / filename, folder / filename)
+    shutil.copyfile(ROOT / "studio/tsconfig.json", folder / "tsconfig.json")
+    write(stage, project_root + "/vite.config.ts",
+          "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({plugins:[react()]});\n")
     write(stage, project_root + "/index.html",
           '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Generated application</title><div id="root"></div><script type="module" src="/src/main.tsx"></script></html>\n')
     resources = [{"id": e["stableId"], "name": e["name"], "fields": [f["name"] for f in e["fields"]]} for e in ir["entities"]]
     write(stage, project_root + "/src/generated/resources.json", json.dumps(resources, indent=2) + "\n")
     # JSON metadata is generated as TypeScript too, so no resolveJsonModule setting is necessary.
     write(stage, project_root + "/src/generated/resources.ts",
-          "export const resources = " + json.dumps(resources, ensure_ascii=True) + " as const;\n")
+          "export const resources: readonly {id:string; name:string; fields:readonly string[]}[] = " + json.dumps(resources, ensure_ascii=True) + ";\n")
     write(stage, project_root + "/src/main.tsx", """import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { resources } from './generated/resources';
