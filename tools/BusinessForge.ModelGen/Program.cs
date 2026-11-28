@@ -51,7 +51,7 @@ try
 
     if ((argsMap.ContainsKey("workflow-preview") || argsMap.ContainsKey("permissions-preview") ||
          argsMap.ContainsKey("permission-role") || argsMap.ContainsKey("rules-preview") ||
-         argsMap.ContainsKey("ir-preview") || argsMap.ContainsKey("ir-diff")) && !validateOnly)
+         argsMap.ContainsKey("ir-preview") || argsMap.ContainsKey("ir-diff") || argsMap.ContainsKey("ef-preview")) && !validateOnly)
         throw new ArgumentException("Preview options require --validate-only true");
     if (argsMap.ContainsKey("state") && !argsMap.ContainsKey("workflow-preview"))
         throw new ArgumentException("--state requires --workflow-preview");
@@ -68,7 +68,9 @@ try
         throw new ArgumentException("--ir-preview must be true");
     if (argsMap.TryGetValue("ir-diff", out var previousInput) && !Directory.Exists(previousInput))
         throw new InvalidOperationException($"Previous manifest directory does not exist: {previousInput}");
-    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview", "ir-preview", "ir-diff" }.Count(argsMap.ContainsKey) > 1)
+    if (argsMap.TryGetValue("ef-preview", out var efFlag) && efFlag != "true")
+        throw new ArgumentException("--ef-preview must be true");
+    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview", "ir-preview", "ir-diff", "ef-preview" }.Count(argsMap.ContainsKey) > 1)
         throw new ArgumentException("Choose only one preview operation");
 
     if (validateOnly)
@@ -113,6 +115,11 @@ try
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             }));
+        }
+        else if (argsMap.ContainsKey("ef-preview"))
+        {
+            Console.WriteLine(JsonSerializer.Serialize(irSnapshots.Select(snapshot => EfModelEmitter.Emit(snapshot.Ir)),
+                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
         }
         else if (argsMap.ContainsKey("ir-preview"))
         {
