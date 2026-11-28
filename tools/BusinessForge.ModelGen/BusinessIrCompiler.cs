@@ -71,13 +71,14 @@ internal static class BusinessIrCompiler
             .Select(entity =>
             {
                 var name = RequiredString(entity, "name");
+                var entityStableId = OptionalString(entity, "id") ?? name;
                 var fields = ReadArray(entity, "fields")
                     .Select(field =>
                     {
                         var fieldName = RequiredString(field, "name");
                         return new FieldIr(
-                            OptionalString(field, "id") ?? $"{name}.{fieldName}",
-                            name,
+                            OptionalString(field, "id") ?? $"{entityStableId}.{fieldName}",
+                            entityStableId,
                             fieldName,
                             RequiredString(field, "type"),
                             GetBoolean(field, "required"),
@@ -88,7 +89,7 @@ internal static class BusinessIrCompiler
                     .OrderBy(field => field.StableId, StringComparer.Ordinal)
                     .ToArray();
                 return new EntityIr(
-                    OptionalString(entity, "id") ?? name,
+                    entityStableId,
                     name,
                     OptionalString(entity, "primaryKey") ?? "Id",
                     fields);
@@ -114,6 +115,7 @@ internal static class BusinessIrCompiler
             .ToArray();
 
         RejectDuplicateIds(relationships.Select(item => item.StableId), "relationship");
+        RejectDuplicateIds(contracts.Statuses.Select(item => item.Id), "type");
 
         var ir = new BusinessIr(
             schemaVersion,
@@ -146,7 +148,7 @@ internal static class BusinessIrCompiler
         }
     }
 
-    private static string CanonicalizeJson(string json)
+    internal static string CanonicalizeJson(string json)
     {
         using var document = JsonDocument.Parse(json);
         using var stream = new MemoryStream();

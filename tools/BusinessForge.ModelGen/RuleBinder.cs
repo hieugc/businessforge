@@ -31,7 +31,7 @@ internal static class RuleBinder
             {
                 var fieldName = RequiredString(field, "name");
                 var fieldType = RequiredString(field, "type");
-                var fieldId = OptionalString(field, "id") ?? $"{entityId}.{fieldName}";
+                var fieldId = FieldStableId(entityPair.Value, entityId, field);
                 if (GetBoolean(field, "required"))
                 {
                     var id = $"{entityId}_{fieldName}_REQUIRED";
@@ -82,13 +82,15 @@ internal static class RuleBinder
             if (fieldId is null)
                 throw new InvalidOperationException($"{id}: Validation rule requires fieldId");
             var matches = ReadArray(entity, "fields")
-                .Where(candidate => (OptionalString(candidate, "id") ?? $"{entityId}.{RequiredString(candidate, "name")}") == fieldId)
+                .Where(candidate => FieldStableId(entity, entityId, candidate) == fieldId ||
+                    (OptionalString(candidate, "id") is null && $"{entityId}.{RequiredString(candidate, "name")}" == fieldId))
                 .ToArray();
             if (matches.Length == 0)
                 throw new InvalidOperationException($"{id}: Unknown validation field: {fieldId}");
             if (matches.Length > 1)
                 throw new InvalidOperationException($"{id}: Ambiguous validation field: {fieldId}");
             var field = matches[0];
+            fieldId = FieldStableId(entity, entityId, field);
             var fieldName = RequiredString(field, "name");
             var fieldType = RequiredString(field, "type");
 
@@ -196,6 +198,9 @@ internal static class RuleBinder
         if (!rules.TryAdd(emitted.Id, emitted))
             throw new InvalidOperationException($"Duplicate validation rule id: {emitted.Id}");
     }
+
+    private static string FieldStableId(JsonElement entity, string entityName, JsonElement field) =>
+        OptionalString(field, "id") ?? $"{OptionalString(entity, "id") ?? entityName}.{RequiredString(field, "name")}";
 
     private static IReadOnlyList<ValidationExample> ReadExamples(JsonElement rule, string ruleId)
     {
