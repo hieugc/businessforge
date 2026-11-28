@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 internal sealed record TypedChange(
     string StableId,
     string Kind,
@@ -74,11 +76,29 @@ internal static class RevisionDiffer
         }
 
         CompareRelationships(previous.Relationships, current.Relationships, changes);
+        CompareFeatureSteps(previous.Features, current.Features, changes);
 
         return changes
             .OrderBy(change => change.StableId, StringComparer.Ordinal)
             .ThenBy(change => change.Kind, StringComparer.Ordinal)
             .ToArray();
+    }
+
+    private static void CompareFeatureSteps(
+        IReadOnlyList<FeatureContract> previous,
+        IReadOnlyList<FeatureContract> current,
+        List<TypedChange> changes)
+    {
+        var oldById = previous.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        foreach (var feature in current)
+        {
+            if (!oldById.TryGetValue(feature.Id, out var oldFeature))
+                continue;
+            if (!oldFeature.Steps.SequenceEqual(feature.Steps, StringComparer.Ordinal))
+                changes.Add(new TypedChange(feature.Id, "ExecutionStepsChanged",
+                    $"features/{feature.Id}/steps", JsonSerializer.Serialize(oldFeature.Steps),
+                    JsonSerializer.Serialize(feature.Steps), "Breaking"));
+        }
     }
 
     private static void CompareRelationships(

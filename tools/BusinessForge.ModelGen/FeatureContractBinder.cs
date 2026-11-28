@@ -31,7 +31,8 @@ internal static class FeatureContractBinder
         var errors = ReadErrors(feature, id);
         var api = ProjectApi(feature, id, name);
 
-        return new FeatureContract(id, name, entityId, kind, implementation, input, output, errors, api);
+        var steps = ReadSteps(feature, id);
+        return new FeatureContract(id, name, entityId, kind, implementation, input, output, errors, api, steps);
     }
 
     internal static FeatureApiProjection ProjectApi(JsonElement feature, string id, string name)
@@ -113,6 +114,21 @@ internal static class FeatureContractBinder
             output.TryGetProperty("collection", out var collection) && collection.ValueKind == JsonValueKind.True)];
     }
 
+    private static IReadOnlyList<string> ReadSteps(JsonElement feature, string featureId)
+    {
+        if (!feature.TryGetProperty("steps", out var steps) || steps.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException($"{featureId}: steps must be an array");
+        var result = new List<string>();
+        foreach (var step in steps.EnumerateArray())
+        {
+            if (step.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(step.GetString()))
+                throw new InvalidOperationException($"{featureId}: execution steps must be non-empty strings");
+            result.Add(step.GetString()!);
+        }
+        // Execution order and repeated steps are business semantics, not set membership.
+        return result.AsReadOnly();
+    }
+
     private static IReadOnlyList<string> ReadErrors(JsonElement feature, string featureId)
     {
         if (!feature.TryGetProperty("errors", out var errors))
@@ -173,4 +189,5 @@ internal sealed record FeatureContract(
     IReadOnlyList<FeatureParameter> Input,
     IReadOnlyList<FeatureParameter> Output,
     IReadOnlyList<string> Errors,
-    FeatureApiProjection Api);
+    FeatureApiProjection Api,
+    IReadOnlyList<string> Steps);

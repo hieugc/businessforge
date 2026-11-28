@@ -96,6 +96,9 @@ internal static class BusinessIrCompiler
             .OrderBy(entity => entity.StableId, StringComparer.Ordinal)
             .ToArray();
 
+        RejectDuplicateIds(entities.Select(entity => entity.StableId), "entity");
+        RejectDuplicateIds(entities.SelectMany(entity => entity.Fields).Select(field => field.StableId), "field");
+
         var relationships = ReadArray(manifest, "relationships")
             .Select(relationship => new RelationshipIr(
                 OptionalString(relationship, "id") ?? $"{RequiredString(relationship, "from")}.{RequiredString(relationship, "name")}",
@@ -110,10 +113,7 @@ internal static class BusinessIrCompiler
             .OrderBy(relationship => relationship.StableId, StringComparer.Ordinal)
             .ToArray();
 
-        var duplicateRelationship = relationships.GroupBy(item => item.StableId, StringComparer.Ordinal)
-            .FirstOrDefault(group => group.Count() > 1);
-        if (duplicateRelationship is not null)
-            throw new InvalidOperationException($"Duplicate relationship stable ID: {duplicateRelationship.Key}");
+        RejectDuplicateIds(relationships.Select(item => item.StableId), "relationship");
 
         var ir = new BusinessIr(
             schemaVersion,
@@ -132,6 +132,18 @@ internal static class BusinessIrCompiler
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalJson)))
             .ToLowerInvariant();
         return new BusinessIrSnapshot(ir, canonicalJson, digest);
+    }
+
+    private static void RejectDuplicateIds(IEnumerable<string> ids, string kind)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var id in ids)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+                throw new InvalidOperationException($"Invalid {kind} stable ID: empty");
+            if (!seen.Add(id))
+                throw new InvalidOperationException($"Duplicate {kind} stable ID: {id}");
+        }
     }
 
     private static string CanonicalizeJson(string json)
