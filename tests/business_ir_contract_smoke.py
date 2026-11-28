@@ -178,5 +178,53 @@ class BusinessIrContracts(unittest.TestCase):
                              ("lead-contacts", "lead_contacts", "lead_contact_links", "Breaking"))
 
 
+
+    def test_feature_execution_steps_preserve_order_and_change_digest(self):
+        old = crm_with_stable_name_id()
+        new = copy.deepcopy(old)
+        feature = next(f for f in new["features"] if f["id"] == "CRM.LEADS.ASSIGN")
+        steps = feature["steps"]
+        steps[2], steps[3] = steps[3], steps[2]
+        with tempfile.TemporaryDirectory(prefix="bf-ir-feature-steps-") as temp:
+            previous, current = Path(temp) / "previous", Path(temp) / "current"
+            self.write_manifest(previous, old)
+            self.write_manifest(current, new)
+            preview = self.run_generator(current, "--ir-preview", "true")
+            self.assertEqual(preview.returncode, 0, preview.stdout + preview.stderr)
+            ir = json.loads(preview.stdout)[0]["ir"]
+            actual = next(f for f in ir["features"] if f["id"] == feature["id"])
+            self.assertEqual(actual["steps"], steps)
+            result = self.run_generator(current, "--ir-diff", str(previous))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            diff = json.loads(result.stdout)[0]
+            self.assertNotEqual(diff["baseDigest"], diff["headDigest"])
+            change = next(c for c in diff["changes"] if c["kind"] == "ExecutionStepsChanged")
+            self.assertEqual(change["stableId"], feature["id"])
+            self.assertEqual(change["risk"], "Breaking")
+            self.assertEqual(json.loads(change["after"]), steps)
+
+    def test_duplicate_field_stable_ids_are_rejected_before_generation(self):
+        data = crm_with_stable_name_id()
+        contact = next(e for e in data["entities"] if e["name"] == "Contact")
+        next(f for f in contact["fields"] if f["name"] == "CustomerCode")["id"] = "lead-name"
+        with tempfile.TemporaryDirectory(prefix="bf-ir-duplicate-field-") as temp:
+            current = Path(temp)
+            self.write_manifest(current, data)
+            result = self.run_generator(current, "--ir-preview", "true")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Duplicate field stable ID: lead-name", result.stderr + result.stdout)
+
+    def test_duplicate_entity_stable_ids_are_rejected_before_generation(self):
+        data = crm_with_stable_name_id()
+        for entity in data["entities"]:
+            entity["id"] = "duplicate-entity"
+        with tempfile.TemporaryDirectory(prefix="bf-ir-duplicate-entity-") as temp:
+            current = Path(temp)
+            self.write_manifest(current, data)
+            result = self.run_generator(current, "--ir-preview", "true")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Duplicate entity stable ID: duplicate-entity", result.stderr + result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
