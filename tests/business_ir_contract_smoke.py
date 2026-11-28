@@ -1,5 +1,6 @@
 """B-08 canonical Business IR and stable-ID diff acceptance tests."""
 import copy
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -122,6 +123,59 @@ class BusinessIrContracts(unittest.TestCase):
             changes = json.loads(result.stdout)[0]["changes"]
             self.assertTrue(any(c["stableId"] == "lead-name" and c["kind"] == "Deleted" for c in changes))
             self.assertTrue(any(c["stableId"] == "lead-title" and c["kind"] == "Added" for c in changes))
+
+
+
+    def test_reference_projects_retain_relationship_delete_behavior(self):
+        result = self.run_generator(CRM.parent, "--ir-preview", "true")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        snapshots = {s["ir"]["projectId"]: s for s in json.loads(result.stdout)}
+        self.assertEqual(set(snapshots), {"crm", "hrm", "inventory"})
+        for project, expected in (("crm", "setNull"), ("hrm", "restrict"), ("inventory", "restrict")):
+            with self.subTest(project=project):
+                snapshot = snapshots[project]
+                self.assertEqual(snapshot["ir"]["relationships"][0]["onDelete"], expected)
+                self.assertEqual(json.loads(snapshot["canonicalJson"]), snapshot["ir"])
+                self.assertEqual(hashlib.sha256(snapshot["canonicalJson"].encode("utf-8")).hexdigest(), snapshot["digest"])
+
+    def test_relationship_delete_policy_change_updates_digest_and_diff(self):
+        old = crm_with_stable_name_id()
+        new = copy.deepcopy(old)
+        new["relationships"][0]["onDelete"] = "cascade"
+        with tempfile.TemporaryDirectory(prefix="bf-ir-delete-policy-") as temp:
+            previous, current = Path(temp) / "previous", Path(temp) / "current"
+            self.write_manifest(previous, old)
+            self.write_manifest(current, new)
+            result = self.run_generator(current, "--ir-diff", str(previous))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            diff = json.loads(result.stdout)[0]
+            self.assertNotEqual(diff["baseDigest"], diff["headDigest"])
+            change = next(c for c in diff["changes"] if c["kind"] == "DeleteBehaviorChanged")
+            self.assertEqual((change["before"], change["after"], change["risk"]),
+                             ("setNull", "cascade", "Breaking"))
+
+    def test_many_to_many_join_table_is_preserved_and_diffed(self):
+        old = crm_with_stable_name_id()
+        old["relationships"] = [{
+            "id": "lead-contacts", "name": "Contacts", "from": "Lead", "to": "Contact",
+            "cardinality": "manyToMany", "inverseName": "Leads", "joinTable": "lead_contacts"
+        }]
+        new = copy.deepcopy(old)
+        new["relationships"][0]["joinTable"] = "lead_contact_links"
+        with tempfile.TemporaryDirectory(prefix="bf-ir-join-table-") as temp:
+            previous, current = Path(temp) / "previous", Path(temp) / "current"
+            self.write_manifest(previous, old)
+            self.write_manifest(current, new)
+            preview = self.run_generator(current, "--ir-preview", "true")
+            self.assertEqual(preview.returncode, 0, preview.stdout + preview.stderr)
+            self.assertEqual(json.loads(preview.stdout)[0]["ir"]["relationships"][0]["joinTable"], "lead_contact_links")
+            result = self.run_generator(current, "--ir-diff", str(previous))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            diff = json.loads(result.stdout)[0]
+            self.assertNotEqual(diff["baseDigest"], diff["headDigest"])
+            change = next(c for c in diff["changes"] if c["kind"] == "JoinTableChanged")
+            self.assertEqual((change["stableId"], change["before"], change["after"], change["risk"]),
+                             ("lead-contacts", "lead_contacts", "lead_contact_links", "Breaking"))
 
 
 if __name__ == "__main__":
