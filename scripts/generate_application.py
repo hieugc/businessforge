@@ -72,7 +72,7 @@ def generator(input_dir, *options):
     return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
                "--input", input_dir, "--schema", SCHEMA, *options)
 
-def frontend(stage, ir, project_root):
+def frontend(stage, ir, project_root, queries):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
@@ -85,7 +85,7 @@ def frontend(stage, ir, project_root):
     write(stage, project_root + "/package-lock.json", json.dumps(lock, indent=2) + "\n")
     shutil.copyfile(ROOT / "studio/tsconfig.json", folder / "tsconfig.json")
     write(stage, project_root + "/vite.config.ts",
-          "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({plugins:[react()]});\n")
+          "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({plugins:[react()],server:{proxy:{'/api':'http://127.0.0.1:5071'}}});\n")
     write(stage, project_root + "/index.html",
           '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Generated application</title><div id="root"></div><script type="module" src="/src/main.tsx"></script></html>\n')
     resources = [{"id": e["stableId"], "name": e["name"], "fields": [f["name"] for f in e["fields"]]} for e in ir["entities"]]
@@ -93,25 +93,14 @@ def frontend(stage, ir, project_root):
     # JSON metadata is generated as TypeScript too, so no resolveJsonModule setting is necessary.
     write(stage, project_root + "/src/generated/resources.ts",
           "export const resources: readonly {id:string; name:string; fields:readonly string[]}[] = " + json.dumps(resources, ensure_ascii=True) + ";\n")
-    write(stage, project_root + "/src/main.tsx", """import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { resources } from './generated/resources';
-function App() {
-  return <main style={{fontFamily:'system-ui',maxWidth:960,margin:'40px auto',padding:'0 20px'}}>
-    <h1>Application resource catalog</h1>
-    <p>Generated model preview. Business endpoints and authorization are not wired yet.</p>
-    <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:16}}>
-      {resources.map(resource => <article key={resource.id} style={{border:'1px solid #ccc',padding:16,borderRadius:8}}>
-        <h2>{resource.name}</h2><ul>{resource.fields.map(field => <li key={field}>{field}</li>)}</ul>
-      </article>)}
-    </section>
-  </main>;
-}
-createRoot(document.getElementById('root')!).render(<App />);
-""")
+    public_queries = [{k:q[k] for k in ("featureId","name","path","fields")} for q in queries]
+    write(stage, project_root + "/src/generated/queries.ts",
+          "export const queries: readonly {featureId:string;name:string;path:string;fields:readonly string[]}[] = " + json.dumps(public_queries) + ";\n")
+    write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
 def generate(manifest, target, verify=False):
     from runtime_generation import compile_queries, emit_query_endpoints, emit_program
+    from generation_artifacts import reference_seeds, inventory, check_layout
     validate_target(target)
     raw = json.loads(manifest.read_text(encoding="utf-8"))
     project_id = raw["project"]
@@ -172,7 +161,12 @@ def generate(manifest, target, verify=False):
         write(stage, "reports/runtime-capabilities.json", json.dumps({"queries": queries, "unsupported": skipped,
               "scope": "dedicated-workspace-database", "mutationsEnabled": False}, indent=2) + "\n")
         front = next(p["relativeRoot"] for p in plan["projects"] if p["projectId"] == "Frontend")
-        frontend(stage, ir, front)
+        frontend(stage, ir, front, queries)
+        write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
+        architecture = check_layout(stage, projects, plan["projectReferences"])
+        write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")
+        if architecture["status"] != "Passed":
+            raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))
         write(stage, "README.md", "# Generated starter: " + project_id +
               "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection query endpoints are emitted when supported. "
               "Mutations, migrations and business actions remain pending. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
@@ -189,6 +183,7 @@ def generate(manifest, target, verify=False):
                     if path.is_dir():
                         shutil.rmtree(path)
         write(stage, ".gitignore", "bin/\nobj/\nnode_modules/\ndist/\n.env\n")
+        write(stage, "reports/source-inventory.json", json.dumps(inventory(stage), indent=2) + "\n")
         # Claim an absent destination before publication; never replace pre-existing files.
         target.mkdir()
         try:
