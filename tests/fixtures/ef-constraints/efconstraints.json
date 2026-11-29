@@ -1,0 +1,66 @@
+
+{
+  "schemaVersion": "1.0",
+  "project": "efconstraints",
+  "types": [],
+  "entities": [
+    {
+      "name": "Person",
+      "primaryKey": "Id",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "Name", "type": "string", "required": true }
+      ]
+    },
+    {
+      "name": "Passport",
+      "primaryKey": "Id",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        {
+          "name": "PersonId",
+          "type": "uuid",
+          "required": true,
+          "unique": true
+        },
+        { "name": "Number", "type": "string", "required": true }
+      ]
+    },
+    {
+      "name": "Group",
+      "primaryKey": "Id",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "Name", "type": "string", "required": true }
+      ]
+    },
+    {
+      "name": "Member",
+      "primaryKey": "Id",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "Name", "type": "string", "required": true }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "name": "Passport",
+      "from": "Person",
+      "to": "Passport",
+      "cardinality": "oneToOne",
+      "foreignKey": "PersonId",
+      "inverseName": "Person",
+      "onDelete": "restrict"
+    },
+    {
+      "name": "Members",
+      "from": "Group",
+      "to": "Member",
+      "cardinality": "manyToMany",
+      "inverseName": "Groups",
+      "joinTable": "group_members"
+    }
+  ]
+}
+

@@ -4,6 +4,7 @@ namespace BusinessForge.Generated.Models;
 
 public enum InventoryStockStatus { Available, Reserved, Unavailable }
 
+
 public sealed partial class InventoryProduct
 {
     public System.Guid Id { get; set; }

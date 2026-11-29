@@ -2,6 +2,7 @@
 
 export type InventoryStockStatus = "Available" | "Reserved" | "Unavailable";
 
+
 export interface InventoryProduct {
   Id: string;
   Sku: string;

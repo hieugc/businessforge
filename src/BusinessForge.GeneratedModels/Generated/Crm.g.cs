@@ -3,12 +3,16 @@
 namespace BusinessForge.Generated.Models;
 
 public readonly record struct CrmCustomerCode(string Value);
-public static class CrmLeadSource {
+
+public static class CrmLeadSource
+{
     public const string Website = "Website";
     public const string Referral = "Referral";
     public const string Campaign = "Campaign";
 }
+
 public enum CrmLeadStatus { New, Qualified, Converted }
+
 
 public sealed partial class CrmContact
 {
@@ -26,6 +30,7 @@ public sealed partial class CrmLead
     public CrmLeadStatus Status { get; set; }
     public string Source { get; set; } = string.Empty;
     public System.Guid? OwnerId { get; set; }
+    public decimal Amount { get; set; }
     public System.Collections.Generic.ICollection<CrmContact> Contacts { get; set; } = new System.Collections.Generic.List<CrmContact>();
 }
 

@@ -4,6 +4,7 @@ namespace BusinessForge.Generated.Models;
 
 public enum HrmLeaveStatus { Draft, Submitted, Approved, Rejected }
 
+
 public sealed partial class HrmEmployee
 {
     public System.Guid Id { get; set; }
