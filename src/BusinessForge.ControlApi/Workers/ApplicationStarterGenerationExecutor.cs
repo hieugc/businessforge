@@ -64,7 +64,8 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             var architecture = Path.Combine(target, "reports", "architecture-report.json");
             var inventory = Path.Combine(target, "reports", "source-inventory.json");
             var runtime = Path.Combine(target, "reports", "runtime-capabilities.json");
-            foreach (var required in new[] { plan, build, architecture, inventory, runtime })
+            var inspection = Path.Combine(target, "reports", "business-inspection.json");
+            foreach (var required in new[] { plan, build, architecture, inventory, runtime, inspection })
                 if (!File.Exists(required))
                     throw new InvalidDataException("Required starter receipt missing.");
             using (var buildDoc = JsonDocument.Parse(await File.ReadAllTextAsync(build, cancellationToken)))
@@ -88,7 +89,8 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
                 ("build-report", build, "build-report.json"),
                 ("architecture-report", architecture, "architecture-report.json"),
                 ("source-inventory", inventory, "source-inventory.json"),
-                ("runtime-capabilities", runtime, "runtime-capabilities.json") })
+                ("runtime-capabilities", runtime, "runtime-capabilities.json"),
+                ("business-inspection", inspection, "business-inspection.json") })
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await using var stream = File.OpenRead(item.Item2);

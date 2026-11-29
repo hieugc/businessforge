@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ApiError, login, listProjects, createProject } from './session-api';
 import type { Project, Session } from './session-api';
 import './style.css';
+import { GenerationExplorer } from './GenerationExplorer';
 
 function SignIn({ onLogin }: { onLogin: (session: Session) => void }) {
   const [username, setUsername] = useState('');
@@ -105,6 +106,7 @@ function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => 
         <button disabled={creating}>{creating ? 'Đang tạo…' : 'Tạo project'}</button>
       </form>{createError && <p role="alert" className="error">{createError}</p>}
     </section>}
+    <GenerationExplorer session={session} onSignOut={onSignOut} />
   </>;
 }
 

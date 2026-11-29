@@ -118,6 +118,8 @@ def generate(manifest, target, verify=False):
         plan = preview["plan"]
         ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
         ef = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true"))[0]["source"]
+        inspection = json.loads(generator(inputs, "--validate-only", "true", "--inspection-preview", "true"))[0]
+        write(stage, "reports/business-inspection.json", json.dumps(inspection, indent=2) + "\n")
         validate_graph(plan["projects"], plan["projectReferences"])
         if plan["projectId"] != project_id or ir["projectId"] != project_id:
             raise ValueError("Plan project mismatch")

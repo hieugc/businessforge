@@ -41,3 +41,24 @@ export function listProjects(token: string, signal?: AbortSignal, fetcher: Fetch
 export function createProject(token: string, draft: ProjectDraft, signal?: AbortSignal, fetcher: Fetcher = fetch): Promise<Project> {
   return request('/api/projects', {method:'POST', signal, body: JSON.stringify(draft)}, token, fetcher);
 }
+
+export type ArtifactRef = {id:string;kind:string;relativePath:string;sha256:string;sizeBytes:number};
+export type GenerationJob = {id:string;status:string;projectId:string;manifestVersion:string;manifestSha256:string;artifactRefs:ArtifactRef[]};
+function guid(value:string) {
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new Error('Invalid identifier');
+  return value;
+}
+function artifactPath(jobId:string,artifactId:string) {
+  return '/api/generation-jobs/'+guid(jobId)+'/artifacts/'+guid(artifactId)+'/content';
+}
+export async function getGenerationJob(token:string,jobId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<GenerationJob> {
+  return request('/api/generation-jobs/'+guid(jobId),{signal,redirect:'error'},token,fetcher);
+}
+export async function getArtifactJson(token:string,jobId:string,artifactId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<unknown> {
+  return request(artifactPath(jobId,artifactId),{signal,redirect:'error'},token,fetcher);
+}
+export async function artifactDownload(token:string,jobId:string,artifactId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<Blob> {
+  const response=await fetcher(artifactPath(jobId,artifactId),{signal,redirect:'error',cache:'no-store',headers:{authorization:'Bearer '+token}});
+  if(!response.ok) throw new ApiError(response.status,'HTTP '+response.status);
+  return response.blob();
+}
