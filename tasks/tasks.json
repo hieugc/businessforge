@@ -414,7 +414,7 @@
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Reference lookup seed artifact in scripts/generation_artifacts.py (c4be67aba184e7550649501f533ca3b21b6bd524). Fail closed for additional required/relationship data. No database writes; transaction/upsert/demo seed and verification pending.",
+      "notes": "SeedFixtureEmitter, generated SeedFixtureApplier, embedded CRM/HRM/Inventory fixture artifacts, profile preview and contract tests committed in a390d2a522bde5a280628c74f4e1d4adf77ea233. MacBook M3 self-hosted CI run 46292715322 passed. Still pending: execute generated application seed against PostgreSQL twice and verify FK-failure rollback; do not mark DONE before that evidence.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-04.md",
         "entry": "tools/BusinessForge.ModelGen/SeedFixtureEmitter.cs",
@@ -432,11 +432,11 @@
         "D-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Initial SQL preview includes SHA-256 and canApply=false; explicit operator review required. No automatic apply. Approval binding, backup and integration verification pending.",
+      "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/test_migration_safety.py and opt-in tests/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-05.md",
-        "entry": "tools/BusinessForge.ModelGen/MigrationApprovalService.cs",
-        "entryInSnapshot": false,
+        "entry": "scripts/migration_safety.py",
+        "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Đổi một byte SQL sau duyệt → từ chối; migration đã applied → idempotent; thử restore bản backup trên PG test. Tách review khỏi FullBuild."
       }
