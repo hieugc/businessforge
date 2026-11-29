@@ -82,6 +82,35 @@ public sealed class ProjectRevisionStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Revisions_are_append_only_and_cannot_be_updated_or_deleted()
+    {
+        var workspaceId = Guid.NewGuid();
+        const string projectId = "crm";
+        const string snapshot = "{\\"project\\":\\"crm\\",\\"version\\":1}";
+
+        await using var seed = CreateDbContext();
+        var revision = await new ProjectRevisionStore(seed).CommitAsync(
+            workspaceId, projectId, null, snapshot, Digest(snapshot));
+
+        await using var updateDb = CreateDbContext();
+        var updateError = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+            updateDb.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE project_revisions SET canonical_snapshot = {snapshot} WHERE id = {revision.Id}"));
+        Assert.Equal("55000", updateError.SqlState);
+
+        await using var deleteDb = CreateDbContext();
+        var deleteError = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+            deleteDb.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM project_revisions WHERE id = {revision.Id}"));
+        Assert.Equal("55000", deleteError.SqlState);
+
+        await using var readDb = CreateDbContext();
+        var stored = await new ProjectRevisionStore(readDb).GetAsync(workspaceId, projectId, revision.Id);
+        Assert.NotNull(stored);
+        Assert.Equal(snapshot, stored.CanonicalSnapshot);
+    }
+
+    [Fact]
     public async Task Revision_heads_are_isolated_by_workspace()
     {
         var workspaceId = Guid.NewGuid();
