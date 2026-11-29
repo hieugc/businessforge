@@ -1,10 +1,12 @@
 """BE-01 / FE-01: isolated application scaffold planning and output safety."""
 import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 SPEC = importlib.util.spec_from_file_location("application_scaffold", ROOT / "scripts/generate_application.py")
 scaffold = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(scaffold)
