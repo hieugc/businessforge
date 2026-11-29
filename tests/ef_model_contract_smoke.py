@@ -59,5 +59,73 @@ Check(crm.Model.FindEntityType(typeof(InventoryProduct)) == null, "project isola
 """, encoding="utf-8")
             run("dotnet", "run", "--configuration", "Release", "--project", str(folder / "Probe.csproj"), cwd=folder)
 
+    def test_one_to_one_and_many_to_many_constraints_are_compiled(self):
+        with tempfile.TemporaryDirectory(prefix="bf-ef-relations-") as tmp:
+            root = Path(tmp)
+            inputs = root / "input"
+            inputs.mkdir()
+            manifest = {
+                "schemaVersion": "1.0",
+                "project": "d02",
+                "entities": [
+                    {"name": "Author", "fields": [
+                        {"name": "Id", "type": "uuid", "required": True}]},
+                    {"name": "Profile", "fields": [
+                        {"name": "Id", "type": "uuid", "required": True},
+                        {"name": "AuthorId", "type": "uuid", "required": True, "unique": True}]},
+                    {"name": "Post", "fields": [
+                        {"name": "Id", "type": "uuid", "required": True}]},
+                    {"name": "Tag", "fields": [
+                        {"name": "Id", "type": "uuid", "required": True}]},
+                ],
+                "relationships": [
+                    {"name": "Profile", "from": "Author", "to": "Profile",
+                     "cardinality": "oneToOne", "foreignKey": "AuthorId", "inverseName": "Author"},
+                    {"name": "Tags", "from": "Post", "to": "Tag",
+                     "cardinality": "manyToMany", "joinTable": "PostTags", "inverseName": "Posts"},
+                ],
+            }
+            (inputs / "d02.json").write_text(json.dumps(manifest), encoding="utf-8")
+            preview = json.loads(run(
+                "dotnet", "run", "--no-build", "--configuration", "Release", "--project", str(GEN), "--",
+                "--input", str(inputs), "--schema", str(SCHEMA),
+                "--validate-only", "true", "--ef-preview", "true"
+            ))[0]["source"]
+
+            models, typescript = root / "models", root / "typescript"
+            run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", str(GEN), "--",
+                "--input", str(inputs), "--schema", str(SCHEMA),
+                "--csharp", str(models), "--typescript", str(typescript))
+            probe = root / "probe"
+            probe.mkdir()
+            (probe / "D02.g.cs").write_text((models / "D02.g.cs").read_text(encoding="utf-8"), encoding="utf-8")
+            (probe / "D02DbContext.g.cs").write_text(preview, encoding="utf-8")
+            (probe / "Probe.csproj").write_text(
+                '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
+                '<TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings>'
+                '<Nullable>enable</Nullable></PropertyGroup><ItemGroup>'
+                '<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />'
+                '</ItemGroup></Project>', encoding="utf-8")
+            (probe / "Program.cs").write_text("""
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using BusinessForge.Generated.Models;
+using BusinessForge.Generated.Persistence;
+static void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
+using var db = new D02DbContext(new DbContextOptionsBuilder<D02DbContext>()
+    .UseNpgsql("Host=localhost;Database=unused").Options);
+var profile = db.Model.FindEntityType(typeof(D02Profile))!;
+var oneToOne = profile.GetForeignKeys().Single();
+Check(oneToOne.IsUnique, "one-to-one FK must be unique");
+Check(oneToOne.Properties.Single().Name == "AuthorId", "one-to-one FK property");
+var post = db.Model.FindEntityType(typeof(D02Post))!;
+var skip = post.GetSkipNavigations().Single();
+var join = skip.JoinEntityType;
+Check(join.GetTableName() == "PostTags", "many-to-many join table");
+Check(join.FindPrimaryKey()!.Properties.Count == 2, "many-to-many composite primary key");
+Check(join.GetForeignKeys().Count() == 2, "many-to-many two foreign keys");
+""", encoding="utf-8")
+            run("dotnet", "run", "--configuration", "Release", "--project", str(probe / "Probe.csproj"), cwd=probe)
+
 if __name__ == "__main__":
     unittest.main()
