@@ -36,6 +36,10 @@ def main():
         detail = next(item for item in capabilities["details"] if item["featureId"] == "CRM.LEADS.READ")
         assert detail["ownerRoles"] and not detail["workspaceRoles"]
         assert capabilities["mutationsEnabled"] is False
+        assert capabilities["releaseReady"] is False
+        assert (updated / "src/App.Application/Features/Actions/BusinessActionContracts.g.cs").is_file()
+        assert (updated / "src/App.Application/Validation/BusinessValidation.g.cs").is_file()
+        assert (updated / "src/App.Domain/Workflows/LeadLifecycle.g.cs").is_file()
         subprocess.run(["dotnet", "build", "App.slnx", "--configuration", "Release"], cwd=updated, check=True)
         print(json.dumps({"status":"Passed","operationId":detail["operationId"],
                           "customSourcePreserved":True,"databaseApplied":False}, indent=2))
