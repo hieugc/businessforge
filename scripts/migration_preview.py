@@ -113,7 +113,14 @@ def pending_model_changes(flags, cwd):
         raise
 
 def run(command, cwd):
-    return subprocess.run(command,cwd=cwd,check=True,text=True,capture_output=True,timeout=600).stdout
+    env = os.environ.copy()
+    # dotnet-ef 10.0.3 is packaged against the .NET 8 tool host. The self-hosted
+    # Apple Silicon runner also has a legacy x64 .NET 8 runtime; force the ARM64
+    # .NET 10 host rather than attempting to load that incompatible runtime.
+    if command[:2] == ["dotnet", "ef"]:
+        env["DOTNET_ROLL_FORWARD"] = "Major"
+    return subprocess.run(command,cwd=cwd,check=True,text=True,capture_output=True,
+                          timeout=600,env=env).stdout
 
 def prepare(source, output, baseline=None):
     if output.exists() or output.is_symlink():
