@@ -104,6 +104,11 @@ public sealed class ProjectRevisionStoreTests : IAsyncLifetime
                 $"DELETE FROM project_revisions WHERE id = {revision.Id}"));
         Assert.Equal("55000", deleteError.SqlState);
 
+        await using var truncateDb = CreateDbContext();
+        var truncateError = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+            truncateDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE project_revisions"));
+        Assert.Equal("55000", truncateError.SqlState);
+
         await using var readDb = CreateDbContext();
         var stored = await new ProjectRevisionStore(readDb).GetAsync(workspaceId, projectId, revision.Id);
         Assert.NotNull(stored);
