@@ -1,0 +1,60 @@
+"""D-04/AR-04/BE-07: deterministic fixtures and generated file ownership."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1] / "scripts"))
+from generation_artifacts import reference_seeds, inventory, verify_inventory, check_layout
+
+class ArtifactTests(unittest.TestCase):
+    def test_seed_catalog_uses_lookup_keys_only(self):
+        ir={"types":[{"kind":"lookup","id":"status","name":"Status","lookupEntityId":"StatusRow","keyField":"Id","labelField":"Name","baseType":"int","values":[{"id":"two","wireValue":"2","label":"Two"},{"id":"one","wireValue":"1","label":"One"}]},
+                     {"kind":"enum","name":"Ignored","values":[]}],
+            "entities":[{"name":"StatusRow","stableId":"status-row","primaryKey":"Id","fields":[{"name":"Id","type":"int","required":True},{"name":"Name","type":"string","required":True}]}],
+            "relationships":[]}
+        result=reference_seeds(ir)
+        self.assertEqual(result["rows"],[{"entityId":"status-row","key":1,"fields":{"Id":1,"Name":"One"}},{"entityId":"status-row","key":2,"fields":{"Id":2,"Name":"Two"}}])
+        self.assertFalse(result["applied"])
+        self.assertEqual(result["unsupported"],[])
+
+    def test_seed_fails_closed_on_missing_required_field(self):
+        ir={"types":[{"kind":"lookup","id":"status","lookupEntityId":"Row","keyField":"Id","labelField":"Name","baseType":"string","values":[{"wireValue":"a","label":"A"}]}],
+            "entities":[{"name":"Row","stableId":"Row","primaryKey":"Id","fields":[{"name":"Id","required":True},{"name":"Name","required":True},{"name":"Tenant","required":True}]}],
+            "relationships":[]}
+        result=reference_seeds(ir)
+        self.assertEqual(result["rows"],[])
+        self.assertEqual(len(result["unsupported"]),1)
+
+    def test_inventory_detects_modified_missing_and_added_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"a.cs").write_text("original")
+            record=inventory(root)
+            self.assertEqual(verify_inventory(root,record),[])
+            (root/"a.cs").write_text("edited")
+            (root/"new.cs").write_text("new")
+            self.assertEqual(set(verify_inventory(root,record)),{"modified:a.cs","added:new.cs"})
+            (root/"a.cs").unlink()
+            self.assertIn("missing:a.cs",verify_inventory(root,record))
+
+    def test_inventory_rejects_symlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"link").symlink_to("/tmp")
+            with self.assertRaises(ValueError):
+                inventory(root)
+
+    def test_layout_rejects_extra_project_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            projects={}
+            for name in ("Domain","Application","Infrastructure","Web"):
+                p=root/name/(name+".csproj")
+                p.parent.mkdir()
+                p.write_text("<Project/>")
+                projects[name]=p
+            projects["Domain"].write_text('<Project><ItemGroup><ProjectReference Include="../Web/Web.csproj"/></ItemGroup></Project>')
+            result=check_layout(root,projects,[{"fromProject":"Application","toProject":"Domain"}])
+            self.assertEqual(result["status"],"Failed")
+            self.assertIn("unexpected-reference:Domain:Web",result["diagnostics"])
