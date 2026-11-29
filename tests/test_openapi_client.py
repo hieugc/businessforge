@@ -87,6 +87,18 @@ class OpenApiTests(unittest.TestCase):
         self.assertIn("tier?: number;",client)
         self.assertIn("regionId?: string;",client)
 
+    def test_optional_fields_allow_null_in_openapi_and_typescript(self):
+        ir=with_detail()
+        ir["entities"][0]["fields"].append(
+            {"name":"OptionalNote","type":"string","required":False}
+        )
+        spec=emit_openapi_spec(ir,[],[])
+        schema=spec["components"]["schemas"]["CrmLead"]["properties"]["optionalNote"]
+        self.assertEqual(schema,{"anyOf":[{"type":"string"},{"type":"null"}]})
+
+        client=emit_typescript_client(ir,[],[])
+        self.assertIn("optionalNote?: string | null;",client)
+
     def test_unsupported_or_duplicate_operation_ids_fail_closed(self):
         ir=with_detail()
         queries,_=compile_queries(ir)
