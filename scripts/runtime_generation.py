@@ -475,6 +475,8 @@ def emit_openapi_spec(ir, queries, details=()):
             schema = openapi_schema(field["type"], ir)
             if field.get("collection"):
                 schema = {"type":"array","items":schema}
+            if not field.get("required"):
+                schema = {"anyOf":[schema,{"type":"null"}]}
             properties[name[0].lower()+name[1:]] = schema
             if field.get("required"):
                 required.append(name[0].lower()+name[1:])
@@ -586,7 +588,10 @@ def emit_typescript_client(ir, queries, details=()):
             value_type = ts_type(field["type"],ir)
             if field.get("collection"):
                 value_type += "[]"
-            optional = "" if field.get("required") else "?"
+            required = bool(field.get("required"))
+            if not required:
+                value_type += " | null"
+            optional = "" if required else "?"
             lines.append("  " + name + optional + ": " + value_type + ";")
         lines.extend(["}",""])
     lines.extend([
