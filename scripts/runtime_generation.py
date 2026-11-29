@@ -419,6 +419,20 @@ def emit_detail_lines(prefix, details):
 
 
 
+def _wire_values(type_definition):
+    values = []
+    for value in type_definition.get("values", []):
+        if isinstance(value, dict):
+            if "wireValue" in value:
+                value = value["wireValue"]
+            elif "name" in value:
+                value = value["name"]
+            else:
+                raise ValueError("Unsupported generated type value")
+        values.append(value)
+    return values
+
+
 def openapi_schema(type_ref, ir):
     primitive = {
         "uuid":{"type":"string","format":"uuid"}, "string":{"type":"string"},
@@ -439,13 +453,15 @@ def openapi_schema(type_ref, ir):
             continue
         kind = item.get("kind")
         if kind in ("enum", "constants"):
-            values = [value["name"] if isinstance(value,dict) else value for value in item.get("values",[])]
-            if not all(isinstance(value, str) for value in values):
+            values = _wire_values(item)
+            if not values or not all(isinstance(value, str) for value in values):
                 raise ValueError("Unsupported OpenAPI literal type: " + str(type_ref))
             return {"type":"string","enum":values}
-        if kind == "recordStruct":
-            # Value-object wrappers retain their declared primitive wire representation.
-            return openapi_schema(item.get("baseType"), ir)
+        if kind in ("recordStruct", "class", "lookup"):
+            base_type = item.get("baseType")
+            if not isinstance(base_type, str):
+                raise ValueError("Unsupported OpenAPI backing type: " + str(type_ref))
+            return openapi_schema(base_type, ir)
     raise ValueError("Unknown OpenAPI type: " + str(type_ref))
 
 
@@ -533,9 +549,19 @@ def ts_type(type_ref, ir):
     if type_ref in primitive:
         return primitive[type_ref]
     for item in ir.get("types", []):
-        if item["name"] == type_ref and item.get("kind") == "enum":
-            values = [value["name"] if isinstance(value,dict) else value for value in item.get("values",[])]
+        if item["name"] != type_ref:
+            continue
+        kind = item.get("kind")
+        if kind in ("enum", "constants"):
+            values = _wire_values(item)
+            if not all(isinstance(value, str) for value in values):
+                raise ValueError("Unsupported TypeScript literal type: " + str(type_ref))
             return " | ".join(literal(value) for value in values) or "string"
+        if kind in ("recordStruct", "class", "lookup"):
+            base_type = item.get("baseType")
+            if base_type not in primitive:
+                raise ValueError("Unsupported TypeScript backing type: " + str(type_ref))
+            return primitive[base_type]
     if any(item["name"] == type_ref for item in ir.get("entities", [])):
         return prefix_type(ir, type_ref)
     raise ValueError("Unknown TypeScript type: " + str(type_ref))
