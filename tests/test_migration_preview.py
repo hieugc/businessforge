@@ -10,8 +10,8 @@ from migration_preview import migration_commands, validate_sql, EF_VERSION
 class MigrationPreviewTests(unittest.TestCase):
     def test_commands_never_apply_or_connect_to_database(self):
         commands = migration_commands("CrmDbContext",Path("src/App.Infrastructure/App.Infrastructure.csproj"),Path("src/App.Web/App.Web.csproj"))
-        self.assertTrue(any(c[2:4] == ["migrations","add"] for c in commands))
-        self.assertTrue(any(c[2:4] == ["migrations","script"] and "--idempotent" in c for c in commands))
+        self.assertTrue(any(c[1:3] == ["migrations","add"] for c in commands))
+        self.assertTrue(any(c[1:3] == ["migrations","script"] and "--idempotent" in c for c in commands))
         self.assertFalse(any("update" in c or "database" in c for c in commands))
         self.assertTrue(all("--configuration" in c and "Release" in c for c in commands if c[:1] == ["dotnet-ef"]))
 
