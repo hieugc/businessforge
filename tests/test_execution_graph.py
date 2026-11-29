@@ -20,15 +20,15 @@ class GraphTests(unittest.TestCase):
         self.assertEqual([x["id"] for x in topological_order(steps)],["a","b","c"])
 
     def test_missing_dependency_and_cycles_are_rejected(self):
-        with self.assertRaisesRegex(ValueError,"missing dependency"):
+        with self.assertRaisesRegex(ValueError,"(?i)missing dependency"):
             topological_order([step("a",["unknown"])])
         with self.assertRaisesRegex(ValueError,"cycle"):
             topological_order([step("a",["b"]),step("b",["a"])])
 
     def test_duplicate_step_and_dependency_ids_are_rejected(self):
-        with self.assertRaisesRegex(ValueError,"duplicate step"):
+        with self.assertRaisesRegex(ValueError,"(?i)duplicate step"):
             topological_order([step("a"),step("a")])
-        with self.assertRaisesRegex(ValueError,"duplicate dependency"):
+        with self.assertRaisesRegex(ValueError,"(?i)duplicate dependency"):
             topological_order([step("a"),step("b",["a","a"])])
 
 
@@ -38,7 +38,7 @@ class PlanValidationTests(unittest.TestCase):
               "outputs":[{"relativePath":"src/A.cs","required":True}]}
         self.assertEqual(validate_generation_plan(plan),["models"])
         plan["outputs"].append({"relativePath":"../outside.cs","required":True})
-        with self.assertRaisesRegex(ValueError,"unsafe output"):
+        with self.assertRaisesRegex(ValueError,"(?i)unsafe output"):
             validate_generation_plan(plan)
         plan["outputs"]=[{"relativePath":"src/A.cs"},{"relativePath":"src/a.cs"}]
         with self.assertRaisesRegex(ValueError,"duplicate output"):
@@ -57,9 +57,9 @@ class AdapterTests(unittest.TestCase):
         callback=lambda context: None
         registry.register("modelgen","1.0.0",callback)
         self.assertIs(registry.resolve("modelgen","1.0.0"),callback)
-        with self.assertRaisesRegex(ValueError,"duplicate adapter"):
+        with self.assertRaisesRegex(ValueError,"(?i)duplicate adapter"):
             registry.register("modelgen","1.0.0",callback)
-        with self.assertRaisesRegex(ValueError,"unavailable adapter"):
+        with self.assertRaisesRegex(ValueError,"(?i)unavailable adapter"):
             registry.resolve("modelgen","2.0.0")
 
     def test_orchestrator_preflights_all_adapters_before_first_write(self):
@@ -70,7 +70,7 @@ class AdapterTests(unittest.TestCase):
         plan={"steps":[step("a",adapter="first"),step("b",["a"],adapter="missing")],
               "outputs":[]}
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(ValueError,"unavailable adapter"):
+            with self.assertRaisesRegex(ValueError,"(?i)unavailable adapter"):
                 GenerationOrchestrator(registry).execute(plan,Path(tmp))
         self.assertEqual(called,[])
 

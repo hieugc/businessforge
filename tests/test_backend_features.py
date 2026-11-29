@@ -19,7 +19,7 @@ def rich_ir():
         {"id":"CRM.ASSIGN","name":"AssignLead","entityId":"Lead","kind":"action","implementation":"custom",
          "input":[{"name":"leadId","typeRef":"uuid","required":True},
                   {"name":"ownerId","typeRef":"uuid","required":True}],
-         "output":[{"typeRef":"Lead","collection":False}],
+         "output":[{"typeRef":"Lead","required":True,"collection":False}],
          "api":{"method":"POST","path":"/api/leads/{leadId}/assign","operationId":"crm_assign"},
          "steps":["authorize","validate","save"]},
         {"id":"CRM.QUALIFY","name":"Qualify","entityId":"Lead","kind":"action","implementation":"custom",
