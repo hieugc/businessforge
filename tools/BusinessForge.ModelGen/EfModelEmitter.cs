@@ -132,7 +132,7 @@ internal static class EfModelEmitter
                 var primaryKey = DbIdentifier($"PK_{joinTable}");
                 var reverseIndex = DbIdentifier($"IX_{joinTable}_{toFk}");
 
-                var chain =
+                var manyToManyChain =
                     $"{start}.HasMany<{to}>({Literal(relation.Name)})" +
                     $".WithMany({inverse})" +
                     $".UsingEntity<System.Collections.Generic.Dictionary<string, object>>(" +
@@ -151,7 +151,7 @@ internal static class EfModelEmitter
                     $"join.HasIndex({Literal(toFk)}).HasDatabaseName({Literal(reverseIndex)}); " +
                     $"}})";
 
-                s.AppendLine($"        {chain};");
+                s.AppendLine($"        {manyToManyChain};");
                 continue;
             }
 
