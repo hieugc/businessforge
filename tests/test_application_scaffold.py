@@ -10,6 +10,15 @@ scaffold = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(scaffold)
 
 class ApplicationScaffoldTests(unittest.TestCase):
+    def test_solution_file_uses_supported_slnx_document_without_template_format_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            solution = scaffold.create_solution_file(root)
+            self.assertEqual(solution.name, "App.slnx")
+            self.assertTrue(solution.is_file())
+            import xml.etree.ElementTree as ET
+            self.assertEqual(ET.parse(solution).getroot().tag, "Solution")
+
     def test_rejects_absolute_and_traversal_output_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
