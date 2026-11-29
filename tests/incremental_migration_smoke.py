@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -20,6 +21,7 @@ def main():
         tools = root / "tools"
         subprocess.run(ef_tool_install_command(tools), check=True, cwd=ROOT)
         os.environ["PATH"] = str(tools) + os.pathsep + os.environ.get("PATH", "")
+        assert Path(shutil.which("dotnet-ef")).resolve() == (tools / "dotnet-ef").resolve()
         source = ROOT / "business/projects/crm.json"
         edited = copy.deepcopy(json.loads(source.read_text()))
         lead = next(entity for entity in edited["entities"] if entity["name"] == "Lead")

@@ -25,16 +25,16 @@ def ef_flags(context, infrastructure, web):
             "--context", context, "--configuration", "Release", "--no-build"]
 
 def script_command(flags, base, target, output):
-    return ["dotnet", "ef", "migrations", "script", base or "0", target,
+    return ["dotnet-ef", "migrations", "script", base or "0", target,
             *flags, "--idempotent", "--output", str(output)]
 
 def migration_commands(context, infrastructure, web):
     flags = ef_flags(context, infrastructure, web)
     return [["dotnet", "build", "App.slnx", "--configuration", "Release"],
-            ["dotnet", "ef", "migrations", "add", "InitialBusinessSchema",
+            ["dotnet-ef", "migrations", "add", "InitialBusinessSchema",
              *flags, "--output-dir", "Persistence/Migrations"],
             ["dotnet", "build", "App.slnx", "--configuration", "Release"],
-            ["dotnet", "ef", "migrations", "script", *flags,
+            ["dotnet-ef", "migrations", "script", *flags,
              "--idempotent", "--output", "initial.sql"]]
 
 def validate_sql(sql):
@@ -114,7 +114,7 @@ def pending_model_changes(flags, cwd):
 
 def ef_tool_install_command(tool_path):
     return ["dotnet", "tool", "install", "dotnet-ef", "--version", EF_VERSION,
-            "--tool-path", str(tool_path), "--framework", "net10.0"]
+            "--tool-path", str(tool_path), "--framework", "net10.0", "--arch", "arm64"]
 
 
 def run(command, cwd):
@@ -154,7 +154,7 @@ def prepare(source, output, baseline=None):
             shutil.copytree(baseline / "Migrations", migration_dir)
             if migration_inventory(migration_dir) != previous["migrationFiles"]:
                 raise ValueError("Baseline changed while staging")
-        version = run(["dotnet","ef","--version"],app)
+        version = run(["dotnet-ef","--version"],app)
         if EF_VERSION not in version.split():
             raise ValueError("Install the pinned dotnet-ef "+EF_VERSION+" tool first")
         tree = ET.parse(app/web)

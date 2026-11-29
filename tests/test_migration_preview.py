@@ -13,7 +13,7 @@ class MigrationPreviewTests(unittest.TestCase):
         self.assertTrue(any(c[2:4] == ["migrations","add"] for c in commands))
         self.assertTrue(any(c[2:4] == ["migrations","script"] and "--idempotent" in c for c in commands))
         self.assertFalse(any("update" in c or "database" in c for c in commands))
-        self.assertTrue(all("--configuration" in c and "Release" in c for c in commands if c[:2] == ["dotnet","ef"]))
+        self.assertTrue(all("--configuration" in c and "Release" in c for c in commands if c[:1] == ["dotnet-ef"]))
 
     def test_sql_is_content_addressed_and_never_auto_approved(self):
         result = validate_sql(b"CREATE TABLE example (id uuid);")
@@ -26,6 +26,7 @@ class MigrationPreviewTests(unittest.TestCase):
         command = migration.ef_tool_install_command(Path("tools"))
         self.assertIn("--framework", command)
         self.assertEqual(command[command.index("--framework") + 1], "net10.0")
+        self.assertEqual(command[command.index("--arch") + 1], "arm64")
         self.assertIn(EF_VERSION, command)
 
     def test_empty_sql_rejected(self):
