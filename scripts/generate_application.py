@@ -122,7 +122,7 @@ def frontend(stage, ir, project_root, queries):
     write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
 def generate(manifest, target, verify=False, previous=None):
-    from runtime_generation import compile_queries, compile_details, emit_query_endpoints, emit_program, compile_actions, emit_action_contracts, emit_validation_code, emit_workflow_code
+    from runtime_generation import compile_queries, compile_details, emit_query_endpoints, emit_program, compile_actions, emit_action_contracts, emit_action_registration, emit_validation_code, emit_workflow_code
     from generation_artifacts import reference_seeds, inventory, check_layout, carry_custom_source
     validate_target(target)
     if previous is not None and (target.resolve() == previous.resolve() or target.resolve().is_relative_to(previous.resolve())):
@@ -198,6 +198,7 @@ def generate(manifest, target, verify=False, previous=None):
         if actions:
             write(stage, "src/App.Application/Features/Actions/BusinessActionContracts.g.cs",
                   emit_action_contracts(ir, actions))
+            write(stage, "src/App.Web/BusinessActionHandlerRegistration.g.cs", emit_action_registration(actions))
         if validation["source"]:
             write(stage, "src/App.Application/Validation/BusinessValidation.g.cs", validation["source"])
         for workflow, source in zip(workflows["workflows"], workflows["sources"]):
@@ -210,7 +211,7 @@ def generate(manifest, target, verify=False, previous=None):
             add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
         web = projects["Web"].parent
         (web / "BusinessQueryEndpoints.g.cs").write_text(emit_query_endpoints(ir, queries, details), encoding="utf-8")
-        (web / "Program.cs").write_text(emit_program(project_id, bool(queries or details)), encoding="utf-8")
+        (web / "Program.cs").write_text(emit_program(project_id, bool(queries or details), bool(actions)), encoding="utf-8")
         write(stage, "reports/runtime-capabilities.json", json.dumps({
               "queries": queries, "details": details, "unsupported": skipped,
               "customActions": actions, "unsupportedActions": action_skipped,
