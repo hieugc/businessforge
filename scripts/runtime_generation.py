@@ -93,29 +93,64 @@ def emit_query_endpoints(ir, queries):
 def emit_program(project_id, has_queries):
     prefix = identifier(project_id)
     prefix = prefix[0].upper() + prefix[1:]
-    lines = ["using App.Web;", "using BusinessForge.Generated.Persistence;",
-        "using Microsoft.EntityFrameworkCore;", "using System.Text.Json.Serialization;",
-        "var builder = WebApplication.CreateBuilder(args);",
+    lines = [
+        "using App.Web;",
+        "using App.Infrastructure.Seeding;",
+        "using BusinessForge.Generated.Persistence;",
+        "using Microsoft.EntityFrameworkCore;",
+        "using Microsoft.Extensions.DependencyInjection;",
+        "using System.Text.Json;",
+        "using System.Text.Json.Serialization;",
+        'var seedCommand = args.Length > 0 && args[0] == "--seed-profile";',
+        'if (seedCommand && (args.Length != 2 || args[1] is not ("reference" or "demo" or "test")))',
+        '    throw new ArgumentException("Usage: --seed-profile reference|demo|test");',
+        'var builder = WebApplication.CreateBuilder(seedCommand ? Array.Empty<string>() : args);',
         "builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));",
         f"builder.Services.AddDbContext<{prefix}DbContext>(options =>",
         '    options.UseNpgsql(builder.Configuration.GetConnectionString("Application")',
-        '        ?? throw new InvalidOperationException("Configure ConnectionStrings__Application.")));']
+        '        ?? throw new InvalidOperationException("Configure ConnectionStrings__Application.")));',
+    ]
+
     if has_queries:
         lines = ["using Microsoft.AspNetCore.Authentication.JwtBearer;"] + lines
         lines.extend([
-            'var authority = builder.Configuration["Auth:Authority"];',
-            'var audience = builder.Configuration["Auth:Audience"];',
-            'if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != "https" || string.IsNullOrWhiteSpace(audience))',
-            '    throw new InvalidOperationException("Configure Auth__Authority (HTTPS) and Auth__Audience.");',
-            'if (!Guid.TryParse(builder.Configuration["Auth:WorkspaceId"], out var workspaceId) || workspaceId == Guid.Empty)',
-            '    throw new InvalidOperationException("Configure Auth__WorkspaceId for the dedicated application database.");',
-            'builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>',
-            '{', '    options.Authority = authority;', '    options.Audience = audience;',
-            '    options.RequireHttpsMetadata = true;', '    options.MapInboundClaims = false;',
-            '    options.TokenValidationParameters.RoleClaimType = "role";',
-            '    options.TokenValidationParameters.NameClaimType = "sub";', '});',
-            'builder.Services.AddAuthorization();'])
+            "var workspaceId = Guid.Empty;",
+            "if (!seedCommand)",
+            "{",
+            '    var authority = builder.Configuration["Auth:Authority"];',
+            '    var audience = builder.Configuration["Auth:Audience"];',
+            '    if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != "https" || string.IsNullOrWhiteSpace(audience))',
+            '        throw new InvalidOperationException("Configure Auth__Authority (HTTPS) and Auth__Audience.");',
+            '    if (!Guid.TryParse(builder.Configuration["Auth:WorkspaceId"], out workspaceId) || workspaceId == Guid.Empty)',
+            '        throw new InvalidOperationException("Configure Auth__WorkspaceId for the dedicated application database.");',
+            '    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>',
+            '    {',
+            '        options.Authority = authority;',
+            '        options.Audience = audience;',
+            '        options.RequireHttpsMetadata = true;',
+            '        options.MapInboundClaims = false;',
+            '        options.TokenValidationParameters.RoleClaimType = "role";',
+            '        options.TokenValidationParameters.NameClaimType = "sub";',
+            '    });',
+            '    builder.Services.AddAuthorization();',
+            "}",
+        ])
+
     lines.append("var app = builder.Build();")
+    lines.extend([
+        "if (seedCommand)",
+        "{",
+        "    await using var scope = app.Services.CreateAsyncScope();",
+        f"    var db = scope.ServiceProvider.GetRequiredService<{prefix}DbContext>();",
+        "    var result = await SeedFixtureApplier.ApplyAsync(db, args[1], CancellationToken.None);",
+        "    Console.WriteLine(JsonSerializer.Serialize(result));",
+        "    return;",
+        "}",
+    ])
     if has_queries:
-        lines.extend(["app.UseAuthentication();","app.UseAuthorization();","app.MapBusinessQueries(workspaceId);"])
-    return "\n".join(lines + ['app.MapGet("/health", () => Results.Ok(new { status = "ok", stage = "query-starter" }));',"app.Run();"]) + "\n"
+        lines.extend(["app.UseAuthentication();", "app.UseAuthorization();", "app.MapBusinessQueries(workspaceId);"])
+    lines.extend([
+        'app.MapGet("/health", () => Results.Ok(new { status = "ok", stage = "query-starter" }));',
+        "app.Run();",
+    ])
+    return "\n".join(lines) + "\n"

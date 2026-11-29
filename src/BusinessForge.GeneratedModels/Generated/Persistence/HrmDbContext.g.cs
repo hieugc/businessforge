@@ -13,7 +13,7 @@ public sealed class HrmDbContext(DbContextOptions<HrmDbContext> options) : DbCon
         modelBuilder.Entity<HrmEmployee>(builder =>
         {
             builder.ToTable("Employee");
-            builder.HasKey(e => e.Id);
+            builder.HasKey(e => e.Id).HasName("PK_Employee");
             builder.Property(e => e.DisplayName).IsRequired(true);
             builder.Property(e => e.Id).IsRequired(true);
             builder.Property(e => e.IsActive).IsRequired(true);
@@ -21,14 +21,15 @@ public sealed class HrmDbContext(DbContextOptions<HrmDbContext> options) : DbCon
         modelBuilder.Entity<HrmLeaveRequest>(builder =>
         {
             builder.ToTable("LeaveRequest");
-            builder.HasKey(e => e.Id);
+            builder.HasKey(e => e.Id).HasName("PK_LeaveRequest");
             builder.Property(e => e.EmployeeId).IsRequired(true);
             builder.Property(e => e.EndDate).IsRequired(true);
             builder.Property(e => e.Id).IsRequired(true);
             builder.Property(e => e.StartDate).IsRequired(true);
             builder.Property(e => e.Status).IsRequired(true).HasConversion(new ValueConverter<HrmLeaveStatus, string>(v => EncodeHrmLeaveStatus(v), v => DecodeHrmLeaveStatus(v)));
         });
-        modelBuilder.Entity<HrmEmployee>().HasMany<HrmLeaveRequest>("LeaveRequests").WithOne("Employee").HasForeignKey("EmployeeId").IsRequired(true).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<HrmEmployee>().HasMany<HrmLeaveRequest>("LeaveRequests").WithOne("Employee").HasForeignKey("EmployeeId").IsRequired(true).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_LeaveRequest_Employee_EmployeeId");
+        modelBuilder.Entity<HrmLeaveRequest>().HasIndex(e => e.EmployeeId).HasDatabaseName("IX_LeaveRequest_EmployeeId");
     }
     private static string EncodeHrmLeaveStatus(HrmLeaveStatus value) => value switch
     {

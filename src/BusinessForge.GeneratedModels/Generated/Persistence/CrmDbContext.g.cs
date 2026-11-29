@@ -13,17 +13,17 @@ public sealed class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbCon
         modelBuilder.Entity<CrmContact>(builder =>
         {
             builder.ToTable("Contact");
-            builder.HasKey(e => e.Id);
+            builder.HasKey(e => e.Id).HasName("PK_Contact");
             builder.Property(e => e.CustomerCode).IsRequired(false).HasConversion(new ValueConverter<CrmCustomerCode, string>(v => v.Value, v => new CrmCustomerCode(v)));
             builder.Property(e => e.Id).IsRequired(true);
             builder.Property(e => e.LeadId).IsRequired(false);
             builder.Property(e => e.Email).IsRequired(true);
-            builder.HasIndex(e => e.Email).IsUnique();
+            builder.HasIndex(e => e.Email).IsUnique().HasDatabaseName("UX_Contact_Email");
         });
         modelBuilder.Entity<CrmLead>(builder =>
         {
             builder.ToTable("Lead");
-            builder.HasKey(e => e.Id);
+            builder.HasKey(e => e.Id).HasName("PK_Lead");
             builder.Property(e => e.Id).IsRequired(true);
             builder.Property(e => e.Name).IsRequired(true);
             builder.Property(e => e.Source).IsRequired(true);
@@ -31,7 +31,8 @@ public sealed class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbCon
             builder.Property(e => e.Amount).IsRequired(true).HasPrecision(18, 2);
             builder.Property(e => e.OwnerId).IsRequired(false);
         });
-        modelBuilder.Entity<CrmLead>().HasMany<CrmContact>("Contacts").WithOne("Lead").HasForeignKey("LeadId").IsRequired(false).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<CrmLead>().HasMany<CrmContact>("Contacts").WithOne("Lead").HasForeignKey("LeadId").IsRequired(false).OnDelete(DeleteBehavior.SetNull).HasConstraintName("FK_Contact_Lead_LeadId");
+        modelBuilder.Entity<CrmContact>().HasIndex(e => e.LeadId).HasDatabaseName("IX_Contact_LeadId");
     }
     private static string EncodeCrmLeadStatus(CrmLeadStatus value) => value switch
     {

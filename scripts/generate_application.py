@@ -68,6 +68,18 @@ def add_package(project, name, version):
     ET.indent(tree, space="  ")
     tree.write(project, encoding="utf-8", xml_declaration=False)
 
+def add_embedded_resource(project, include, logical_name):
+    tree = ET.parse(project)
+    root = tree.getroot()
+    existing = [item for item in root.findall(".//EmbeddedResource") if item.get("Include") == include]
+    if existing:
+        raise ValueError("Embedded seed resource already declared: " + include)
+    group = ET.SubElement(root, "ItemGroup")
+    ET.SubElement(group, "EmbeddedResource", Include=include, LogicalName=logical_name)
+    ET.indent(tree, space="  ")
+    tree.write(project, encoding="utf-8", xml_declaration=False)
+
+
 def generator(input_dir, *options):
     return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
                "--input", input_dir, "--schema", SCHEMA, *options)
@@ -119,7 +131,13 @@ def generate(manifest, target, verify=False):
         ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
         ef = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true"))[0]["source"]
         inspection = json.loads(generator(inputs, "--validate-only", "true", "--inspection-preview", "true"))[0]
+        seed_previews = json.loads(generator(inputs, "--validate-only", "true", "--seed-preview", ROOT / "business/fixtures"))
+        if len(seed_previews) != 1 or seed_previews[0]["projectId"] != project_id:
+            raise ValueError("Seed fixture preview project mismatch")
+        seed_preview = seed_previews[0]
+        seed_json = json.dumps(seed_preview, indent=2) + "\n"
         write(stage, "reports/business-inspection.json", json.dumps(inspection, indent=2) + "\n")
+        write(stage, "reports/seed-fixtures.json", seed_json)
         validate_graph(plan["projects"], plan["projectReferences"])
         if plan["projectId"] != project_id or ir["projectId"] != project_id:
             raise ValueError("Plan project mismatch")
@@ -145,6 +163,11 @@ def generate(manifest, target, verify=False):
         for ref in plan["projectReferences"]:
             run("dotnet", "add", projects[ref["fromProject"]], "reference", projects[ref["toProject"]], cwd=stage)
         add_package(projects["Infrastructure"], "Npgsql.EntityFrameworkCore.PostgreSQL", "10.0.3")
+        write(stage, "src/App.Infrastructure/SeedFixtureApplier.g.cs",
+              (ROOT / "tools/BusinessForge.ModelGen/templates/backend/SeedFixtureApplier.g.cs").read_text(encoding="utf-8"))
+        write(stage, "src/App.Infrastructure/SeedFixtures/seed-fixtures.json", seed_json)
+        add_embedded_resource(projects["Infrastructure"], "SeedFixtures/seed-fixtures.json",
+                              "App.Infrastructure.SeedFixtures.seed-fixtures.json")
         generator(inputs, "--csharp", cs, "--typescript", ts)
         prefix = project_id[0].upper() + project_id[1:]
         for output in plan["outputs"]:

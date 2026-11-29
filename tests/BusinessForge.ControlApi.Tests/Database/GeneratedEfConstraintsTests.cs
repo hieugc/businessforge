@@ -1,5 +1,5 @@
 
-using System.Data.Common;
+using Npgsql;
 using BusinessForge.Generated.Models;
 using BusinessForge.Generated.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -342,8 +342,11 @@ public sealed class GeneratedEfConstraintsTests(
         memberParameter.Value = memberId;
         command.Parameters.Add(memberParameter);
 
-        await Assert.ThrowsAsync<DbException>(
-            async () => await command.ExecuteNonQueryAsync());
+        var exception = await Assert.ThrowsAsync<PostgresException>(
+            async () => await command.ExecuteNonQueryAsync()
+        );
+
+        Assert.Equal("23505", exception.SqlState);
     }
 
     [Fact]

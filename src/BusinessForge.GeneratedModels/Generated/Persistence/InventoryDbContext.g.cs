@@ -13,22 +13,23 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         modelBuilder.Entity<InventoryProduct>(builder =>
         {
             builder.ToTable("Product");
-            builder.HasKey(e => e.Id);
+            builder.HasKey(e => e.Id).HasName("PK_Product");
             builder.Property(e => e.Id).IsRequired(true);
             builder.Property(e => e.Price).IsRequired(true).HasPrecision(18, 2);
             builder.Property(e => e.Sku).IsRequired(true);
-            builder.HasIndex(e => e.Sku).IsUnique();
+            builder.HasIndex(e => e.Sku).IsUnique().HasDatabaseName("UX_Product_Sku");
         });
         modelBuilder.Entity<InventoryStockItem>(builder =>
         {
             builder.ToTable("StockItem");
-            builder.HasKey(e => e.Id);
+            builder.HasKey(e => e.Id).HasName("PK_StockItem");
             builder.Property(e => e.Id).IsRequired(true);
             builder.Property(e => e.ProductId).IsRequired(true);
             builder.Property(e => e.Quantity).IsRequired(true);
             builder.Property(e => e.Status).IsRequired(true).HasConversion(new ValueConverter<InventoryStockStatus, string>(v => EncodeInventoryStockStatus(v), v => DecodeInventoryStockStatus(v)));
         });
-        modelBuilder.Entity<InventoryProduct>().HasMany<InventoryStockItem>("StockItems").WithOne("Product").HasForeignKey("ProductId").IsRequired(true).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<InventoryProduct>().HasMany<InventoryStockItem>("StockItems").WithOne("Product").HasForeignKey("ProductId").IsRequired(true).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_StockItem_Product_ProductId");
+        modelBuilder.Entity<InventoryStockItem>().HasIndex(e => e.ProductId).HasDatabaseName("IX_StockItem_ProductId");
     }
     private static string EncodeInventoryStockStatus(InventoryStockStatus value) => value switch
     {
