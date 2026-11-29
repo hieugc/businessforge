@@ -12,14 +12,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from generate_application import generate
-from migration_preview import prepare, EF_VERSION
+from migration_preview import prepare, EF_VERSION, ef_tool_install_command
 
 def main():
     with tempfile.TemporaryDirectory(prefix="bf-migration-smoke-") as directory:
         root = Path(directory)
         tools = root / "tools"
-        subprocess.run(["dotnet", "tool", "install", "dotnet-ef", "--version",
-                        EF_VERSION, "--tool-path", str(tools)], check=True, cwd=ROOT)
+        subprocess.run(ef_tool_install_command(tools), check=True, cwd=ROOT)
         os.environ["PATH"] = str(tools) + os.pathsep + os.environ.get("PATH", "")
         source = ROOT / "business/projects/crm.json"
         edited = copy.deepcopy(json.loads(source.read_text()))

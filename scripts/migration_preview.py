@@ -112,15 +112,13 @@ def pending_model_changes(flags, cwd):
             return True
         raise
 
+def ef_tool_install_command(tool_path):
+    return ["dotnet", "tool", "install", "dotnet-ef", "--version", EF_VERSION,
+            "--tool-path", str(tool_path), "--framework", "net10.0"]
+
+
 def run(command, cwd):
-    env = os.environ.copy()
-    # dotnet-ef 10.0.3 is packaged against the .NET 8 tool host. The self-hosted
-    # Apple Silicon runner also has a legacy x64 .NET 8 runtime; force the ARM64
-    # .NET 10 host rather than attempting to load that incompatible runtime.
-    if command[:2] == ["dotnet", "ef"]:
-        env["DOTNET_ROLL_FORWARD"] = "Major"
-    return subprocess.run(command,cwd=cwd,check=True,text=True,capture_output=True,
-                          timeout=600,env=env).stdout
+    return subprocess.run(command,cwd=cwd,check=True,text=True,capture_output=True,timeout=600).stdout
 
 def prepare(source, output, baseline=None):
     if output.exists() or output.is_symlink():
