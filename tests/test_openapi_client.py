@@ -50,15 +50,25 @@ class OpenApiTests(unittest.TestCase):
         self.assertIn("CrmLead",source)
         self.assertIn("Page<T>",source)
 
-    def test_value_object_and_constants_use_declared_wire_types(self):
+    def test_supported_custom_types_use_wire_values_in_openapi_and_typescript(self):
         ir=with_detail()
         ir["types"] = [
-            {"name":"CustomerCode","kind":"recordStruct","baseType":"string"},
-            {"name":"LeadSource","kind":"constants","values":["Website","Referral"]},
+            {"name":"CustomerCode","kind":"recordStruct","baseType":"string","values":[]},
+            {"name":"LeadSource","kind":"constants","baseType":None,"values":[
+                {"id":"website","wireValue":"Website","label":"Website","codeName":"Website"},
+                {"id":"referral","wireValue":"Referral","label":"Referral","codeName":"Referral"}]},
+            {"name":"LeadStatus","kind":"enum","baseType":None,"values":[
+                {"id":"new","wireValue":"New","label":"New","codeName":"New"},
+                {"id":"qualified","wireValue":"Qualified","label":"Qualified","codeName":"Qualified"}]},
+            {"name":"CustomerTier","kind":"class","baseType":"int","values":[]},
+            {"name":"RegionId","kind":"lookup","baseType":"uuid","values":[]},
         ]
         ir["entities"][0]["fields"].extend([
             {"name":"CustomerCode","type":"CustomerCode","required":True},
             {"name":"Source","type":"LeadSource","required":False},
+            {"name":"Status","type":"LeadStatus","required":True},
+            {"name":"Tier","type":"CustomerTier","required":False},
+            {"name":"RegionId","type":"RegionId","required":False},
         ])
         queries,_=compile_queries(ir)
         details,_=compile_details(ir,queries)
@@ -66,6 +76,16 @@ class OpenApiTests(unittest.TestCase):
         props=spec["components"]["schemas"]["CrmLead"]["properties"]
         self.assertEqual(props["customerCode"],{"type":"string"})
         self.assertEqual(props["source"],{"type":"string","enum":["Website","Referral"]})
+        self.assertEqual(props["status"],{"type":"string","enum":["New","Qualified"]})
+        self.assertEqual(props["tier"],{"type":"integer","format":"int32"})
+        self.assertEqual(props["regionId"],{"type":"string","format":"uuid"})
+
+        client=emit_typescript_client(ir,queries,details)
+        self.assertIn("customerCode: string;",client)
+        self.assertIn('source?: "Website" | "Referral";',client)
+        self.assertIn('status: "New" | "Qualified";',client)
+        self.assertIn("tier?: number;",client)
+        self.assertIn("regionId?: string;",client)
 
     def test_unsupported_or_duplicate_operation_ids_fail_closed(self):
         ir=with_detail()
