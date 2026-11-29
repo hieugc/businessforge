@@ -34,7 +34,7 @@ class IncrementalMigrationTests(unittest.TestCase):
     def test_script_only_covers_base_to_new_migration(self):
         flags = ef_flags("CrmDbContext", Path("infra.csproj"), Path("web.csproj"))
         cmd = script_command(flags, ID, NEXT, "initial.sql")
-        self.assertEqual(cmd[:6], ["dotnet", "ef", "migrations", "script", ID, NEXT])
+        self.assertEqual(cmd[:5], ["dotnet-ef", "migrations", "script", ID, NEXT])
         self.assertIn("--idempotent", cmd)
         self.assertNotIn("update", cmd)
 
