@@ -39,6 +39,11 @@ def main():
         assert capabilities["releaseReady"] is False
         assert (updated / "src/App.Application/Features/Actions/BusinessActionContracts.g.cs").is_file()
         assert (updated / "src/App.Web/BusinessActionHandlerRegistration.g.cs").is_file()
+        openapi = json.loads((updated / "reports/openapi.json").read_text())
+        assert openapi["openapi"] == "3.1.0"
+        assert "/api/leads" in openapi["paths"]
+        assert "/api/leads/{leadId}" in openapi["paths"]
+        assert (updated / "frontend/src/generated/api-client.ts").is_file()
         program = (updated / "src/App.Web/Program.cs").read_text()
         assert "AddBusinessActionHandlers()" in program
         assert (updated / "src/App.Application/Validation/BusinessValidation.g.cs").is_file()
