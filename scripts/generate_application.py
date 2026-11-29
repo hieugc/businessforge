@@ -95,7 +95,7 @@ def generator(input_dir, *options):
     return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
                "--input", input_dir, "--schema", SCHEMA, *options)
 
-def frontend(stage, ir, project_root, queries):
+def frontend(stage, ir, project_root, queries, details=()):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
@@ -119,6 +119,9 @@ def frontend(stage, ir, project_root, queries):
     public_queries = [{k:q[k] for k in ("featureId","name","path","fields")} for q in queries]
     write(stage, project_root + "/src/generated/queries.ts",
           "export const queries: readonly {featureId:string;name:string;path:string;fields:readonly string[]}[] = " + json.dumps(public_queries) + ";\n")
+    from runtime_generation import emit_openapi_spec, emit_typescript_client
+    write(stage, "reports/openapi.json", json.dumps(emit_openapi_spec(ir, queries, details), indent=2) + "\n")
+    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details))
     write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
 def generate(manifest, target, verify=False, previous=None):
@@ -220,7 +223,7 @@ def generate(manifest, target, verify=False, previous=None):
               "scope": "dedicated-workspace-database", "mutationsEnabled": False,
               "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]}, indent=2) + "\n")
         front = next(p["relativeRoot"] for p in plan["projects"] if p["projectId"] == "Frontend")
-        frontend(stage, ir, front, queries)
+        frontend(stage, ir, front, queries, details)
         write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
         architecture = check_layout(stage, projects, plan["projectReferences"])
         write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")

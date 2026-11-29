@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { resources } from './generated/resources';
 import { queries } from './generated/queries';
+import { ApiError, createApiClient, type Page as ApiPage } from './generated/api-client';
 
-type Page = {items: Record<string,unknown>[]; total:number; page:number; pageSize:number};
+type Page = ApiPage<Record<string,unknown>>;
 function App() {
   const [token,setToken] = useState('');
   const [draft,setDraft] = useState('');
@@ -18,16 +19,10 @@ function App() {
     if (!token || !query) return;
     const controller = new AbortController();
     setBusy(true);
-    fetch(query.path+'?page='+page+'&pageSize=25', {
-      headers:{Authorization:'Bearer '+token}, signal:controller.signal, cache:'no-store',
-      redirect:'error'
-    }).then(async r => {
-      if (r.status === 401) {setToken(''); throw new Error('Session expired');}
-      if (r.status === 403) throw new Error('Permission denied');
-      if (!r.ok) throw new Error('HTTP '+r.status);
-      return await r.json() as Page;
-    }).then(result => {if(!controller.signal.aborted) setData(result);})
-      .catch(err => {if(!controller.signal.aborted) setError(String(err));})
+    const client = createApiClient('', () => token);
+    client.request<Page>(query.path+'?page='+page+'&pageSize=25', {method:'GET'}, controller.signal)
+      .then(result => {if(!controller.signal.aborted) setData(result);})
+      .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) setToken(''); setError(String(err)); }})
       .finally(() => {if(!controller.signal.aborted) setBusy(false);});
     return () => controller.abort();
   },[token,query,page]);

@@ -418,6 +418,168 @@ def emit_detail_lines(prefix, details):
     return lines
 
 
+
+def openapi_schema(type_ref, ir):
+    primitive = {
+        "uuid":{"type":"string","format":"uuid"}, "string":{"type":"string"},
+        "bool":{"type":"boolean"}, "byte":{"type":"integer","format":"int32"},
+        "short":{"type":"integer","format":"int32"}, "int":{"type":"integer","format":"int32"},
+        "long":{"type":"integer","format":"int64"}, "float":{"type":"number","format":"float"},
+        "double":{"type":"number","format":"double"}, "decimal":{"type":"number"},
+        "date":{"type":"string","format":"date"}, "time":{"type":"string","format":"time"},
+        "datetime":{"type":"string","format":"date-time"}, "bytes":{"type":"string","format":"byte"}
+    }
+    if type_ref in primitive:
+        return primitive[type_ref]
+    entity_names = {item["name"] for item in ir.get("entities", [])}
+    if type_ref in entity_names:
+        return {"$ref":"#/components/schemas/" + pascal(ir["projectId"]) + identifier(type_ref)}
+    for item in ir.get("types", []):
+        if item["name"] == type_ref and item.get("kind") == "enum":
+            return {"type":"string","enum":[value["name"] if isinstance(value,dict) else value for value in item.get("values",[])]}
+    raise ValueError("Unknown OpenAPI type: " + str(type_ref))
+
+
+def emit_openapi_spec(ir, queries, details=()):
+    prefix = pascal(ir["projectId"])
+    schemas = {}
+    for entity in sorted(ir.get("entities", []), key=lambda item:item["name"]):
+        properties, required = {}, []
+        for field in sorted(entity["fields"], key=lambda item:item["name"]):
+            name = field["name"]
+            schema = openapi_schema(field["type"], ir)
+            if field.get("collection"):
+                schema = {"type":"array","items":schema}
+            properties[name[0].lower()+name[1:]] = schema
+            if field.get("required"):
+                required.append(name[0].lower()+name[1:])
+        schemas[prefix+identifier(entity["name"])] = {
+            "type":"object","additionalProperties":False,
+            "properties":properties,"required":required
+        }
+        schemas["Page"+prefix+identifier(entity["name"])] = {
+            "type":"object","additionalProperties":False,
+            "properties":{
+                "items":{"type":"array","items":{"$ref":"#/components/schemas/"+prefix+identifier(entity["name"])}},
+                "total":{"type":"integer","minimum":0},
+                "page":{"type":"integer","minimum":1},
+                "pageSize":{"type":"integer","minimum":1}
+            },"required":["items","total","page","pageSize"]
+        }
+    paths, operations = {}, set()
+    def add(path, method, operation):
+        key = operation["operationId"].lower()
+        if key in operations:
+            raise ValueError("Duplicate OpenAPI operation ID: " + operation["operationId"])
+        operations.add(key)
+        item = paths.setdefault(path,{})
+        if method in item:
+            raise ValueError("Duplicate OpenAPI route: " + method + " " + path)
+        item[method] = operation
+    for query in queries:
+        schema_name = "Page"+prefix+identifier(query["entity"])
+        add(query["path"],"get",{
+            "operationId":query["operationId"],"summary":query["name"],
+            "security":[{"bearerAuth":[]}],
+            "parameters":[
+                {"name":"page","in":"query","required":False,"schema":{"type":"integer","minimum":1,"default":1}},
+                {"name":"pageSize","in":"query","required":False,"schema":{"type":"integer","minimum":1,"maximum":100,"default":25}}
+            ],
+            "responses":{
+                "200":{"description":"Page of records","content":{"application/json":{"schema":{"$ref":"#/components/schemas/"+schema_name}}}},
+                "401":{"description":"Authentication required"},"403":{"description":"Permission denied"}
+            }
+        })
+    for detail in details:
+        schema_name = prefix+identifier(detail["entity"])
+        parameter = detail["routeParameter"]
+        add(detail["path"],"get",{
+            "operationId":detail["operationId"],"summary":detail["name"],
+            "security":[{"bearerAuth":[]}],
+            "parameters":[{"name":parameter,"in":"path","required":True,"schema":{"type":"string","format":"uuid"}}],
+            "responses":{
+                "200":{"description":"Record","content":{"application/json":{"schema":{"$ref":"#/components/schemas/"+schema_name}}}},
+                "401":{"description":"Authentication required"},"403":{"description":"Permission denied"},
+                "404":{"description":"Record not found"}
+            }
+        })
+    return {
+        "openapi":"3.1.0",
+        "info":{"title":prefix+" API","version":"1.0.0"},
+        "paths":{path:paths[path] for path in sorted(paths)},
+        "components":{
+            "securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},
+            "schemas":schemas
+        }
+    }
+
+
+def ts_type(type_ref, ir):
+    primitive = {
+        "uuid":"string","string":"string","bool":"boolean","byte":"number",
+        "short":"number","int":"number","long":"number","float":"number",
+        "double":"number","decimal":"number","date":"string","time":"string",
+        "datetime":"string","bytes":"string"
+    }
+    if type_ref in primitive:
+        return primitive[type_ref]
+    for item in ir.get("types", []):
+        if item["name"] == type_ref and item.get("kind") == "enum":
+            values = [value["name"] if isinstance(value,dict) else value for value in item.get("values",[])]
+            return " | ".join(literal(value) for value in values) or "string"
+    if any(item["name"] == type_ref for item in ir.get("entities", [])):
+        return prefix_type(ir, type_ref)
+    raise ValueError("Unknown TypeScript type: " + str(type_ref))
+
+
+def prefix_type(ir, name):
+    return pascal(ir["projectId"]) + identifier(name)
+
+
+def emit_typescript_client(ir, queries, details=()):
+    lines = [
+        "// <auto-generated> BusinessForge contract-derived TypeScript API client. </auto-generated>",
+        "export interface Page<T> { items: T[]; total: number; page: number; pageSize: number }",
+        "export class ApiError extends Error {",
+        "  constructor(public readonly status: number, message: string, public readonly body: unknown) { super(message); this.name = 'ApiError'; }",
+        "}", ""
+    ]
+    for entity in sorted(ir.get("entities", []), key=lambda item:item["name"]):
+        lines.append("export interface " + prefix_type(ir,entity["name"]) + " {")
+        for field in sorted(entity["fields"], key=lambda item:item["name"]):
+            name = field["name"][0].lower()+field["name"][1:]
+            value_type = ts_type(field["type"],ir)
+            if field.get("collection"):
+                value_type += "[]"
+            optional = "" if field.get("required") else "?"
+            lines.append("  " + name + optional + ": " + value_type + ";")
+        lines.extend(["}",""])
+    lines.extend([
+        "export function createApiClient(baseUrl: string, getAccessToken: () => string | null | Promise<string | null>, fetchImpl: typeof fetch = fetch) {",
+        "  return {",
+        "    async request<T>(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<T> {",
+        "      const token = await getAccessToken();",
+        "      const headers = new Headers(init.headers);",
+        "      if (token) headers.set('Authorization', 'Bearer ' + token);",
+        "      const response = await fetchImpl(baseUrl + path, { ...init, headers, signal: signal ?? init.signal ?? undefined, cache: 'no-store', redirect: 'error' });",
+        "      if (!response.ok) {",
+        "        let body: unknown = undefined;",
+        "        try { body = await response.json(); } catch { /* response may be empty */ }",
+        "        const title = body && typeof body === 'object' && 'title' in body ? String((body as {title:unknown}).title) : 'HTTP ' + response.status;",
+        "        throw new ApiError(response.status, title, body);",
+        "      }",
+        "      return await response.json() as T;",
+        "    }",
+        "  };",
+        "}",
+        "",
+        "export const openApiOperationIds = " + json.dumps(
+            [item["operationId"] for item in list(queries)+list(details)], ensure_ascii=True) + " as const;",
+        ""
+    ])
+    return "\n".join(lines)
+
+
 def emit_query_endpoints(ir, queries, details=()):
     prefix = identifier(ir["projectId"])
     prefix = prefix[0].upper() + prefix[1:]
