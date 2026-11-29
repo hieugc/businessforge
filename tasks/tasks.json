@@ -470,7 +470,7 @@
         "D-01"
       ],
       "acceptance": "Generate CRUD contracts/handlers/endpoints using ASP.NET Core + EF Core + DI; no MediatR dependency required. Reuse NSwag/OpenAPI for downstream client generation.",
-      "notes": "Declared generated collection GET query compiler and EF paginated endpoint emitter in scripts/runtime_generation.py (edeae142d02ed24456df6a5c6f77a72c82a042a2). CRM ListLeads eligible; unsupported mutations/actions not exposed. Full CRUD/DTO/versioned updates and PostgreSQL verification pending.",
+      "notes": "Declared generated collection GET query compiler and EF paginated endpoint emitter in scripts/runtime_generation.py (edeae142d02ed24456df6a5c6f77a72c82a042a2). CRM ListLeads eligible; unsupported mutations/actions not exposed. Full CRUD/DTO/versioned updates and PostgreSQL verification pending. Added explicit single UUID-key detail GET compiler and endpoint, independent Read grant, owner/workspace filter before entity lookup, duplicate route/operation checks and capability metadata. Collection frontend unchanged. No mutations or optimistic concurrency yet. Python contracts and generated CRM Release compile smoke added to CI; execution pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-02.md",
         "entry": "tools/BusinessForge.ModelGen/CrudEndpointEmitter.cs",
@@ -543,7 +543,7 @@
         "B-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Generated query uses standard ASP.NET Core JWT bearer, explicit workspace claim and role/owner filtering before count and pagination. Dedicated workspace database required. No implicit grants or global scope. Commit edeae142d02ed24456df6a5c6f77a72c82a042a2; integration auth tests and full runtime policy coverage pending.",
+      "notes": "Generated query uses standard ASP.NET Core JWT bearer, explicit workspace claim and role/owner filtering before count and pagination. Dedicated workspace database required. No implicit grants or global scope. Commit edeae142d02ed24456df6a5c6f77a72c82a042a2; integration auth tests and full runtime policy coverage pending. Detail GET requires matching workspace claim plus explicit Read grant, with owner predicate before lookup and 404 for missing/out-of-owner-scope record. Unsupported/global grants are not exposed. Actual JWT/DB authorization integration remains pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-06.md",
         "entry": "tools/BusinessForge.ModelGen/ResourcePolicyEmitter.cs",
@@ -561,7 +561,7 @@
         "BE-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Source inventory SHA-256, symlink guard, modified/added/missing checks and no-overwrite generation/initial snapshot staging. Commits c4be67a and 740a2a9. Incremental regeneration and custom extension merge are pending.",
+      "notes": "Source inventory SHA-256, symlink guard, modified/added/missing checks and no-overwrite generation/initial snapshot staging. Commits c4be67a and 740a2a9. Incremental regeneration and custom extension merge are pending. Added --previous-source carry-forward into a fresh output revision, limited to developer C# under explicit Custom directories. Rejects generated file drift, cross-project sources, symlinks and collisions; never modifies prior source. Python tests and real generated backend compile smoke added. In-place publication and worker integration remain pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-07.md",
         "entry": "tools/BusinessForge.ModelGen/GenerationWriter.cs",

@@ -78,3 +78,54 @@ def check_layout(root, projects, references):
     diagnostics += ["missing-reference:"+":".join(p) for p in sorted(expected-actual)]
     return {"status":"Failed" if diagnostics else "Passed","scope":"direct-project-references",
             "diagnostics":diagnostics}
+
+
+CUSTOM_ROOTS = ("src/App.Domain/Custom/", "src/App.Application/Custom/",
+                "src/App.Infrastructure/Custom/", "src/App.Web/Custom/")
+
+def is_custom_source(relative):
+    """Allow only developer-owned C# files in explicit extension roots."""
+    if not isinstance(relative, str) or "\\" in relative:
+        return False
+    parts = relative.split("/")
+    return (any(relative.startswith(root) for root in CUSTOM_ROOTS)
+            and all(part and not part.startswith(".") and part not in ("bin", "obj")
+                    for part in parts)
+            and relative.endswith(".cs") and not relative.lower().endswith(".g.cs"))
+
+
+def carry_custom_source(previous, stage, project_id):
+    """Carry custom source into a fresh staging directory, never edit the prior revision."""
+    if previous.is_symlink() or not previous.is_dir():
+        raise ValueError("Previous source must be a trusted generated directory")
+    if stage.resolve() == previous.resolve() or stage.resolve().is_relative_to(previous.resolve()):
+        raise ValueError("Staging must be outside previous source")
+    actual = inventory(previous)["files"]  # rejects symlinks everywhere
+    plan = json.loads((previous / "generation-plan.json").read_text(encoding="utf-8"))["plan"]
+    if plan["projectId"] != project_id:
+        raise ValueError("Previous source project mismatch")
+    record = json.loads((previous / INVENTORY_PATH).read_text(encoding="utf-8"))
+    if record.get("version") != 1 or not isinstance(record.get("files"), dict):
+        raise ValueError("Unsupported source inventory")
+    expected = record["files"]
+    if ({p: h for p, h in actual.items() if not is_custom_source(p)} !=
+            {p: h for p, h in expected.items() if not is_custom_source(p)}):
+        raise ValueError("Previous generated source differs from its inventory")
+    paths = sorted(p for p in actual if is_custom_source(p))
+    # Preflight the complete batch, including case-insensitive collisions on macOS.
+    existing = inventory(stage)["files"]
+    occupied = {p.casefold() for p in existing}
+    for relative in paths:
+        destination = stage / relative
+        if relative.casefold() in occupied or destination.exists() or destination.is_symlink():
+            raise ValueError("Custom source collision: " + relative)
+        occupied.add(relative.casefold())
+    for relative in paths:
+        data = (previous / relative).read_bytes()
+        if hashlib.sha256(data).hexdigest() != actual[relative]:
+            raise ValueError("Custom source changed while staging: " + relative)
+        destination = stage / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open("xb") as stream:
+            stream.write(data)
+    return paths

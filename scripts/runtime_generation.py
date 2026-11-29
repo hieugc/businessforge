@@ -1,4 +1,4 @@
-"""Generate explicitly granted collection queries; no implicit CRUD permissions."""
+"""Generate explicitly granted read-only queries; no implicit CRUD permissions."""
 import json
 import re
 
@@ -54,7 +54,94 @@ def compile_queries(ir):
             "fields":[identifier(f["name"]) for f in entity["fields"]]})
     return queries, skipped
 
-def emit_query_endpoints(ir, queries):
+
+def compile_details(ir, queries=()):
+    """Compile only explicitly granted, single UUID-key GET queries."""
+    entities = {e["name"]: e for e in ir["entities"]}
+    details, skipped = [], []
+    operations = {q["operationId"].lower() for q in queries}
+    routes = set()
+    for feature in sorted(ir["features"], key=lambda f: f["id"]):
+        def reject(reason):
+            skipped.append({"featureId": feature["id"], "reason": reason})
+        output = feature.get("output") or []
+        inputs = feature.get("input") or []
+        api = feature.get("api") or {}
+        entity = entities.get(feature.get("entityId"))
+        if (not entity or feature.get("kind") != "query" or feature.get("implementation") != "generated"
+                or feature.get("steps") != ["authorize", "query"] or api.get("method") != "GET"
+                or len(output) != 1 or output[0].get("collection") or output[0].get("typeRef") != entity["name"]
+                or len(inputs) != 1):
+            continue
+        parameter = inputs[0]
+        key = next((f for f in entity["fields"] if f["name"] == entity["primaryKey"]), None)
+        name = parameter.get("name")
+        route, op = api.get("path"), api.get("operationId")
+        match = re.fullmatch(r"(/api(?:/[A-Za-z0-9_-]+)+)/\{([A-Za-z_][A-Za-z0-9_]*)\}", route or "")
+        if (not key or key["type"] != "uuid" or not key.get("required")
+                or parameter.get("typeRef") != "uuid" or not parameter.get("required") or parameter.get("collection")
+                or not match or match[2] != name or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", op or "")):
+            reject("UNSUPPORTED_DETAIL_CONTRACT")
+            continue
+        workspace_roles, owner_roles = set(), set()
+        for matrix in ir["permissions"]:
+            for grant in matrix["grants"]:
+                if grant["featureId"] != feature["id"] or grant["action"] != "Read":
+                    continue
+                if grant["scopeKind"] == "workspace":
+                    workspace_roles.add(matrix["roleId"])
+                elif grant["scopeKind"] == "owner":
+                    field = next((f for f in entity["fields"]
+                                  if f["stableId"] == grant.get("scopeFieldId") and f["type"] == "uuid"), None)
+                    if field:
+                        owner_roles.add((matrix["roleId"], identifier(field["name"])))
+        if not workspace_roles and not owner_roles:
+            reject("NO_SUPPORTED_READ_GRANT")
+            continue
+        route_key = match[1].lower()
+        if route_key in routes or op.lower() in operations:
+            raise ValueError("Duplicate generated detail route or operation ID")
+        routes.add(route_key)
+        operations.add(op.lower())
+        details.append({"featureId": feature["id"], "name": feature["name"],
+                        "entity": identifier(entity["name"]), "primaryKey": identifier(key["name"]),
+                        "path": route, "routeParameter": name, "routePattern": match[1] + "/{" + name + ":guid}",
+                        "operationId": op, "workspaceRoles": sorted(workspace_roles),
+                        "ownerRoles": [{"role": r, "field": f} for r, f in sorted(owner_roles)],
+                        "fields": [identifier(f["name"]) for f in entity["fields"]]})
+    return details, skipped
+
+
+def emit_detail_lines(prefix, details):
+    lines = []
+    for detail in details:
+        entity = prefix + detail["entity"]
+        roles = " || ".join(f"user.IsInRole({literal(role)})" for role in detail["workspaceRoles"]) or "false"
+        lines.extend([
+            f'        app.MapGet({literal(detail["routePattern"])}, async Task<IResult> (ClaimsPrincipal user, {prefix}DbContext db, [Microsoft.AspNetCore.Mvc.FromRoute(Name = {literal(detail["routeParameter"])})] Guid businessKey, CancellationToken ct) =>',
+            "        {",
+            '            if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId) return Results.Forbid();',
+            f"            var query = db.Set<{entity}>().AsNoTracking();",
+            f"            if (!({roles}))", "            {"])
+        if detail["ownerRoles"]:
+            lines.append('                if (!Guid.TryParse(user.FindFirst("sub")?.Value, out var actorId) || actorId == Guid.Empty) return Results.Forbid();')
+            for i, owner in enumerate(detail["ownerRoles"]):
+                lines.append(f'                var ownerRole{i} = user.IsInRole({literal(owner["role"])});')
+            flags = " || ".join(f"ownerRole{i}" for i in range(len(detail["ownerRoles"])))
+            filters = " || ".join(f'(ownerRole{i} && e.{owner["field"]} == actorId)' for i, owner in enumerate(detail["ownerRoles"]))
+            lines.extend([f"                if (!({flags})) return Results.Forbid();",
+                          f"                query = query.Where(e => {filters});"])
+        else:
+            lines.append("                return Results.Forbid();")
+        lines.extend(["            }",
+                      f'            var item = await query.Where(e => e.{detail["primaryKey"]} == businessKey)',
+                      "                .Select(e => new { " + ", ".join("e." + f for f in detail["fields"]) + " }).SingleOrDefaultAsync(ct);",
+                      "            return item is null ? Results.NotFound() : Results.Ok(item);",
+                      f'        }}).WithName({literal(detail["operationId"])}).RequireAuthorization();'])
+    return lines
+
+
+def emit_query_endpoints(ir, queries, details=()):
     prefix = identifier(ir["projectId"])
     prefix = prefix[0].upper() + prefix[1:]
     lines = ["// <auto-generated> BusinessForge </auto-generated>",
@@ -75,7 +162,7 @@ def emit_query_endpoints(ir, queries):
             f"            var query = db.Set<{entity}>().AsNoTracking();",
             f"            if (!({roles}))", "            {"])
         if q["ownerRoles"]:
-            lines.append('                if (!Guid.TryParse(user.FindFirst("sub")?.Value, out var actorId)) return Results.Forbid();')
+            lines.append('                if (!Guid.TryParse(user.FindFirst("sub")?.Value, out var actorId) || actorId == Guid.Empty) return Results.Forbid();')
             for i, owner in enumerate(q["ownerRoles"]):
                 lines.append(f'                var ownerRole{i} = user.IsInRole({literal(owner["role"])});')
             flags = " || ".join(f"ownerRole{i}" for i in range(len(q["ownerRoles"])))
@@ -88,6 +175,7 @@ def emit_query_endpoints(ir, queries):
             "                .Select(e => new { " + ", ".join("e." + f for f in q["fields"]) + " }).ToListAsync(ct);",
             "            return Results.Ok(new { items, total, page = pageNumber, pageSize = size });",
             f'        }}).WithName({literal(q["operationId"])}).RequireAuthorization();'])
+    lines.extend(emit_detail_lines(prefix, details))
     return "\n".join(lines + ["    }","}"]) + "\n"
 
 def emit_program(project_id, has_queries):

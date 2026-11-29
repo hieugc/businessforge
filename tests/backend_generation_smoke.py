@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Compile generated read endpoints and carry-forward custom source in a fresh revision."""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from generate_application import generate
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="bf-backend-smoke-") as directory:
+        root = Path(directory)
+        manifest = json.loads((ROOT / "business/projects/crm.json").read_text())
+        manifest["features"].append({
+            "id": "CRM.LEADS.READ", "name": "ReadLead", "entityId": "Lead",
+            "kind": "query", "implementation": "generated",
+            "input": [{"id": "lead-id", "name": "leadId", "typeRef": "uuid", "required": True}],
+            "output": {"id": "lead-result", "name": "Lead", "typeRef": "Lead", "required": True},
+            "api": {"method": "GET", "path": "/api/leads/{leadId}", "operationId": "crm_leads_read"},
+            "steps": ["authorize", "query"]
+        })
+        manifest["grants"].append({"roleId":"Viewer","featureId":"CRM.LEADS.READ",
+                                   "action":"Read","scopeKind":"owner","scopeFieldId":"lead-owner-id"})
+        source = root / "crm.json"
+        source.write_text(json.dumps(manifest))
+        initial = generate(source, root / "initial")
+        custom = initial / "src/App.Application/Custom/LeadPolicy.cs"
+        custom.parent.mkdir(parents=True)
+        custom.write_bytes(b"namespace App.Application.Custom;\npublic static class LeadPolicy { public const int Version = 1; }\n")
+        updated = generate(source, root / "updated", previous=initial)
+        assert (updated / custom.relative_to(initial)).read_bytes() == custom.read_bytes()
+        capabilities = json.loads((updated / "reports/runtime-capabilities.json").read_text())
+        detail = next(item for item in capabilities["details"] if item["featureId"] == "CRM.LEADS.READ")
+        assert detail["ownerRoles"] and not detail["workspaceRoles"]
+        assert capabilities["mutationsEnabled"] is False
+        subprocess.run(["dotnet", "build", "App.slnx", "--configuration", "Release"], cwd=updated, check=True)
+        print(json.dumps({"status":"Passed","operationId":detail["operationId"],
+                          "customSourcePreserved":True,"databaseApplied":False}, indent=2))
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        print(error.stdout or "", file=sys.stderr)
+        print(error.stderr or "", file=sys.stderr)
+        raise

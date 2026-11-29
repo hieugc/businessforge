@@ -2,7 +2,7 @@
 """Generate an isolated, independent starter from the versioned GenerationPlan.
 
 Uses official .NET SDK project templates and the repository's already-pinned React/Vite
-dependencies. Supports explicitly granted collection queries only; no mutations or GitHub publication.
+dependencies. Supports explicitly granted collection and detail queries only; no mutations or GitHub publication.
 The CleanArchitecture upstream template's excluded runtime dependencies are not imported.
 """
 import argparse
@@ -110,10 +110,12 @@ def frontend(stage, ir, project_root, queries):
           "export const queries: readonly {featureId:string;name:string;path:string;fields:readonly string[]}[] = " + json.dumps(public_queries) + ";\n")
     write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
-def generate(manifest, target, verify=False):
-    from runtime_generation import compile_queries, emit_query_endpoints, emit_program
-    from generation_artifacts import reference_seeds, inventory, check_layout
+def generate(manifest, target, verify=False, previous=None):
+    from runtime_generation import compile_queries, compile_details, emit_query_endpoints, emit_program
+    from generation_artifacts import reference_seeds, inventory, check_layout, carry_custom_source
     validate_target(target)
+    if previous is not None and (target.resolve() == previous.resolve() or target.resolve().is_relative_to(previous.resolve())):
+        raise ValueError("Output must be outside previous source")
     raw = json.loads(manifest.read_text(encoding="utf-8"))
     project_id = raw["project"]
     if not re.fullmatch(r"[a-z][a-z0-9_]*", project_id) or manifest.stem != project_id:
@@ -178,12 +180,15 @@ def generate(manifest, target, verify=False):
             elif output["generatorId"] == "database" and output["contentKind"] == "CSharp":
                 write(stage, path, ef)
         queries, skipped = compile_queries(ir)
-        if queries:
+        details, detail_skipped = compile_details(ir, queries)
+        detail_ids = {d['featureId'] for d in details + detail_skipped}
+        skipped = [f for f in skipped if f['featureId'] not in detail_ids] + detail_skipped
+        if queries or details:
             add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
         web = projects["Web"].parent
-        (web / "BusinessQueryEndpoints.g.cs").write_text(emit_query_endpoints(ir, queries), encoding="utf-8")
-        (web / "Program.cs").write_text(emit_program(project_id, bool(queries)), encoding="utf-8")
-        write(stage, "reports/runtime-capabilities.json", json.dumps({"queries": queries, "unsupported": skipped,
+        (web / "BusinessQueryEndpoints.g.cs").write_text(emit_query_endpoints(ir, queries, details), encoding="utf-8")
+        (web / "Program.cs").write_text(emit_program(project_id, bool(queries or details)), encoding="utf-8")
+        write(stage, "reports/runtime-capabilities.json", json.dumps({"queries": queries, "details": details, "unsupported": skipped,
               "scope": "dedicated-workspace-database", "mutationsEnabled": False}, indent=2) + "\n")
         front = next(p["relativeRoot"] for p in plan["projects"] if p["projectId"] == "Frontend")
         frontend(stage, ir, front, queries)
@@ -193,8 +198,10 @@ def generate(manifest, target, verify=False):
         if architecture["status"] != "Passed":
             raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))
         write(stage, "README.md", "# Generated starter: " + project_id +
-              "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection query endpoints are emitted when supported. "
+              "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection and detail query endpoints are emitted when supported. "
               "Mutations, migrations and business actions remain pending. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
+        if previous is not None:
+            carry_custom_source(previous, stage, project_id)
         if verify:
             run("dotnet", "build", solution, "--configuration", "Release", cwd=stage)
             run("npm", "ci", cwd=safe_path(stage, front))
@@ -227,9 +234,10 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--verify", action="store_true", help="Build the generated starter locally")
+    parser.add_argument("--previous-source", type=Path, help="Trusted previous starter; carry developer-owned C# Custom directories into fresh output")
     args = parser.parse_args()
     try:
-        print(generate(args.manifest.resolve(), args.output.absolute(), args.verify))
+        print(generate(args.manifest.resolve(), args.output.absolute(), args.verify, args.previous_source))
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.stdout + error.stderr) from error
 

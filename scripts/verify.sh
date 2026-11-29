@@ -30,4 +30,5 @@ python3 tests/api_smoke.py
 # a pinned local tool install; never applies a migration or connects to a DB.
 if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-}" == "1" ]]; then
   python3 tests/incremental_migration_smoke.py
+  python3 tests/backend_generation_smoke.py
 fi
