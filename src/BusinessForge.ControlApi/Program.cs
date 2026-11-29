@@ -163,7 +163,20 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
     builder.Services.AddScoped<GenerationJobRegistry>();
     builder.Services.AddScoped<ProjectRevisionStore>();
-    builder.Services.AddSingleton<IGenerationExecutor, PinnedManifestGenerationExecutor>();
+    if (builder.Configuration.GetValue<bool>("Generation:EnableStarterExecutor"))
+    {
+        var generatorRoot = builder.Configuration["Generation:TrustedRepositoryRoot"]
+            ?? throw new InvalidOperationException("Generation:TrustedRepositoryRoot is required.");
+        var pythonExecutable = builder.Configuration["Generation:PythonExecutable"]
+            ?? throw new InvalidOperationException("Generation:PythonExecutable is required.");
+        builder.Services.AddSingleton<IGenerationExecutor>(services =>
+            new ApplicationStarterGenerationExecutor(
+                services.GetRequiredService<GenerationArtifactStore>(), generatorRoot, pythonExecutable));
+    }
+    else
+    {
+        builder.Services.AddSingleton<IGenerationExecutor, PinnedManifestGenerationExecutor>();
+    }
     builder.Services.AddHostedService<GenerationWorker>();
 }
 
