@@ -153,6 +153,8 @@ class MigrationSafetyTests(unittest.TestCase):
             info = inspect_bundle(bundle)
             script = _build_apply_sql(info, "operator-1", "backup-sha")
             self.assertIn("pg_advisory_lock", script)
+            self.assertLess(script.index("BEGIN;"), script.index("DO $bf$"))
+            self.assertIn("hashtext('businessforge:migration'), hashtext(current_database())", script)
             self.assertIn("BF_STALE_BASE", script)
             self.assertIn("BF_ALREADY_APPLIED", script)
             self.assertLess(

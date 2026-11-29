@@ -434,7 +434,7 @@ def _verify_backup_manifest(path, backup_path, source_fingerprint=None, require_
     record = json.loads(Path(path).read_text(encoding="utf-8"))
     payload = verify_signed_record(record)
     backup = Path(backup_path)
-    if not backup.is_file() or digest_bytes(backup.read_bytes()) != payload.get("backupSha256"):
+    if backup.is_symlink() or not backup.is_file() or digest_bytes(backup.read_bytes()) != payload.get("backupSha256"):
         raise ValueError("Backup file is missing or its SHA-256 changed")
     if source_fingerprint and payload.get("sourceFingerprint") != source_fingerprint:
         raise ValueError("Backup belongs to a different target database")
@@ -447,6 +447,7 @@ def _verify_backup_manifest(path, backup_path, source_fingerprint=None, require_
 
 
 def create_backup(review_path, output, dsn_env):
+    key = approval_key()
     review = read_review(review_path)
     if review["status"] != "ReviewRequired":
         raise ValueError("Only a pending review can be backed up")
@@ -474,7 +475,7 @@ def create_backup(review_path, output, dsn_env):
         "restoreTargetFingerprint": None,
         "restoreVerifiedUtc": None,
     }
-    record = sign_record(payload)
+    record = sign_record(payload, key)
     write_json(manifest_path, record)
     return {"backup": str(output), "manifest": str(manifest_path), "backupSha256": payload["backupSha256"], "restoreVerified": False}
 
@@ -551,9 +552,9 @@ def _build_apply_sql(info, actor, backup_sha):
     sql_sha = sql_literal(info["sqlSha256"])
     actor_sql = sql_literal(actor)
     backup_sql = sql_literal(backup_sha)
-    lock_key = sql_literal("businessforge:migration:" + info["projectId"])
     preflight = f"""
-SELECT pg_advisory_lock(hashtext('businessforge:migration'), hashtext(current_database() || ':' || {lock_key}));
+SELECT pg_advisory_lock(hashtext('businessforge:migration'), hashtext(current_database()));
+BEGIN;
 DO $bf$
 DECLARE latest_migration text;
 BEGIN
@@ -567,13 +568,13 @@ BEGIN
     IF latest_migration IS DISTINCT FROM {base} THEN
         RAISE EXCEPTION 'BF_STALE_BASE expected %, found %', {base}, latest_migration;
     END IF;
-    IF to_regclass('public."__EFMigrationsHistory"') IS NOT NULL
-       AND EXISTS (SELECT 1 FROM public."__EFMigrationsHistory" WHERE "MigrationId" = {migration}) THEN
-        RAISE EXCEPTION 'BF_ALREADY_APPLIED';
+    IF to_regclass('public."__EFMigrationsHistory"') IS NOT NULL THEN
+        IF EXISTS (SELECT 1 FROM public."__EFMigrationsHistory" WHERE "MigrationId" = {migration}) THEN
+            RAISE EXCEPTION 'BF_ALREADY_APPLIED';
+        END IF;
     END IF;
 END;
 $bf$;
-BEGIN;
 CREATE TABLE IF NOT EXISTS {RECEIPT_TABLE} (
     migration_id text PRIMARY KEY,
     project_id text NOT NULL,
@@ -591,7 +592,7 @@ INSERT INTO {RECEIPT_TABLE}
 VALUES
     ({migration}, {project}, {bundle_sha}, {sql_sha}, {base}, {actor_sql}, {backup_sql});
 COMMIT;
-SELECT pg_advisory_unlock(hashtext('businessforge:migration'), hashtext(current_database() || ':' || {lock_key}));
+SELECT pg_advisory_unlock(hashtext('businessforge:migration'), hashtext(current_database()));
 """
     return preflight + body + receipt
 
