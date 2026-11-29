@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
+from execution_graph import validate_generation_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
@@ -140,6 +141,7 @@ def generate(manifest, target, verify=False, previous=None):
         shutil.copyfile(manifest, inputs / manifest.name)
         preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", PROFILE))[0]
         plan = preview["plan"]
+        execution_order = validate_generation_plan(plan)
         ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
         ef = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true"))[0]["source"]
         inspection = json.loads(generator(inputs, "--validate-only", "true", "--inspection-preview", "true"))[0]
@@ -154,6 +156,8 @@ def generate(manifest, target, verify=False, previous=None):
         if plan["projectId"] != project_id or ir["projectId"] != project_id:
             raise ValueError("Plan project mismatch")
         write(stage, "generation-plan.json", json.dumps(preview, indent=2) + "\n")
+        write(stage, "reports/execution-graph.json", json.dumps({
+              "stepOrder": execution_order, "steps": plan["steps"]}, indent=2) + "\n")
         write(stage, "global.json", (ROOT / "global.json").read_text())
         solution = create_solution_file(stage)
         projects = {}
