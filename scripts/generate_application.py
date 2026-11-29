@@ -116,9 +116,12 @@ def frontend(stage, ir, project_root, queries, details=()):
     # JSON metadata is generated as TypeScript too, so no resolveJsonModule setting is necessary.
     write(stage, project_root + "/src/generated/resources.ts",
           "export const resources: readonly {id:string; name:string; fields:readonly string[]}[] = " + json.dumps(resources, ensure_ascii=True) + ";\n")
-    public_queries = [{k:q[k] for k in ("featureId","name","path","fields")} for q in queries]
+    public_queries = [{k:q[k] for k in ("featureId","name","path","fields","entity","primaryKey")} for q in queries]
     write(stage, project_root + "/src/generated/queries.ts",
-          "export const queries: readonly {featureId:string;name:string;path:string;fields:readonly string[]}[] = " + json.dumps(public_queries) + ";\n")
+          "export const queries: readonly {featureId:string;name:string;path:string;fields:readonly string[];entity:string;primaryKey:string}[] = " + json.dumps(public_queries) + ";\n")
+    public_details = [{k:d[k] for k in ("featureId","name","entity","path","routeParameter","primaryKey","fields")} for d in details]
+    write(stage, project_root + "/src/generated/details.ts",
+          "export const details: readonly {featureId:string;name:string;entity:string;path:string;routeParameter:string;primaryKey:string;fields:readonly string[]}[] = " + json.dumps(public_details) + ";\n")
     from runtime_generation import emit_openapi_spec, emit_typescript_client
     write(stage, "reports/openapi.json", json.dumps(emit_openapi_spec(ir, queries, details), indent=2) + "\n")
     write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details))

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { resources } from './generated/resources';
 import { queries } from './generated/queries';
+import { details } from './generated/details';
 import { ApiError, createApiClient, type Page as ApiPage } from './generated/api-client';
 
 type Page = ApiPage<Record<string,unknown>>;
@@ -12,8 +13,14 @@ function App() {
   const [page,setPage] = useState(1);
   const [data,setData] = useState<Page|null>(null);
   const [error,setError] = useState('');
+  const [selectedDetail,setSelectedDetail] = useState<{featureId:string;id:string}|null>(null);
+  const [detailData,setDetailData] = useState<Record<string,unknown>|null>(null);
+  const [detailError,setDetailError] = useState('');
+  const [detailBusy,setDetailBusy] = useState(false);
   const [busy,setBusy] = useState(false);
   const query = queries.find(q => q.featureId === selected);
+  const detail = details.find(d => d.featureId === selectedDetail?.featureId);
+  const detailForEntity = details.find(d => d.entity === query?.entity);
   useEffect(() => {
     setData(null); setError(''); setBusy(false);
     if (!token || !query) return;
@@ -26,6 +33,18 @@ function App() {
       .finally(() => {if(!controller.signal.aborted) setBusy(false);});
     return () => controller.abort();
   },[token,query,page]);
+  useEffect(() => {
+    setDetailData(null); setDetailError(''); setDetailBusy(false);
+    if (!token || !selectedDetail || !detail) return;
+    const controller = new AbortController();
+    setDetailBusy(true);
+    const path = detail.path.replace('{' + detail.routeParameter + '}', encodeURIComponent(selectedDetail.id));
+    createApiClient('', () => token).request<Record<string,unknown>>(path, {method:'GET'}, controller.signal)
+      .then(result => {if(!controller.signal.aborted) setDetailData(result);})
+      .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) setToken(''); setDetailError(String(err)); }})
+      .finally(() => {if(!controller.signal.aborted) setDetailBusy(false);});
+    return () => controller.abort();
+  },[token,selectedDetail,detail]);
   const columns = query?.fields ?? [];
   function cell(value:unknown) {
     if (value == null) return '—';
@@ -35,19 +54,20 @@ function App() {
     <h1>Application resources</h1>
     <p>Read-only business query starter. Mutations are not enabled.</p>
     {queries.length>0 && <section>
-      {token ? <button onClick={()=>{setToken('');setData(null);}}>Sign out</button> :
+      {token ? <button onClick={()=>{setToken('');setData(null);setSelectedDetail(null);}}>Sign out</button> :
       <form onSubmit={e=>{e.preventDefault();setToken(draft.trim());setDraft('');setPage(1);}}>
         <label>Access token from configured identity provider <input type="password" value={draft} onChange={e=>setDraft(e.target.value)} required autoComplete="off"/></label>
         <button>Connect</button>
       </form>}
-      <label>Query <select value={selected} onChange={e=>{setSelected(e.target.value);setPage(1);}}>
+      <label>Query <select value={selected} onChange={e=>{setSelected(e.target.value);setPage(1);setSelectedDetail(null);}}>
         {queries.map(q=><option key={q.featureId} value={q.featureId}>{q.name}</option>)}
       </select></label>
       {busy && <p role="status">Loading…</p>}
       {error && <p role="alert">{error}</p>}
-      {data && <section><p>{data.total} records</p>
-        <div style={{overflowX:'auto'}}><table cellPadding={8}><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{data.items.map((row,i)=><tr key={i}>{columns.map(c=><td key={c}>{cell(row[c[0].toLowerCase()+c.slice(1)])}</td>)}</tr>)}</tbody>
+      {selectedDetail && detail && <section><button onClick={()=>setSelectedDetail(null)}>Back to results</button><h2>{detail.name}</h2>{detailBusy && <p role="status">Loading detail…</p>}{detailError && <p role="alert">{detailError}</p>}{detailData && <dl>{Object.entries(detailData).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{cell(value)}</dd></div>)}</dl>}</section>}
+      {data && !selectedDetail && <section><p>{data.total} records</p>
+        <div style={{overflowX:'auto'}}><table cellPadding={8}><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}{detailForEntity && <th>Actions</th>}</tr></thead>
+          <tbody>{data.items.map((row,i)=><tr key={i}>{columns.map(c=><td key={c}>{cell(row[c[0].toLowerCase()+c.slice(1)])}</td>)}{detailForEntity && <td><button onClick={()=>setSelectedDetail({featureId:detailForEntity.featureId,id:String(row[detailForEntity.primaryKey[0].toLowerCase()+detailForEntity.primaryKey.slice(1)])})}>View</button></td>}</tr>)}</tbody>
         </table></div>
         <button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>Previous</button>
         <span> Page {page} </span>

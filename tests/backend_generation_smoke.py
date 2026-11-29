@@ -44,6 +44,7 @@ def main():
         assert "/api/leads" in openapi["paths"]
         assert "/api/leads/{leadId}" in openapi["paths"]
         assert (updated / "frontend/src/generated/api-client.ts").is_file()
+        assert (updated / "frontend/src/generated/details.ts").is_file()
         program = (updated / "src/App.Web/Program.cs").read_text()
         assert "AddBusinessActionHandlers()" in program
         assert (updated / "src/App.Application/Validation/BusinessValidation.g.cs").is_file()
