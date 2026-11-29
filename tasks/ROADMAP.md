@@ -6,18 +6,18 @@
 |---|---|---:|---:|---:|---:|
 | P0 | Foundation | 7 | 7 | 0 | 0 |
 | P1 | Universal Business Schema | 8 | 7 | 1 | 0 |
-| P2 | Database Generator | 5 | 0 | 0 | 5 |
+| P2 | Database Generator | 5 | 0 | 5 | 0 |
 | P3 | Backend Generator | 7 | 0 | 7 | 0 |
-| AR | Architecture Engine and Compiler | 5 | 0 | 0 | 5 |
-| P4 | Frontend Generator | 5 | 0 | 0 | 5 |
-| P5 | Business Studio | 6 | 0 | 0 | 6 |
-| P6 | Visualization | 5 | 0 | 0 | 5 |
-| P7 | Test Engine | 6 | 0 | 0 | 6 |
-| P8 | GitHub Integration | 7 | 0 | 0 | 7 |
-| P9 | CLI, Demo, MCP and Release | 6 | 0 | 0 | 6 |
-| EX | Execution Graph Extensions | 7 | 0 | 0 | 7 |
+| AR | Architecture Engine and Compiler | 5 | 0 | 5 | 0 |
+| P4 | Frontend Generator | 5 | 0 | 3 | 2 |
+| P5 | Business Studio | 6 | 0 | 2 | 4 |
+| P6 | Visualization | 5 | 0 | 1 | 4 |
+| P7 | Test Engine | 6 | 0 | 3 | 3 |
+| P8 | GitHub Integration | 7 | 0 | 4 | 3 |
+| P9 | CLI, Demo, MCP and Release | 6 | 0 | 3 | 3 |
+| EX | Execution Graph Extensions | 7 | 0 | 1 | 6 |
 | BOOT | Bootstrap Operations | 9 | 8 | 0 | 1 |
-| **Total** | | **83** | **22** | **4** | **57** |
+| **Total** | | **83** | **22** | **35** | **26** |
 
 [Architecture Engine blueprint](../docs/14-architecture-engine-blueprint.md) · [Superpowers execution plan](../docs/superpowers/README.md)
 
