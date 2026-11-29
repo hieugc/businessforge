@@ -691,12 +691,12 @@
       "id": "FE-02",
       "phase": "P4",
       "title": "OpenAPI TypeScript client generation",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "BE-02"
       ],
       "acceptance": "Generate TypeScript clients from ASP.NET Core OpenAPI using NSwag; do not hand-maintain duplicate API client types.",
-      "notes": "",
+      "notes": "Added OpenAPI 3.1 spec from generated Business IR for explicitly granted collection/detail GET operations and contract-derived TypeScript fetch client with bearer provider, AbortSignal, no-store, redirect:error and ProblemDetails-aware ApiError. Generated Release smoke verifies spec/client and Vite typecheck. NSwag/openapi-typescript generator parity and mutation clients remain open.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/FE-02.md",
         "entry": "tools/BusinessForge.ModelGen/templates/frontend/nswag.json",
