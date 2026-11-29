@@ -1404,12 +1404,12 @@
       "id": "EX-06",
       "phase": "EX",
       "title": "Custom handler/validator registry",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Generated IBusinessActionHandler<TRequest,TResponse>, feature-specific typed interfaces, descriptor metadata, duplicate-safe BusinessActionHandlerRegistry, and explicit DI registration extensions per custom action. Program registers the registry but no action route is exposed until the developer supplies and registers a handler. Remaining: async validator registry, handler execution tests, transaction/outbox/idempotency and runtime trace.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-06.md",
         "entry": "tools/BusinessForge.ModelGen/ExtensionBindingValidator.cs",

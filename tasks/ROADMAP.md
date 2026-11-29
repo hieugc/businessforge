@@ -15,9 +15,9 @@
 | P7 | Test Engine | 6 | 0 | 3 | 3 |
 | P8 | GitHub Integration | 7 | 0 | 4 | 3 |
 | P9 | CLI, Demo, MCP and Release | 6 | 0 | 3 | 3 |
-| EX | Execution Graph Extensions | 7 | 0 | 1 | 6 |
+| EX | Execution Graph Extensions | 7 | 0 | 2 | 5 |
 | BOOT | Bootstrap Operations | 9 | 8 | 0 | 1 |
-| **Total** | | **83** | **22** | **35** | **26** |
+| **Total** | | **83** | **22** | **36** | **25** |
 
 [Architecture Engine blueprint](../docs/14-architecture-engine-blueprint.md) · [Superpowers execution plan](../docs/superpowers/README.md)
 
