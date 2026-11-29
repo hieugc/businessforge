@@ -38,6 +38,16 @@ def safe_path(root, relative):
             raise ValueError("Symlink in output path")
     return result
 
+def create_solution_file(stage):
+    """Create a minimal SDK-supported .slnx document without version-specific template options."""
+    solution = stage / "App.slnx"
+    if solution.exists() or solution.is_symlink():
+        raise FileExistsError("Refusing to overwrite generated solution: " + str(solution))
+    ET.ElementTree(ET.Element("Solution")).write(
+        solution, encoding="utf-8", xml_declaration=True, short_empty_elements=True)
+    return solution
+
+
 def validate_target(target):
     if target.exists() or target.is_symlink():
         raise FileExistsError("Refusing to overwrite: " + str(target))
@@ -145,8 +155,7 @@ def generate(manifest, target, verify=False, previous=None):
             raise ValueError("Plan project mismatch")
         write(stage, "generation-plan.json", json.dumps(preview, indent=2) + "\n")
         write(stage, "global.json", (ROOT / "global.json").read_text())
-        run("dotnet", "new", "sln", "--name", "App", "--format", "slnx", cwd=stage)
-        solution = stage / "App.slnx"
+        solution = create_solution_file(stage)
         projects = {}
         for p in plan["projects"]:
             if p["projectKind"] not in ("Library", "Web"):
