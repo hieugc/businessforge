@@ -50,6 +50,23 @@ class OpenApiTests(unittest.TestCase):
         self.assertIn("CrmLead",source)
         self.assertIn("Page<T>",source)
 
+    def test_value_object_and_constants_use_declared_wire_types(self):
+        ir=with_detail()
+        ir["types"] = [
+            {"name":"CustomerCode","kind":"recordStruct","baseType":"string"},
+            {"name":"LeadSource","kind":"constants","values":["Website","Referral"]},
+        ]
+        ir["entities"][0]["fields"].extend([
+            {"name":"CustomerCode","type":"CustomerCode","required":True},
+            {"name":"Source","type":"LeadSource","required":False},
+        ])
+        queries,_=compile_queries(ir)
+        details,_=compile_details(ir,queries)
+        spec=emit_openapi_spec(ir,queries,details)
+        props=spec["components"]["schemas"]["CrmLead"]["properties"]
+        self.assertEqual(props["customerCode"],{"type":"string"})
+        self.assertEqual(props["source"],{"type":"string","enum":["Website","Referral"]})
+
     def test_unsupported_or_duplicate_operation_ids_fail_closed(self):
         ir=with_detail()
         queries,_=compile_queries(ir)

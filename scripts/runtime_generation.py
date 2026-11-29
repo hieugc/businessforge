@@ -435,8 +435,17 @@ def openapi_schema(type_ref, ir):
     if type_ref in entity_names:
         return {"$ref":"#/components/schemas/" + pascal(ir["projectId"]) + identifier(type_ref)}
     for item in ir.get("types", []):
-        if item["name"] == type_ref and item.get("kind") == "enum":
-            return {"type":"string","enum":[value["name"] if isinstance(value,dict) else value for value in item.get("values",[])]}
+        if item["name"] != type_ref:
+            continue
+        kind = item.get("kind")
+        if kind in ("enum", "constants"):
+            values = [value["name"] if isinstance(value,dict) else value for value in item.get("values",[])]
+            if not all(isinstance(value, str) for value in values):
+                raise ValueError("Unsupported OpenAPI literal type: " + str(type_ref))
+            return {"type":"string","enum":values}
+        if kind == "recordStruct":
+            # Value-object wrappers retain their declared primitive wire representation.
+            return openapi_schema(item.get("baseType"), ir)
     raise ValueError("Unknown OpenAPI type: " + str(type_ref))
 
 
