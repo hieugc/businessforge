@@ -157,12 +157,23 @@ public sealed class BootstrapSeederTests : IDisposable
     [Fact]
     public void Seeding_FailsFast_WhenBootstrapConfigIncomplete()
     {
-        // Arrange – no BootstrapAdmin section provided
-        var factory = BuildFactory(new Dictionary<string, string>());
+        // Explicitly override inherited environment configuration.
+        // An empty dictionary does not guarantee an empty configuration
+        // because environment variables may still provide BootstrapAdmin.
+        var factory = BuildFactory(new Dictionary<string, string>
+        {
+            ["BootstrapAdmin:Username"] = string.Empty,
+            ["BootstrapAdmin:Password"] = string.Empty,
+            ["BootstrapAdmin:WorkspaceName"] = string.Empty
+        });
 
-        // Act / Assert – the host should fail to start because the seeder throws
-        var ex = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
-        Assert.Contains("BootstrapAdmin", ex.Message, StringComparison.OrdinalIgnoreCase);
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => factory.CreateClient());
+
+        Assert.Contains(
+            "BootstrapAdmin",
+            ex.Message,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed record WorkspaceMeta(Guid id, string name, DateTimeOffset created_at);
