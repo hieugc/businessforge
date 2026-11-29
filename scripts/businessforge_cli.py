@@ -176,6 +176,15 @@ def run_project_tool(command, app):
     if command == "build":
         result = runner.run("dotnet", ["build","App.slnx","--configuration","Release"],
                             cwd=app,workspace=app)
+        frontend = app / "frontend"
+        if (frontend / "package.json").is_file():
+            install = runner.run("npm", ["ci"], cwd=frontend, workspace=app)
+            if install["exitCode"] != 0:
+                raise RuntimeError(install["stderr"] or install["stdout"] or "Frontend dependency install failed")
+            client = runner.run("npm", ["run","build"], cwd=frontend, workspace=app)
+            if client["exitCode"] != 0:
+                raise RuntimeError(client["stderr"] or client["stdout"] or "Frontend build failed")
+            result["stdout"] += install["stdout"] + client["stdout"]
     else:
         tests = list((app/"tests").rglob("*.csproj")) if (app/"tests").is_dir() else []
         if not tests:
