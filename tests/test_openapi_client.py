@@ -75,7 +75,7 @@ class OpenApiTests(unittest.TestCase):
         spec=emit_openapi_spec(ir,queries,details)
         props=spec["components"]["schemas"]["CrmLead"]["properties"]
         self.assertEqual(props["customerCode"],{"type":"string"})
-        self.assertEqual(props["source"],{"type":"string","enum":["Website","Referral"]})
+        self.assertEqual(props["source"],{"anyOf":[{"type":"string","enum":["Website","Referral"]},{"type":"null"}]})
         self.assertEqual(props["status"],{"type":"string","enum":["New","Qualified"]})
         self.assertEqual(props["tier"],{"type":"integer","format":"int32"})
         self.assertEqual(props["regionId"],{"type":"string","format":"uuid"})
