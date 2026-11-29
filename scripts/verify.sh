@@ -25,3 +25,9 @@ python3 tests/relationship_contract_smoke.py
 python3 tests/seed_fixture_contract_smoke.py
 node --experimental-strip-types --test studio/tests/session-api.test.mjs studio/tests/generation-api.test.mjs
 python3 tests/api_smoke.py
+
+# The real EF scaffolding smoke uses isolated temporary generated source and
+# a pinned local tool install; never applies a migration or connects to a DB.
+if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-}" == "1" ]]; then
+  python3 tests/incremental_migration_smoke.py
+fi

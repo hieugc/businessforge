@@ -396,11 +396,11 @@
         "D-01"
       ],
       "acceptance": "Use EF Core migrations/dotnet-ef; custom logic computes safe business-schema diffs, approval gates and rollback/compatibility checks.",
-      "notes": "IR pre-review plus explicit initial migration preparation in scripts/migration_preview.py (fb7904095dce0ea59a8f13790f51f5869eb09a55), reuses pinned dotnet-ef 10.0.3 with isolated design-time factory; outputs migrations and review-only idempotent SQL when run. Actual EF run, upgrade/diff migration and dependency audit pending.",
+      "notes": "IR pre-review plus explicit initial migration preparation in scripts/migration_preview.py (fb7904095dce0ea59a8f13790f51f5869eb09a55), reuses pinned dotnet-ef 10.0.3 with isolated design-time factory; outputs migrations and review-only idempotent SQL when run. Actual EF run, upgrade/diff migration and dependency audit pending. Incremental preview now stages a trusted prior migration bundle, verifies its project, SQL hash, migration inventory and lineage, uses EF has-pending-model-changes, emits bounded idempotent SQL for one appended migration, and produces NoChanges without new SQL. Added unit contracts and real CRM EF scaffolding smoke to CI. Verification pending; no automatic DB apply. D-05 initial-only application gate does not yet support incremental bundles.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-03.md",
-        "entry": "tools/BusinessForge.ModelGen/MigrationPlanner.cs",
-        "entryInSnapshot": false,
+        "entry": "scripts/migration_preview.py",
+        "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Thêm nullable column sinh ADD, bỏ column có risk high; cùng input không tạo migration mới khi schema trùng; generate/build không mở kết nối apply production."
       }
@@ -432,7 +432,7 @@
         "D-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/test_migration_safety.py and opt-in tests/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS.",
+      "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/test_migration_safety.py and opt-in tests/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS. CI #176 (27528c3) passed. Real PostgreSQL backup/restore/apply verification remains outstanding. Incremental D-03 bundles are preview-only until D-05 lineage/transaction support is validated.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-05.md",
         "entry": "scripts/migration_safety.py",
