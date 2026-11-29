@@ -54,7 +54,7 @@ class ActionContractTests(unittest.TestCase):
         self.assertIn("AssignLeadRequest", source)
         self.assertIn("Guid LeadId", source)
         self.assertIn("Guid OwnerId", source)
-        self.assertIn("Task<CrmLead>", source)
+        self.assertIn("IBusinessActionHandler<AssignLeadRequest, CrmLead>", source)
         self.assertIn("IBusinessActionHandler", source)
         self.assertNotIn("MapPost", source)
 

@@ -41,7 +41,7 @@ class PlanValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"(?i)unsafe output"):
             validate_generation_plan(plan)
         plan["outputs"]=[{"relativePath":"src/A.cs"},{"relativePath":"src/a.cs"}]
-        with self.assertRaisesRegex(ValueError,"duplicate output"):
+        with self.assertRaisesRegex(ValueError,"(?i)duplicate output"):
             validate_generation_plan(plan)
 
     def test_step_outputs_must_be_declared(self):
