@@ -2,6 +2,7 @@
 """BusinessForge project and generated-source CLI; all commands are explicit and non-destructive."""
 import argparse
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -123,7 +124,7 @@ def apply_snapshot(source, target, expected_inventory_sha256):
     digest = hashlib.sha256(record_path.read_bytes()).hexdigest()
     if not isinstance(expected_inventory_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_inventory_sha256):
         raise ValueError("Expected inventory SHA-256 is invalid")
-    if not hashlib.compare_digest(digest, expected_inventory_sha256):
+    if not hmac.compare_digest(digest, expected_inventory_sha256):
         raise ValueError("Expected inventory digest does not match")
     record = json.loads(record_path.read_text(encoding="utf-8"))
     changes = verify_inventory(source, record)
