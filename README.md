@@ -116,3 +116,8 @@ The selected default is CleanArchitecture (MIT) + permissively licensed .NET pac
 ## Dependency-first development and code generation
 
 New features must first evaluate maintained OSS packages and official code generators. Use the canonical Business Definition/IR for C#/TypeScript models, EF migrations, OpenAPI/NSwag clients, Refine resources and acceptance tests. Keep custom code only for business-specific adapters and rules. See [AGENTS.md](AGENTS.md), [docs/13-dependency-first-code-generation.md](docs/13-dependency-first-code-generation.md) and [docs/14-architecture-engine-blueprint.md](docs/14-architecture-engine-blueprint.md) for coding rules, reuse-first capabilities and the Architecture Engine plan.
+
+
+## Application factory CLI
+
+See [CLI reference](docs/08-cli-reference.md). The current entrypoint is scripts/businessforge_cli.py. It provides project manifest create/list/import, generate, diff, verified new-directory apply, and Release build/test commands. Import currently accepts a BusinessForge v1 manifest; it does not infer a manifest from arbitrary source code. The generated starter is not a production release while reports/runtime-capabilities.json reports releaseReady=false.
