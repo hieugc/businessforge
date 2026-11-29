@@ -22,6 +22,7 @@ def git(repo,*args,binary=False):
         check=True,capture_output=True,text=not binary,timeout=120).stdout
 
 def checkout(origin,base,target):
+    target = target.absolute()
     if not SHA.fullmatch(base):
         raise ValueError("Invalid base SHA")
     if target.exists() or target.is_symlink():

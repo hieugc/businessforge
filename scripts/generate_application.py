@@ -152,7 +152,7 @@ def generate(manifest, target, verify=False):
             if output["generatorId"] == "models":
                 source = cs / (prefix + ".g.cs") if output["contentKind"] == "CSharp" else ts / (project_id + ".generated.ts")
                 write(stage, path, source.read_text(encoding="utf-8"))
-            elif output["generatorId"] == "database":
+            elif output["generatorId"] == "database" and output["contentKind"] == "CSharp":
                 write(stage, path, ef)
         queries, skipped = compile_queries(ir)
         if queries:
@@ -186,6 +186,9 @@ def generate(manifest, target, verify=False):
                         shutil.rmtree(path)
         write(stage, ".gitignore", "bin/\nobj/\nnode_modules/\ndist/\n.env\n")
         write(stage, "reports/source-inventory.json", json.dumps(inventory(stage), indent=2) + "\n")
+        for output in plan["outputs"]:
+            if output["required"] and not safe_path(stage, output["relativePath"]).is_file():
+                raise ValueError("Required planned output missing: " + output["relativePath"])
         # Claim an absent destination before publication; never replace pre-existing files.
         target.mkdir()
         try:

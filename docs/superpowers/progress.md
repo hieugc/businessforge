@@ -1,5 +1,16 @@
 # SDD ledger — plan: docs/superpowers/plans/2026-11-21-businessforge-application-factory.md
 
+## 2026-11-29 — runtime query, migration preview and worker starter export
+
+Code pushed directly to main per owner request, without waiting for CI between tasks.
+- BE-02/BE-06: contract tests 2effa84, query emitter edeae14. Explicit grants, dedicated-workspace DB, OIDC JWT bearer, owner filter and bounded pagination; no undeclared CRUD.
+- D-04/BE-07/AR-04/FE-03: tests f952422, seed/inventory/conformance/React query shell c4be67a.
+- AR-05: tests dd831b6, optional starter worker ab2ffa3, inspection artifact fb79040.
+- D-03/ST-06: tests 8be4086, initial EF SQL preview and scoped Studio job explorer fb79040.
+- G-04/G-05: tests 26fc1de, detached checkout and local candidate receipt 740a2a9.
+- This commit aligns required output declarations and task registry. All new work is IN_PROGRESS; C# build, PostgreSQL integration, generated React build and E2E have not been verified. Local environment has no .NET SDK and cannot resolve github.com; new test execution is not claimed. GitHub Actions queue was not awaited.
+- Design decisions: only explicit collection queries execute; application database is dedicated to one workspace; use HTTPS issuer with audience-specific JWT, no shared ControlApi secret; initial migration preview cannot apply; worker opt-in; publication adapter never auto-pushes. No production DB or application repo was modified.
+
 ## 2026-11-28 — P1–P8 incremental implementation
 
 Owner requested proceeding with code without waiting for CI/CD between tasks. Tasks with committed but incomplete or unverified work are IN_PROGRESS; existing DONE tasks retain their previous verification. No production database migration or generated-app publication was performed.
