@@ -121,7 +121,7 @@ def frontend(stage, ir, project_root, queries):
     write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
 def generate(manifest, target, verify=False, previous=None):
-    from runtime_generation import compile_queries, compile_details, emit_query_endpoints, emit_program
+    from runtime_generation import compile_queries, compile_details, emit_query_endpoints, emit_program, compile_actions, emit_action_contracts, emit_validation_code, emit_workflow_code
     from generation_artifacts import reference_seeds, inventory, check_layout, carry_custom_source
     validate_target(target)
     if previous is not None and (target.resolve() == previous.resolve() or target.resolve().is_relative_to(previous.resolve())):
@@ -188,6 +188,16 @@ def generate(manifest, target, verify=False, previous=None):
                 write(stage, path, source.read_text(encoding="utf-8"))
             elif output["generatorId"] == "database" and output["contentKind"] == "CSharp":
                 write(stage, path, ef)
+        actions, action_skipped = compile_actions(ir)
+        validation = emit_validation_code(ir)
+        workflows = emit_workflow_code(ir)
+        if actions:
+            write(stage, "src/App.Application/Features/Actions/BusinessActionContracts.g.cs",
+                  emit_action_contracts(ir, actions))
+        if validation["source"]:
+            write(stage, "src/App.Application/Validation/BusinessValidation.g.cs", validation["source"])
+        for workflow, source in zip(workflows["workflows"], workflows["sources"]):
+            write(stage, "src/App.Domain/Workflows/" + workflow["className"] + ".g.cs", source)
         queries, skipped = compile_queries(ir)
         details, detail_skipped = compile_details(ir, queries)
         detail_ids = {d['featureId'] for d in details + detail_skipped}
@@ -197,8 +207,13 @@ def generate(manifest, target, verify=False, previous=None):
         web = projects["Web"].parent
         (web / "BusinessQueryEndpoints.g.cs").write_text(emit_query_endpoints(ir, queries, details), encoding="utf-8")
         (web / "Program.cs").write_text(emit_program(project_id, bool(queries or details)), encoding="utf-8")
-        write(stage, "reports/runtime-capabilities.json", json.dumps({"queries": queries, "details": details, "unsupported": skipped,
-              "scope": "dedicated-workspace-database", "mutationsEnabled": False}, indent=2) + "\n")
+        write(stage, "reports/runtime-capabilities.json", json.dumps({
+              "queries": queries, "details": details, "unsupported": skipped,
+              "customActions": actions, "unsupportedActions": action_skipped,
+              "validation": {k: validation[k] for k in ("implementedRuleIds", "unresolvedRuleIds", "databaseConstraintRuleIds")},
+              "workflows": workflows["workflows"], "unsupportedWorkflows": workflows["unsupported"],
+              "scope": "dedicated-workspace-database", "mutationsEnabled": False,
+              "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]}, indent=2) + "\n")
         front = next(p["relativeRoot"] for p in plan["projects"] if p["projectId"] == "Frontend")
         frontend(stage, ir, front, queries)
         write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
