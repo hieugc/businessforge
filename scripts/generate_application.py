@@ -2,7 +2,7 @@
 """Generate an isolated, independent starter from the versioned GenerationPlan.
 
 Uses official .NET SDK project templates and the repository's already-pinned React/Vite
-dependencies. This deliberately does NOT generate executable business CRUD or publish to GitHub.
+dependencies. Supports explicitly granted collection queries only; no mutations or GitHub publication.
 The CleanArchitecture upstream template's excluded runtime dependencies are not imported.
 """
 import argparse
@@ -111,6 +111,7 @@ createRoot(document.getElementById('root')!).render(<App />);
 """)
 
 def generate(manifest, target, verify=False):
+    from runtime_generation import compile_queries, emit_query_endpoints, emit_program
     validate_target(target)
     raw = json.loads(manifest.read_text(encoding="utf-8"))
     project_id = raw["project"]
@@ -162,22 +163,19 @@ def generate(manifest, target, verify=False):
                 write(stage, path, source.read_text(encoding="utf-8"))
             elif output["generatorId"] == "database":
                 write(stage, path, ef)
+        queries, skipped = compile_queries(ir)
+        if queries:
+            add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
         web = projects["Web"].parent
-        (web / "Program.cs").write_text(f"""using BusinessForge.Generated.Persistence;
-using Microsoft.EntityFrameworkCore;
-var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDbContext<{prefix}DbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Application")
-        ?? throw new InvalidOperationException("Configure ConnectionStrings__Application.")));
-var app = builder.Build();
-app.MapGet("/health", () => Results.Ok(new {{ status = "ok", stage = "starter" }}));
-app.Run();
-""", encoding="utf-8")
+        (web / "BusinessQueryEndpoints.g.cs").write_text(emit_query_endpoints(ir, queries), encoding="utf-8")
+        (web / "Program.cs").write_text(emit_program(project_id, bool(queries)), encoding="utf-8")
+        write(stage, "reports/runtime-capabilities.json", json.dumps({"queries": queries, "unsupported": skipped,
+              "scope": "dedicated-workspace-database", "mutationsEnabled": False}, indent=2) + "\n")
         front = next(p["relativeRoot"] for p in plan["projects"] if p["projectId"] == "Frontend")
         frontend(stage, ir, front)
         write(stage, "README.md", "# Generated starter: " + project_id +
-              "\n\nIndependent .NET/React source. Not a production application. Only health endpoint and model catalog are enabled. "
-              "CRUD, auth, migrations and business execution are pending. Set ConnectionStrings__Application for persistence when needed.\n")
+              "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection query endpoints are emitted when supported. "
+              "Mutations, migrations and business actions remain pending. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
         if verify:
             run("dotnet", "build", solution, "--configuration", "Release", cwd=stage)
             run("npm", "ci", cwd=safe_path(stage, front))
