@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from runtime_generation import compile_actions, emit_action_contracts, emit_validation_code, emit_workflow_code
+from runtime_generation import compile_actions, emit_action_contracts, emit_action_registration, emit_validation_code, emit_workflow_code
 from test_runtime_generation import fixture
 
 
@@ -55,6 +55,10 @@ class ActionContractTests(unittest.TestCase):
         self.assertIn("Guid LeadId", source)
         self.assertIn("Guid OwnerId", source)
         self.assertIn("IBusinessActionHandler<AssignLeadRequest, CrmLead>", source)
+        self.assertIn("IBusinessActionHandlerRegistry", source)
+        registration = emit_action_registration(actions)
+        self.assertIn("AddAssignLeadHandler<THandler>", registration)
+        self.assertIn("GetRequiredService<IAssignLeadHandler>", registration)
         self.assertIn("IBusinessActionHandler", source)
         self.assertNotIn("MapPost", source)
 

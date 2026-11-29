@@ -38,6 +38,9 @@ def main():
         assert capabilities["mutationsEnabled"] is False
         assert capabilities["releaseReady"] is False
         assert (updated / "src/App.Application/Features/Actions/BusinessActionContracts.g.cs").is_file()
+        assert (updated / "src/App.Web/BusinessActionHandlerRegistration.g.cs").is_file()
+        program = (updated / "src/App.Web/Program.cs").read_text()
+        assert "AddBusinessActionHandlers()" in program
         assert (updated / "src/App.Application/Validation/BusinessValidation.g.cs").is_file()
         assert (updated / "src/App.Domain/Workflows/LeadLifecycle.g.cs").is_file()
         subprocess.run(["dotnet", "build", "App.slnx", "--configuration", "Release"], cwd=updated, check=True)
