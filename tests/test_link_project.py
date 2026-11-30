@@ -84,6 +84,73 @@ class LinkProjectTests(unittest.TestCase):
             self.assertIn("does not exist", result.stderr)
             self.assertFalse((root / "connected-projects/missing").exists())
 
+    def test_concurrent_links_to_different_slugs_preserve_both_registry_entries(self):
+        with tempfile.TemporaryDirectory(prefix="bf-link-concurrent-") as directory:
+            root, config_path = self.make_businessforge_root(directory)
+            first_source, first_head = self.make_git_repo(root)
+            second_source = root / "second-repository"
+            subprocess.run(["git", "init", "-q", str(second_source)], check=True)
+            subprocess.run(["git", "-C", str(second_source), "config", "user.name", "BusinessForge Test"], check=True)
+            subprocess.run(["git", "-C", str(second_source), "config", "user.email", "businessforge-test@example.invalid"], check=True)
+            (second_source / "README.md").write_text("# Second project\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(second_source), "add", "README.md"], check=True)
+            subprocess.run(["git", "-C", str(second_source), "commit", "-q", "-m", "initial"], check=True)
+            second_head = subprocess.run(
+                ["git", "-C", str(second_source), "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+
+            first = subprocess.Popen(
+                ["bash", str(root / "scripts/link-project.sh"), str(first_source), "first_app"],
+                cwd=root, capture_output=True, text=True,
+            )
+            second = subprocess.Popen(
+                ["bash", str(root / "scripts/link-project.sh"), str(second_source), "second_app"],
+                cwd=root, capture_output=True, text=True,
+            )
+            first_out, first_err = first.communicate(timeout=30)
+            second_out, second_err = second.communicate(timeout=30)
+            self.assertEqual(first.returncode, 0, first_out + first_err)
+            self.assertEqual(second.returncode, 0, second_out + second_err)
+
+            registry = json.loads(config_path.read_text(encoding="utf-8"))
+            self.assertEqual(registry["first_app"]["headSha"], first_head)
+            self.assertEqual(registry["second_app"]["headSha"], second_head)
+            self.assertTrue((root / "connected-projects/first_app").is_symlink())
+            self.assertTrue((root / "connected-projects/second_app").is_symlink())
+
+    def test_concurrent_same_slug_never_removes_the_winning_link(self):
+        with tempfile.TemporaryDirectory(prefix="bf-link-same-slug-") as directory:
+            root, config_path = self.make_businessforge_root(directory)
+            first_source, _ = self.make_git_repo(root)
+            second_source = root / "second-repository"
+            subprocess.run(["git", "init", "-q", str(second_source)], check=True)
+            subprocess.run(["git", "-C", str(second_source), "config", "user.name", "BusinessForge Test"], check=True)
+            subprocess.run(["git", "-C", str(second_source), "config", "user.email", "businessforge-test@example.invalid"], check=True)
+            (second_source / "README.md").write_text("# Second project\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(second_source), "add", "README.md"], check=True)
+            subprocess.run(["git", "-C", str(second_source), "commit", "-q", "-m", "initial"], check=True)
+
+            processes = [
+                subprocess.Popen(
+                    ["bash", str(root / "scripts/link-project.sh"), str(source), "shared_app"],
+                    cwd=root, capture_output=True, text=True,
+                )
+                for source in (first_source, second_source)
+            ]
+            results = [process.communicate(timeout=30) for process in processes]
+            codes = [process.returncode for process in processes]
+            self.assertEqual(codes.count(0), 1, str(results))
+            self.assertEqual(codes.count(1), 1, str(results))
+            target = root / "connected-projects/shared_app"
+            self.assertTrue(target.is_symlink())
+            entry = json.loads(config_path.read_text(encoding="utf-8"))["shared_app"]
+            self.assertEqual(entry["source"], str(target.resolve()))
+            self.assertEqual(entry["headSha"], subprocess.run(
+                ["git", "-C", str(target), "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip())
+
     def test_invalid_slug_and_invalid_registry_fail_closed(self):
         with tempfile.TemporaryDirectory(prefix="bf-link-validation-") as directory:
             root, config_path = self.make_businessforge_root(directory)
