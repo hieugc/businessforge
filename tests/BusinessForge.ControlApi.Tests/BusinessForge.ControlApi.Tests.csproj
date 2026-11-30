@@ -11,7 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/BusinessForge.ControlApi/BusinessForge.ControlApi.csproj" />
     <ProjectReference Include="../../src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
-    <ProjectReference Include="../../tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" />
+    <Compile Include="../../tools/BusinessForge.ModelGen/AsyncPipelineEmitter.cs" Link="Execution/AsyncPipelineEmitter.cs" />
   </ItemGroup>
 
   <ItemGroup>
