@@ -1,0 +1,112 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace BusinessForge.ControlApi.Projects;
+
+public sealed record PinnedArchitectureProfile(
+    string Id, string Version, string Snapshot, string Sha256,
+    string ToolchainSnapshot, string ToolchainSha256);
+
+internal sealed record ArchitectureProfileDefinition(
+    string SchemaVersion, string Id, string Version, string DeploymentTopology,
+    string ApplicationArchitecture, string DomainModel, string CodeOrganization,
+    string ApiPresentation, string FrontendPresentation, string PersistenceProvider,
+    IReadOnlyList<string> IntegrationStyles, IReadOnlyList<string> EnabledCapabilities);
+
+/// <summary>Resolves immutable, versioned architecture and toolchain inputs for generation jobs.</summary>
+public sealed class ArchitectureProfileCatalog
+{
+    public const string SupportedProfileId = "modular-monolith-clean-ddd-vslice";
+    public const string SupportedProfileVersion = "1.0.0";
+    public const string ToolchainSnapshot =
+        "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22";
+    private const string ResourceName =
+        "BusinessForge.ControlApi.ArchitectureProfiles.modular-monolith-clean-ddd-vslice-1.0.0.json";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+
+    public PinnedArchitectureProfile Resolve(string profileId, string profileVersion)
+    {
+        if (profileId != SupportedProfileId || profileVersion != SupportedProfileVersion)
+            throw new ArgumentException("Unsupported architecture profile selection.");
+        using var stream = typeof(ArchitectureProfileCatalog).Assembly.GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidOperationException("The pinned architecture profile resource is missing.");
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var snapshot = reader.ReadToEnd();
+        var definition = ParseAndValidate(snapshot, profileId, profileVersion);
+        var canonical = JsonSerializer.Serialize(Canonicalize(definition), JsonOptions);
+        var result = new PinnedArchitectureProfile(
+            definition.Id, definition.Version, snapshot, Digest(canonical),
+            ToolchainSnapshot, Digest(ToolchainSnapshot));
+        ValidatePinned(result);
+        return result;
+    }
+
+    public static void ValidatePinned(PinnedArchitectureProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ValidatePinned(profile.Id, profile.Version, profile.Snapshot, profile.Sha256,
+            profile.ToolchainSnapshot, profile.ToolchainSha256);
+    }
+
+    public static void ValidatePinned(
+        string? profileId, string? profileVersion, string? profileSnapshot, string? profileSha256,
+        string? toolchainSnapshot, string? toolchainSha256)
+    {
+        if (string.IsNullOrWhiteSpace(profileId) || string.IsNullOrWhiteSpace(profileVersion)
+            || string.IsNullOrWhiteSpace(profileSnapshot) || string.IsNullOrWhiteSpace(profileSha256)
+            || string.IsNullOrWhiteSpace(toolchainSnapshot) || string.IsNullOrWhiteSpace(toolchainSha256))
+            throw new ArgumentException("Generation job is missing pinned profile or toolchain inputs.");
+        var definition = ParseAndValidate(profileSnapshot, profileId, profileVersion);
+        var canonical = JsonSerializer.Serialize(Canonicalize(definition), JsonOptions);
+        if (Digest(canonical) != profileSha256.ToLowerInvariant())
+            throw new ArgumentException("Pinned architecture profile digest mismatch.");
+        if (toolchainSnapshot.Length > 2000 || Digest(toolchainSnapshot) != toolchainSha256.ToLowerInvariant())
+            throw new ArgumentException("Pinned toolchain digest mismatch.");
+    }
+
+    private static ArchitectureProfileDefinition ParseAndValidate(
+        string snapshot, string profileId, string profileVersion)
+    {
+        ArchitectureProfileDefinition definition;
+        try
+        {
+            definition = JsonSerializer.Deserialize<ArchitectureProfileDefinition>(snapshot, JsonOptions)
+                ?? throw new JsonException("Profile document is empty.");
+        }
+        catch (JsonException exception)
+        {
+            throw new ArgumentException("Architecture profile snapshot is invalid.", nameof(snapshot), exception);
+        }
+
+        var capabilities = definition.EnabledCapabilities?.OrderBy(value => value, StringComparer.Ordinal).ToArray();
+        var integrations = definition.IntegrationStyles?.OrderBy(value => value, StringComparer.Ordinal).ToArray();
+        if (definition.SchemaVersion != "1.0" || definition.Id != SupportedProfileId
+            || definition.Version != SupportedProfileVersion || definition.Id != profileId
+            || definition.Version != profileVersion || definition.DeploymentTopology != "ModularMonolith"
+            || definition.ApplicationArchitecture != "CleanArchitecture" || definition.DomainModel != "DDDTactical"
+            || definition.CodeOrganization != "VerticalSlice" || definition.ApiPresentation != "MinimalApi"
+            || definition.FrontendPresentation != "ReactSPA" || definition.PersistenceProvider != "EFCorePostgreSQL"
+            || integrations is null || !integrations.SequenceEqual(new[] { "REST" }, StringComparer.Ordinal)
+            || capabilities is null || !capabilities.SequenceEqual(
+                new[] { "backend", "database", "frontend", "models", "tests" }, StringComparer.Ordinal))
+            throw new ArgumentException("Unsupported architecture profile dimensions.");
+        return definition with { IntegrationStyles = integrations, EnabledCapabilities = capabilities };
+    }
+
+    private static ArchitectureProfileDefinition Canonicalize(ArchitectureProfileDefinition definition) =>
+        definition with
+        {
+            IntegrationStyles = definition.IntegrationStyles.OrderBy(value => value, StringComparer.Ordinal).ToArray(),
+            EnabledCapabilities = definition.EnabledCapabilities.OrderBy(value => value, StringComparer.Ordinal).ToArray()
+        };
+
+    private static string Digest(string value) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
+}

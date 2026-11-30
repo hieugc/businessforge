@@ -21,6 +21,12 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.Property(item => item.ManifestVersion).HasColumnName("manifest_version").HasMaxLength(100).IsRequired();
         job.Property(item => item.ManifestSha256).HasColumnName("manifest_sha256").HasMaxLength(64).IsRequired();
         job.Property(item => item.ManifestSnapshot).HasColumnName("manifest_snapshot").HasColumnType("text").IsRequired();
+        job.Property(item => item.ArchitectureProfileId).HasColumnName("architecture_profile_id").HasMaxLength(100);
+        job.Property(item => item.ArchitectureProfileVersion).HasColumnName("architecture_profile_version").HasMaxLength(50);
+        job.Property(item => item.ArchitectureProfileSnapshot).HasColumnName("architecture_profile_snapshot").HasColumnType("text");
+        job.Property(item => item.ArchitectureProfileSha256).HasColumnName("architecture_profile_sha256").HasMaxLength(64);
+        job.Property(item => item.ToolchainSnapshot).HasColumnName("toolchain_snapshot").HasColumnType("text");
+        job.Property(item => item.ToolchainSha256).HasColumnName("toolchain_sha256").HasMaxLength(64);
         job.Property(item => item.RequestFingerprint).HasColumnName("request_fingerprint").HasMaxLength(64).IsRequired();
         job.Property(item => item.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         job.Property(item => item.WorkerId).HasColumnName("worker_id").HasMaxLength(200);

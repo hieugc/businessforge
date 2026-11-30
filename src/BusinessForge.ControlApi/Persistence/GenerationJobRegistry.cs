@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using BusinessForge.ControlApi.Persistence.Models;
+using BusinessForge.ControlApi.Projects;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -17,7 +18,24 @@ public sealed record GenerationLeaseOptions(TimeSpan Duration, int MaxAttempts)
 public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifactStore artifactStore, GenerationLeaseOptions? leaseOptions = null)
 {
     private readonly GenerationLeaseOptions _leaseOptions = leaseOptions ?? GenerationLeaseOptions.Default;
-    public async Task<(GenerationJob Job, bool Created)> CreateAsync(Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion, string manifestSha256, string manifestSnapshot, CancellationToken cancellationToken = default)
+    public Task<(GenerationJob Job, bool Created)> CreateAsync(
+        Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
+        string manifestSha256, string manifestSnapshot, CancellationToken cancellationToken = default) =>
+        CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, null, cancellationToken);
+
+    public Task<(GenerationJob Job, bool Created)> CreateAsync(
+        Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
+        string manifestSha256, string manifestSnapshot, PinnedArchitectureProfile profile,
+        CancellationToken cancellationToken = default)
+    {
+        ArchitectureProfileCatalog.ValidatePinned(profile);
+        return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, profile, cancellationToken);
+    }
+
+    private async Task<(GenerationJob Job, bool Created)> CreateCoreAsync(
+        Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
+        string manifestSha256, string manifestSnapshot, PinnedArchitectureProfile? profile,
+        CancellationToken cancellationToken)
     {
         idempotencyKey = idempotencyKey.Trim();
         if (idempotencyKey.Length is < 1 or > 200)
@@ -32,7 +50,11 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
         if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actualDigest), Encoding.ASCII.GetBytes(manifestSha256.ToLowerInvariant())))
             throw new ArgumentException("Manifest snapshot does not match its SHA-256.", nameof(manifestSnapshot));
 
-        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{projectId}\n{manifestVersion}\n{actualDigest}"))).ToLowerInvariant();
+        var fingerprintInput = profile is null
+            ? projectId + "\n" + manifestVersion + "\n" + actualDigest
+            : string.Join("\n", projectId, manifestVersion, actualDigest, profile.Id,
+                profile.Version, profile.Sha256, profile.ToolchainSha256);
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintInput))).ToLowerInvariant();
         var existing = await db.GenerationJobs.SingleOrDefaultAsync(
             job => job.WorkspaceId == workspaceId && job.IdempotencyKey == idempotencyKey,
             cancellationToken);
@@ -47,6 +69,12 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
             ManifestVersion = manifestVersion,
             ManifestSha256 = actualDigest,
             ManifestSnapshot = manifestSnapshot,
+            ArchitectureProfileId = profile?.Id,
+            ArchitectureProfileVersion = profile?.Version,
+            ArchitectureProfileSnapshot = profile?.Snapshot,
+            ArchitectureProfileSha256 = profile?.Sha256,
+            ToolchainSnapshot = profile?.ToolchainSnapshot,
+            ToolchainSha256 = profile?.ToolchainSha256,
             RequestFingerprint = fingerprint
         };
         db.GenerationJobs.Add(job);

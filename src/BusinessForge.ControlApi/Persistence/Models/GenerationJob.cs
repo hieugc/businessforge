@@ -9,6 +9,12 @@ public sealed class GenerationJob
     public string ManifestVersion { get; set; } = string.Empty;
     public string ManifestSha256 { get; set; } = string.Empty;
     public string ManifestSnapshot { get; set; } = string.Empty;
+    public string? ArchitectureProfileId { get; set; }
+    public string? ArchitectureProfileVersion { get; set; }
+    public string? ArchitectureProfileSnapshot { get; set; }
+    public string? ArchitectureProfileSha256 { get; set; }
+    public string? ToolchainSnapshot { get; set; }
+    public string? ToolchainSha256 { get; set; }
     public string RequestFingerprint { get; set; } = string.Empty;
     public ICollection<GenerationArtifact> Artifacts { get; set; } = new List<GenerationArtifact>();
     public string Status { get; set; } = "Pending";

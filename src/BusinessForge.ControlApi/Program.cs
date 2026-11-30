@@ -150,6 +150,7 @@ builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
     builder.Services.AddSingleton<WorkspaceMembershipService>();
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
+builder.Services.AddSingleton<ArchitectureProfileCatalog>();
 builder.Services.AddSingleton(new WorkspaceMigrationWizard(workspaceRoot));
 builder.Services.AddSingleton(new GenerationArtifactStore(workspaceRoot));
 builder.Services.AddOpenTelemetry()
@@ -211,6 +212,7 @@ app.MapPost("/api/projects/{projectId}/generation-jobs", async (
     HttpRequest request,
     CreateGenerationJobRequest body,
     ProjectRegistry projects,
+    ArchitectureProfileCatalog profileCatalog,
     [FromServices] GenerationJobRegistry jobs,
     WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
@@ -218,6 +220,10 @@ app.MapPost("/api/projects/{projectId}/generation-jobs", async (
     var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
     try
     {
+        var settings = await projects.GetSettingsAsync(workspaceId, projectId, cancellationToken);
+        if (settings is null)
+            return Results.NotFound();
+        var profile = profileCatalog.Resolve(settings.ArchitectureProfileId, settings.ArchitectureProfileVersion);
         var snapshot = await projects.GetManifestSnapshotAsync(workspaceId, projectId, cancellationToken);
         if (snapshot is null)
             return Results.NotFound();
@@ -226,7 +232,7 @@ app.MapPost("/api/projects/{projectId}/generation-jobs", async (
             return Results.UnprocessableEntity(new { error = "Manifest version or digest does not match the current project artifact." });
         if (!request.Headers.TryGetValue("Idempotency-Key", out var key) || key.Count != 1)
             return Results.BadRequest(new { error = "A single Idempotency-Key header is required." });
-        var (job, created) = await jobs.CreateAsync(workspaceId, key[0]!, projectId, snapshot.Version, snapshot.Sha256, snapshot.Content, cancellationToken);
+        var (job, created) = await jobs.CreateAsync(workspaceId, key[0]!, projectId, snapshot.Version, snapshot.Sha256, snapshot.Content, profile, cancellationToken);
         var location = $"/api/generation-jobs/{job.Id:D}";
         return created
             ? Results.Accepted(location, GenerationJobResponse.From(job))
@@ -596,8 +602,19 @@ public sealed record GenerationJobResponse(Guid Id, string Status, string Projec
     int AttemptCount, DateTimeOffset CreatedAt, DateTimeOffset? ClaimedAt, DateTimeOffset? CompletedAt,
     IReadOnlyList<GenerationArtifactResponse> ArtifactRefs)
 {
+    public string? ArchitectureProfileId { get; init; }
+    public string? ArchitectureProfileVersion { get; init; }
+    public string? ArchitectureProfileSha256 { get; init; }
+    public string? ToolchainSha256 { get; init; }
+
     public static GenerationJobResponse From(BusinessForge.ControlApi.Persistence.Models.GenerationJob job) => new(
         job.Id, job.Status, job.ProjectId, job.ManifestVersion, job.ManifestSha256, job.AttemptCount, job.CreatedAt,
         job.ClaimedAt, job.CompletedAt,
-        job.Artifacts.Select(item => new GenerationArtifactResponse(item.Id, item.Kind, item.RelativePath, item.Sha256, item.SizeBytes)).ToList());
+        job.Artifacts.Select(item => new GenerationArtifactResponse(item.Id, item.Kind, item.RelativePath, item.Sha256, item.SizeBytes)).ToList())
+    {
+        ArchitectureProfileId = job.ArchitectureProfileId,
+        ArchitectureProfileVersion = job.ArchitectureProfileVersion,
+        ArchitectureProfileSha256 = job.ArchitectureProfileSha256,
+        ToolchainSha256 = job.ToolchainSha256
+    };
 }
