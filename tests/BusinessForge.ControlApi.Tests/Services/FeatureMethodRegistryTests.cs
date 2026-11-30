@@ -11,36 +11,18 @@ public sealed class FeatureMethodRegistryTests
         string scope = "workspace",
         bool isAsync = true) =>
         new(
-            id,
-            "feature",
-            version,
-            new[] { LeadId() },
-            "Lead",
-            OutputCollection: false,
-            isAsync,
-            SideEffect: "read",
-            scope,
-            Implementation: "generated",
-            HandlerKey: "handlers." + id,
-            SourcePath: "features/" + id);
+            id, "feature", version, new[] { LeadId() }, "Lead",
+            false, isAsync, "read", scope, "generated",
+            "handlers." + id, "features/" + id);
 
     private static CallableDescriptor Method(
         string id,
         string version = "1.0.0",
         bool isAsync = true) =>
         new(
-            id,
-            "method",
-            version,
-            new[] { LeadId() },
-            "bool",
-            OutputCollection: false,
-            isAsync,
-            SideEffect: "pure",
-            Scope: "workspace",
-            Implementation: "custom",
-            HandlerKey: "methods." + id,
-            SourcePath: "methods/" + id);
+            id, "method", version, new[] { LeadId() }, "bool",
+            false, isAsync, "pure", "workspace", "custom",
+            "methods." + id, "methods/" + id);
 
     [Fact]
     public void Registry_indexes_feature_and_method_callables_by_stable_id_and_version()
@@ -101,6 +83,20 @@ public sealed class FeatureMethodRegistryTests
         Assert.Throws<InvalidOperationException>(() => registry.Resolve(
             syncMethod.Id, syncMethod.Version, syncMethod.Input, syncMethod.OutputType,
             syncMethod.OutputCollection, syncMethod.Scope, requireAsync: true));
+    }
+
+    [Fact]
+    public void Unknown_version_and_output_signature_mismatch_are_rejected()
+    {
+        var feature = Feature("crm.leads.list");
+        var registry = FeatureMethodRegistry.Build(new[] { feature }, Array.Empty<CallableDescriptor>());
+
+        Assert.Throws<InvalidOperationException>(() => registry.Resolve(
+            feature.Id, "2.0.0", feature.Input, feature.OutputType,
+            feature.OutputCollection, feature.Scope, requireAsync: true));
+        Assert.Throws<InvalidOperationException>(() => registry.Resolve(
+            feature.Id, feature.Version, feature.Input, "Contact",
+            feature.OutputCollection, feature.Scope, requireAsync: true));
     }
 
     [Fact]
