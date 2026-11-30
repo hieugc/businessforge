@@ -414,7 +414,7 @@
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "SeedFixtureEmitter, generated SeedFixtureApplier, embedded CRM/HRM/Inventory fixture artifacts, profile preview and contract tests committed in a390d2a522bde5a280628c74f4e1d4adf77ea233. Added tests/seed_fixture_apply_smoke.py and wired PostgreSQL Testcontainers execution into scripts/verify.sh. Self-hosted run 46355129839 passed Python 146/146, dependency audit, 122 .NET tests, ModelGen and Release build, but the final SeedProbe restore failed with NU1605 because EF Core 10.0.3 was lower than Npgsql 10.0.3's minimum 10.0.4. Corrected the SeedProbe EF Core pin to 10.0.4 in commit 55fe219. The earlier malformed Python assertion was fixed in fff0702. Re-run latest PostgreSQL smoke and verify reference isolation, idempotent second seed, and FK-failure rollback before marking DONE.",
+      "notes": "SeedFixtureEmitter, generated SeedFixtureApplier, embedded CRM/HRM/Inventory fixture artifacts, profile preview and contract tests committed in a390d2a522bde5a280628c74f4e1d4adf77ea233. Added tests/seed_fixture_apply_smoke.py and wired PostgreSQL Testcontainers execution into scripts/verify.sh. Self-hosted run 46355129839 passed Python 146/146, dependency audit, 122 .NET tests, ModelGen and Release build, but the final SeedProbe restore failed with NU1605 because EF Core 10.0.3 was lower than Npgsql 10.0.3's minimum 10.0.4. Corrected the probe EF Core pin to 10.0.4 in commit 55fe219, then pinned approved SSH.NET 2026.0.1 in e171ef4 to avoid vulnerable transitive SSH.NET 2025.1.0 warnings. The earlier malformed Python assertion was fixed in fff0702. Re-run latest PostgreSQL smoke and verify reference isolation, idempotent second seed, and FK-failure rollback before marking DONE.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-04.md",
         "entry": "tools/BusinessForge.ModelGen/SeedFixtureEmitter.cs",
@@ -1314,16 +1314,16 @@
       "id": "EX-01",
       "phase": "EX",
       "title": "Reusable feature/method registry",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Added FeatureMethodRegistry core in tools/BusinessForge.ModelGen/FeatureMethodRegistry.cs. It indexes typed feature/method callable descriptors by stable ID + semantic version; validates kinds, SemVer, side-effects, scope, implementation, handler/source metadata and unique input IDs/names; Resolve enforces exact input/output signature, scope and awaitability. Added xUnit tests at tests/BusinessForge.ControlApi.Tests/Services/FeatureMethodRegistryTests.cs for feature/method resolution, version coexistence, signature/output mismatch, scope/async mismatch and duplicate/invalid declarations. Remaining: adapt existing FeatureContract and explicit manifest methods into descriptors, integrate registry into BusinessManifestValidator and EX-02 graph binder, and prove CRM EnsureLeadAssignable reuse end-to-end. Keep IN_PROGRESS.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-01.md",
         "entry": "tools/BusinessForge.ModelGen/FeatureMethodRegistry.cs",
-        "entryInSnapshot": false,
+        "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "EnsureLeadAssignable dùng lại từ hai features, cùng ID → cùng descriptor; mismatch Guid/string phải fail trước emit."
       }
@@ -1355,7 +1355,7 @@
         "EX-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implemented Python async DAG orchestration in scripts/async_execution_graph.py (6 focused Python tests pass) and C# awaited pipeline partition/emission/runtime in tools/BusinessForge.ModelGen/AsyncPipelineEmitter.cs. The C# emitter validates unique IDs/dependencies/cycles, groups only independent ready reads with distinct DbContext identities into bounded Task.WhenAll stages, serializes writes/external/validation/background enqueue nodes, propagates CancellationToken, and maps Task.WhenAll results by stable input index. AsyncPipelineExecutor executes stages sequentially by dependency frontier, cancels in-flight sibling reads when one adapter fails, and never starts dependent writes after failure/cancellation. Added 10 focused xUnit tests (6 partition/emission + 4 runtime: overlap/write ordering, cancellation prevents write, failure cancels sibling, reverse completion mapping) in tests/BusinessForge.ControlApi.Tests/Services/AsyncPipelineEmitterTests.cs; the test project links the emitter source file rather than referencing the ModelGen executable. GitHub Actions run 46353454278 proves 146 Python tests PASS and dependency audit PASS; the D-04 smoke failures were corrected in fff0702 and 55fe219. Remaining: bind typed business execution nodes from Business IR/manifest into the emitter and pass latest C# build/xUnit CI. Keep IN_PROGRESS until integration wiring and acceptance pass.",
+      "notes": "Implemented Python async DAG orchestration in scripts/async_execution_graph.py (6 focused Python tests pass) and C# awaited pipeline partition/emission/runtime in tools/BusinessForge.ModelGen/AsyncPipelineEmitter.cs. The C# emitter validates unique IDs/dependencies/cycles, groups only independent ready reads with distinct DbContext identities into bounded Task.WhenAll stages, serializes writes/external/validation/background enqueue nodes, propagates CancellationToken, and maps Task.WhenAll results by stable input index. AsyncPipelineExecutor awaits dependency stages, cancels in-flight sibling reads when one adapter fails, and never starts dependent writes after failure/cancellation. Added 10 focused xUnit tests (6 partition/emission + 4 runtime: overlap/write ordering, cancellation prevents write, failure cancels sibling, reverse completion mapping) in tests/BusinessForge.ControlApi.Tests/Services/AsyncPipelineEmitterTests.cs; test project links emitter source rather than referencing the ModelGen executable. GitHub Actions run 46353454278 proves 146 Python tests PASS and dependency audit PASS. D-04 smoke syntax and EF Core/Npgsql version mismatch fixes are committed; SSH.NET probe pin is also aligned to approved 2026.0.1. Remaining: bind typed business execution nodes from Business IR/manifest into the emitter and pass latest C# build/xUnit CI. Keep IN_PROGRESS.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-03.md",
         "entry": "tools/BusinessForge.ModelGen/AsyncPipelineEmitter.cs",
