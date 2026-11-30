@@ -49,7 +49,7 @@ function projectSlug(value:string) {
 export async function getProjectManifest(token:string,projectId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<ProjectManifest> {
   return request('/api/projects/'+projectSlug(projectId)+'/manifest',{signal,redirect:'error'},token,fetcher);
 }
-export function commitProjectRevision(
+export async function commitProjectRevision(
   token:string,projectId:string,baseRevisionId:string|null,canonicalSnapshot:string,digest:string,
   signal?:AbortSignal,fetcher:Fetcher=fetch
 ):Promise<ProjectRevision> {
@@ -58,7 +58,7 @@ export function commitProjectRevision(
     body:JSON.stringify({baseRevisionId,canonicalSnapshot,digest})
   },token,fetcher);
 }
-export function enqueueGeneration(
+export async function enqueueGeneration(
   token:string,projectId:string,manifestVersion:string,manifestSha256:string,idempotencyKey:string,
   signal?:AbortSignal,fetcher:Fetcher=fetch
 ):Promise<GenerationJob> {
