@@ -31,4 +31,5 @@ python3 tests/api_smoke.py
 if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-}" == "1" ]]; then
   python3 tests/incremental_migration_smoke.py
   python3 tests/backend_generation_smoke.py
+  python3 tests/seed_fixture_apply_smoke.py
 fi
