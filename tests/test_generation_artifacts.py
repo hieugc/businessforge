@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1] / "scripts"))
-from generation_artifacts import reference_seeds, inventory, verify_inventory, check_layout
+from generation_artifacts import reference_seeds, inventory, verify_inventory, check_layout, is_custom_source
 
 class ArtifactTests(unittest.TestCase):
     def test_seed_catalog_uses_lookup_keys_only(self):
@@ -25,6 +25,17 @@ class ArtifactTests(unittest.TestCase):
         result=reference_seeds(ir)
         self.assertEqual(result["rows"],[])
         self.assertEqual(len(result["unsupported"]),1)
+
+    def test_custom_frontend_extensions_are_preserved_but_generated_outputs_are_not_owned(self):
+        self.assertTrue(is_custom_source("frontend/src/Custom/LeadBadge.tsx"))
+        self.assertTrue(is_custom_source("frontend/src/Custom/lead-format.ts"))
+        self.assertTrue(is_custom_source("frontend/src/Custom/theme.css"))
+        self.assertTrue(is_custom_source("src/App.Web/Custom/LeadRoutes.cs"))
+        self.assertFalse(is_custom_source("frontend/src/generated/LeadBadge.tsx"))
+        self.assertFalse(is_custom_source("frontend/src/Custom/LeadBadge.generated.ts"))
+        self.assertFalse(is_custom_source("frontend/src/Custom/LeadBadge.d.ts"))
+        self.assertFalse(is_custom_source("frontend/src/Custom/../generated/queries.ts"))
+        self.assertFalse(is_custom_source("frontend/src/Custom/.env"))
 
     def test_inventory_detects_modified_missing_and_added_files(self):
         with tempfile.TemporaryDirectory() as tmp:

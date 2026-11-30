@@ -159,17 +159,18 @@ def check_layout(root, projects, references):
 
 
 CUSTOM_ROOTS = ("src/App.Domain/Custom/", "src/App.Application/Custom/",
-                "src/App.Infrastructure/Custom/", "src/App.Web/Custom/")
+                "src/App.Infrastructure/Custom/", "src/App.Web/Custom/", "frontend/src/Custom/")
 
 def is_custom_source(relative):
-    """Allow only developer-owned C# files in explicit extension roots."""
+    """Allow developer-owned source files only in explicit backend and frontend extension roots."""
     if not isinstance(relative, str) or "\\" in relative:
         return False
     parts = relative.split("/")
     return (any(relative.startswith(root) for root in CUSTOM_ROOTS)
             and all(part and not part.startswith(".") and part not in ("bin", "obj")
                     for part in parts)
-            and relative.endswith(".cs") and not relative.lower().endswith(".g.cs"))
+            and relative.endswith((".cs", ".ts", ".tsx", ".css"))
+            and not relative.lower().endswith((".g.cs", ".g.ts", ".generated.ts", ".d.ts")))
 
 
 def carry_custom_source(previous, stage, project_id):
