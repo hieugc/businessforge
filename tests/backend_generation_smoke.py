@@ -49,6 +49,10 @@ def main():
         assert "AddBusinessActionHandlers()" in program
         assert (updated / "src/App.Application/Validation/BusinessValidation.g.cs").is_file()
         assert (updated / "src/App.Domain/Workflows/LeadLifecycle.g.cs").is_file()
+        seed_applier = (updated / "src/App.Infrastructure/SeedFixtureApplier.g.cs").read_text()
+        assert "public static class SeedFixtureApplier" in seed_applier
+        assert "class CrmDbContext" not in seed_applier
+        assert (updated / "src/App.Infrastructure/Persistence/CrmDbContext.g.cs").is_file()
         subprocess.run(["dotnet", "build", "App.slnx", "--configuration", "Release"], cwd=updated, check=True)
         print(json.dumps({"status":"Passed","operationId":detail["operationId"],
                           "customSourcePreserved":True,"databaseApplied":False}, indent=2))
