@@ -66,6 +66,58 @@ public class ProjectRegistryWorkspaceScopeTests
     }
 
     [Fact]
+    public async Task Project_settings_persist_a_supported_architecture_profile_selection()
+    {
+        var root = CreateTempRoot();
+        var registry = new ProjectRegistry(root);
+        var project = await registry.CreateAsync(
+            WorkspaceA,
+            new CreateProjectRequest("profile-app", "Profile App", null),
+            CancellationToken.None);
+
+        project.Settings.ArchitectureProfileId.Should().Be("modular-monolith-clean-ddd-vslice");
+        project.Settings.ArchitectureProfileVersion.Should().Be("1.0.0");
+
+        var updated = await registry.UpdateSettingsAsync(
+            WorkspaceA,
+            "profile-app",
+            new ProjectSettings
+            {
+                ArchitectureProfileId = "modular-monolith-clean-ddd-vslice",
+                ArchitectureProfileVersion = "1.0.0",
+                DatabaseProvider = "PostgreSQL",
+                BuildConfiguration = "Release"
+            },
+            CancellationToken.None);
+
+        updated.Should().NotBeNull();
+        updated!.ArchitectureProfileId.Should().Be("modular-monolith-clean-ddd-vslice");
+        updated.ArchitectureProfileVersion.Should().Be("1.0.0");
+        updated.BuildConfiguration.Should().Be("Release");
+
+        var persisted = await registry.GetSettingsAsync(WorkspaceA, "profile-app", CancellationToken.None);
+        persisted.Should().BeEquivalentTo(updated);
+    }
+
+    [Fact]
+    public async Task Project_settings_reject_unsupported_architecture_profile_versions()
+    {
+        var registry = new ProjectRegistry(CreateTempRoot());
+        await registry.CreateAsync(
+            WorkspaceA,
+            new CreateProjectRequest("profile-app", "Profile App", null),
+            CancellationToken.None);
+
+        await FluentActions.Invoking(() => registry.UpdateSettingsAsync(
+                WorkspaceA,
+                "profile-app",
+                new ProjectSettings { ArchitectureProfileVersion = "9.9.9" },
+                CancellationToken.None))
+            .Should().ThrowAsync<ArgumentException>()
+            .WithMessage("*Unsupported architecture profile*");
+    }
+
+    [Fact]
     public async Task GetAsync_ShouldOnlyFindProjectsInOwnWorkspace()
     {
         // Arrange
