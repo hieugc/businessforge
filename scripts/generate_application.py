@@ -238,7 +238,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
             write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
             prefix = project_id[0].upper() + project_id[1:]
             write(stage, "src/App.Infrastructure/Persistence/" + prefix + "DbContext.g.cs", ef)
-            return {"seedProfiles": seed_preview.get("profiles", {}).keys()}
+            return {"projectId": project_id, "fixtureProfile": seed_preview.get("profile", "demo")}
 
         def backend_adapter(context):
             projects = state["projects"]
@@ -260,7 +260,6 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
             skipped = [feature for feature in skipped if feature["featureId"] not in detail_ids] + detail_skipped
             if queries or details:
                 add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
-            web = projects["Web"].parent
             write(stage, "src/App.Web/BusinessQueryEndpoints.g.cs",
                   emit_query_endpoints(ir, queries, details))
             write(stage, "src/App.Web/Program.cs",

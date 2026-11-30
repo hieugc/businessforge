@@ -51,6 +51,11 @@ def main():
         assert "/api/leads/{leadId}" in openapi["paths"]
         assert (updated / "frontend/src/generated/api-client.ts").is_file()
         assert (updated / "frontend/src/generated/details.ts").is_file()
+        execution = json.loads((updated / "reports/execution-graph.json").read_text())
+        self_plan = json.loads((updated / "generation-plan.json").read_text())["plan"]
+        self_ids = [step["id"] for step in self_plan["steps"]]
+        assert execution["stepOrder"] == self_ids
+        assert all(step["implemented"] for step in self_plan["steps"])
         architecture = json.loads((updated / "reports/architecture-report.json").read_text())
         assert architecture["status"] == "Passed"
         assert architecture["profileId"] == "modular-monolith-clean-ddd-vslice"
