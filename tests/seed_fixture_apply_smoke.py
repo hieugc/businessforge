@@ -122,8 +122,7 @@ def main():
         valid = root / "valid"
         generate(manifest, valid)
         generated_applier = valid / "src/App.Infrastructure/SeedFixtureApplier.g.cs"
-        assert generated_applier.read_text(encoding="utf-8").startswith("#nullable enable\n"),
-            "Generated seed applier must declare its nullable annotation context"
+        assert generated_applier.read_text(encoding="utf-8").startswith("#nullable enable\n"), "Generated seed applier must declare its nullable annotation context"
 
         valid_output = write_probe(valid, "valid")
 
