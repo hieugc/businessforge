@@ -1350,12 +1350,12 @@
       "id": "EX-03",
       "phase": "EX",
       "title": "Async/await/parallel C# mapping",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "EX-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Implemented Python async execution orchestration in scripts/async_execution_graph.py over the validated DAG and versioned AdapterRegistry: dependency-ready steps run concurrently under max_concurrency; sync/async adapters are supported; dependency results are keyed by step ID; asyncio.Event cancellation cancels an active frontier and prevents dependent stages; adapter failure cancels sibling work; declared outputs are guarded; results are deterministic topological order. Added 6 focused tests in tests/test_async_execution_graph.py. Focused suite: 6 PASS. Full Python suite: 146 run, with 1 dependency-audit error (missing node_modules/@babel/code-frame metadata) and 1 dependency-audit failure (NuGet license resolver returned None for System.Configuration.ConfigurationManager 4.4.0). This increment is not the planned generated C# AsyncPipelineEmitter; keep IN_PROGRESS until C# Task.WhenAll emission and read/write cancellation integration tests pass.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-03.md",
         "entry": "tools/BusinessForge.ModelGen/AsyncPipelineEmitter.cs",
