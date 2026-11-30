@@ -77,6 +77,8 @@ export function ProjectWorkbench({
   const isDirty=!!(manifest&&parsed&&compact(parsed)!==compact(JSON.parse(manifest.canonicalSnapshot)));
   const parseError=draft.trim()&&!parsed?'JSON không hợp lệ hoặc thiếu mảng entities.':'';
   const selectedFieldEntity=fieldEntity||entities[0]?.name||'';
+  const relationshipFromValue=relationshipFrom||entities[0]?.name||'';
+  const relationshipToValue=relationshipTo||entities[1]?.name||'';
 
   function updateManifest(change:(value:ManifestDraft)=>void) {
     if(!parsed)return;
@@ -114,12 +116,14 @@ export function ProjectWorkbench({
     const name=relationshipName.trim();
     if(!/^[A-Z][A-Za-z0-9]*$/.test(name)){setError('Tên relationship phải là PascalCase.');return;}
     if(relationships.some(item=>item.name.toLowerCase()===name.toLowerCase())){setError('Relationship đã tồn tại.');return;}
-    if(relationshipFrom===relationshipTo){setError('Relationship phải nối hai entity khác nhau.');return;}
+    const from=relationshipFromValue;
+    const to=relationshipToValue;
+    if(!from||!to||from===to){setError('Relationship phải nối hai entity khác nhau.');return;}
     if(relationshipCardinality==='manyToMany'&&!/^[A-Za-z_][A-Za-z0-9_]*$/.test(relationshipJoinTable)){setError('Tên join table không hợp lệ.');return;}
     if(relationshipCardinality!=='manyToMany'&&!/^[A-Z][A-Za-z0-9]*$/.test(relationshipForeignKey)){setError('Foreign key phải là PascalCase.');return;}
     updateManifest(value=>{
       const relationship:Relationship={
-        name,from:relationshipFrom,to:relationshipTo,cardinality:relationshipCardinality,
+        name,from,to,cardinality:relationshipCardinality,
         onDelete:'restrict'
       };
       if(relationshipCardinality==='manyToMany')relationship.joinTable=relationshipJoinTable.trim();
@@ -149,7 +153,7 @@ export function ProjectWorkbench({
       if(reason instanceof ApiError&&reason.status===401)onSignOut();
       else if(reason instanceof ApiError&&reason.status===409)setError('Revision đã thay đổi ở phiên khác. Hãy tải lại trước khi lưu.');
       else setError(String(reason));
-    } finally {if(!controller.signal.aborted)setBusy(false);request.current=null;}
+    } finally {if(request.current===controller){if(!controller.signal.aborted)setBusy(false);request.current=null;}}
   }
   async function generate() {
     if(!manifest||isDirty||!parsed||busy)return;
@@ -179,7 +183,7 @@ export function ProjectWorkbench({
         if(reason instanceof ApiError&&reason.status===401)onSignOut();
         else setError(String(reason));
       }
-    } finally {if(!controller.signal.aborted)setLoading(false);request.current=null;}
+    } finally {if(request.current===controller){if(!controller.signal.aborted)setLoading(false);request.current=null;}}
   }
 
   return <section className="workbench">
@@ -220,7 +224,7 @@ export function ProjectWorkbench({
             </select></label>
             <label>Field<input value={fieldName} onChange={e=>setFieldName(e.target.value)} placeholder="e.g. Email" required /></label>
             <label>Type<select value={fieldType} onChange={e=>setFieldType(e.target.value)}>
-              {['uuid','string','int','long','decimal','bool','dateTime'].map(type=><option key={type}>{type}</option>)}
+              {['uuid','string','bool','byte','short','int','long','float','double','decimal','date','time','datetime','bytes'].map(type=><option key={type}>{type}</option>)}
             </select></label>
             <label className="check-label"><input type="checkbox" checked={fieldRequired} onChange={e=>setFieldRequired(e.target.checked)} />Required</label>
             <button disabled={busy||!entities.length}>Add field</button>
@@ -234,10 +238,10 @@ export function ProjectWorkbench({
           <form className="relationship-form" onSubmit={addRelationship}>
             <label>Name<input value={relationshipName} onChange={e=>setRelationshipName(e.target.value)} placeholder="e.g. LeadContacts" required /></label>
             <div className="form-two">
-              <label>From<select value={relationshipFrom} onChange={e=>setRelationshipFrom(e.target.value)} required>
+              <label>From<select value={relationshipFromValue} onChange={e=>setRelationshipFrom(e.target.value)} required>
                 {entities.map(entity=><option key={entity.name}>{entity.name}</option>)}
               </select></label>
-              <label>To<select value={relationshipTo} onChange={e=>setRelationshipTo(e.target.value)} required>
+              <label>To<select value={relationshipToValue} onChange={e=>setRelationshipTo(e.target.value)} required>
                 {entities.map(entity=><option key={entity.name}>{entity.name}</option>)}
               </select></label>
             </div>
