@@ -55,14 +55,14 @@ public sealed class AsyncPipelineEmitterTests
 
         var code = AsyncPipelineEmitter.EmitAwaitedHandler("AssignLead", graph);
 
-        Assert.Contains("Task.WhenAll(stage0Tasks)", code, StringComparison.Ordinal);
-        Assert.Contains("results[\"read-a\"] = stage0Results[0];", code, StringComparison.Ordinal);
-        Assert.Contains("results[\"read-b\"] = stage0Results[1];", code, StringComparison.Ordinal);
-        Assert.Contains("results[\"save\"] = await _executor.ExecuteAsync", code, StringComparison.Ordinal);
+        Assert.Contains("Task.WhenAll(stage0Tasks)", code);
+        Assert.Contains("results[\"read-a\"] = stage0Results[0];", code);
+        Assert.Contains("results[\"read-b\"] = stage0Results[1];", code);
+        Assert.Contains("results[\"save\"] = await _executor.ExecuteAsync", code);
         Assert.True(
-            code.IndexOf("Task.WhenAll(stage0Tasks)", StringComparison.Ordinal) <
-            code.IndexOf("results[\"save\"] = await", StringComparison.Ordinal));
-        Assert.Contains("cancellationToken", code, StringComparison.Ordinal);
+            code.IndexOf("Task.WhenAll(stage0Tasks)") <
+            code.IndexOf("results[\"save\"] = await"));
+        Assert.Contains("cancellationToken", code);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class AsyncPipelineEmitterTests
         var saveCalls = 0;
         var executor = new DelegateExecutor(async (id, dependencies, cancellationToken) =>
         {
-            if (id.StartsWith("read-", StringComparison.Ordinal))
+            if (id.StartsWith("read-"))
             {
                 if (Interlocked.Increment(ref started) == 2)
                     bothReadsStarted.TrySetResult(true);
@@ -146,7 +146,7 @@ public sealed class AsyncPipelineEmitterTests
         var saveCalls = 0;
         var executor = new DelegateExecutor(async (id, dependencies, cancellationToken) =>
         {
-            if (id.StartsWith("read-", StringComparison.Ordinal))
+            if (id.StartsWith("read-"))
             {
                 if (Interlocked.Increment(ref started) == 2)
                     bothReadsStarted.TrySetResult(true);
