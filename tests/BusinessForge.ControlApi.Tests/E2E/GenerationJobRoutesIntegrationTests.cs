@@ -132,6 +132,19 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         var body = await created.Content.ReadFromJsonAsync<GenerationJobResponse>();
         Assert.NotNull(body);
         Assert.Equal(snapshot.Sha256, body.ManifestSha256);
+        Assert.Equal(ArchitectureProfileCatalog.SupportedProfileId, body.ArchitectureProfileId);
+        Assert.Equal(ArchitectureProfileCatalog.SupportedProfileVersion, body.ArchitectureProfileVersion);
+        Assert.Equal(64, body.ArchitectureProfileSha256!.Length);
+        Assert.Equal(64, body.ToolchainSha256!.Length);
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var pinned = await scope.ServiceProvider.GetRequiredService<GenerationJobRegistry>()
+                .GetAsync(_workspaceId, body.Id);
+            Assert.NotNull(pinned);
+            Assert.NotNull(pinned!.ArchitectureProfileSnapshot);
+            Assert.NotNull(pinned.ToolchainSnapshot);
+        }
 
         using var replayRequest = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(payload) };
         replayRequest.Headers.Add("Idempotency-Key", "route-key-1");

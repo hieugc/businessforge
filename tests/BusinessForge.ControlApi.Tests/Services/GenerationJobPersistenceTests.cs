@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Projects;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 
@@ -101,6 +102,47 @@ public sealed class GenerationJobPersistenceTests : IAsyncLifetime
 
         Assert.Equal(8, claims.Count(job => job is not null));
         Assert.Equal(8, claims.Select(job => job!.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Generation_job_pins_profile_and_toolchain_and_includes_them_in_idempotency()
+    {
+        var profile = new ArchitectureProfileCatalog().Resolve(
+            ArchitectureProfileCatalog.SupportedProfileId,
+            ArchitectureProfileCatalog.SupportedProfileVersion);
+        var workspaceId = Guid.NewGuid();
+        const string manifest = "{\"schemaVersion\":\"1.0\",\"project\":\"crm\"}";
+
+        await using (var createDb = CreateDbContext())
+        {
+            var created = await CreateRegistry(createDb).CreateAsync(
+                workspaceId, "profile-key", "crm", "1.0", Digest(manifest), manifest, profile);
+            Assert.True(created.Created);
+            Assert.Equal(profile.Id, created.Job.ArchitectureProfileId);
+            Assert.Equal(profile.Version, created.Job.ArchitectureProfileVersion);
+            Assert.Equal(profile.Snapshot, created.Job.ArchitectureProfileSnapshot);
+            Assert.Equal(profile.Sha256, created.Job.ArchitectureProfileSha256);
+            Assert.Equal(profile.ToolchainSnapshot, created.Job.ToolchainSnapshot);
+            Assert.Equal(profile.ToolchainSha256, created.Job.ToolchainSha256);
+        }
+
+        await using (var replayDb = CreateDbContext())
+        {
+            var replay = await CreateRegistry(replayDb).CreateAsync(
+                workspaceId, "profile-key", "crm", "1.0", Digest(manifest), manifest, profile);
+            Assert.False(replay.Created);
+        }
+
+        var changedSnapshot = profile.ToolchainSnapshot + ";compiler-patch:2";
+        var changedToolchain = profile with
+        {
+            ToolchainSnapshot = changedSnapshot,
+            ToolchainSha256 = Digest(changedSnapshot)
+        };
+        await using var changedDb = CreateDbContext();
+        await Assert.ThrowsAsync<IdempotencyConflictException>(() =>
+            CreateRegistry(changedDb).CreateAsync(
+                workspaceId, "profile-key", "crm", "1.0", Digest(manifest), manifest, changedToolchain));
     }
 
     private static string Digest(string content) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content))).ToLowerInvariant();

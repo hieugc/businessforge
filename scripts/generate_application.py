@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
 SCHEMA = ROOT / "business/schema/project-manifest-v1.schema.json"
 PROFILE = ROOT / "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
+TOOLCHAIN_SNAPSHOT = "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22"
 
 def run(*args, cwd=ROOT):
     completed = subprocess.run(list(map(str, args)), cwd=cwd, check=True,
@@ -127,12 +128,14 @@ def frontend(stage, ir, project_root, queries, details=()):
     write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details))
     write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
-def generate(manifest, target, verify=False, previous=None):
+def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
     from runtime_generation import compile_queries, compile_details, emit_query_endpoints, emit_program, compile_actions, emit_action_contracts, emit_action_registration, emit_validation_code, emit_workflow_code
     from generation_artifacts import reference_seeds, inventory, check_layout, carry_custom_source
     validate_target(target)
     if previous is not None and (target.resolve() == previous.resolve() or target.resolve().is_relative_to(previous.resolve())):
         raise ValueError("Output must be outside previous source")
+    profile = Path(profile).resolve(strict=True)
+    profile_snapshot = profile.read_text(encoding="utf-8")
     raw = json.loads(manifest.read_text(encoding="utf-8"))
     project_id = raw["project"]
     if not re.fullmatch(r"[a-z][a-z0-9_]*", project_id) or manifest.stem != project_id:
@@ -145,7 +148,7 @@ def generate(manifest, target, verify=False, previous=None):
         inputs.mkdir()
         stage.mkdir()
         shutil.copyfile(manifest, inputs / manifest.name)
-        preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", PROFILE))[0]
+        preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", profile))[0]
         plan = preview["plan"]
         execution_order = validate_generation_plan(plan)
         ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
@@ -162,6 +165,8 @@ def generate(manifest, target, verify=False, previous=None):
         if plan["projectId"] != project_id or ir["projectId"] != project_id:
             raise ValueError("Plan project mismatch")
         write(stage, "generation-plan.json", json.dumps(preview, indent=2) + "\n")
+        write(stage, "architecture-profile.json", profile_snapshot)
+        write(stage, "toolchain.lock", TOOLCHAIN_SNAPSHOT)
         write(stage, "reports/execution-graph.json", json.dumps({
               "stepOrder": execution_order, "steps": plan["steps"]}, indent=2) + "\n")
         write(stage, "global.json", (ROOT / "global.json").read_text())
@@ -270,10 +275,11 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--verify", action="store_true", help="Build the generated starter locally")
+    parser.add_argument("--profile", type=Path, default=PROFILE, help="Exact versioned architecture profile snapshot")
     parser.add_argument("--previous-source", type=Path, help="Trusted previous starter; carry developer-owned C# Custom directories into fresh output")
     args = parser.parse_args()
     try:
-        print(generate(args.manifest.resolve(), args.output.absolute(), args.verify, args.previous_source))
+        print(generate(args.manifest.resolve(), args.output.absolute(), args.verify, args.previous_source, args.profile))
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.stdout + error.stderr) from error
 

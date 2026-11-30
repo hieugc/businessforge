@@ -27,6 +27,12 @@ def main():
         source = root / "crm.json"
         source.write_text(json.dumps(manifest))
         initial = generate(source, root / "initial")
+        assert (initial / "architecture-profile.json").read_bytes() == (
+            ROOT / "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
+        ).read_bytes()
+        assert (initial / "toolchain.lock").read_text() == (
+            "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22"
+        )
         custom = initial / "src/App.Application/Custom/LeadPolicy.cs"
         custom.parent.mkdir(parents=True)
         custom.write_bytes(b"namespace App.Application.Custom;\npublic static class LeadPolicy { public const int Version = 1; }\n")

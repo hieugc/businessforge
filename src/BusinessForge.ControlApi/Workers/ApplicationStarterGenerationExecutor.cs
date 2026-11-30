@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using BusinessForge.ControlApi.Persistence;
 using BusinessForge.ControlApi.Persistence.Models;
+using BusinessForge.ControlApi.Projects;
 
 namespace BusinessForge.ControlApi.Workers;
 
@@ -46,17 +47,37 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             throw new InvalidDataException("Manifest project mismatch.");
     }
 
+    public static void ValidatePinnedInputs(GenerationJob job)
+    {
+        try
+        {
+            ArchitectureProfileCatalog.ValidatePinned(
+                job.ArchitectureProfileId, job.ArchitectureProfileVersion,
+                job.ArchitectureProfileSnapshot, job.ArchitectureProfileSha256,
+                job.ToolchainSnapshot, job.ToolchainSha256);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidDataException("Pinned architecture profile or toolchain is invalid.", exception);
+        }
+    }
+
     public async Task<IReadOnlyCollection<GenerationArtifactInput>> GenerateAsync(GenerationJob job, CancellationToken cancellationToken)
     {
         ValidateManifest(job);
+        ValidatePinnedInputs(job);
         var prefix = ArtifactPrefix(job);
         var staging = Directory.CreateTempSubdirectory("bf-starter-").FullName;
         try
         {
             var input = Path.Combine(staging, job.ProjectId + ".json");
+            var profile = Path.Combine(staging, "architecture-profile.json");
+            var toolchain = Path.Combine(staging, "toolchain.lock");
             var target = Path.Combine(staging, "application");
             await File.WriteAllTextAsync(input, job.ManifestSnapshot, new UTF8Encoding(false), cancellationToken);
-            await RunGeneratorAsync(input, target, cancellationToken);
+            await File.WriteAllTextAsync(profile, job.ArchitectureProfileSnapshot!, new UTF8Encoding(false), cancellationToken);
+            await File.WriteAllTextAsync(toolchain, job.ToolchainSnapshot!, new UTF8Encoding(false), cancellationToken);
+            await RunGeneratorAsync(input, profile, target, cancellationToken);
 
             // Verify required receipts before collecting. The local script runs Release builds and reference conformance.
             var plan = Path.Combine(target, "generation-plan.json");
@@ -65,7 +86,9 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             var inventory = Path.Combine(target, "reports", "source-inventory.json");
             var runtime = Path.Combine(target, "reports", "runtime-capabilities.json");
             var inspection = Path.Combine(target, "reports", "business-inspection.json");
-            foreach (var required in new[] { plan, build, architecture, inventory, runtime, inspection })
+            var profileArtifact = Path.Combine(target, "architecture-profile.json");
+            var toolchainArtifact = Path.Combine(target, "toolchain.lock");
+            foreach (var required in new[] { plan, build, architecture, inventory, runtime, inspection, profileArtifact, toolchainArtifact })
                 if (!File.Exists(required))
                     throw new InvalidDataException("Required starter receipt missing.");
             using (var buildDoc = JsonDocument.Parse(await File.ReadAllTextAsync(build, cancellationToken)))
@@ -78,12 +101,23 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             using (var architectureDoc = JsonDocument.Parse(await File.ReadAllTextAsync(architecture, cancellationToken)))
                 if (architectureDoc.RootElement.GetProperty("status").GetString() != "Passed")
                     throw new InvalidDataException("Starter reference conformance failed.");
+            using (var planDoc = JsonDocument.Parse(await File.ReadAllTextAsync(plan, cancellationToken)))
+            {
+                var pinnedPlan = planDoc.RootElement.GetProperty("plan");
+                if (pinnedPlan.GetProperty("profileId").GetString() != job.ArchitectureProfileId
+                    || pinnedPlan.GetProperty("profileVersion").GetString() != job.ArchitectureProfileVersion
+                    || pinnedPlan.GetProperty("profileDigest").GetString() != job.ArchitectureProfileSha256
+                    || pinnedPlan.GetProperty("toolchainDigest").GetString() != job.ToolchainSha256)
+                    throw new InvalidDataException("Generation plan does not match the job's pinned profile/toolchain.");
+            }
 
             var archive = Path.Combine(staging, "source.zip");
             ArchiveSource(target, archive, cancellationToken);
             var results = new List<GenerationArtifactInput>();
             foreach (var item in new[] {
                 ("manifest", input, "manifest.json"),
+                ("architecture-profile", profileArtifact, "architecture-profile.json"),
+                ("toolchain", toolchainArtifact, "toolchain.lock"),
                 ("starter-source", archive, "generated-source.zip"),
                 ("generation-plan", plan, "generation-plan.json"),
                 ("build-report", build, "build-report.json"),
@@ -105,7 +139,7 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
         }
     }
 
-    private async Task RunGeneratorAsync(string input, string target, CancellationToken cancellationToken)
+    private async Task RunGeneratorAsync(string input, string profile, string target, CancellationToken cancellationToken)
     {
         var info = new ProcessStartInfo(_python)
         {
@@ -122,7 +156,7 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
         info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         info.Environment["GIT_TERMINAL_PROMPT"] = "0";
         foreach (var arg in new[] { Path.Combine(_root, "scripts", "generate_application.py"), input,
-            "--output", target, "--verify" })
+            "--profile", profile, "--output", target, "--verify" })
             info.ArgumentList.Add(arg);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(20));

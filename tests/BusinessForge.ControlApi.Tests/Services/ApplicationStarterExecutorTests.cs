@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using BusinessForge.ControlApi.Persistence.Models;
 using BusinessForge.ControlApi.Workers;
+using BusinessForge.ControlApi.Projects;
 
 namespace BusinessForge.ControlApi.Tests.Services;
 
@@ -37,6 +38,33 @@ public sealed class ApplicationStarterExecutorTests
         var first = ApplicationStarterGenerationExecutor.ArtifactPrefix(job);
         job.AttemptCount = 2;
         Assert.NotEqual(first, ApplicationStarterGenerationExecutor.ArtifactPrefix(job));
+    }
+
+    [Fact]
+    public void Pinned_profile_and_toolchain_snapshots_are_verified_before_execution()
+    {
+        var profile = new ArchitectureProfileCatalog().Resolve(
+            ArchitectureProfileCatalog.SupportedProfileId,
+            ArchitectureProfileCatalog.SupportedProfileVersion);
+        var job = Job("{\"project\":\"crm\"}");
+        job.ArchitectureProfileId = profile.Id;
+        job.ArchitectureProfileVersion = profile.Version;
+        job.ArchitectureProfileSnapshot = profile.Snapshot;
+        job.ArchitectureProfileSha256 = profile.Sha256;
+        job.ToolchainSnapshot = profile.ToolchainSnapshot;
+        job.ToolchainSha256 = profile.ToolchainSha256;
+
+        ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job);
+
+        job.ArchitectureProfileSha256 = new string('0', 64);
+        Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
+    }
+
+    [Fact]
+    public void Legacy_job_without_profile_snapshot_cannot_run_starter_generation()
+    {
+        var job = Job("{\"project\":\"crm\"}");
+        Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
     }
 
     private static GenerationJob Job(string json) => new()
