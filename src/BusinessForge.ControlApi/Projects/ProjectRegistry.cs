@@ -223,6 +223,49 @@ public sealed class ProjectRegistry
         }
     }
 
+    /// <summary>
+    /// Materializes missing architecture-profile fields during an explicit generation enqueue.
+    /// Ordinary settings reads remain side-effect free.
+    /// </summary>
+    public async Task<ProjectSettings?> GetSettingsForGenerationAsync(
+        Guid workspaceId,
+        string projectId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateSlug(projectId);
+        var layout = LayoutFor(workspaceId);
+
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var registrations = await EnsureRegistryAsync(layout, cancellationToken);
+            if (!registrations.Any(x => x.Id == projectId) || !File.Exists(ManifestPath(layout, projectId)))
+                return null;
+
+            var path = SettingsPath(layout, projectId);
+            var hasProfileSelection = false;
+            if (File.Exists(path))
+            {
+                using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, cancellationToken));
+                hasProfileSelection =
+                    document.RootElement.TryGetProperty("architectureProfileId", out _)
+                    && document.RootElement.TryGetProperty("architectureProfileVersion", out _);
+            }
+
+            var settings = await ReadSettingsAsync(layout, projectId, cancellationToken);
+            if (!hasProfileSelection)
+            {
+                Directory.CreateDirectory(layout.SettingsDirectory);
+                await WriteJsonAtomicallyAsync(path, settings, cancellationToken);
+            }
+            return settings;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public async Task<ProjectSettings?> UpdateSettingsAsync(
         Guid workspaceId,
         string projectId,

@@ -100,6 +100,40 @@ public class ProjectRegistryWorkspaceScopeTests
     }
 
     [Fact]
+    public async Task Legacy_settings_are_migrated_only_during_generation_enqueue()
+    {
+        var root = CreateTempRoot();
+        var registry = new ProjectRegistry(root);
+        await registry.CreateAsync(
+            WorkspaceA,
+            new CreateProjectRequest("legacy-profile", "Legacy Profile", null),
+            CancellationToken.None);
+        var settingsPath = Path.Combine(
+            root, ".businessforge", "workspaces", WorkspaceA.ToString("D"),
+            "project-settings", "legacy-profile.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
+        const string legacy = "{\"databaseProvider\":\"SQLite\",\"buildConfiguration\":\"Release\"}";
+        await File.WriteAllTextAsync(settingsPath, legacy);
+
+        var readOnly = await registry.GetSettingsAsync(WorkspaceA, "legacy-profile", CancellationToken.None);
+        readOnly.Should().NotBeNull();
+        readOnly!.ArchitectureProfileId.Should().Be(ArchitectureProfileCatalog.SupportedProfileId);
+        (await File.ReadAllTextAsync(settingsPath)).Should().Be(legacy);
+
+        var migrated = await registry.GetSettingsForGenerationAsync(
+            WorkspaceA, "legacy-profile", CancellationToken.None);
+        migrated.Should().NotBeNull();
+        migrated!.ArchitectureProfileId.Should().Be(ArchitectureProfileCatalog.SupportedProfileId);
+        migrated.ArchitectureProfileVersion.Should().Be(ArchitectureProfileCatalog.SupportedProfileVersion);
+        migrated.DatabaseProvider.Should().Be("SQLite");
+        migrated.BuildConfiguration.Should().Be("Release");
+
+        var persisted = await File.ReadAllTextAsync(settingsPath);
+        persisted.Should().Contain("\"architectureProfileId\": \"modular-monolith-clean-ddd-vslice\"");
+        persisted.Should().Contain("\"architectureProfileVersion\": \"1.0.0\"");
+    }
+
+    [Fact]
     public async Task Project_settings_reject_unsupported_architecture_profile_versions()
     {
         var registry = new ProjectRegistry(CreateTempRoot());

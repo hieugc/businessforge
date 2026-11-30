@@ -220,7 +220,7 @@ app.MapPost("/api/projects/{projectId}/generation-jobs", async (
     var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
     try
     {
-        var settings = await projects.GetSettingsAsync(workspaceId, projectId, cancellationToken);
+        var settings = await projects.GetSettingsForGenerationAsync(workspaceId, projectId, cancellationToken);
         if (settings is null)
             return Results.NotFound();
         var profile = profileCatalog.Resolve(settings.ArchitectureProfileId, settings.ArchitectureProfileVersion);
