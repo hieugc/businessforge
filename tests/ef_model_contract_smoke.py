@@ -27,7 +27,13 @@ class EfModelContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="bf-ef-contract-") as tmp:
             folder = Path(tmp)
             models = folder / "Models"
+            models_repeat = folder / "ModelsRepeat"
             run(*command, "--csharp", str(models), "--typescript", str(folder / "ts"))
+            run(*command, "--csharp", str(models_repeat), "--typescript", str(folder / "ts-repeat"))
+            for project in previews:
+                prefix = project[0].upper() + project[1:]
+                if (models / (prefix + ".g.cs")).read_bytes() != (models_repeat / (prefix + ".g.cs")).read_bytes():
+                    raise AssertionError("Generated model bytes changed on an unchanged input: " + project)
 
             # Each manifest compiles to an independent application persistence assembly.
             # The host references all of them and instantiates their DbContexts in one process.
