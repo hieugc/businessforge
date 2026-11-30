@@ -86,7 +86,7 @@ public sealed class ProjectRevisionStoreTests : IAsyncLifetime
     {
         var workspaceId = Guid.NewGuid();
         const string projectId = "crm";
-        const string snapshot = "{\\"project\\":\\"crm\\",\\"version\\":1}";
+        const string snapshot = """{"project":"crm","version":1}""";
 
         await using var seed = CreateDbContext();
         var revision = await new ProjectRevisionStore(seed).CommitAsync(
