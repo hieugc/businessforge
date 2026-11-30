@@ -103,7 +103,7 @@ class ProjectToolReceiptTests(unittest.TestCase):
 
     def test_build_returns_machine_readable_success_receipt_and_builds_frontend(self):
         with tempfile.TemporaryDirectory(prefix="bf app with spaces ") as tmp:
-            app = Path(tmp)
+            app = Path(tmp).resolve()
             (app / "App.slnx").write_text("<Solution />")
             (app / "frontend").mkdir()
             (app / "frontend/package.json").write_text("{}")
@@ -123,7 +123,7 @@ class ProjectToolReceiptTests(unittest.TestCase):
 
     def test_build_failure_preserves_exit_code_and_stops_before_frontend(self):
         with tempfile.TemporaryDirectory(prefix="bf-build-failure-") as tmp:
-            app = Path(tmp)
+            app = Path(tmp).resolve()
             (app / "frontend").mkdir()
             (app / "frontend/package.json").write_text("{}")
             runner = self.FakeRunner([self.result(7, "", "compiler failed")])
@@ -150,7 +150,7 @@ class ProjectToolReceiptTests(unittest.TestCase):
 
     def test_test_command_preserves_failure_receipt_for_paths_with_spaces(self):
         with tempfile.TemporaryDirectory(prefix="bf generated app ") as tmp:
-            app = Path(tmp)
+            app = Path(tmp).resolve()
             tests = app / "tests"
             tests.mkdir()
             (tests / "Generated.Tests.csproj").write_text("<Project />")

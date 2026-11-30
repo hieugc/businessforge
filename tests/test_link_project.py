@@ -102,11 +102,11 @@ class LinkProjectTests(unittest.TestCase):
 
             first = subprocess.Popen(
                 ["bash", str(root / "scripts/link-project.sh"), str(first_source), "first_app"],
-                cwd=root, capture_output=True, text=True,
+                cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             )
             second = subprocess.Popen(
                 ["bash", str(root / "scripts/link-project.sh"), str(second_source), "second_app"],
-                cwd=root, capture_output=True, text=True,
+                cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             )
             first_out, first_err = first.communicate(timeout=30)
             second_out, second_err = second.communicate(timeout=30)

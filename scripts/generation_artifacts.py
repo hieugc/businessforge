@@ -37,6 +37,7 @@ def reference_seeds(ir):
 
 INVENTORY_PATH = "reports/source-inventory.json"
 def inventory(root):
+    root = Path(root).resolve()
     files = {}
     for path in sorted(root.rglob("*")):
         if path.is_symlink():
@@ -104,7 +105,7 @@ def check_layout(root, projects, references):
         for source in sorted(path.parent.rglob("*.cs")):
             if source.is_symlink() or any(part in ("bin", "obj") for part in source.parts):
                 continue
-            relative = source.relative_to(root).as_posix()
+            relative = source.resolve().relative_to(root).as_posix()
             try:
                 lines = source.read_text(encoding="utf-8").splitlines()
             except (OSError, UnicodeDecodeError):
