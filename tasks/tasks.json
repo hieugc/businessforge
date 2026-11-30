@@ -1472,7 +1472,7 @@
       "id": "BOOT-03",
       "phase": "BOOT",
       "title": "Link an existing external project",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
