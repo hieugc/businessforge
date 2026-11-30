@@ -26,20 +26,49 @@ class EfModelContracts(unittest.TestCase):
         self.assertEqual(set(previews), {"crm", "hrm", "inventory"})
         with tempfile.TemporaryDirectory(prefix="bf-ef-contract-") as tmp:
             folder = Path(tmp)
-            run(*command, "--csharp", str(folder / "Models"), "--typescript", str(folder / "ts"))
+            models = folder / "Models"
+            run(*command, "--csharp", str(models), "--typescript", str(folder / "ts"))
+
+            # Each manifest compiles to an independent application persistence assembly.
+            # The host references all of them and instantiates their DbContexts in one process.
+            project_files = []
             for project, preview in previews.items():
-                (folder / (project + ".Context.g.cs")).write_text(preview["source"], encoding="utf-8")
-            (folder / "Probe.csproj").write_text(
+                prefix = project[0].upper() + project[1:]
+                assembly = folder / (prefix + "Persistence")
+                assembly.mkdir()
+                project_file = assembly / (prefix + "Persistence.csproj")
+                project_file.write_text(
+                    '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'
+                    '<TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings>'
+                    '<Nullable>enable</Nullable><AssemblyName>' + prefix + '.Generated.Persistence</AssemblyName>'
+                    '</PropertyGroup><ItemGroup>'
+                    '<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />'
+                    '</ItemGroup></Project>', encoding="utf-8")
+                (assembly / (prefix + ".g.cs")).write_bytes((models / (prefix + ".g.cs")).read_bytes())
+                (assembly / (prefix + "DbContext.g.cs")).write_text(preview["source"], encoding="utf-8")
+                project_files.append(project_file)
+
+            host = folder / "Host"
+            host.mkdir()
+            references = "".join(
+                '<ProjectReference Include="../' + project.parent.name + '/' + project.name + '" />'
+                for project in project_files
+            )
+            (host / "Host.csproj").write_text(
                 '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
                 '<TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings>'
-                '<Nullable>enable</Nullable></PropertyGroup><ItemGroup>'
+                '<Nullable>enable</Nullable></PropertyGroup><ItemGroup>' + references +
                 '<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />'
                 '</ItemGroup></Project>', encoding="utf-8")
-            (folder / "Program.cs").write_text("""
+            (host / "Program.cs").write_text("""
 using Microsoft.EntityFrameworkCore;
 using BusinessForge.Generated.Models;
 using BusinessForge.Generated.Persistence;
 static void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
+Check(typeof(CrmDbContext).Assembly != typeof(InventoryDbContext).Assembly,
+    "CRM and Inventory contexts must be in separate assemblies");
+Check(typeof(CrmDbContext).Assembly != typeof(HrmDbContext).Assembly,
+    "CRM and HRM contexts must be in separate assemblies");
 using var crm = new CrmDbContext(new DbContextOptionsBuilder<CrmDbContext>()
     .UseNpgsql("Host=localhost;Database=unused").Options);
 using var inventory = new InventoryDbContext(new DbContextOptionsBuilder<InventoryDbContext>()
@@ -57,7 +86,7 @@ Check(inventory.Model.FindEntityType(typeof(InventoryProduct)) != null, "invento
 Check(hrm.Model.FindEntityType(typeof(HrmEmployee)) != null, "hrm model");
 Check(crm.Model.FindEntityType(typeof(InventoryProduct)) == null, "project isolation");
 """, encoding="utf-8")
-            run("dotnet", "run", "--configuration", "Release", "--project", str(folder / "Probe.csproj"), cwd=folder)
+            run("dotnet", "run", "--configuration", "Release", "--project", str(host / "Host.csproj"), cwd=folder)
 
     def test_one_to_one_and_many_to_many_constraints_are_compiled(self):
         with tempfile.TemporaryDirectory(prefix="bf-ef-relations-") as tmp:
