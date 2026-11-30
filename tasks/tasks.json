@@ -747,12 +747,12 @@
       "id": "FE-05",
       "phase": "P4",
       "title": "Custom UI extensions, regenerate protection",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "FE-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Preserve custom TypeScript/TSX/CSS source in frontend/src/Custom during incremental regeneration; inventory verification and collision checks apply. Typed extension slots and compatibility diagnostics remain open.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/FE-05.md",
         "entry": "tools/BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts",
