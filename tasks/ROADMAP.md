@@ -9,7 +9,7 @@
 | P2 | Database Generator | 5 | 0 | 5 | 0 |
 | P3 | Backend Generator | 7 | 0 | 7 | 0 |
 | AR | Architecture Engine and Compiler | 5 | 0 | 5 | 0 |
-| P4 | Frontend Generator | 5 | 0 | 4 | 1 |
+| P4 | Frontend Generator | 5 | 0 | 5 | 0 |
 | P5 | Business Studio | 6 | 0 | 2 | 4 |
 | P6 | Visualization | 5 | 0 | 1 | 4 |
 | P7 | Test Engine | 6 | 0 | 3 | 3 |
@@ -17,7 +17,7 @@
 | P9 | CLI, Demo, MCP and Release | 6 | 0 | 3 | 3 |
 | EX | Execution Graph Extensions | 7 | 0 | 2 | 5 |
 | BOOT | Bootstrap Operations | 9 | 8 | 1 | 0 |
-| **Total** | | **83** | **22** | **38** | **23** |
+| **Total** | | **83** | **22** | **39** | **22** |
 
 [Architecture Engine blueprint](../docs/14-architecture-engine-blueprint.md) · [Superpowers execution plan](../docs/superpowers/README.md)
 
