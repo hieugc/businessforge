@@ -75,7 +75,7 @@ class ArtifactTests(unittest.TestCase):
             result=check_layout(root,projects,[])
             self.assertEqual(result["status"],"Failed")
             self.assertIn("forbidden-package:Domain:Microsoft.EntityFrameworkCore",result["diagnostics"])
-            self.assertTrue(any(item.startswith("forbidden-using:Domain:") and ":Bad.cs:1:" in item for item in result["diagnostics"]))
+            self.assertTrue(any(item.startswith("forbidden-using:Domain:") and item.endswith("Bad.cs:1:Microsoft.EntityFrameworkCore") for item in result["diagnostics"]))
 
     def test_layout_rejects_direct_dbcontext_construction_in_generated_endpoints(self):
         with tempfile.TemporaryDirectory() as tmp:
