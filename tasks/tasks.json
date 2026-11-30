@@ -752,7 +752,7 @@
         "FE-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Preserve custom TypeScript/TSX/CSS source in frontend/src/Custom during incremental regeneration; inventory verification and collision checks apply. Typed extension slots and compatibility diagnostics remain open.",
+      "notes": "Added frontend custom-source preservation for frontend/src/Custom (.ts/.tsx/.css), with inventory verification, traversal/generated-file exclusion and collision rejection; focused allowlist tests are committed in the FE-05 implementation. Studio manifest/revision/generation APIs now convert invalid project identifiers into rejected Promises consistently; regression coverage spans getProjectManifest, commitProjectRevision and enqueueGeneration (test commit 07f1163, fix commit 839f3e3). CI verification for the fix is queued; do not mark DONE yet. Remaining: typed extension-slot/override registry, slot compatibility and missing-slot diagnostics, mount/fallback tests, full Release CI evidence.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/FE-05.md",
         "entry": "tools/BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts",
