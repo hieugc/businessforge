@@ -42,8 +42,38 @@ export function createProject(token: string, draft: ProjectDraft, signal?: Abort
   return request('/api/projects', {method:'POST', signal, body: JSON.stringify(draft)}, token, fetcher);
 }
 
+function projectSlug(value:string) {
+  if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value)) throw new Error('Invalid project identifier');
+  return value;
+}
+export function getProjectManifest(token:string,projectId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<ProjectManifest> {
+  return request('/api/projects/'+projectSlug(projectId)+'/manifest',{signal,redirect:'error'},token,fetcher);
+}
+export function commitProjectRevision(
+  token:string,projectId:string,baseRevisionId:string|null,canonicalSnapshot:string,digest:string,
+  signal?:AbortSignal,fetcher:Fetcher=fetch
+):Promise<ProjectRevision> {
+  return request('/api/projects/'+projectSlug(projectId)+'/revisions',{
+    method:'POST',signal,redirect:'error',
+    body:JSON.stringify({baseRevisionId,canonicalSnapshot,digest})
+  },token,fetcher);
+}
+export function enqueueGeneration(
+  token:string,projectId:string,manifestVersion:string,manifestSha256:string,idempotencyKey:string,
+  signal?:AbortSignal,fetcher:Fetcher=fetch
+):Promise<GenerationJob> {
+  if(!idempotencyKey || idempotencyKey.length>200) throw new Error('Invalid idempotency key');
+  return request('/api/projects/'+projectSlug(projectId)+'/generation-jobs',{
+    method:'POST',signal,redirect:'error',
+    headers:{'Idempotency-Key':idempotencyKey},
+    body:JSON.stringify({manifestVersion,manifestSha256})
+  },token,fetcher);
+}
+
 export type ArtifactRef = {id:string;kind:string;relativePath:string;sha256:string;sizeBytes:number};
-export type GenerationJob = {id:string;status:string;projectId:string;manifestVersion:string;manifestSha256:string;artifactRefs:ArtifactRef[]};
+export type ProjectManifest = {projectId:string;schemaVersion:string;revisionId:string|null;digest:string;canonicalSnapshot:string};
+export type ProjectRevision = {id:string;workspaceId:string;projectId:string;parentRevisionId:string|null;digest:string;canonicalSnapshot:string;createdAt:string};
+export type GenerationJob = {id:string;status:string;projectId:string;manifestVersion:string;manifestSha256:string;architectureProfileId?:string;architectureProfileVersion?:string;architectureProfileSha256?:string;toolchainSha256?:string;artifactRefs:ArtifactRef[]};
 function guid(value:string) {
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new Error('Invalid identifier');
   return value;

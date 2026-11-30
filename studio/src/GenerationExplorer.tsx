@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {ApiError,getGenerationJob,getArtifactJson,artifactDownload} from './session-api';
 import type {Session,GenerationJob,ArtifactRef} from './session-api';
 
-export function GenerationExplorer({session,onSignOut}:{session:Session;onSignOut:()=>void}) {
+export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Session;onSignOut:()=>void;initialJobId?:string}) {
   const [id,setId]=useState('');
   const [job,setJob]=useState<GenerationJob|null>(null);
   const [report,setReport]=useState('');
@@ -10,6 +10,20 @@ export function GenerationExplorer({session,onSignOut}:{session:Session;onSignOu
   const [busy,setBusy]=useState(false);
   const request=useRef<AbortController|null>(null);
   useEffect(()=>()=>request.current?.abort(),[]);
+  useEffect(()=>{
+    if(!initialJobId)return;
+    const controller=new AbortController();
+    request.current=controller;
+    setId(initialJobId);setBusy(true);setError('');
+    getGenerationJob(session.token,initialJobId,controller.signal).then(data=>{
+      if(!controller.signal.aborted)setJob(data);
+    }).catch(reason=>{
+      if(controller.signal.aborted)return;
+      if(reason instanceof ApiError&&reason.status===401)onSignOut();
+      else setError(String(reason));
+    }).finally(()=>{if(!controller.signal.aborted)setBusy(false);});
+    return ()=>controller.abort();
+  },[initialJobId,session.token,onSignOut]);
   async function perform(action:(signal:AbortSignal)=>Promise<void>) {
     request.current?.abort();
     const controller=new AbortController();

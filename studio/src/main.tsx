@@ -4,6 +4,7 @@ import { ApiError, login, listProjects, createProject } from './session-api';
 import type { Project, Session } from './session-api';
 import './style.css';
 import { GenerationExplorer } from './GenerationExplorer';
+import { ProjectWorkbench } from './ProjectWorkbench';
 
 function SignIn({ onLogin }: { onLogin: (session: Session) => void }) {
   const [username, setUsername] = useState('');
@@ -43,6 +44,7 @@ function SignIn({ onLogin }: { onLogin: (session: Session) => void }) {
 
 function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
@@ -86,6 +88,9 @@ function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => 
       mutation.current = null;
     }
   }
+  if (selectedProject) return <ProjectWorkbench
+    session={session} project={selectedProject} onBack={() => setSelectedProject(null)} onSignOut={onSignOut}
+  />;
   return <>
     <section className="hero"><p className="eyebrow">WORKSPACE OVERVIEW</p><h1>Projects</h1>
       <p>Workspace: {session.workspaceId} · {session.role}</p>
@@ -96,7 +101,9 @@ function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => 
     <section className="grid">
       {projects.map(project => <article key={project.id}><span className="icon">BF</span>
         <h2>{project.name || project.id}</h2><p>{project.description}</p><p>{project.entityCount} entities defined</p>
-        <code>{project.id}</code></article>)}
+        <code>{project.id}</code>
+        <button className="button-secondary" onClick={() => setSelectedProject(project)}>Open Studio</button>
+      </article>)}
     </section>
     {canCreate && <section className="panel"><h2>Tạo project</h2>
       <form onSubmit={submit}>
