@@ -77,15 +77,15 @@ class OpenApiTests(unittest.TestCase):
         self.assertEqual(props["customerCode"],{"type":"string"})
         self.assertEqual(props["source"],{"anyOf":[{"type":"string","enum":["Website","Referral"]},{"type":"null"}]})
         self.assertEqual(props["status"],{"type":"string","enum":["New","Qualified"]})
-        self.assertEqual(props["tier"],{"type":"integer","format":"int32"})
-        self.assertEqual(props["regionId"],{"type":"string","format":"uuid"})
+        self.assertEqual(props["tier"],{"anyOf":[{"type":"integer","format":"int32"},{"type":"null"}]})
+        self.assertEqual(props["regionId"],{"anyOf":[{"type":"string","format":"uuid"},{"type":"null"}]})
 
         client=emit_typescript_client(ir,queries,details)
         self.assertIn("customerCode: string;",client)
-        self.assertIn('source?: "Website" | "Referral";',client)
+        self.assertIn('source?: "Website" | "Referral" | null;',client)
         self.assertIn('status: "New" | "Qualified";',client)
-        self.assertIn("tier?: number;",client)
-        self.assertIn("regionId?: string;",client)
+        self.assertIn("tier?: number | null;",client)
+        self.assertIn("regionId?: string | null;",client)
 
     def test_optional_fields_allow_null_in_openapi_and_typescript(self):
         ir=with_detail()
