@@ -90,6 +90,7 @@ class GenerationOrchestrator:
         self.registry = registry
 
     def execute(self, plan, workspace):
+        validate_generation_plan(plan)
         ordered = topological_order(plan.get("steps", []))
         # Resolve every adapter and check implementation flags before invoking the first one.
         callbacks = []

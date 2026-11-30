@@ -62,6 +62,55 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"(?i)unavailable adapter"):
             registry.resolve("modelgen","2.0.0")
 
+    def test_orchestrator_executes_registered_adapters_in_dependency_order(self):
+        from execution_graph import GenerationOrchestrator
+        registry = AdapterRegistry()
+        calls = []
+
+        def scaffold(context):
+            calls.append("scaffold")
+            target = context["workspace"] / "src" / "App.Domain.csproj"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("<Project />")
+            return {"created": "domain-project"}
+
+        def model(context):
+            calls.append("models")
+            target = context["workspace"] / "src" / "Domain.g.cs"
+            target.write_text("public sealed class Domain;")
+            return {"created": "domain-model"}
+
+        registry.register("scaffold", "1.0.0", scaffold)
+        registry.register("modelgen", "1.0.0", model)
+        plan = {
+            "steps": [
+                step("scaffold", outputs=["src/App.Domain.csproj"], adapter="scaffold"),
+                step("models", ["scaffold"], outputs=["src/Domain.g.cs"], adapter="modelgen")
+            ],
+            "outputs": [
+                {"relativePath": "src/App.Domain.csproj", "required": True},
+                {"relativePath": "src/Domain.g.cs", "required": True}
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            results = GenerationOrchestrator(registry).execute(plan, root)
+            self.assertEqual(calls, ["scaffold", "models"])
+            self.assertEqual([item["stepId"] for item in results], ["scaffold", "models"])
+            self.assertEqual((root / "src/Domain.g.cs").read_text(), "public sealed class Domain;")
+
+    def test_orchestrator_rejects_adapter_that_does_not_create_its_declared_output(self):
+        from execution_graph import GenerationOrchestrator
+        registry = AdapterRegistry()
+        registry.register("empty", "1.0.0", lambda context: {"status": "done"})
+        plan = {
+            "steps": [step("models", outputs=["src/Missing.g.cs"], adapter="empty")],
+            "outputs": [{"relativePath": "src/Missing.g.cs", "required": True}]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "(?i)did not produce declared output"):
+                GenerationOrchestrator(registry).execute(plan, Path(tmp))
+
     def test_orchestrator_preflights_all_adapters_before_first_write(self):
         from execution_graph import GenerationOrchestrator
         registry=AdapterRegistry()
