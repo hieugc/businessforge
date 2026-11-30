@@ -110,6 +110,20 @@ public sealed class FeatureMethodRegistryTests
     }
 
     [Fact]
+    public void Multiple_call_sites_resolve_the_same_method_descriptor_instance()
+    {
+        var method = Method("EnsureLeadAssignable");
+        var registry = FeatureMethodRegistry.Build(Array.Empty<CallableDescriptor>(), new[] { method });
+
+        var first = registry.ResolveCall(
+            method.Id, method.Version, method.Input, "workspace", requireAsync: true);
+        var second = registry.ResolveCall(
+            method.Id, method.Version, method.Input, "workspace", requireAsync: true);
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
     public void Invalid_descriptors_and_duplicate_parameter_names_fail_closed()
     {
         var duplicateInputs = Feature("crm.leads.list") with

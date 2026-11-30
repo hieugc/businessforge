@@ -275,4 +275,5 @@ internal sealed record ManifestSemanticContracts(
     IReadOnlyList<FeatureContract> Features,
     IReadOnlyList<WorkflowContract> Workflows,
     IReadOnlyList<PermissionMatrix> PermissionMatrices,
-    IReadOnlyList<RuleContract> Rules);
+    IReadOnlyList<RuleContract> Rules,
+    IReadOnlyList<CallableDescriptor> Callables);

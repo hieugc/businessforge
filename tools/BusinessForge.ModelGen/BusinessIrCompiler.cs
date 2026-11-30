@@ -10,6 +10,7 @@ internal sealed record BusinessIr(
     IReadOnlyList<EntityIr> Entities,
     IReadOnlyList<RelationshipIr> Relationships,
     IReadOnlyList<FeatureContract> Features,
+    IReadOnlyList<CallableDescriptor> Callables,
     IReadOnlyList<WorkflowContract> Workflows,
     IReadOnlyList<PermissionMatrix> Permissions,
     IReadOnlyList<RuleContract> Rules);
@@ -124,6 +125,8 @@ internal static class BusinessIrCompiler
             entities,
             relationships,
             contracts.Features.OrderBy(item => item.Id, StringComparer.Ordinal).ToArray(),
+            contracts.Callables.OrderBy(item => item.Id, StringComparer.Ordinal)
+                .ThenBy(item => item.Version, StringComparer.Ordinal).ToArray(),
             contracts.Workflows.OrderBy(item => item.Id, StringComparer.Ordinal).ToArray(),
             contracts.PermissionMatrices.OrderBy(item => item.RoleId, StringComparer.Ordinal).ToArray(),
             contracts.Rules.OrderBy(item => item.EntityId, StringComparer.Ordinal)

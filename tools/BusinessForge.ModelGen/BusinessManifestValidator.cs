@@ -97,6 +97,14 @@ internal static class BusinessManifestValidator
                 throw new InvalidOperationException($"{project}: Duplicate feature operationId: {contract.Api.OperationId}");
         }
 
+        var methods = ReadArray(root, "methods")
+            .Select(method => MethodContractBinder.Bind(method, symbols))
+            .OrderBy(method => method.Id, StringComparer.Ordinal)
+            .ThenBy(method => method.Version, StringComparer.Ordinal)
+            .ToArray();
+        var callableRegistry = FeatureMethodRegistry.BuildFromContracts(featureContracts.Values, methods);
+        ValidateCallableReferences(featureContracts.Values, callableRegistry);
+
         var workflows = ReadArray(root, "workflows")
             .Select(workflow => WorkflowBinder.Bind(workflow, entities, statusContracts, featureContracts))
             .ToArray();
@@ -108,10 +116,38 @@ internal static class BusinessManifestValidator
             featureContracts.Values.OrderBy(item => item.Id, StringComparer.Ordinal).ToArray(),
             workflows,
             permissionMatrices,
-            rules);
+            rules,
+            callableRegistry.Descriptors);
     }
 
     
+    private static void ValidateCallableReferences(
+        IEnumerable<FeatureContract> features,
+        FeatureMethodRegistry registry)
+    {
+        foreach (var feature in features)
+        {
+            foreach (var step in feature.Steps)
+            {
+                var prefix = step.StartsWith("call-feature:", StringComparison.Ordinal)
+                    ? "call-feature:"
+                    : step.StartsWith("call-method:", StringComparison.Ordinal)
+                        ? "call-method:"
+                        : null;
+                if (prefix is null)
+                    continue;
+
+                var reference = step[prefix.Length..];
+                var separator = reference.LastIndexOf('@');
+                var id = separator > 0 ? reference[..separator] : reference;
+                var version = separator > 0 ? reference[(separator + 1)..] : "1.0.0";
+                var expectedInput = feature.Input.Select(parameter => new CallableParameterDescriptor(
+                    parameter.Id, parameter.Name, parameter.TypeRef, parameter.Required, parameter.Collection)).ToArray();
+                registry.ResolveCall(id, version, expectedInput, feature.Scope, requireAsync: true);
+            }
+        }
+    }
+
     private static void ValidateFieldMetadata(
         string project, string entity, string fieldName, JsonElement field, string fieldType)
     {

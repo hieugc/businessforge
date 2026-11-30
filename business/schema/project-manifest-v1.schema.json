@@ -422,6 +422,38 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+          },
+          "isAsync": {
+            "type": "boolean"
+          },
+          "sideEffect": {
+            "enum": [
+              "pure",
+              "read",
+              "write",
+              "external",
+              "background"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "global",
+              "workspace",
+              "owner",
+              "unspecified"
+            ]
+          },
+          "handlerKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+          },
+          "sourcePath": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": true
@@ -714,12 +746,120 @@
         },
         "additionalProperties": false
       }
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "input",
+          "isAsync",
+          "sideEffect",
+          "scope",
+          "implementation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+          },
+          "input": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/callableParameter"
+            }
+          },
+          "output": {
+            "oneOf": [
+              {
+                "$ref": "#/definitions/callableParameter"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/callableParameter"
+                }
+              }
+            ]
+          },
+          "isAsync": {
+            "type": "boolean"
+          },
+          "sideEffect": {
+            "enum": [
+              "pure",
+              "read",
+              "write",
+              "external",
+              "background"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "global",
+              "workspace",
+              "owner",
+              "unspecified"
+            ]
+          },
+          "implementation": {
+            "enum": [
+              "generated",
+              "custom",
+              "builtin"
+            ]
+          },
+          "handlerKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
+          },
+          "sourcePath": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "definitions": {
     "identifier": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "callableParameter": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "typeRef"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "$ref": "#/definitions/identifier"
+        },
+        "typeRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "collection": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
     }
   },
   "additionalProperties": true

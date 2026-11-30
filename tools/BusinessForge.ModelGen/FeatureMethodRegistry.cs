@@ -102,6 +102,46 @@ public sealed class FeatureMethodRegistry
         }
     }
 
+    public static FeatureMethodRegistry BuildFromContracts(
+        IEnumerable<FeatureContract> features,
+        IEnumerable<MethodContract> methods)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+        ArgumentNullException.ThrowIfNull(methods);
+        return Build(features.Select(FromFeature), methods.Select(FromMethod));
+    }
+
+    private static CallableDescriptor FromFeature(FeatureContract feature)
+    {
+        if (feature.Output.Count > 1)
+            throw new InvalidOperationException(
+                "Callable feature output must contain at most one value: " + feature.Id);
+        var output = feature.Output.SingleOrDefault();
+        return new CallableDescriptor(
+            feature.Id, "feature", feature.Version,
+            feature.Input.Select(ToParameter).ToArray(),
+            output?.TypeRef, output?.Collection ?? false,
+            feature.IsAsync, feature.SideEffect, feature.Scope,
+            feature.Implementation, feature.HandlerKey, feature.SourcePath);
+    }
+
+    private static CallableDescriptor FromMethod(MethodContract method)
+    {
+        if (method.Output.Count > 1)
+            throw new InvalidOperationException(
+                "Callable method output must contain at most one value: " + method.Id);
+        var output = method.Output.SingleOrDefault();
+        return new CallableDescriptor(
+            method.Id, "method", method.Version,
+            method.Input.Select(ToParameter).ToArray(),
+            output?.TypeRef, output?.Collection ?? false,
+            method.IsAsync, method.SideEffect, method.Scope,
+            method.Implementation, method.HandlerKey, method.SourcePath);
+    }
+
+    private static CallableParameterDescriptor ToParameter(FeatureParameter parameter) =>
+        new(parameter.Id, parameter.Name, parameter.TypeRef, parameter.Required, parameter.Collection);
+
     public CallableDescriptor Resolve(
         string id,
         string version,
@@ -131,6 +171,29 @@ public sealed class FeatureMethodRegistry
             throw new InvalidOperationException(
                 "Callable must be awaitable: " + id + "@" + version);
 
+        return descriptor;
+    }
+
+    public CallableDescriptor ResolveCall(
+        string id,
+        string version,
+        IReadOnlyList<CallableParameterDescriptor> expectedInput,
+        string expectedScope,
+        bool requireAsync)
+    {
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(version))
+            throw new ArgumentException("Callable ID and version are required.");
+        if (!_index.TryGetValue((id, version), out var descriptor))
+            throw new InvalidOperationException("Unknown callable: " + id + "@" + version);
+        if (expectedInput is null || !descriptor.Input.SequenceEqual(expectedInput))
+            throw new InvalidOperationException(
+                "Callable input signature mismatch for " + id + "@" + version);
+        if (!string.Equals(descriptor.Scope, expectedScope, StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Callable scope mismatch for " + id + "@" + version);
+        if (requireAsync && !descriptor.IsAsync)
+            throw new InvalidOperationException(
+                "Callable must be awaitable: " + id + "@" + version);
         return descriptor;
     }
 

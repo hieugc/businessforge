@@ -322,5 +322,37 @@
       "errorCode": "EMAIL_DOMAIN_INVALID",
       "message": "Email domain is not permitted"
     }
+  ],
+  "methods": [
+    {
+      "id": "EnsureLeadAssignable",
+      "version": "1.0.0",
+      "input": [
+        {
+          "id": "lead-id",
+          "name": "leadId",
+          "typeRef": "uuid",
+          "required": true
+        },
+        {
+          "id": "owner-id",
+          "name": "ownerId",
+          "typeRef": "uuid",
+          "required": true
+        }
+      ],
+      "output": {
+        "id": "assignment-allowed",
+        "name": "Allowed",
+        "typeRef": "bool",
+        "required": true
+      },
+      "isAsync": true,
+      "sideEffect": "read",
+      "scope": "workspace",
+      "implementation": "custom",
+      "handlerKey": "methods.EnsureLeadAssignable",
+      "sourcePath": "src/Custom/EnsureLeadAssignable.cs"
+    }
   ]
 }

@@ -32,7 +32,20 @@ internal static class FeatureContractBinder
         var api = ProjectApi(feature, id, name);
 
         var steps = ReadSteps(feature, id);
-        return new FeatureContract(id, name, entityId, kind, implementation, input, output, errors, api, steps);
+        var version = OptionalString(feature, "version") ?? "1.0.0";
+        var isAsync = OptionalBoolean(feature, "isAsync") ?? true;
+        var sideEffect = OptionalString(feature, "sideEffect") ?? (kind switch
+        {
+            "query" or "crud" => "read",
+            "action" => "write",
+            _ => "pure"
+        });
+        var scope = OptionalString(feature, "scope") ?? "workspace";
+        var handlerKey = OptionalString(feature, "handlerKey") ?? "features." + id;
+        var sourcePath = OptionalString(feature, "sourcePath") ?? "features/" + id;
+        return new FeatureContract(
+            id, name, entityId, kind, implementation, input, output, errors, api, steps,
+            version, isAsync, sideEffect, scope, handlerKey, sourcePath);
     }
 
     internal static FeatureApiProjection ProjectApi(JsonElement feature, string id, string name)
@@ -62,7 +75,7 @@ internal static class FeatureContractBinder
         return new FeatureApiProjection(method, path, operationId);
     }
 
-    private static IReadOnlyList<FeatureParameter> ReadParameters(
+    internal static IReadOnlyList<FeatureParameter> ReadParameters(
         JsonElement feature,
         string property,
         IReadOnlyDictionary<string, JsonElement> symbols,
@@ -92,7 +105,7 @@ internal static class FeatureContractBinder
         return result;
     }
 
-    private static IReadOnlyList<FeatureParameter> ReadOutput(
+    internal static IReadOnlyList<FeatureParameter> ReadOutput(
         JsonElement feature,
         IReadOnlyDictionary<string, JsonElement> symbols,
         string featureId)
@@ -166,6 +179,15 @@ internal static class FeatureContractBinder
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    private static bool? OptionalBoolean(JsonElement element, string property)
+    {
+        if (!element.TryGetProperty(property, out var value))
+            return null;
+        if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            throw new InvalidOperationException($"Feature {property} must be a boolean");
+        return value.GetBoolean();
+    }
 }
 
 internal sealed record FeatureParameter(
@@ -190,4 +212,10 @@ internal sealed record FeatureContract(
     IReadOnlyList<FeatureParameter> Output,
     IReadOnlyList<string> Errors,
     FeatureApiProjection Api,
-    IReadOnlyList<string> Steps);
+    IReadOnlyList<string> Steps,
+    string Version,
+    bool IsAsync,
+    string SideEffect,
+    string Scope,
+    string HandlerKey,
+    string SourcePath);
