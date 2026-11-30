@@ -2,7 +2,7 @@
 
 | Trạng thái trong ZIP | Phase | Phụ thuộc registry | Mốc thi công đề xuất |
 |---|---|---|---|
-| TODO | BOOT | Không có | Nền tảng và kiểm chứng |
+| IN_PROGRESS | BOOT | Không có | Nền tảng và kiểm chứng |
 
 ## Tiến độ đối chiếu
 
