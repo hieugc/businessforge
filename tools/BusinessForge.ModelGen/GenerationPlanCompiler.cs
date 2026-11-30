@@ -51,8 +51,7 @@ internal static class ArchitectureProfileCatalog
     }
 }
 
-/// <summary>Pure planning preview; a step marked Implemented=false must not be executed.
-/// The worker still requires the adapter registry and artifact publication integration.</summary>
+/// <summary>Deterministic generation DAG. Every listed step has a versioned executable adapter.</summary>
 internal static class GenerationPlanCompiler
 {
     private static string Digest(string input) =>
@@ -86,37 +85,68 @@ internal static class GenerationPlanCompiler
         };
         var outputs = new[]
         {
+            new PlannedOutput("App.slnx", "Generated", "scaffold", "Xml", true),
+            new PlannedOutput("src/App.Domain/App.Domain.csproj", "Generated", "scaffold", "Xml", true),
+            new PlannedOutput("src/App.Application/App.Application.csproj", "Generated", "scaffold", "Xml", true),
+            new PlannedOutput("src/App.Infrastructure/App.Infrastructure.csproj", "Generated", "scaffold", "Xml", true),
+            new PlannedOutput("src/App.Web/App.Web.csproj", "Generated", "scaffold", "Xml", true),
+
             new PlannedOutput($"src/App.Domain/Generated/{prefix}.g.cs", "Generated", "models", "CSharp", true),
-            new PlannedOutput($"src/App.Infrastructure/Persistence/{prefix}DbContext.g.cs", "Generated", "database", "CSharp", true),
             new PlannedOutput($"frontend/src/generated/{ir.ProjectId}.generated.ts", "Generated", "models", "TypeScript", true),
-            new PlannedOutput("src/App.Web/BusinessQueryEndpoints.g.cs", "Generated", "backend", "CSharp", true),
-            new PlannedOutput("src/App.Web/Program.cs", "Generated", "backend", "CSharp", true),
-            new PlannedOutput("frontend/src/generated/queries.ts", "Generated", "frontend", "TypeScript", true),
-            new PlannedOutput("frontend/src/generated/resources.ts", "Generated", "frontend", "TypeScript", true),
-            new PlannedOutput("frontend/src/main.tsx", "Generated", "frontend", "TypeScript", true),
-            new PlannedOutput("reports/runtime-capabilities.json", "Generated", "backend", "Json", true),
+
+            new PlannedOutput($"src/App.Infrastructure/Persistence/{prefix}DbContext.g.cs", "Generated", "database", "CSharp", true),
             new PlannedOutput("reports/reference-seeds.json", "Generated", "database", "Json", true),
             new PlannedOutput("reports/seed-fixtures.json", "Generated", "database", "Json", true),
             new PlannedOutput("src/App.Infrastructure/SeedFixtureApplier.g.cs", "Generated", "database", "CSharp", true),
             new PlannedOutput("src/App.Infrastructure/SeedFixtures/seed-fixtures.json", "Generated", "database", "Json", true),
+
+            new PlannedOutput("src/App.Web/BusinessQueryEndpoints.g.cs", "Generated", "backend", "CSharp", true),
+            new PlannedOutput("src/App.Web/Program.cs", "Generated", "backend", "CSharp", true),
+            new PlannedOutput("reports/runtime-capabilities.json", "Generated", "backend", "Json", true),
+            new PlannedOutput("src/App.Application/Features/Actions/BusinessActionContracts.g.cs", "Generated", "backend", "CSharp", false),
+            new PlannedOutput("src/App.Web/BusinessActionHandlerRegistration.g.cs", "Generated", "backend", "CSharp", false),
+            new PlannedOutput("src/App.Application/Validation/BusinessValidation.g.cs", "Generated", "backend", "CSharp", false),
+
+            new PlannedOutput("frontend/package.json", "Generated", "frontend", "Json", true),
+            new PlannedOutput("frontend/package-lock.json", "Generated", "frontend", "Json", true),
+            new PlannedOutput("frontend/tsconfig.json", "Generated", "frontend", "Json", true),
+            new PlannedOutput("frontend/vite.config.ts", "Generated", "frontend", "TypeScript", true),
+            new PlannedOutput("frontend/index.html", "Generated", "frontend", "Html", true),
+            new PlannedOutput("frontend/src/generated/resources.json", "Generated", "frontend", "Json", true),
+            new PlannedOutput("frontend/src/generated/resources.ts", "Generated", "frontend", "TypeScript", true),
+            new PlannedOutput("frontend/src/generated/queries.ts", "Generated", "frontend", "TypeScript", true),
+            new PlannedOutput("frontend/src/generated/details.ts", "Generated", "frontend", "TypeScript", true),
+            new PlannedOutput("frontend/src/generated/api-client.ts", "Generated", "frontend", "TypeScript", true),
+            new PlannedOutput("frontend/src/main.tsx", "Generated", "frontend", "TypeScript", true),
+            new PlannedOutput("reports/openapi.json", "Generated", "frontend", "Json", true),
+
             new PlannedOutput("reports/business-inspection.json", "Generated", "inspection", "Json", true),
+
             new PlannedOutput("reports/architecture-report.json", "Generated", "verify", "Json", true),
             new PlannedOutput("reports/source-inventory.json", "Generated", "verify", "Json", true),
-            new PlannedOutput("reports/release-build.json", "Generated", "verify", "Json", false)
+            new PlannedOutput("README.md", "Generated", "verify", "Markdown", true),
+            new PlannedOutput(".gitignore", "Generated", "verify", "Text", true),
+            new PlannedOutput("reports/release-build.json", "Generated", "verify", "Json", false),
+
+            new PlannedOutput("generation-plan.json", "Generated", "bootstrap", "Json", true),
+            new PlannedOutput("reports/execution-graph.json", "Generated", "bootstrap", "Json", true),
+            new PlannedOutput("global.json", "Generated", "bootstrap", "Json", true),
+            new PlannedOutput("architecture-profile.json", "Generated", "bootstrap", "Json", true),
+            new PlannedOutput("toolchain.lock", "Generated", "bootstrap", "Text", true)
         };
-        GeneratorStep Step(string id, string adapter, string version, string[] depends, bool implemented) =>
+        GeneratorStep Step(string id, string adapter, string version, string[] depends) =>
             new(id, adapter, version, depends,
-                outputs.Where(o => o.GeneratorId == id).Select(o => o.RelativePath).ToArray(),
-                Digest($"{snapshot.Digest}:{profileDigest}:{toolchainDigest}:{id}:{adapter}:{version}"), implemented);
+                outputs.Where(o => o.GeneratorId == id && o.Required).Select(o => o.RelativePath).ToArray(),
+                Digest($"{snapshot.Digest}:{profileDigest}:{toolchainDigest}:{id}:{adapter}:{version}"), true);
         var steps = new[]
         {
-            Step("scaffold", "dotnet-sdk-template", "10.0.100", [], false),
-            Step("models", "modelgen", "1.0.0", ["scaffold"], false),
-            Step("database", "ef-model-emitter", "1.0.0", ["models"], false),
-            Step("backend", "minimal-api", "1.0.0", ["database"], false),
-            Step("frontend", "react", "1.0.0", ["backend"], false),
-            Step("inspection", "business-inspection-emitter", "1.0.0", ["models"], false),
-            Step("verify", "release-verifier", "1.0.0", ["frontend", "inspection"], false)
+            Step("scaffold", "dotnet-sdk-template", "10.0.100", []),
+            Step("models", "modelgen", "1.0.0", ["scaffold"]),
+            Step("database", "ef-model-emitter", "1.0.0", ["models"]),
+            Step("backend", "minimal-api", "1.0.0", ["database"]),
+            Step("frontend", "react", "1.0.0", ["backend"]),
+            Step("inspection", "business-inspection-emitter", "1.0.0", ["models"]),
+            Step("verify", "release-verifier", "1.0.0", ["frontend", "inspection"])
         };
         var plan = new GenerationPlan("1.0", ir.ProjectId, snapshot.Digest, profile.Id, profile.Version,
             profileDigest, toolchainDigest, projects, refs, steps, outputs);

@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
-from execution_graph import validate_generation_plan
+from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
@@ -22,10 +22,22 @@ SCHEMA = ROOT / "business/schema/project-manifest-v1.schema.json"
 PROFILE = ROOT / "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
 TOOLCHAIN_SNAPSHOT = "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22"
 
-def run(*args, cwd=ROOT):
-    completed = subprocess.run(list(map(str, args)), cwd=cwd, check=True,
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600)
-    return completed.stdout
+PROCESS_RUNNER = ProcessRunner()
+
+def run(*args, cwd=ROOT, workspace=None):
+    if not args:
+        raise ValueError("A process command is required")
+    command = Path(str(args[0])).name
+    arguments = [str(value) for value in args[1:]]
+    result = PROCESS_RUNNER.run(
+        command, arguments, cwd=cwd, workspace=workspace or cwd, timeout=600
+    )
+    if result["exitCode"] != 0:
+        raise subprocess.CalledProcessError(
+            result["exitCode"], [command, *arguments],
+            output=result["stdout"], stderr=result["stderr"]
+        )
+    return result["stdout"]
 
 def safe_path(root, relative):
     if not isinstance(relative, str) or "\\" in relative:
@@ -129,8 +141,13 @@ def frontend(stage, ir, project_root, queries, details=()):
     write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
 def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
-    from runtime_generation import compile_queries, compile_details, emit_query_endpoints, emit_program, compile_actions, emit_action_contracts, emit_action_registration, emit_validation_code, emit_workflow_code
+    from runtime_generation import (
+        compile_queries, compile_details, emit_query_endpoints, emit_program,
+        compile_actions, emit_action_contracts, emit_action_registration,
+        emit_validation_code, emit_workflow_code
+    )
     from generation_artifacts import reference_seeds, inventory, check_layout, carry_custom_source
+
     validate_target(target)
     if previous is not None and (target.resolve() == previous.resolve() or target.resolve().is_relative_to(previous.resolve())):
         raise ValueError("Output must be outside previous source")
@@ -148,6 +165,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
         inputs.mkdir()
         stage.mkdir()
         shutil.copyfile(manifest, inputs / manifest.name)
+
         preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", profile))[0]
         plan = preview["plan"]
         execution_order = validate_generation_plan(plan)
@@ -159,113 +177,171 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
             raise ValueError("Seed fixture preview project mismatch")
         seed_preview = seed_previews[0]
         seed_json = json.dumps(seed_preview, indent=2) + "\n"
-        write(stage, "reports/business-inspection.json", json.dumps(inspection, indent=2) + "\n")
-        write(stage, "reports/seed-fixtures.json", seed_json)
         validate_graph(plan["projects"], plan["projectReferences"])
         if plan["projectId"] != project_id or ir["projectId"] != project_id:
             raise ValueError("Plan project mismatch")
+
+        # Bootstrap inputs are immutable for this staging run and exist before adapters start.
         write(stage, "generation-plan.json", json.dumps(preview, indent=2) + "\n")
         write(stage, "architecture-profile.json", profile_snapshot)
         write(stage, "toolchain.lock", TOOLCHAIN_SNAPSHOT)
         write(stage, "reports/execution-graph.json", json.dumps({
-              "stepOrder": execution_order, "steps": plan["steps"]}, indent=2) + "\n")
-        write(stage, "global.json", (ROOT / "global.json").read_text())
-        solution = create_solution_file(stage)
-        projects = {}
-        for p in plan["projects"]:
-            if p["projectKind"] not in ("Library", "Web"):
-                continue
-            project = safe_path(stage, p["relativeRoot"])
-            template = "web" if p["projectKind"] == "Web" else "classlib"
-            name = p["namespaceRoot"]
-            run("dotnet", "new", template, "--name", name, "--framework", "net10.0",
-                "--no-restore", "--output", project, cwd=stage)
-            csproj = project / (name + ".csproj")
-            projects[p["projectId"]] = csproj
-            run("dotnet", "sln", solution, "add", csproj, cwd=stage)
-            starter = project / "Class1.cs"
-            if starter.is_file():
-                starter.unlink()
-        for ref in plan["projectReferences"]:
-            run("dotnet", "add", projects[ref["fromProject"]], "reference", projects[ref["toProject"]], cwd=stage)
-        add_package(projects["Infrastructure"], "Npgsql.EntityFrameworkCore.PostgreSQL", "10.0.3")
-        write(stage, "src/App.Infrastructure/SeedFixtureApplier.g.cs",
-              (ROOT / "tools/BusinessForge.ModelGen/templates/backend/SeedFixtureApplier.g.cs").read_text(encoding="utf-8"))
-        write(stage, "src/App.Infrastructure/SeedFixtures/seed-fixtures.json", seed_json)
-        add_embedded_resource(projects["Infrastructure"], "SeedFixtures/seed-fixtures.json",
-                              "App.Infrastructure.SeedFixtures.seed-fixtures.json")
-        generator(inputs, "--csharp", cs, "--typescript", ts)
-        prefix = project_id[0].upper() + project_id[1:]
-        for output in plan["outputs"]:
-            path = output["relativePath"]
-            if output["generatorId"] == "models":
+            "stepOrder": execution_order, "steps": plan["steps"]
+        }, indent=2) + "\n")
+        write(stage, "global.json", (ROOT / "global.json").read_text(encoding="utf-8"))
+
+        state = {}
+
+        def scaffold_adapter(context):
+            solution = create_solution_file(stage)
+            projects = {}
+            for project_plan in plan["projects"]:
+                if project_plan["projectKind"] not in ("Library", "Web"):
+                    continue
+                project = safe_path(stage, project_plan["relativeRoot"])
+                template = "web" if project_plan["projectKind"] == "Web" else "classlib"
+                name = project_plan["namespaceRoot"]
+                run("dotnet", "new", template, "--name", name, "--framework", "net10.0",
+                    "--no-restore", "--output", project, cwd=stage, workspace=stage)
+                csproj = project / (name + ".csproj")
+                projects[project_plan["projectId"]] = csproj
+                run("dotnet", "sln", solution, "add", csproj, cwd=stage, workspace=stage)
+                starter = project / "Class1.cs"
+                if starter.is_file():
+                    starter.unlink()
+            for reference in plan["projectReferences"]:
+                run("dotnet", "add", projects[reference["fromProject"]], "reference",
+                    projects[reference["toProject"]], cwd=stage, workspace=stage)
+            state["projects"] = projects
+            return {"solution": "App.slnx", "projects": sorted(projects)}
+
+        def models_adapter(context):
+            generator(inputs, "--csharp", cs, "--typescript", ts)
+            prefix = project_id[0].upper() + project_id[1:]
+            for output in plan["outputs"]:
+                if output["generatorId"] != "models":
+                    continue
+                path = output["relativePath"]
                 source = cs / (prefix + ".g.cs") if output["contentKind"] == "CSharp" else ts / (project_id + ".generated.ts")
                 write(stage, path, source.read_text(encoding="utf-8"))
-            elif (output["generatorId"] == "database" and
-                  output["contentKind"] == "CSharp" and path.endswith("DbContext.g.cs")):
-                write(stage, path, ef)
-        actions, action_skipped = compile_actions(ir)
-        validation = emit_validation_code(ir)
-        workflows = emit_workflow_code(ir)
-        if actions:
-            write(stage, "src/App.Application/Features/Actions/BusinessActionContracts.g.cs",
-                  emit_action_contracts(ir, actions))
-            write(stage, "src/App.Web/BusinessActionHandlerRegistration.g.cs", emit_action_registration(actions))
-        if validation["source"]:
-            write(stage, "src/App.Application/Validation/BusinessValidation.g.cs", validation["source"])
-        for workflow, source in zip(workflows["workflows"], workflows["sources"]):
-            write(stage, "src/App.Domain/Workflows/" + workflow["className"] + ".g.cs", source)
-        queries, skipped = compile_queries(ir)
-        details, detail_skipped = compile_details(ir, queries)
-        detail_ids = {d['featureId'] for d in details + detail_skipped}
-        skipped = [f for f in skipped if f['featureId'] not in detail_ids] + detail_skipped
-        if queries or details:
-            add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
-        web = projects["Web"].parent
-        (web / "BusinessQueryEndpoints.g.cs").write_text(emit_query_endpoints(ir, queries, details), encoding="utf-8")
-        (web / "Program.cs").write_text(emit_program(project_id, bool(queries or details), bool(actions)), encoding="utf-8")
-        write(stage, "reports/runtime-capabilities.json", json.dumps({
-              "queries": queries, "details": details, "unsupported": skipped,
-              "customActions": actions, "unsupportedActions": action_skipped,
-              "validation": {k: validation[k] for k in ("implementedRuleIds", "unresolvedRuleIds", "databaseConstraintRuleIds")},
-              "workflows": workflows["workflows"], "unsupportedWorkflows": workflows["unsupported"],
-              "scope": "dedicated-workspace-database", "mutationsEnabled": False,
-              "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]}, indent=2) + "\n")
-        front = next(p["relativeRoot"] for p in plan["projects"] if p["projectId"] == "Frontend")
-        frontend(stage, ir, front, queries, details)
-        write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
-        architecture = check_layout(stage, projects, plan["projectReferences"])
-        architecture.update({
-            "planDigest": preview["digest"],
-            "profileId": plan["profileId"],
-            "profileVersion": plan["profileVersion"],
-            "toolchainDigest": plan["toolchainDigest"]
-        })
-        write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")
-        if architecture["status"] != "Passed":
-            raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))
-        write(stage, "README.md", "# Generated starter: " + project_id +
-              "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection and detail query endpoints are emitted when supported. "
-              "Mutations, migrations and business actions remain pending. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
-        if previous is not None:
-            carry_custom_source(previous, stage, project_id)
-        if verify:
-            run("dotnet", "build", solution, "--configuration", "Release", cwd=stage)
-            run("npm", "ci", cwd=safe_path(stage, front))
-            run("npm", "run", "build", cwd=safe_path(stage, front))
-            write(stage, "reports/release-build.json", json.dumps({"configuration":"Release","backend":"passed","frontend":"passed","scope":"starter"}, indent=2) + "\n")
-            shutil.rmtree(safe_path(stage, front) / "node_modules")
-            shutil.rmtree(safe_path(stage, front) / "dist")
-            for project in projects.values():
-                for name in ("bin", "obj"):
-                    path = project.parent / name
-                    if path.is_dir():
-                        shutil.rmtree(path)
-        write(stage, ".gitignore", "bin/\nobj/\nnode_modules/\ndist/\n.env\n")
-        write(stage, "reports/source-inventory.json", json.dumps(inventory(stage), indent=2) + "\n")
-        for output in plan["outputs"]:
-            if output["required"] and not safe_path(stage, output["relativePath"]).is_file():
-                raise ValueError("Required planned output missing: " + output["relativePath"])
+            return {"projectId": project_id, "outputs": list(context["declaredOutputs"])}
+
+        def database_adapter(context):
+            projects = state["projects"]
+            add_package(projects["Infrastructure"], "Npgsql.EntityFrameworkCore.PostgreSQL", "10.0.3")
+            write(stage, "src/App.Infrastructure/SeedFixtureApplier.g.cs",
+                  (ROOT / "tools/BusinessForge.ModelGen/templates/backend/SeedFixtureApplier.g.cs").read_text(encoding="utf-8"))
+            write(stage, "src/App.Infrastructure/SeedFixtures/seed-fixtures.json", seed_json)
+            add_embedded_resource(projects["Infrastructure"], "SeedFixtures/seed-fixtures.json",
+                                  "App.Infrastructure.SeedFixtures.seed-fixtures.json")
+            write(stage, "reports/seed-fixtures.json", seed_json)
+            write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
+            prefix = project_id[0].upper() + project_id[1:]
+            write(stage, "src/App.Infrastructure/Persistence/" + prefix + "DbContext.g.cs", ef)
+            return {"seedProfiles": seed_preview.get("profiles", {}).keys()}
+
+        def backend_adapter(context):
+            projects = state["projects"]
+            actions, action_skipped = compile_actions(ir)
+            validation = emit_validation_code(ir)
+            workflows = emit_workflow_code(ir)
+            if actions:
+                write(stage, "src/App.Application/Features/Actions/BusinessActionContracts.g.cs",
+                      emit_action_contracts(ir, actions))
+                write(stage, "src/App.Web/BusinessActionHandlerRegistration.g.cs", emit_action_registration(actions))
+            if validation["source"]:
+                write(stage, "src/App.Application/Validation/BusinessValidation.g.cs", validation["source"])
+            for workflow, source in zip(workflows["workflows"], workflows["sources"]):
+                write(stage, "src/App.Domain/Workflows/" + workflow["className"] + ".g.cs", source)
+
+            queries, skipped = compile_queries(ir)
+            details, detail_skipped = compile_details(ir, queries)
+            detail_ids = {detail["featureId"] for detail in details + detail_skipped}
+            skipped = [feature for feature in skipped if feature["featureId"] not in detail_ids] + detail_skipped
+            if queries or details:
+                add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
+            web = projects["Web"].parent
+            write(stage, "src/App.Web/BusinessQueryEndpoints.g.cs",
+                  emit_query_endpoints(ir, queries, details))
+            write(stage, "src/App.Web/Program.cs",
+                  emit_program(project_id, bool(queries or details), bool(actions)))
+            write(stage, "reports/runtime-capabilities.json", json.dumps({
+                "queries": queries, "details": details, "unsupported": skipped,
+                "customActions": actions, "unsupportedActions": action_skipped,
+                "validation": {key: validation[key] for key in (
+                    "implementedRuleIds", "unresolvedRuleIds", "databaseConstraintRuleIds"
+                )},
+                "workflows": workflows["workflows"], "unsupportedWorkflows": workflows["unsupported"],
+                "scope": "dedicated-workspace-database", "mutationsEnabled": False,
+                "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]
+            }, indent=2) + "\n")
+            state["queries"] = queries
+            state["details"] = details
+            return {"queryCount": len(queries), "detailCount": len(details), "actionCount": len(actions)}
+
+        def frontend_adapter(context):
+            frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
+            frontend(stage, ir, frontend_root, state["queries"], state["details"])
+            return {"frontendRoot": frontend_root}
+
+        def inspection_adapter(context):
+            write(stage, "reports/business-inspection.json", json.dumps(inspection, indent=2) + "\n")
+            return {"projectId": project_id}
+
+        def verify_adapter(context):
+            if previous is not None:
+                carry_custom_source(previous, stage, project_id)
+            architecture = check_layout(stage, state["projects"], plan["projectReferences"])
+            architecture.update({
+                "planDigest": preview["digest"],
+                "profileId": plan["profileId"],
+                "profileVersion": plan["profileVersion"],
+                "toolchainDigest": plan["toolchainDigest"]
+            })
+            write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")
+            if architecture["status"] != "Passed":
+                raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))
+
+            write(stage, "README.md", "# Generated starter: " + project_id +
+                  "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection and detail query endpoints are emitted when supported. "
+                  "Mutations, migrations and business actions remain pending. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
+            if verify:
+                run("dotnet", "build", "App.slnx", "--configuration", "Release", cwd=stage, workspace=stage)
+                frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
+                frontend_path = safe_path(stage, frontend_root)
+                run("npm", "ci", cwd=frontend_path, workspace=stage)
+                run("npm", "run", "build", cwd=frontend_path, workspace=stage)
+                write(stage, "reports/release-build.json", json.dumps({
+                    "configuration": "Release", "backend": "passed", "frontend": "passed", "scope": "starter"
+                }, indent=2) + "\n")
+                shutil.rmtree(frontend_path / "node_modules")
+                shutil.rmtree(frontend_path / "dist")
+                for project in state["projects"].values():
+                    for name in ("bin", "obj"):
+                        path = project.parent / name
+                        if path.is_dir():
+                            shutil.rmtree(path)
+            write(stage, ".gitignore", "bin/\nobj/\nnode_modules/\ndist/\n.env\n")
+            write(stage, "reports/source-inventory.json", json.dumps(inventory(stage), indent=2) + "\n")
+            missing = [
+                output["relativePath"] for output in plan["outputs"]
+                if output["required"] and not safe_path(stage, output["relativePath"]).is_file()
+            ]
+            if missing:
+                raise ValueError("Required planned output missing: " + ", ".join(missing))
+            return {"architecture": architecture["status"], "releaseBuild": bool(verify)}
+
+        registry = AdapterRegistry()
+        registry.register("dotnet-sdk-template", "10.0.100", scaffold_adapter)
+        registry.register("modelgen", "1.0.0", models_adapter)
+        registry.register("ef-model-emitter", "1.0.0", database_adapter)
+        registry.register("minimal-api", "1.0.0", backend_adapter)
+        registry.register("react", "1.0.0", frontend_adapter)
+        registry.register("business-inspection-emitter", "1.0.0", inspection_adapter)
+        registry.register("release-verifier", "1.0.0", verify_adapter)
+
+        GenerationOrchestrator(registry).execute(plan, stage)
+
         # Claim an absent destination before publication; never replace pre-existing files.
         target.mkdir()
         try:

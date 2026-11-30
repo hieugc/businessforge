@@ -35,6 +35,12 @@ class GenerationPlanContracts(unittest.TestCase):
         for preview in plans:
             plan = preview["plan"]
             self.assertEqual(plan["profileVersion"], "1.0.0")
+            self.assertTrue(all(step["implemented"] for step in plan["steps"]))
+            self.assertEqual([step["id"] for step in plan["steps"]],
+                             ["scaffold", "models", "database", "backend", "frontend", "inspection", "verify"])
+            declared = {output["relativePath"]: output for output in plan["outputs"]}
+            for step in plan["steps"]:
+                self.assertTrue(all(declared[path]["required"] for path in step["outputRefs"]))
             refs = {(r["fromProject"], r["toProject"]) for r in plan["projectReferences"]}
             self.assertEqual(refs, {("Application", "Domain"), ("Infrastructure", "Domain"),
                                     ("Infrastructure", "Application"), ("Web", "Application"),
