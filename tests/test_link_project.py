@@ -134,7 +134,7 @@ class LinkProjectTests(unittest.TestCase):
             processes = [
                 subprocess.Popen(
                     ["bash", str(root / "scripts/link-project.sh"), str(source), "shared_app"],
-                    cwd=root, capture_output=True, text=True,
+                    cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                 )
                 for source in (first_source, second_source)
             ]
