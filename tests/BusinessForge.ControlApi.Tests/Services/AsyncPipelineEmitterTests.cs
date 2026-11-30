@@ -90,6 +90,126 @@ public sealed class AsyncPipelineEmitterTests
     }
 
     [Fact]
+    public async Task Runtime_overlaps_independent_reads_and_waits_for_both_before_write()
+    {
+        var graph = new[]
+        {
+            Read("read-a", "context-a"),
+            Read("read-b", "context-b"),
+            Write("save", "read-a", "read-b")
+        };
+        var bothReadsStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseReads = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = 0;
+        var finished = 0;
+        var saveCalls = 0;
+        var executor = new DelegateExecutor(async (id, dependencies, cancellationToken) =>
+        {
+            if (id.StartsWith("read-", StringComparison.Ordinal))
+            {
+                if (Interlocked.Increment(ref started) == 2)
+                    bothReadsStarted.TrySetResult(true);
+                await releaseReads.Task.WaitAsync(cancellationToken);
+                Interlocked.Increment(ref finished);
+                return id;
+            }
+
+            Interlocked.Increment(ref saveCalls);
+            Assert.Equal(2, Volatile.Read(ref finished));
+            Assert.Equal("read-a", dependencies["read-a"]);
+            Assert.Equal("read-b", dependencies["read-b"]);
+            return "saved";
+        });
+
+        var execution = AsyncPipelineExecutor.ExecuteAsync(graph, executor, maxDegree: 2);
+        await bothReadsStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(0, Volatile.Read(ref saveCalls));
+        releaseReads.TrySetResult(true);
+
+        var result = await execution;
+
+        Assert.Equal(1, saveCalls);
+        Assert.Equal("saved", result["save"]);
+    }
+
+    [Fact]
+    public async Task Cancelling_parallel_reads_prevents_dependent_write_from_running()
+    {
+        var graph = new[]
+        {
+            Read("read-a", "context-a"),
+            Read("read-b", "context-b"),
+            Write("save", "read-a", "read-b")
+        };
+        var bothReadsStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = 0;
+        var saveCalls = 0;
+        var executor = new DelegateExecutor(async (id, dependencies, cancellationToken) =>
+        {
+            if (id.StartsWith("read-", StringComparison.Ordinal))
+            {
+                if (Interlocked.Increment(ref started) == 2)
+                    bothReadsStarted.TrySetResult(true);
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+
+            Interlocked.Increment(ref saveCalls);
+            return "unexpected";
+        });
+        using var cancellation = new CancellationTokenSource();
+
+        var execution = AsyncPipelineExecutor.ExecuteAsync(graph, executor, maxDegree: 2, cancellation.Token);
+        await bothReadsStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => execution);
+        Assert.Equal(0, Volatile.Read(ref saveCalls));
+    }
+
+    [Fact]
+    public async Task Runtime_maps_parallel_results_by_node_id_when_completion_order_is_reversed()
+    {
+        var graph = new[]
+        {
+            Read("read-a", "context-a"),
+            Read("read-b", "context-b"),
+            Write("save", "read-a", "read-b")
+        };
+        var executor = new DelegateExecutor(async (id, dependencies, cancellationToken) =>
+        {
+            if (id == "read-a")
+                await Task.Delay(40, cancellationToken);
+            else if (id == "read-b")
+                await Task.Delay(5, cancellationToken);
+            else
+            {
+                Assert.Equal("A", dependencies["read-a"]);
+                Assert.Equal("B", dependencies["read-b"]);
+                return "saved";
+            }
+
+            return id == "read-a" ? "A" : "B";
+        });
+
+        var result = await AsyncPipelineExecutor.ExecuteAsync(graph, executor, maxDegree: 2);
+
+        Assert.Equal("A", result["read-a"]);
+        Assert.Equal("B", result["read-b"]);
+        Assert.Equal("saved", result["save"]);
+    }
+
+    private sealed class DelegateExecutor(
+        Func<string, IReadOnlyDictionary<string, object?>, CancellationToken, Task<object?>> execute)
+        : IAsyncExecutionNodeExecutor
+    {
+        public Task<object?> ExecuteAsync(
+            string nodeId,
+            IReadOnlyDictionary<string, object?> dependencyResults,
+            CancellationToken cancellationToken) =>
+            execute(nodeId, dependencyResults, cancellationToken);
+    }
+
+    [Fact]
     public void Read_nodes_require_an_explicit_db_context_identity()
     {
         var graph = new[]
