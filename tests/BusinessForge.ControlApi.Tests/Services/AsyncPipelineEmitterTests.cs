@@ -158,7 +158,7 @@ public sealed class AsyncPipelineEmitterTests
         });
         using var cancellation = new CancellationTokenSource();
 
-        var execution = AsyncPipelineExecutor.ExecuteAsync(graph, executor, maxDegree: 2, cancellation.Token);
+        var execution = AsyncPipelineExecutor.ExecuteAsync(graph, executor, maxDegree: 2, cancellationToken: cancellation.Token);
         await bothReadsStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
         cancellation.Cancel();
 
