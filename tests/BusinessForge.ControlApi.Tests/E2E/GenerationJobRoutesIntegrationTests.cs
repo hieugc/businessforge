@@ -177,7 +177,7 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         Assert.NotNull(initial);
         Assert.Null(initial.RevisionId);
 
-        const string updated = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-generation\",\"name\":\"Revision Generation\",\"description\":\"Updated\",\"types\":[],\"entities\":[{\"name\":\"Lead\",\"fields\":[{\"name\":\"Id\",\"type\":\"uuid\",\"required\":true}]}]}";
+        const string updated = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-generation\",\"description\":\"Updated\",\"types\":[],\"entities\":[{\"name\":\"Lead\",\"fields\":[{\"name\":\"Id\",\"type\":\"uuid\",\"required\":true}]}]}";
         var digest = Digest(updated);
         var revisionResponse = await _editor.PostAsJsonAsync(
             $"/api/projects/{project.Id}/revisions",
