@@ -135,7 +135,7 @@ def main():
                     base_url, "/api/projects/smoke-project/settings", token=token
                 )
                 assert status == 200
-                assert default_settings == {
+                expected_default_settings = {
                     "architectureProfileId": "modular-monolith-clean-ddd-vslice",
                     "architectureProfileVersion": "1.0.0",
                     "databaseProvider": "PostgreSQL",
@@ -143,6 +143,10 @@ def main():
                     "generateBackend": True,
                     "generateFrontend": True,
                 }
+                assert default_settings == expected_default_settings, (
+                    f"Unexpected default project settings: {default_settings!r}; "
+                    f"expected {expected_default_settings!r}"
+                )
 
                 status, updated_settings = request(
                     base_url,
