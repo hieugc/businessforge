@@ -342,7 +342,7 @@
         "B-07"
       ],
       "acceptance": "Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md.",
-      "notes": "Typed IR compiler, revision persistence, relationship policies/join tables, feature execution order, duplicate stable-ID rejection, stable entity/field identity and typed diff across contracts implemented. Regression tests added in tests/business_ir_contract_smoke.py. Prior baseline run 44875772438 passed before the November 28 changes. Latest B-08 commit 8ac442b81cb1449a59372390fadc3330979f4ebe; Release verification and old snapshot compatibility review pending.",
+      "notes": "Typed canonical Business IR compiler (BusinessIrCompiler.cs), stable-ID RevisionDiffer, workspace-scoped append-only ProjectRevisionStore and migrations are present. Tests cover canonical JSON key-order invariance, rename vs delete/add, type/nullability risk, relationship/feature-step diffs, and concurrent same-base revision CAS. Documentation reconciled in commit 46ac81e. Keep IN_PROGRESS until focused business_ir_contract_smoke.py + ProjectRevisionStore Testcontainers suite and full Release CI pass on current main; then mark DONE with exact evidence.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-08.md",
         "entry": "tools/BusinessForge.ModelGen/BusinessIrCompiler.cs",
