@@ -1,30 +1,134 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-if [[ $# -ne 2 ]]; then echo 'Usage: bash scripts/link-project.sh OWNER/REPO|URL|LOCAL_GIT_PATH slug' >&2; exit 2; fi
-source_ref="$1" slug="$2"
-[[ "$slug" =~ ^[a-zA-Z][a-zA-Z0-9_-]*$ ]] || { echo 'Invalid project slug' >&2; exit 2; }
-dest="$ROOT/connected-projects/$slug"
-if [[ -e "$dest" || -L "$dest" ]]; then echo "Target already exists: $dest" >&2; exit 1; fi
-mkdir -p "$ROOT/connected-projects"
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+if [[ $# -ne 2 ]]; then
+  echo 'Usage: bash scripts/link-project.sh OWNER/REPO|GIT_URL|LOCAL_GIT_PATH slug' >&2
+  exit 2
+fi
+
+source_ref="$1"
+slug="$2"
+[[ "$slug" =~ ^[a-z][a-z0-9_]{0,62}$ ]] || {
+  echo 'Invalid project slug; expected [a-z][a-z0-9_]{0,62}' >&2
+  exit 2
+}
+[[ -n "$source_ref" && "$source_ref" != *$'\n'* ]] || {
+  echo 'Invalid source reference' >&2
+  exit 2
+}
+
+projects_root="$ROOT/connected-projects"
+config="$ROOT/config/connected-projects.json"
+dest="$projects_root/$slug"
+
+python3 - "$config" "$slug" <<'PY'
+import json, sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+slug = sys.argv[2]
+if path.is_symlink() or not path.is_file():
+    raise SystemExit("Connected-project registry must be a regular file")
+try:
+    data = json.loads(path.read_text(encoding="utf-8"))
+except (UnicodeDecodeError, json.JSONDecodeError) as error:
+    raise SystemExit("Connected-project registry is invalid JSON") from error
+if not isinstance(data, dict):
+    raise SystemExit("Connected-project registry must be a JSON object")
+if slug in data:
+    raise SystemExit("Project slug is already registered: " + slug)
+PY
+
+if [[ -L "$projects_root" ]]; then
+  echo 'Connected-projects directory cannot be a symlink' >&2
+  exit 1
+fi
+mkdir -p "$projects_root"
+if [[ -e "$dest" || -L "$dest" ]]; then
+  echo "Target already exists: $dest" >&2
+  exit 1
+fi
+
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( status != 0 )) && [[ -e "$dest" || -L "$dest" ]]; then
+    rm -rf -- "$dest"
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+
 kind='clone'
 if [[ -d "$source_ref" ]]; then
-  source_ref="$(cd "$source_ref" && pwd)"
-  git -C "$source_ref" rev-parse --is-inside-work-tree >/dev/null || { echo 'Local path is not a git repo' >&2; exit 1; }
-  ln -s "$source_ref" "$dest"
+  source_dir="$(cd -- "$source_ref" && pwd -P)"
+  repo_root="$(git -C "$source_dir" rev-parse --show-toplevel 2>/dev/null)" || {
+    echo 'Local path is not inside a Git repository' >&2
+    exit 1
+  }
+  source_ref="$(cd -- "$repo_root" && pwd -P)"
+  [[ "$source_ref" != "$dest" ]] || {
+    echo 'Cannot link a project to its own destination' >&2
+    exit 1
+  }
+  ln -s -- "$source_ref" "$dest"
   kind='local-link'
-elif [[ "$source_ref" == https://* || "$source_ref" == git@* ]]; then
-  git clone "$source_ref" "$dest"
-elif [[ "$source_ref" == */* ]]; then
+elif [[ "$source_ref" == https://* || "$source_ref" == ssh://* || "$source_ref" == git@* ]]; then
+  git clone -- "$source_ref" "$dest"
+elif [[ "$source_ref" == /* || "$source_ref" == ./* || "$source_ref" == ../* || "$source_ref" == "~/"* ]]; then
+  echo 'Local source path does not exist' >&2
+  exit 1
+elif [[ "$source_ref" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+  command -v gh >/dev/null 2>&1 || {
+    echo 'GitHub CLI (gh) is required for OWNER/REPO sources' >&2
+    exit 1
+  }
   gh repo clone "$source_ref" "$dest"
 else
-  echo 'Source must be OWNER/REPO, git URL or a local git directory' >&2; exit 2
+  echo 'Source must be OWNER/REPO, a Git URL or an existing local Git directory' >&2
+  exit 2
 fi
-python3 - "$ROOT/config/connected-projects.json" "$slug" "$source_ref" "$kind" <<'PY'
-import json,sys
+
+git -C "$dest" rev-parse --is-inside-work-tree >/dev/null
+head_sha="$(git -C "$dest" rev-parse HEAD)"
+[[ "$head_sha" =~ ^[0-9a-f]{40}$ ]] || {
+  echo 'Linked repository has no valid HEAD commit' >&2
+  exit 1
+}
+
+python3 - "$config" "$slug" "$source_ref" "$kind" "$head_sha" <<'PY'
+import json, os, stat, sys, tempfile
 from pathlib import Path
-path=Path(sys.argv[1]); data=json.loads(path.read_text())
-data[sys.argv[2]]={'source':sys.argv[3], 'kind':sys.argv[4], 'worktree':f'connected-projects/{sys.argv[2]}'}
-path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+
+path = Path(sys.argv[1])
+slug, source, kind, head = sys.argv[2:]
+if path.is_symlink() or not path.is_file():
+    raise SystemExit("Connected-project registry changed during link")
+data = json.loads(path.read_text(encoding="utf-8"))
+if not isinstance(data, dict) or slug in data:
+    raise SystemExit("Project slug was concurrently registered")
+data[slug] = {
+    "source": source,
+    "kind": kind,
+    "worktree": f"connected-projects/{slug}",
+    "headSha": head,
+}
+fd, temporary = tempfile.mkstemp(prefix=".connected-projects-", dir=path.parent)
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
+    os.replace(temporary, path)
+except Exception:
+    try:
+        os.unlink(temporary)
+    except FileNotFoundError:
+        pass
+    raise
 PY
-printf 'Linked project %s to %s\n' "$slug" "$dest"
+
+trap - EXIT
+printf 'Linked project %s to %s at %s\n' "$slug" "$dest" "$head_sha"
