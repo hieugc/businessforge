@@ -9,17 +9,13 @@ public sealed record CallableParameterDescriptor(
     bool Required,
     bool Collection);
 
-/// <summary>
-/// Immutable callable metadata shared by feature calls and reusable custom/generated methods.
-/// Side-effect and scope are explicit declarations; the registry never infers them from names.
-/// </summary>
+/// <summary>Immutable metadata shared by business features and reusable methods.</summary>
 public sealed record CallableDescriptor(
     string Id,
     string Kind,
     string Version,
     IReadOnlyList<CallableParameterDescriptor> Input,
-    string? OutputType,
-    bool OutputCollection,
+    IReadOnlyList<CallableParameterDescriptor> Output,
     bool IsAsync,
     string SideEffect,
     string Scope,
@@ -28,8 +24,8 @@ public sealed record CallableDescriptor(
     string SourcePath);
 
 /// <summary>
-/// Stable-ID/version index for business features and reusable methods. Call sites resolve
-/// an exact signature and scope before code generation; no reflection or runtime guessing.
+/// Stable-ID/version index for feature and method callables. Call sites resolve an exact
+/// typed signature and scope before code generation; no reflection or runtime guessing.
 /// </summary>
 public sealed class FeatureMethodRegistry
 {
@@ -37,7 +33,7 @@ public sealed class FeatureMethodRegistry
         @"^[A-Za-z][A-Za-z0-9_.-]*$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex VersionPattern = new(
-        @"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$",
+        @"^d+.d+.d+(?:-[0-9A-Za-z.-]+)?$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly HashSet<string> SideEffects = new(StringComparer.Ordinal)
     {
@@ -102,7 +98,7 @@ public sealed class FeatureMethodRegistry
         }
     }
 
-    public static FeatureMethodRegistry BuildFromContracts(
+    internal static FeatureMethodRegistry BuildFromContracts(
         IEnumerable<FeatureContract> features,
         IEnumerable<MethodContract> methods)
     {
@@ -111,33 +107,21 @@ public sealed class FeatureMethodRegistry
         return Build(features.Select(FromFeature), methods.Select(FromMethod));
     }
 
-    private static CallableDescriptor FromFeature(FeatureContract feature)
-    {
-        if (feature.Output.Count > 1)
-            throw new InvalidOperationException(
-                "Callable feature output must contain at most one value: " + feature.Id);
-        var output = feature.Output.SingleOrDefault();
-        return new CallableDescriptor(
+    private static CallableDescriptor FromFeature(FeatureContract feature) =>
+        new(
             feature.Id, "feature", feature.Version,
             feature.Input.Select(ToParameter).ToArray(),
-            output?.TypeRef, output?.Collection ?? false,
+            feature.Output.Select(ToParameter).ToArray(),
             feature.IsAsync, feature.SideEffect, feature.Scope,
             feature.Implementation, feature.HandlerKey, feature.SourcePath);
-    }
 
-    private static CallableDescriptor FromMethod(MethodContract method)
-    {
-        if (method.Output.Count > 1)
-            throw new InvalidOperationException(
-                "Callable method output must contain at most one value: " + method.Id);
-        var output = method.Output.SingleOrDefault();
-        return new CallableDescriptor(
+    private static CallableDescriptor FromMethod(MethodContract method) =>
+        new(
             method.Id, "method", method.Version,
             method.Input.Select(ToParameter).ToArray(),
-            output?.TypeRef, output?.Collection ?? false,
+            method.Output.Select(ToParameter).ToArray(),
             method.IsAsync, method.SideEffect, method.Scope,
             method.Implementation, method.HandlerKey, method.SourcePath);
-    }
 
     private static CallableParameterDescriptor ToParameter(FeatureParameter parameter) =>
         new(parameter.Id, parameter.Name, parameter.TypeRef, parameter.Required, parameter.Collection);
@@ -146,31 +130,18 @@ public sealed class FeatureMethodRegistry
         string id,
         string version,
         IReadOnlyList<CallableParameterDescriptor> expectedInput,
-        string? expectedOutputType,
-        bool expectedOutputCollection,
+        IReadOnlyList<CallableParameterDescriptor> expectedOutput,
         string expectedScope,
         bool requireAsync)
     {
-        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(version))
-            throw new ArgumentException("Callable ID and version are required.");
-        if (!_index.TryGetValue((id, version), out var descriptor))
-            throw new InvalidOperationException("Unknown callable: " + id + "@" + version);
-
-        if (expectedInput is null ||
-            !descriptor.Input.SequenceEqual(expectedInput))
+        var descriptor = Find(id, version);
+        if (expectedInput is null || !descriptor.Input.SequenceEqual(expectedInput))
             throw new InvalidOperationException(
                 "Callable input signature mismatch for " + id + "@" + version);
-        if (!string.Equals(descriptor.OutputType, expectedOutputType, StringComparison.Ordinal) ||
-            descriptor.OutputCollection != expectedOutputCollection)
+        if (expectedOutput is null || !descriptor.Output.SequenceEqual(expectedOutput))
             throw new InvalidOperationException(
                 "Callable output signature mismatch for " + id + "@" + version);
-        if (!string.Equals(descriptor.Scope, expectedScope, StringComparison.Ordinal))
-            throw new InvalidOperationException(
-                "Callable scope mismatch for " + id + "@" + version);
-        if (requireAsync && !descriptor.IsAsync)
-            throw new InvalidOperationException(
-                "Callable must be awaitable: " + id + "@" + version);
-
+        ValidateCallConstraints(descriptor, id, version, expectedScope, requireAsync);
         return descriptor;
     }
 
@@ -181,20 +152,36 @@ public sealed class FeatureMethodRegistry
         string expectedScope,
         bool requireAsync)
     {
+        var descriptor = Find(id, version);
+        if (expectedInput is null || !descriptor.Input.SequenceEqual(expectedInput))
+            throw new InvalidOperationException(
+                "Callable input signature mismatch for " + id + "@" + version);
+        ValidateCallConstraints(descriptor, id, version, expectedScope, requireAsync);
+        return descriptor;
+    }
+
+    private CallableDescriptor Find(string id, string version)
+    {
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(version))
             throw new ArgumentException("Callable ID and version are required.");
         if (!_index.TryGetValue((id, version), out var descriptor))
             throw new InvalidOperationException("Unknown callable: " + id + "@" + version);
-        if (expectedInput is null || !descriptor.Input.SequenceEqual(expectedInput))
-            throw new InvalidOperationException(
-                "Callable input signature mismatch for " + id + "@" + version);
+        return descriptor;
+    }
+
+    private static void ValidateCallConstraints(
+        CallableDescriptor descriptor,
+        string id,
+        string version,
+        string expectedScope,
+        bool requireAsync)
+    {
         if (!string.Equals(descriptor.Scope, expectedScope, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 "Callable scope mismatch for " + id + "@" + version);
         if (requireAsync && !descriptor.IsAsync)
             throw new InvalidOperationException(
                 "Callable must be awaitable: " + id + "@" + version);
-        return descriptor;
     }
 
     private static CallableDescriptor ValidateAndFreeze(
@@ -216,28 +203,40 @@ public sealed class FeatureMethodRegistry
             throw new InvalidOperationException("Invalid implementation kind for " + descriptor.Id);
         if (string.IsNullOrWhiteSpace(descriptor.HandlerKey) || !StableIdPattern.IsMatch(descriptor.HandlerKey))
             throw new InvalidOperationException("Invalid handler key for " + descriptor.Id);
-        if (string.IsNullOrWhiteSpace(descriptor.SourcePath))
-            throw new InvalidOperationException("Callable source path is required for " + descriptor.Id);
-        if (descriptor.Input is null)
-            throw new InvalidOperationException("Callable input signature is required for " + descriptor.Id);
+        if (string.IsNullOrWhiteSpace(descriptor.SourcePath) ||
+            descriptor.SourcePath.Contains('\\') ||
+            descriptor.SourcePath.StartsWith("/", StringComparison.Ordinal) ||
+            descriptor.SourcePath.Split('/').Contains("..", StringComparer.Ordinal))
+            throw new InvalidOperationException("Invalid callable source path for " + descriptor.Id);
 
-        var input = descriptor.Input.ToArray();
+        return descriptor with
+        {
+            Input = FreezeParameters(descriptor.Input, descriptor.Id, "input"),
+            Output = FreezeParameters(descriptor.Output, descriptor.Id, "output")
+        };
+    }
+
+    private static IReadOnlyList<CallableParameterDescriptor> FreezeParameters(
+        IReadOnlyList<CallableParameterDescriptor> parameters,
+        string callableId,
+        string part)
+    {
+        if (parameters is null)
+            throw new InvalidOperationException("Callable " + part + " signature is required for " + callableId);
+        var frozen = parameters.ToArray();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var parameter in input)
+        foreach (var parameter in frozen)
         {
             if (parameter is null ||
                 string.IsNullOrWhiteSpace(parameter.Id) ||
                 string.IsNullOrWhiteSpace(parameter.Name) ||
                 string.IsNullOrWhiteSpace(parameter.TypeRef))
-                throw new InvalidOperationException("Invalid callable input parameter for " + descriptor.Id);
+                throw new InvalidOperationException("Invalid callable " + part + " parameter for " + callableId);
             if (!ids.Add(parameter.Id) || !names.Add(parameter.Name))
-                throw new InvalidOperationException("Duplicate callable input parameter ID/name for " + descriptor.Id);
+                throw new InvalidOperationException(
+                    "Duplicate callable " + part + " parameter ID/name for " + callableId);
         }
-
-        if (descriptor.OutputCollection && string.IsNullOrWhiteSpace(descriptor.OutputType))
-            throw new InvalidOperationException("Collection output requires an output type for " + descriptor.Id);
-
-        return descriptor with { Input = Array.AsReadOnly(input) };
+        return Array.AsReadOnly(frozen);
     }
 }

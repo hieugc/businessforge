@@ -11,18 +11,18 @@ public sealed class FeatureMethodRegistryTests
         string scope = "workspace",
         bool isAsync = true) =>
         new(
-            id, "feature", version, new[] { LeadId() }, "Lead",
-            false, isAsync, "read", scope, "generated",
-            "handlers." + id, "features/" + id);
+            id, "feature", version, new[] { LeadId() },
+            new[] { new CallableParameterDescriptor("lead-result", "Lead", "Lead", true, false) },
+            isAsync, "read", scope, "generated", "handlers." + id, "features/" + id);
 
     private static CallableDescriptor Method(
         string id,
         string version = "1.0.0",
         bool isAsync = true) =>
         new(
-            id, "method", version, new[] { LeadId() }, "bool",
-            false, isAsync, "pure", "workspace", "custom",
-            "methods." + id, "methods/" + id);
+            id, "method", version, new[] { LeadId() },
+            new[] { new CallableParameterDescriptor("allowed", "Allowed", "bool", true, false) },
+            isAsync, "pure", "workspace", "custom", "methods." + id, "methods/" + id);
 
     [Fact]
     public void Registry_indexes_feature_and_method_callables_by_stable_id_and_version()
@@ -34,11 +34,9 @@ public sealed class FeatureMethodRegistryTests
 
         Assert.Equal(2, registry.Descriptors.Count);
         Assert.Equal("feature", registry.Resolve(
-            feature.Id, feature.Version, feature.Input, feature.OutputType,
-            feature.OutputCollection, feature.Scope, requireAsync: true).Kind);
+            feature.Id, feature.Version, feature.Input, feature.Output, feature.Scope, requireAsync: true).Kind);
         Assert.Equal("method", registry.Resolve(
-            method.Id, method.Version, method.Input, method.OutputType,
-            method.OutputCollection, method.Scope, requireAsync: true).Kind);
+            method.Id, method.Version, method.Input, method.Output, method.Scope, requireAsync: true).Kind);
     }
 
     [Fact]
@@ -49,9 +47,9 @@ public sealed class FeatureMethodRegistryTests
         var registry = FeatureMethodRegistry.Build(new[] { v1, v2 }, Array.Empty<CallableDescriptor>());
 
         Assert.Equal("1.0.0", registry.Resolve(
-            v1.Id, "1.0.0", v1.Input, v1.OutputType, false, v1.Scope, true).Version);
+            v1.Id, "1.0.0", v1.Input, v1.Output, v1.Scope, true).Version);
         Assert.Equal("1.1.0", registry.Resolve(
-            v2.Id, "1.1.0", v2.Input, v2.OutputType, false, v2.Scope, true).Version);
+            v2.Id, "1.1.0", v2.Input, v2.Output, v2.Scope, true).Version);
     }
 
     [Fact]
@@ -64,8 +62,7 @@ public sealed class FeatureMethodRegistryTests
             feature.Id,
             feature.Version,
             new[] { LeadId("string") },
-            feature.OutputType,
-            feature.OutputCollection,
+            feature.Output,
             feature.Scope,
             requireAsync: true));
     }
@@ -78,11 +75,9 @@ public sealed class FeatureMethodRegistryTests
         var registry = FeatureMethodRegistry.Build(new[] { feature }, new[] { syncMethod });
 
         Assert.Throws<InvalidOperationException>(() => registry.Resolve(
-            feature.Id, feature.Version, feature.Input, feature.OutputType,
-            feature.OutputCollection, "workspace", requireAsync: true));
+            feature.Id, feature.Version, feature.Input, feature.Output, "workspace", requireAsync: true));
         Assert.Throws<InvalidOperationException>(() => registry.Resolve(
-            syncMethod.Id, syncMethod.Version, syncMethod.Input, syncMethod.OutputType,
-            syncMethod.OutputCollection, syncMethod.Scope, requireAsync: true));
+            syncMethod.Id, syncMethod.Version, syncMethod.Input, syncMethod.Output, syncMethod.Scope, requireAsync: true));
     }
 
     [Fact]
@@ -92,11 +87,11 @@ public sealed class FeatureMethodRegistryTests
         var registry = FeatureMethodRegistry.Build(new[] { feature }, Array.Empty<CallableDescriptor>());
 
         Assert.Throws<InvalidOperationException>(() => registry.Resolve(
-            feature.Id, "2.0.0", feature.Input, feature.OutputType,
-            feature.OutputCollection, feature.Scope, requireAsync: true));
+            feature.Id, "2.0.0", feature.Input, feature.Output, feature.Scope, requireAsync: true));
         Assert.Throws<InvalidOperationException>(() => registry.Resolve(
-            feature.Id, feature.Version, feature.Input, "Contact",
-            feature.OutputCollection, feature.Scope, requireAsync: true));
+            feature.Id, feature.Version, feature.Input,
+            new[] { new CallableParameterDescriptor("contact", "Contact", "Contact", true, false) },
+            feature.Scope, requireAsync: true));
     }
 
     [Fact]
@@ -107,6 +102,26 @@ public sealed class FeatureMethodRegistryTests
 
         Assert.Throws<InvalidOperationException>(() =>
             FeatureMethodRegistry.Build(new[] { feature }, new[] { method }));
+    }
+
+    [Fact]
+    public void Registry_preserves_multi_value_output_signatures()
+    {
+        var feature = Feature("crm.leads.composite") with
+        {
+            Output = new[]
+            {
+                new CallableParameterDescriptor("lead", "Lead", "Lead", true, false),
+                new CallableParameterDescriptor("count", "Count", "int", true, false)
+            }
+        };
+        var registry = FeatureMethodRegistry.Build(new[] { feature }, Array.Empty<CallableDescriptor>());
+
+        var resolved = registry.Resolve(
+            feature.Id, feature.Version, feature.Input, feature.Output,
+            feature.Scope, requireAsync: true);
+
+        Assert.Equal(2, resolved.Output.Count);
     }
 
     [Fact]
