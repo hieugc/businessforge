@@ -46,7 +46,7 @@ function projectSlug(value:string) {
   if(!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value)) throw new Error('Invalid project identifier');
   return value;
 }
-export function getProjectManifest(token:string,projectId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<ProjectManifest> {
+export async function getProjectManifest(token:string,projectId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<ProjectManifest> {
   return request('/api/projects/'+projectSlug(projectId)+'/manifest',{signal,redirect:'error'},token,fetcher);
 }
 export function commitProjectRevision(
