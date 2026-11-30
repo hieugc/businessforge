@@ -249,9 +249,34 @@ public static class AsyncPipelineExecutor
             cancellationToken.ThrowIfCancellationRequested();
             if (stage.Mode == "parallel")
             {
+                using var stageCancellation =
+                    CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 var tasks = stage.NodeIds
-                    .Select(nodeId => InvokeNodeAsync(nodes[nodeId], executor, results, cancellationToken))
+                    .Select(nodeId => InvokeNodeAsync(nodes[nodeId], executor, results, stageCancellation.Token))
                     .ToArray();
+                var remaining = new HashSet<Task<object?>>(tasks);
+                while (remaining.Count > 0)
+                {
+                    var finished = await Task.WhenAny(remaining).ConfigureAwait(false);
+                    remaining.Remove(finished);
+                    if (cancellationToken.IsCancellationRequested || finished.IsFaulted || finished.IsCanceled)
+                    {
+                        stageCancellation.Cancel();
+                        try
+                        {
+                            await Task.WhenAll(tasks).ConfigureAwait(false);
+                        }
+                        catch (Exception)
+                        {
+                            // All stage tasks are observed before the original failure is rethrown.
+                        }
+
+                        cancellationToken.ThrowIfCancellationRequested();
+                        await finished.ConfigureAwait(false);
+                    }
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
                 var values = await Task.WhenAll(tasks).ConfigureAwait(false);
 
                 // Task.WhenAll<TResult> preserves input order even when tasks complete out of order.
@@ -269,7 +294,7 @@ public static class AsyncPipelineExecutor
         return results;
     }
 
-    private static Task<object?> InvokeNodeAsync(
+    private static async Task<object?> InvokeNodeAsync(
         AsyncPipelineNode node,
         IAsyncExecutionNodeExecutor executor,
         IReadOnlyDictionary<string, object?> completedResults,
@@ -285,7 +310,8 @@ public static class AsyncPipelineExecutor
             dependencies.Add(dependency, result);
         }
 
-        return executor.ExecuteAsync(node.Id, dependencies, cancellationToken)
+        var execution = executor.ExecuteAsync(node.Id, dependencies, cancellationToken)
             ?? throw new InvalidOperationException("Execution adapter returned a null task for node " + node.Id);
+        return await execution.ConfigureAwait(false);
     }
 }

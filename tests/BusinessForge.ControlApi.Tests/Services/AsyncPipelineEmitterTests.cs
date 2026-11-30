@@ -167,6 +167,46 @@ public sealed class AsyncPipelineEmitterTests
     }
 
     [Fact]
+    public async Task Failed_parallel_read_cancels_sibling_and_prevents_dependent_write()
+    {
+        var graph = new[]
+        {
+            Read("read-fail", "context-a"),
+            Read("read-wait", "context-b"),
+            Write("save", "read-fail", "read-wait")
+        };
+        var siblingCancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saveCalls = 0;
+        var executor = new DelegateExecutor(async (id, dependencies, cancellationToken) =>
+        {
+            if (id == "read-fail")
+                throw new InvalidOperationException("read failed");
+
+            if (id == "read-wait")
+            {
+                try
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    siblingCancelled.TrySetResult(true);
+                    throw;
+                }
+            }
+
+            Interlocked.Increment(ref saveCalls);
+            return "unexpected";
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            AsyncPipelineExecutor.ExecuteAsync(graph, executor, maxDegree: 2));
+
+        Assert.True(siblingCancelled.Task.IsCompleted);
+        Assert.Equal(0, Volatile.Read(ref saveCalls));
+    }
+
+    [Fact]
     public async Task Runtime_maps_parallel_results_by_node_id_when_completion_order_is_reversed()
     {
         var graph = new[]
