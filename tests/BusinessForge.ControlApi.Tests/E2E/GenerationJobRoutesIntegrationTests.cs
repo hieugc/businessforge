@@ -165,6 +165,54 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Generation_uses_the_latest_workspace_project_revision_snapshot()
+    {
+        var projects = _factory.Services.GetRequiredService<ProjectRegistry>();
+        var project = await projects.CreateAsync(
+            _workspaceId, new CreateProjectRequest("revision-generation", "Revision Generation", null));
+
+        var initialResponse = await _viewer.GetAsync($"/api/projects/{project.Id}/manifest");
+        Assert.Equal(HttpStatusCode.OK, initialResponse.StatusCode);
+        var initial = await initialResponse.Content.ReadFromJsonAsync<ProjectManifestResponse>();
+        Assert.NotNull(initial);
+        Assert.Null(initial.RevisionId);
+
+        const string updated = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-generation\",\"name\":\"Revision Generation\",\"description\":\"Updated\",\"types\":[],\"entities\":[{\"name\":\"Lead\",\"fields\":[{\"name\":\"Id\",\"type\":\"uuid\",\"required\":true}]}]}";
+        var digest = Digest(updated);
+        var revisionResponse = await _editor.PostAsJsonAsync(
+            $"/api/projects/{project.Id}/revisions",
+            new CommitProjectRevisionRequest(initial.RevisionId, updated, digest));
+        Assert.Equal(HttpStatusCode.Created, revisionResponse.StatusCode);
+        var revision = await revisionResponse.Content.ReadFromJsonAsync<ProjectRevision>();
+        Assert.NotNull(revision);
+
+        var latestResponse = await _viewer.GetAsync($"/api/projects/{project.Id}/manifest");
+        var latest = await latestResponse.Content.ReadFromJsonAsync<ProjectManifestResponse>();
+        Assert.Equal(revision.Id, latest!.RevisionId);
+        Assert.Equal(digest, latest.Digest);
+        Assert.Equal(updated, latest.CanonicalSnapshot);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, $"/api/projects/{project.Id}/generation-jobs")
+        {
+            Content = JsonContent.Create(new { ManifestVersion = "1.0", ManifestSha256 = digest })
+        };
+        request.Headers.Add("Idempotency-Key", "revision-generation-key");
+        var enqueue = await _editor.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Accepted, enqueue.StatusCode);
+        var job = await enqueue.Content.ReadFromJsonAsync<GenerationJobResponse>();
+        Assert.NotNull(job);
+        Assert.Equal(digest, job.ManifestSha256);
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<GenerationJobRegistry>()
+            .GetAsync(_workspaceId, job.Id);
+        Assert.Equal(updated, stored!.ManifestSnapshot);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _otherWorkspaceViewer.GetAsync($"/api/projects/{project.Id}/manifest")).StatusCode);
+    }
+
+    [Fact]
     public async Task Project_revision_commit_is_workspace_scoped_and_conflicts_on_same_base()
     {
         var projects = _factory.Services.GetRequiredService<ProjectRegistry>();

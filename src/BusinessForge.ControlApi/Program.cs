@@ -2,6 +2,7 @@ using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using BusinessForge.ControlApi.Auth.Authorization;
 using BusinessForge.ControlApi.Auth.Configuration;
 using BusinessForge.ControlApi.Auth.Endpoints;
@@ -213,6 +214,7 @@ app.MapPost("/api/projects/{projectId}/generation-jobs", async (
     CreateGenerationJobRequest body,
     ProjectRegistry projects,
     ArchitectureProfileCatalog profileCatalog,
+    [FromServices] ProjectRevisionStore revisions,
     [FromServices] GenerationJobRegistry jobs,
     WorkspaceAccessor workspaceAccessor,
     CancellationToken cancellationToken) =>
@@ -224,7 +226,21 @@ app.MapPost("/api/projects/{projectId}/generation-jobs", async (
         if (settings is null)
             return Results.NotFound();
         var profile = profileCatalog.Resolve(settings.ArchitectureProfileId, settings.ArchitectureProfileVersion);
-        var snapshot = await projects.GetManifestSnapshotAsync(workspaceId, projectId, cancellationToken);
+        var head = await revisions.GetHeadAsync(workspaceId, projectId, cancellationToken);
+        ManifestSnapshot? snapshot;
+        if (head is null)
+        {
+            snapshot = await projects.GetManifestSnapshotAsync(workspaceId, projectId, cancellationToken);
+        }
+        else
+        {
+            ProjectRegistry.ValidateManifestSnapshot(projectId, head.CanonicalSnapshot);
+            using var revisionDocument = JsonDocument.Parse(head.CanonicalSnapshot);
+            snapshot = new ManifestSnapshot(
+                revisionDocument.RootElement.GetProperty("schemaVersion").GetString()!,
+                head.Digest,
+                head.CanonicalSnapshot);
+        }
         if (snapshot is null)
             return Results.NotFound();
         if (!string.Equals(snapshot.Version, body.ManifestVersion, StringComparison.Ordinal)
@@ -368,6 +384,39 @@ app.MapPost("/api/projects", async (
 })
 .RequireAuthorization(PolicyClaims.RequireEditor);
 
+app.MapGet("/api/projects/{projectId}/manifest", async (
+    string projectId,
+    ProjectRegistry projects,
+    [FromServices] ProjectRevisionStore revisions,
+    WorkspaceAccessor workspaceAccessor,
+    CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+        if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
+            return Results.NotFound();
+        var head = await revisions.GetHeadAsync(workspaceId, projectId, cancellationToken);
+        if (head is not null)
+        {
+            ProjectRegistry.ValidateManifestSnapshot(projectId, head.CanonicalSnapshot);
+            using var document = JsonDocument.Parse(head.CanonicalSnapshot);
+            return Results.Ok(new ProjectManifestResponse(
+                projectId, document.RootElement.GetProperty("schemaVersion").GetString()!,
+                head.Id, head.Digest, head.CanonicalSnapshot));
+        }
+        var snapshot = await projects.GetManifestSnapshotAsync(workspaceId, projectId, cancellationToken);
+        return snapshot is null
+            ? Results.NotFound()
+            : Results.Ok(new ProjectManifestResponse(projectId, snapshot.Version, null, snapshot.Sha256, snapshot.Content));
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+})
+.RequireAuthorization(PolicyClaims.RequireViewer);
+
 app.MapGet("/api/projects/{projectId}/revisions/head", async (
     string projectId,
     ProjectRegistry projects,
@@ -403,6 +452,7 @@ app.MapPost("/api/projects/{projectId}/revisions", async (
         var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
         if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
             return Results.NotFound();
+        ProjectRegistry.ValidateManifestSnapshot(projectId, request.CanonicalSnapshot);
         var revision = await revisions.CommitAsync(
             workspaceId,
             projectId,
@@ -597,6 +647,9 @@ app.MapDelete("/api/users/{userId}", async (
 app.Run();
 
 public sealed record CreateGenerationJobRequest(string ManifestVersion, string ManifestSha256);
+public sealed record ProjectManifestResponse(
+    string ProjectId, string SchemaVersion, Guid? RevisionId, string Digest, string CanonicalSnapshot);
+
 public sealed record GenerationArtifactResponse(Guid Id, string Kind, string RelativePath, string Sha256, long SizeBytes);
 public sealed record GenerationJobResponse(Guid Id, string Status, string ProjectId, string ManifestVersion, string ManifestSha256,
     int AttemptCount, DateTimeOffset CreatedAt, DateTimeOffset? ClaimedAt, DateTimeOffset? CompletedAt,

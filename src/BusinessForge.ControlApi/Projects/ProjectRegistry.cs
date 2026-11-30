@@ -194,6 +194,28 @@ public sealed class ProjectRegistry
         }
     }
 
+    public static void ValidateManifestSnapshot(string projectId, string content)
+    {
+        if (string.IsNullOrWhiteSpace(content) || content.Length > 4 * 1024 * 1024)
+            throw new ArgumentException("Manifest snapshot must contain 1–4 MiB of JSON.", nameof(content));
+        try
+        {
+            using var document = JsonDocument.Parse(content);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !string.Equals(GetString(root, "project"), projectId, StringComparison.Ordinal)
+                || GetString(root, "schemaVersion") != "1.0")
+                throw new ArgumentException("Manifest project or schema version is invalid.", nameof(content));
+            foreach (var collection in new[] { "types", "entities", "relationships", "features", "roles", "grants", "rules", "workflows" })
+                if (root.TryGetProperty(collection, out var value) && value.ValueKind != JsonValueKind.Array)
+                    throw new ArgumentException("Manifest collection must be an array: " + collection, nameof(content));
+        }
+        catch (JsonException exception)
+        {
+            throw new ArgumentException("Manifest snapshot is not valid JSON.", nameof(content), exception);
+        }
+    }
+
     public async Task<string?> GetManifestVersionAsync(
         Guid workspaceId,
         string projectId,

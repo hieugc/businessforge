@@ -37,8 +37,8 @@ public sealed class ProjectRevisionStore(MetadataDbContext db)
             throw new ArgumentException("Workspace ID is required.", nameof(workspaceId));
         if (string.IsNullOrWhiteSpace(projectId) || !ProjectIdPattern.IsMatch(projectId))
             throw new ArgumentException("Project ID is invalid.", nameof(projectId));
-        if (string.IsNullOrWhiteSpace(canonicalSnapshot))
-            throw new ArgumentException("Canonical snapshot is required.", nameof(canonicalSnapshot));
+        if (string.IsNullOrWhiteSpace(canonicalSnapshot) || canonicalSnapshot.Length > 4 * 1024 * 1024)
+            throw new ArgumentException("Canonical snapshot must contain 1–4 MiB of JSON.", nameof(canonicalSnapshot));
         if (digest.Length != 64 || !digest.All(Uri.IsHexDigit))
             throw new ArgumentException("Revision digest must be a SHA-256 hex value.", nameof(digest));
 
