@@ -55,6 +55,7 @@ await using (var create = CreateDb(connectionString))
 SeedApplyResult reference;
 await using (var db = CreateDb(connectionString))
     reference = await SeedFixtureApplier.ApplyAsync(db, "reference", CancellationToken.None);
+Check(reference.Profile == "reference", "Reference profile result is incorrect.");
 await using (var read = CreateDb(connectionString))
     Check(await read.Set<CrmLead>().CountAsync() == 0,
         "Reference profile must not create demo leads.");
