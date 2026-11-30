@@ -85,6 +85,33 @@ def write(root, path, content):
     target.write_text(content, encoding="utf-8")
     return target
 
+def planned_output(plan, generator_id, path_suffix):
+    """Resolve one required output owned by a generator step from the compiled plan."""
+    if not isinstance(path_suffix, str) or not path_suffix or "\\" in path_suffix:
+        raise ValueError("Invalid planned output suffix")
+    suffix = PurePosixPath(path_suffix)
+    if suffix.is_absolute() or ".." in suffix.parts:
+        raise ValueError("Invalid planned output suffix")
+    matches = []
+    for output in plan.get("outputs", []):
+        if output.get("generatorId") != generator_id or output.get("required") is not True:
+            continue
+        relative = output.get("relativePath")
+        if not isinstance(relative, str) or "\\" in relative:
+            raise ValueError("Invalid planned output path")
+        parts = PurePosixPath(relative)
+        if parts.is_absolute() or not parts.parts or ".." in parts.parts:
+            raise ValueError("Unsafe planned output path")
+        if len(parts.parts) >= len(suffix.parts) and parts.parts[-len(suffix.parts):] == suffix.parts:
+            matches.append(relative)
+    if not matches:
+        raise ValueError("Missing planned output: " + generator_id + "/" + path_suffix)
+    if len(matches) != 1:
+        raise ValueError("Ambiguous planned output: " + generator_id + "/" + path_suffix)
+    return matches[0]
+
+
+
 def add_package(project, name, version):
     tree = ET.parse(project)
     group = ET.SubElement(tree.getroot(), "ItemGroup")
@@ -228,17 +255,51 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
 
         def database_adapter(context):
             projects = state["projects"]
-            add_package(projects["Infrastructure"], "Npgsql.EntityFrameworkCore.PostgreSQL", "10.0.3")
-            write(stage, "src/App.Infrastructure/SeedFixtureApplier.g.cs",
-                  (ROOT / "tools/BusinessForge.ModelGen/templates/backend/SeedFixtureApplier.g.cs").read_text(encoding="utf-8"))
-            write(stage, "src/App.Infrastructure/SeedFixtures/seed-fixtures.json", seed_json)
-            add_embedded_resource(projects["Infrastructure"], "SeedFixtures/seed-fixtures.json",
-                                  "App.Infrastructure.SeedFixtures.seed-fixtures.json")
-            write(stage, "reports/seed-fixtures.json", seed_json)
-            write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
             prefix = project_id[0].upper() + project_id[1:]
-            write(stage, "src/App.Infrastructure/Persistence/" + prefix + "DbContext.g.cs", ef)
-            return {"projectId": project_id, "fixtureProfile": seed_preview.get("profile", "demo")}
+            output_paths = {
+                "db_context": planned_output(plan, "database", prefix + "DbContext.g.cs"),
+                "seed_applier": planned_output(plan, "database", "SeedFixtureApplier.g.cs"),
+                "seed_resource": planned_output(plan, "database", "SeedFixtures/seed-fixtures.json"),
+                "seed_report": planned_output(plan, "database", "reports/seed-fixtures.json"),
+                "reference_report": planned_output(plan, "database", "reports/reference-seeds.json"),
+            }
+            declared = set(context["declaredOutputs"])
+            if any(path not in declared for path in output_paths.values()):
+                raise ValueError("Database adapter attempted to write an undeclared plan output")
+
+            infrastructure_root = projects["Infrastructure"].parent
+            db_context_file = safe_path(stage, output_paths["db_context"])
+            seed_applier_file = safe_path(stage, output_paths["seed_applier"])
+            seed_resource_file = safe_path(stage, output_paths["seed_resource"])
+            if any(not path.is_relative_to(infrastructure_root)
+                   for path in (db_context_file, seed_applier_file, seed_resource_file)):
+                raise ValueError("Database source and embedded resource outputs must belong to Infrastructure")
+
+            toolchain = dict(item.split(":", 1) for item in TOOLCHAIN_SNAPSHOT.split(";"))
+            provider_version = toolchain.get("npgsql-ef")
+            if not provider_version:
+                raise ValueError("Pinned Npgsql provider version is missing from toolchain snapshot")
+            add_package(projects["Infrastructure"], "Npgsql.EntityFrameworkCore.PostgreSQL", provider_version)
+
+            seed_template = (ROOT / "tools/BusinessForge.ModelGen/templates/backend/SeedFixtureApplier.g.cs").read_text(encoding="utf-8")
+            write(stage, output_paths["seed_applier"], seed_template)
+            write(stage, output_paths["seed_resource"], seed_json)
+            resource_include = seed_resource_file.relative_to(infrastructure_root).as_posix()
+            infrastructure_plan = next(
+                item for item in plan["projects"] if item["projectId"] == "Infrastructure"
+            )
+            logical_name = infrastructure_plan["namespaceRoot"] + "." + resource_include.replace("/", ".")
+            add_embedded_resource(projects["Infrastructure"], resource_include, logical_name)
+
+            write(stage, output_paths["seed_report"], seed_json)
+            write(stage, output_paths["reference_report"],
+                  json.dumps(reference_seeds(ir), indent=2) + "\n")
+            write(stage, output_paths["db_context"], ef)
+            return {
+                "projectId": project_id,
+                "fixtureProfile": seed_preview.get("profile", "demo"),
+                "outputs": list(output_paths.values()),
+            }
 
         def backend_adapter(context):
             projects = state["projects"]
