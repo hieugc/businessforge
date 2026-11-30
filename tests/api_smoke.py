@@ -136,6 +136,8 @@ def main():
                 )
                 assert status == 200
                 assert default_settings == {
+                    "architectureProfileId": "modular-monolith-clean-ddd-vslice",
+                    "architectureProfileVersion": "1.0.0",
                     "databaseProvider": "PostgreSQL",
                     "buildConfiguration": "Debug",
                     "generateBackend": True,
