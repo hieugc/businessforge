@@ -173,27 +173,68 @@ def run_generate(manifest, output, previous=None, verify=False):
 def run_project_tool(command, app):
     app = Path(app).resolve(strict=True)
     runner = ProcessRunner()
+    steps = []
+
+    def execute(step_name, executable, arguments, cwd=app):
+        result = runner.run(executable, arguments, cwd=cwd, workspace=app)
+        step = {
+            "name": step_name,
+            "command": [executable, *arguments],
+            "exitCode": result["exitCode"],
+            "stdout": result["stdout"],
+            "stderr": result["stderr"],
+        }
+        steps.append(step)
+        return result
+
+    def failed(result):
+        return {
+            "status": "Failed",
+            "command": command,
+            "exitCode": result["exitCode"],
+            "stdout": result["stdout"],
+            "stderr": result["stderr"],
+            "steps": steps,
+        }
+
     if command == "build":
-        result = runner.run("dotnet", ["build","App.slnx","--configuration","Release"],
-                            cwd=app,workspace=app)
+        result = execute("backend-release-build", "dotnet",
+                         ["build", "App.slnx", "--configuration", "Release"])
+        if result["exitCode"] != 0:
+            return failed(result)
+
         frontend = app / "frontend"
         if (frontend / "package.json").is_file():
-            install = runner.run("npm", ["ci"], cwd=frontend, workspace=app)
-            if install["exitCode"] != 0:
-                raise RuntimeError(install["stderr"] or install["stdout"] or "Frontend dependency install failed")
-            client = runner.run("npm", ["run","build"], cwd=frontend, workspace=app)
-            if client["exitCode"] != 0:
-                raise RuntimeError(client["stderr"] or client["stdout"] or "Frontend build failed")
-            result["stdout"] += install["stdout"] + client["stdout"]
+            result = execute("frontend-dependencies", "npm", ["ci"], cwd=frontend)
+            if result["exitCode"] != 0:
+                return failed(result)
+            result = execute("frontend-release-build", "npm", ["run", "build"], cwd=frontend)
+            if result["exitCode"] != 0:
+                return failed(result)
     else:
-        tests = list((app/"tests").rglob("*.csproj")) if (app/"tests").is_dir() else []
+        tests = list((app / "tests").rglob("*.csproj")) if (app / "tests").is_dir() else []
         if not tests:
-            raise ValueError("No generated test project is available; test gate cannot pass")
-        result = runner.run("dotnet", ["test","App.slnx","--configuration","Release"],
-                            cwd=app,workspace=app)
-    if result["exitCode"] != 0:
-        raise RuntimeError(result["stderr"] or result["stdout"] or command + " failed")
-    return {"status":"Passed","command":command,"stdout":result["stdout"]}
+            return {
+                "status": "Failed",
+                "command": command,
+                "exitCode": 2,
+                "stdout": "",
+                "stderr": "No generated test project is available; test gate cannot pass",
+                "steps": [],
+            }
+        result = execute("release-tests", "dotnet",
+                         ["test", "App.slnx", "--configuration", "Release"])
+        if result["exitCode"] != 0:
+            return failed(result)
+
+    return {
+        "status": "Passed",
+        "command": command,
+        "exitCode": 0,
+        "stdout": "\n".join(step["stdout"] for step in steps),
+        "stderr": "",
+        "steps": steps,
+    }
 
 
 def build_parser():
@@ -251,7 +292,7 @@ def main(argv=None):
     else:
         result = run_project_tool(args.command,args.application)
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    return 0
+    return int(result.get("exitCode", 0)) if args.command in ("build", "test") else 0
 
 
 if __name__ == "__main__":
