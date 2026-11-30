@@ -127,6 +127,8 @@ internal static class GenerationPlanCompiler
             new PlannedOutput("README.md", "Generated", "verify", "Markdown", true),
             new PlannedOutput(".gitignore", "Generated", "verify", "Text", true),
             new PlannedOutput("reports/release-build.json", "Generated", "verify", "Json", false),
+            new PlannedOutput("reports/test-report.json", "Generated", "verify", "Json", true),
+            new PlannedOutput("reports/generation-result.json", "Generated", "verify", "Json", true),
 
             new PlannedOutput("generation-plan.json", "Generated", "bootstrap", "Json", true),
             new PlannedOutput("reports/execution-graph.json", "Generated", "bootstrap", "Json", true),

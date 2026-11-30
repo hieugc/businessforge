@@ -86,9 +86,11 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             var inventory = Path.Combine(target, "reports", "source-inventory.json");
             var runtime = Path.Combine(target, "reports", "runtime-capabilities.json");
             var inspection = Path.Combine(target, "reports", "business-inspection.json");
+            var testReport = Path.Combine(target, "reports", "test-report.json");
+            var generationResult = Path.Combine(target, "reports", "generation-result.json");
             var profileArtifact = Path.Combine(target, "architecture-profile.json");
             var toolchainArtifact = Path.Combine(target, "toolchain.lock");
-            foreach (var required in new[] { plan, build, architecture, inventory, runtime, inspection, profileArtifact, toolchainArtifact })
+            foreach (var required in new[] { plan, build, architecture, inventory, runtime, inspection, testReport, generationResult, profileArtifact, toolchainArtifact })
                 if (!File.Exists(required))
                     throw new InvalidDataException("Required starter receipt missing.");
             using (var buildDoc = JsonDocument.Parse(await File.ReadAllTextAsync(build, cancellationToken)))
@@ -131,7 +133,9 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
                 ("architecture-report", architecture, "architecture-report.json"),
                 ("source-inventory", inventory, "source-inventory.json"),
                 ("runtime-capabilities", runtime, "runtime-capabilities.json"),
-                ("business-inspection", inspection, "business-inspection.json") })
+                ("business-inspection", inspection, "business-inspection.json"),
+                ("test-report", testReport, "test-report.json"),
+                ("generation-result", generationResult, "generation-result.json") })
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await using var stream = File.OpenRead(item.Item2);

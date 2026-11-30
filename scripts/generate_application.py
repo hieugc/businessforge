@@ -320,6 +320,26 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
                         path = project.parent / name
                         if path.is_dir():
                             shutil.rmtree(path)
+            # No generated test project exists yet; report this gap explicitly instead of claiming tests passed.
+            write(stage, "reports/test-report.json", json.dumps({
+                "status": "NotRun",
+                "reason": "Generated test project and executable test adapter are not implemented.",
+                "executed": False,
+                "passed": 0,
+                "failed": 0
+            }, indent=2) + "\n")
+            write(stage, "reports/generation-result.json", json.dumps({
+                "status": "StarterVerified" if verify else "GeneratedUnverified",
+                "releaseBuild": "Passed" if verify else "NotRun",
+                "architectureConformance": architecture["status"],
+                "tests": "NotRun",
+                "productionReady": False,
+                "projectId": project_id,
+                "planDigest": preview["digest"],
+                "profileId": plan["profileId"],
+                "profileVersion": plan["profileVersion"],
+                "toolchainDigest": plan["toolchainDigest"]
+            }, indent=2) + "\n")
             write(stage, ".gitignore", "bin/\nobj/\nnode_modules/\ndist/\n.env\n")
             write(stage, "reports/source-inventory.json", json.dumps(inventory(stage), indent=2) + "\n")
             missing = [
