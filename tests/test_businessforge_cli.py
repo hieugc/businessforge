@@ -116,7 +116,10 @@ class ProjectToolReceiptTests(unittest.TestCase):
             self.assertEqual([call[1][0] for call in runner.calls], [
                 "build", "ci", "run"
             ])
-            self.assertTrue(all(call[2] == app for call in runner.calls))
+            self.assertEqual(runner.calls[0][2], app)
+            self.assertEqual(runner.calls[1][2], app / "frontend")
+            self.assertEqual(runner.calls[2][2], app / "frontend")
+            self.assertTrue(all(call[3] == app for call in runner.calls))
 
     def test_build_failure_preserves_exit_code_and_stops_before_frontend(self):
         with tempfile.TemporaryDirectory(prefix="bf-build-failure-") as tmp:
