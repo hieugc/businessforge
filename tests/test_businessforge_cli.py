@@ -114,7 +114,7 @@ class ProjectToolReceiptTests(unittest.TestCase):
             self.assertEqual(receipt["status"], "Passed")
             self.assertEqual(receipt["exitCode"], 0)
             self.assertEqual([call[1][0] for call in runner.calls], [
-                "build", "ci", "build"
+                "build", "ci", "run"
             ])
             self.assertTrue(all(call[2] == app for call in runner.calls))
 
