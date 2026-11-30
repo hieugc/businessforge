@@ -16,8 +16,8 @@
 | P8 | GitHub Integration | 7 | 0 | 4 | 3 |
 | P9 | CLI, Demo, MCP and Release | 6 | 0 | 3 | 3 |
 | EX | Execution Graph Extensions | 7 | 0 | 2 | 5 |
-| BOOT | Bootstrap Operations | 9 | 8 | 0 | 1 |
-| **Total** | | **83** | **22** | **37** | **24** |
+| BOOT | Bootstrap Operations | 9 | 8 | 1 | 0 |
+| **Total** | | **83** | **22** | **38** | **23** |
 
 [Architecture Engine blueprint](../docs/14-architecture-engine-blueprint.md) · [Superpowers execution plan](../docs/superpowers/README.md)
 
