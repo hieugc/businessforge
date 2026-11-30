@@ -196,7 +196,8 @@ def generate(manifest, target, verify=False, previous=None):
             if output["generatorId"] == "models":
                 source = cs / (prefix + ".g.cs") if output["contentKind"] == "CSharp" else ts / (project_id + ".generated.ts")
                 write(stage, path, source.read_text(encoding="utf-8"))
-            elif output["generatorId"] == "database" and output["contentKind"] == "CSharp":
+            elif (output["generatorId"] == "database" and
+                  output["contentKind"] == "CSharp" and path.endswith("DbContext.g.cs")):
                 write(stage, path, ef)
         actions, action_skipped = compile_actions(ir)
         validation = emit_validation_code(ir)
