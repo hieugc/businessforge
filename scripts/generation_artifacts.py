@@ -57,27 +57,103 @@ def verify_inventory(root, record):
 
 def check_layout(root, projects, references):
     root = root.resolve()
-    known = {p.resolve():name for name,p in projects.items()}
-    expected = {(r["fromProject"],r["toProject"]) for r in references}
+    known = {p.resolve(): name for name, p in projects.items()}
+    expected = {(r["fromProject"], r["toProject"]) for r in references}
     actual, diagnostics = set(), []
+    forbidden_usings = {
+        "Domain": ("Microsoft.EntityFrameworkCore", "Npgsql", "App.Application",
+                   "App.Infrastructure", "App.Web", "BusinessForge.ControlApi"),
+        "Application": ("Microsoft.EntityFrameworkCore", "Npgsql", "App.Infrastructure",
+                        "App.Web", "BusinessForge.ControlApi"),
+        "Infrastructure": ("App.Web", "BusinessForge.ControlApi"),
+        "Web": ("BusinessForge.ControlApi",),
+    }
+    forbidden_packages = {
+        "Domain": ("Microsoft.EntityFrameworkCore", "Npgsql", "Microsoft.AspNetCore",
+                   "BusinessForge.ControlApi"),
+        "Application": ("Microsoft.EntityFrameworkCore", "Npgsql", "Microsoft.AspNetCore",
+                        "BusinessForge.ControlApi"),
+        "Infrastructure": ("BusinessForge.ControlApi",),
+        "Web": ("BusinessForge.ControlApi",),
+    }
     for name, path in projects.items():
-        if not path.resolve().is_relative_to(root) or path.is_symlink():
-            diagnostics.append("unsafe-project:"+name)
+        if not path.resolve().is_relative_to(root) or path.is_symlink() or not path.is_file():
+            diagnostics.append("unsafe-project:" + name)
             continue
-        xml = ET.parse(path).getroot()
+        try:
+            xml = ET.parse(path).getroot()
+        except ET.ParseError:
+            diagnostics.append("invalid-project-xml:" + name)
+            continue
         for ref in xml.findall(".//ProjectReference"):
-            target = (path.parent / ref.attrib["Include"].replace("\\","/")).resolve()
+            include = ref.attrib.get("Include", "")
+            target = (path.parent / include.replace("\\", "/")).resolve()
             if target not in known:
-                diagnostics.append("unresolved-reference:"+name)
+                diagnostics.append("unresolved-reference:" + name)
                 continue
-            pair = (name,known[target])
+            pair = (name, known[target])
             if pair in actual:
-                diagnostics.append("duplicate-reference:"+":".join(pair))
+                diagnostics.append("duplicate-reference:" + ":".join(pair))
             actual.add(pair)
-    diagnostics += ["unexpected-reference:"+":".join(p) for p in sorted(actual-expected)]
-    diagnostics += ["missing-reference:"+":".join(p) for p in sorted(expected-actual)]
-    return {"status":"Failed" if diagnostics else "Passed","scope":"direct-project-references",
-            "diagnostics":diagnostics}
+        for package in xml.findall(".//PackageReference"):
+            package_name = package.attrib.get("Include") or package.attrib.get("Update") or ""
+            if any(package_name == prefix or package_name.startswith(prefix + ".")
+                   for prefix in forbidden_packages.get(name, ())):
+                diagnostics.append("forbidden-package:" + name + ":" + package_name)
+        for source in sorted(path.parent.rglob("*.cs")):
+            if source.is_symlink() or any(part in ("bin", "obj") for part in source.parts):
+                continue
+            relative = source.relative_to(root).as_posix()
+            try:
+                lines = source.read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeDecodeError):
+                diagnostics.append("unreadable-source:" + relative)
+                continue
+            for line_number, line in enumerate(lines, 1):
+                for forbidden in forbidden_usings.get(name, ()):
+                    if __import__("re").search(r"^\\s*using\\s+" + __import__("re").escape(forbidden) + r"\\b", line):
+                        diagnostics.append(
+                            "forbidden-using:" + name + ":" + relative + ":" + str(line_number) + ":" + forbidden
+                        )
+                if (name == "Web" and source.name == "BusinessQueryEndpoints.g.cs"
+                        and __import__("re").search(r"\\bnew\\s+[A-Za-z_]\\w*DbContext\\s*\\(", line)):
+                    diagnostics.append(
+                        "endpoint-constructs-dbcontext:" + source.name + ":" + str(line_number)
+                    )
+    diagnostics += ["unexpected-reference:" + ":".join(p) for p in sorted(actual - expected)]
+    diagnostics += ["missing-reference:" + ":".join(p) for p in sorted(expected - actual)]
+
+    graph = {name: [] for name in projects}
+    for source, target in actual:
+        graph.setdefault(source, []).append(target)
+    visiting, visited = set(), set()
+    def visit(node):
+        if node in visiting:
+            return True
+        if node in visited:
+            return False
+        visiting.add(node)
+        for dependency in graph.get(node, ()):
+            if visit(dependency):
+                return True
+        visiting.remove(node)
+        visited.add(node)
+        return False
+    if any(visit(node) for node in sorted(graph) if node not in visited):
+        diagnostics.append("project-reference-cycle")
+
+    checked_rules = [
+        "project-reference-direction", "project-reference-cycle",
+        "forbidden-layer-packages", "forbidden-layer-usings",
+        "endpoint-does-not-construct-dbcontext"
+    ]
+    return {
+        "status": "Failed" if diagnostics else "Passed",
+        "scope": "project-reference-and-source-boundary",
+        "checkedProjects": sorted(projects),
+        "checkedRules": checked_rules,
+        "diagnostics": sorted(set(diagnostics))
+    }
 
 
 CUSTOM_ROOTS = ("src/App.Domain/Custom/", "src/App.Application/Custom/",

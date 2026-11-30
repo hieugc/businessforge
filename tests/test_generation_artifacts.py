@@ -45,6 +45,61 @@ class ArtifactTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 inventory(root)
 
+    def test_layout_rejects_forbidden_layer_imports_and_ef_packages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            projects={}
+            for name in ("Domain","Application","Infrastructure","Web"):
+                folder=root/"src"/("App."+name)
+                folder.mkdir(parents=True)
+                project=folder/("App."+name+".csproj")
+                project.write_text("<Project/>")
+                projects[name]=project
+            projects["Domain"].write_text(
+                '<Project><ItemGroup><PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0"/></ItemGroup></Project>'
+            )
+            (projects["Domain"].parent/"Bad.cs").write_text(
+                "using Microsoft.EntityFrameworkCore;\nnamespace App.Domain;\n"
+            )
+            result=check_layout(root,projects,[])
+            self.assertEqual(result["status"],"Failed")
+            self.assertIn("forbidden-package:Domain:Microsoft.EntityFrameworkCore",result["diagnostics"])
+            self.assertTrue(any(item.startswith("forbidden-using:Domain:Bad.cs:1:") for item in result["diagnostics"]))
+
+    def test_layout_rejects_direct_dbcontext_construction_in_generated_endpoints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            projects={}
+            for name in ("Domain","Application","Infrastructure","Web"):
+                folder=root/"src"/("App."+name)
+                folder.mkdir(parents=True)
+                project=folder/("App."+name+".csproj")
+                project.write_text("<Project/>")
+                projects[name]=project
+            endpoint=projects["Web"].parent/"BusinessQueryEndpoints.g.cs"
+            endpoint.write_text(
+                "namespace App.Web;\npublic static class Routes { public static object Build() => new CrmDbContext(); }\n"
+            )
+            result=check_layout(root,projects,[])
+            self.assertEqual(result["status"],"Failed")
+            self.assertTrue(any(item.startswith("endpoint-constructs-dbcontext:BusinessQueryEndpoints.g.cs:2") for item in result["diagnostics"]))
+
+    def test_layout_rejects_project_reference_cycles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            projects={}
+            for name in ("Domain","Application","Infrastructure","Web"):
+                folder=root/"src"/("App."+name)
+                folder.mkdir(parents=True)
+                project=folder/("App."+name+".csproj")
+                project.write_text("<Project/>")
+                projects[name]=project
+            projects["Domain"].write_text('<Project><ItemGroup><ProjectReference Include="../App.Web/App.Web.csproj"/></ItemGroup></Project>')
+            projects["Web"].write_text('<Project><ItemGroup><ProjectReference Include="../App.Domain/App.Domain.csproj"/></ItemGroup></Project>')
+            result=check_layout(root,projects,[])
+            self.assertEqual(result["status"],"Failed")
+            self.assertIn("project-reference-cycle",result["diagnostics"])
+
     def test_layout_rejects_extra_project_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
