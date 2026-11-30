@@ -1,13 +1,16 @@
 """C-01/C-02: project manifest CLI and guarded snapshot publication."""
+import contextlib
 import hashlib
+import io
 import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from businessforge_cli import create_project_manifest, import_manifest, list_projects, diff_sources, apply_snapshot
+from businessforge_cli import create_project_manifest, import_manifest, list_projects, diff_sources, apply_snapshot, run_project_tool, main
 from generation_artifacts import inventory
 
 
@@ -82,6 +85,79 @@ class GenerationCommandsTests(unittest.TestCase):
             self.assertEqual((target/"App.slnx").read_text(),"<Solution />")
             with self.assertRaises(FileExistsError):
                 apply_snapshot(source,target,digest)
+
+
+class ProjectToolReceiptTests(unittest.TestCase):
+    class FakeRunner:
+        def __init__(self, results):
+            self.results = list(results)
+            self.calls = []
+
+        def run(self, command, arguments, *, cwd, workspace):
+            self.calls.append((command, list(arguments), Path(cwd), Path(workspace)))
+            return self.results.pop(0)
+
+    @staticmethod
+    def result(exit_code=0, stdout="ok", stderr=""):
+        return {"exitCode": exit_code, "stdout": stdout, "stderr": stderr}
+
+    def test_build_returns_machine_readable_success_receipt_and_builds_frontend(self):
+        with tempfile.TemporaryDirectory(prefix="bf app with spaces ") as tmp:
+            app = Path(tmp)
+            (app / "App.slnx").write_text("<Solution />")
+            (app / "frontend").mkdir()
+            (app / "frontend/package.json").write_text("{}")
+            runner = self.FakeRunner([self.result(), self.result(), self.result()])
+            with patch("businessforge_cli.ProcessRunner", return_value=runner):
+                receipt = run_project_tool("build", app)
+
+            self.assertEqual(receipt["status"], "Passed")
+            self.assertEqual(receipt["exitCode"], 0)
+            self.assertEqual([call[1][0] for call in runner.calls], [
+                "build", "ci", "build"
+            ])
+            self.assertTrue(all(call[2] == app for call in runner.calls))
+
+    def test_build_failure_preserves_exit_code_and_stops_before_frontend(self):
+        with tempfile.TemporaryDirectory(prefix="bf-build-failure-") as tmp:
+            app = Path(tmp)
+            (app / "frontend").mkdir()
+            (app / "frontend/package.json").write_text("{}")
+            runner = self.FakeRunner([self.result(7, "", "compiler failed")])
+            output = io.StringIO()
+            with patch("businessforge_cli.ProcessRunner", return_value=runner), contextlib.redirect_stdout(output):
+                exit_code = main(["build", str(app)])
+
+            self.assertEqual(exit_code, 7)
+            self.assertEqual(len(runner.calls), 1)
+            receipt = json.loads(output.getvalue())
+            self.assertEqual(receipt["status"], "Failed")
+            self.assertEqual(receipt["stderr"], "compiler failed")
+
+    def test_test_command_fails_closed_when_no_test_project_exists(self):
+        with tempfile.TemporaryDirectory(prefix="bf-no-tests-") as tmp:
+            app = Path(tmp)
+            runner = self.FakeRunner([])
+            with patch("businessforge_cli.ProcessRunner", return_value=runner):
+                receipt = run_project_tool("test", app)
+            self.assertEqual(receipt["status"], "Failed")
+            self.assertEqual(receipt["exitCode"], 2)
+            self.assertIn("No generated test project", receipt["stderr"])
+            self.assertEqual(runner.calls, [])
+
+    def test_test_command_preserves_failure_receipt_for_paths_with_spaces(self):
+        with tempfile.TemporaryDirectory(prefix="bf generated app ") as tmp:
+            app = Path(tmp)
+            tests = app / "tests"
+            tests.mkdir()
+            (tests / "Generated.Tests.csproj").write_text("<Project />")
+            runner = self.FakeRunner([self.result(1, "test output", "assertion failed")])
+            with patch("businessforge_cli.ProcessRunner", return_value=runner):
+                receipt = run_project_tool("test", app)
+            self.assertEqual(receipt["status"], "Failed")
+            self.assertEqual(receipt["exitCode"], 1)
+            self.assertEqual(receipt["stderr"], "assertion failed")
+            self.assertEqual(runner.calls[0][1], ["test", "App.slnx", "--configuration", "Release"])
 
 
 if __name__ == "__main__":
