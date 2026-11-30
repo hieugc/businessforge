@@ -219,15 +219,15 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         var project = await projects.CreateAsync(
             _workspaceId, new CreateProjectRequest("revision-project", "Revision Project", null));
         var path = $"/api/projects/{project.Id}/revisions";
-        const string rootSnapshot = "{\"projectId\":\"revision-project\",\"version\":1}";
+        const string rootSnapshot = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"version\":1}";
         var rootResponse = await _editor.PostAsJsonAsync(path,
             new CommitProjectRevisionRequest(null, rootSnapshot, Digest(rootSnapshot)));
         Assert.Equal(HttpStatusCode.Created, rootResponse.StatusCode);
         var root = await rootResponse.Content.ReadFromJsonAsync<ProjectRevision>();
         Assert.NotNull(root);
 
-        const string writerOne = "{\"projectId\":\"revision-project\",\"version\":2,\"writer\":1}";
-        const string writerTwo = "{\"projectId\":\"revision-project\",\"version\":2,\"writer\":2}";
+        const string writerOne = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"version\":2,\"writer\":1}";
+        const string writerTwo = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"version\":2,\"writer\":2}";
         var responses = await Task.WhenAll(
             _editor.PostAsJsonAsync(path,
                 new CommitProjectRevisionRequest(root.Id, writerOne, Digest(writerOne))),
