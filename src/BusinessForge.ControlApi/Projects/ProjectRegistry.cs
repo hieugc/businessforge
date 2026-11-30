@@ -9,6 +9,8 @@ public sealed record ManifestSnapshot(string Version, string Sha256, string Cont
 
 public sealed record ProjectSettings
 {
+    public string ArchitectureProfileId { get; init; } = "modular-monolith-clean-ddd-vslice";
+    public string ArchitectureProfileVersion { get; init; } = "1.0.0";
     public string DatabaseProvider { get; init; } = "PostgreSQL";
     public string BuildConfiguration { get; init; } = "Debug";
     public bool GenerateBackend { get; init; } = true;
@@ -388,8 +390,15 @@ public sealed class ProjectRegistry
             _ => throw new ArgumentException("BuildConfiguration must be Debug or Release.")
         };
 
+        var profileId = (settings.ArchitectureProfileId ?? string.Empty).Trim();
+        var profileVersion = (settings.ArchitectureProfileVersion ?? string.Empty).Trim();
+        if (profileId != "modular-monolith-clean-ddd-vslice" || profileVersion != "1.0.0")
+            throw new ArgumentException("Unsupported architecture profile selection.");
+
         return settings with
         {
+            ArchitectureProfileId = profileId,
+            ArchitectureProfileVersion = profileVersion,
             DatabaseProvider = databaseProvider,
             BuildConfiguration = buildConfiguration
         };
