@@ -155,6 +155,50 @@ class EntityRelationshipContracts(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertTrue("schema invalid" in output or "joinTable is required" in output, output)
 
+    def test_unknown_cardinality_is_rejected_by_manifest_schema(self):
+        data = copy.deepcopy(BASE)
+        data["relationships"][0]["cardinality"] = "oneToManyToMany"
+        code, output, _, _ = self.invoke(data)
+        self.assertNotEqual(code, 0)
+        self.assertIn("schema invalid", output)
+
+    def test_unknown_delete_policy_is_rejected_by_manifest_schema(self):
+        data = copy.deepcopy(BASE)
+        data["relationships"][0]["onDelete"] = "softDelete"
+        code, output, _, _ = self.invoke(data)
+        self.assertNotEqual(code, 0)
+        self.assertIn("schema invalid", output)
+
+    def test_many_to_many_rejects_foreign_key_delete_policy(self):
+        data = copy.deepcopy(BASE)
+        data["relationships"] = [{
+            "name": "Orders", "from": "Customer", "to": "Order",
+            "cardinality": "manyToMany", "joinTable": "CustomerOrders",
+            "inverseName": "Customers", "onDelete": "cascade"
+        }]
+        code, output, _, _ = self.invoke(data)
+        self.assertNotEqual(code, 0)
+        self.assertIn("onDelete is configured on foreign-key relationships", output)
+
+    def test_duplicate_join_table_names_are_rejected_case_insensitively(self):
+        data = copy.deepcopy(BASE)
+        data["relationships"] = [
+            {"name": "Orders", "from": "Customer", "to": "Order",
+             "cardinality": "manyToMany", "joinTable": "CustomerOrders"},
+            {"name": "OrdersAgain", "from": "Customer", "to": "Order",
+             "cardinality": "manyToMany", "joinTable": "customerorders"}
+        ]
+        code, output, _, _ = self.invoke(data)
+        self.assertNotEqual(code, 0)
+        self.assertIn("Duplicate joinTable", output)
+
+    def test_unique_foreign_key_is_rejected_for_one_to_many(self):
+        data = copy.deepcopy(BASE)
+        data["entities"][1]["fields"][1]["unique"] = True
+        code, output, _, _ = self.invoke(data)
+        self.assertNotEqual(code, 0)
+        self.assertIn("unique foreign key is only valid for oneToOne", output)
+
     def test_navigation_name_cannot_collide_with_scalar_field(self):
         data = copy.deepcopy(BASE)
         data["entities"][0]["fields"].append(
