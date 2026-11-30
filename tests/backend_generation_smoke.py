@@ -58,6 +58,11 @@ def main():
         assert all(step["implemented"] for step in self_plan["steps"])
         architecture = json.loads((updated / "reports/architecture-report.json").read_text())
         assert architecture["status"] == "Passed"
+        test_report = json.loads((updated / "reports/test-report.json").read_text())
+        assert test_report["status"] == "NotRun" and test_report["executed"] is False
+        generation_result = json.loads((updated / "reports/generation-result.json").read_text())
+        assert generation_result["status"] == "GeneratedUnverified"
+        assert generation_result["productionReady"] is False
         assert architecture["profileId"] == "modular-monolith-clean-ddd-vslice"
         assert len(architecture["planDigest"]) == 64
         assert len(architecture["toolchainDigest"]) == 64
