@@ -783,12 +783,12 @@
       "id": "ST-02",
       "phase": "P5",
       "title": "Entity/field/relation graphical editor",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "First increment exists in studio/src/ProjectWorkbench.tsx: immutable manifest load, entity/field creation, relationship creation, JSON editor, SHA-256 revision commit with base-revision CAS and dirty-state generation guard. Remaining: visual rename/delete, dependent-FK diagnostics, undo/history, graph canvas, inverseName round-trip, concurrency/component tests and runtime verification. See docs/merlin/tasks/ST-02.md. Not DONE.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-02.md",
         "entry": "studio/src/features/designer/EntityEditor.tsx",
