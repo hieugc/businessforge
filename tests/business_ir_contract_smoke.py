@@ -203,6 +203,23 @@ class BusinessIrContracts(unittest.TestCase):
             self.assertEqual(change["risk"], "Breaking")
             self.assertEqual(json.loads(change["after"]), steps)
 
+    def test_reusable_method_signature_changes_are_diffed_by_id_and_version(self):
+        old = crm_with_stable_name_id()
+        new = copy.deepcopy(old)
+        new["methods"][0]["output"]["typeRef"] = "string"
+
+        with tempfile.TemporaryDirectory(prefix="bf-ir-callable-") as temp:
+            previous, current = Path(temp) / "previous", Path(temp) / "current"
+            self.write_manifest(previous, old)
+            self.write_manifest(current, new)
+            result = self.run_generator(current, "--ir-diff", str(previous))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            diff = json.loads(result.stdout)[0]
+            self.assertNotEqual(diff["baseDigest"], diff["headDigest"])
+            change = next(c for c in diff["changes"] if c["kind"] == "CallableContractChanged")
+            self.assertEqual(change["stableId"], "EnsureLeadAssignable@1.0.0")
+            self.assertEqual(change["risk"], "Breaking")
+
     def test_duplicate_field_stable_ids_are_rejected_before_generation(self):
         data = crm_with_stable_name_id()
         contact = next(e for e in data["entities"] if e["name"] == "Contact")

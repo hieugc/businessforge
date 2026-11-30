@@ -83,6 +83,9 @@ internal static class RevisionDiffer
         CompareContracts(previous.Types, current.Types, t => t.Id, "TypeContract", "types", changes);
         CompareContracts(previous.Features.Select(f => f with { Steps = [] }),
             current.Features.Select(f => f with { Steps = [] }), f => f.Id, "FeatureContract", "features", changes);
+        CompareContracts(previous.Callables, current.Callables,
+            callable => callable.Id + "@" + callable.Version,
+            "CallableContract", "callables", changes);
         CompareContracts(previous.Workflows, current.Workflows, w => w.Id, "WorkflowContract", "workflows", changes);
         CompareContracts(previous.Permissions, current.Permissions, p => p.RoleId, "PermissionContract", "permissions", changes);
         CompareContracts(previous.Rules, current.Rules, r => r.Id, "RuleContract", "rules", changes);
