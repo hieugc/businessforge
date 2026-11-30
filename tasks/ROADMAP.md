@@ -10,7 +10,7 @@
 | P3 | Backend Generator | 7 | 0 | 7 | 0 |
 | AR | Architecture Engine and Compiler | 5 | 0 | 5 | 0 |
 | P4 | Frontend Generator | 5 | 0 | 5 | 0 |
-| P5 | Business Studio | 6 | 0 | 2 | 4 |
+| P5 | Business Studio | 6 | 0 | 3 | 3 |
 | P6 | Visualization | 5 | 0 | 1 | 4 |
 | P7 | Test Engine | 6 | 0 | 3 | 3 |
 | P8 | GitHub Integration | 7 | 0 | 4 | 3 |
