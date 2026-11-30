@@ -1,6 +1,7 @@
 """Generation artifact contracts: reference lookup data, ownership, and project graph."""
 import hashlib
 import json
+import re
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -111,12 +112,12 @@ def check_layout(root, projects, references):
                 continue
             for line_number, line in enumerate(lines, 1):
                 for forbidden in forbidden_usings.get(name, ()):
-                    if __import__("re").search(r"^\\s*using\\s+" + __import__("re").escape(forbidden) + r"\\b", line):
+                    if re.search(r"^\s*using\s+" + re.escape(forbidden) + r"\b", line):
                         diagnostics.append(
                             "forbidden-using:" + name + ":" + relative + ":" + str(line_number) + ":" + forbidden
                         )
                 if (name == "Web" and source.name == "BusinessQueryEndpoints.g.cs"
-                        and __import__("re").search(r"\\bnew\\s+[A-Za-z_]\\w*DbContext\\s*\\(", line)):
+                        and re.search(r"\bnew\s+[A-Za-z_]\w*DbContext\s*\(", line)):
                     diagnostics.append(
                         "endpoint-constructs-dbcontext:" + source.name + ":" + str(line_number)
                     )

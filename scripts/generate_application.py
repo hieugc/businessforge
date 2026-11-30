@@ -235,6 +235,12 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
         frontend(stage, ir, front, queries, details)
         write(stage, "reports/reference-seeds.json", json.dumps(reference_seeds(ir), indent=2) + "\n")
         architecture = check_layout(stage, projects, plan["projectReferences"])
+        architecture.update({
+            "planDigest": preview["digest"],
+            "profileId": plan["profileId"],
+            "profileVersion": plan["profileVersion"],
+            "toolchainDigest": plan["toolchainDigest"]
+        })
         write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")
         if architecture["status"] != "Passed":
             raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))

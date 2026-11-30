@@ -99,8 +99,15 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
                     throw new InvalidDataException("Starter Release build did not pass.");
             }
             using (var architectureDoc = JsonDocument.Parse(await File.ReadAllTextAsync(architecture, cancellationToken)))
-                if (architectureDoc.RootElement.GetProperty("status").GetString() != "Passed")
+            {
+                var report = architectureDoc.RootElement;
+                if (report.GetProperty("status").GetString() != "Passed")
                     throw new InvalidDataException("Starter reference conformance failed.");
+                if (report.GetProperty("profileId").GetString() != job.ArchitectureProfileId
+                    || report.GetProperty("profileVersion").GetString() != job.ArchitectureProfileVersion
+                    || report.GetProperty("toolchainDigest").GetString() != job.ToolchainSha256)
+                    throw new InvalidDataException("Architecture report does not match pinned generation inputs.");
+            }
             using (var planDoc = JsonDocument.Parse(await File.ReadAllTextAsync(plan, cancellationToken)))
             {
                 var pinnedPlan = planDoc.RootElement.GetProperty("plan");
