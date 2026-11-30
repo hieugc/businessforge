@@ -137,10 +137,10 @@ public sealed class FeatureMethodRegistry
         var descriptor = Find(id, version);
         if (expectedInput is null || !descriptor.Input.SequenceEqual(expectedInput))
             throw new InvalidOperationException(
-                "Callable input signature mismatch for " + id + "@" + version);
+                "Callable input signature mismatch for " + id + "@" + version + " (source: " + descriptor.SourcePath + ")");
         if (expectedOutput is null || !descriptor.Output.SequenceEqual(expectedOutput))
             throw new InvalidOperationException(
-                "Callable output signature mismatch for " + id + "@" + version);
+                "Callable output signature mismatch for " + id + "@" + version + " (source: " + descriptor.SourcePath + ")");
         ValidateCallConstraints(descriptor, id, version, expectedScope, requireAsync);
         return descriptor;
     }
@@ -178,10 +178,10 @@ public sealed class FeatureMethodRegistry
     {
         if (!string.Equals(descriptor.Scope, expectedScope, StringComparison.Ordinal))
             throw new InvalidOperationException(
-                "Callable scope mismatch for " + id + "@" + version);
+                "Callable scope mismatch for " + id + "@" + version + " (source: " + descriptor.SourcePath + ")");
         if (requireAsync && !descriptor.IsAsync)
             throw new InvalidOperationException(
-                "Callable must be awaitable: " + id + "@" + version);
+                "Callable must be awaitable: " + id + "@" + version + " (source: " + descriptor.SourcePath + ")");
     }
 
     private static CallableDescriptor ValidateAndFreeze(

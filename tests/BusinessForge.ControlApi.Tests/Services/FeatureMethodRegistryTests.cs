@@ -58,13 +58,14 @@ public sealed class FeatureMethodRegistryTests
         var feature = Feature("crm.leads.assign");
         var registry = FeatureMethodRegistry.Build(new[] { feature }, Array.Empty<CallableDescriptor>());
 
-        Assert.Throws<InvalidOperationException>(() => registry.Resolve(
+        var error = Assert.Throws<InvalidOperationException>(() => registry.Resolve(
             feature.Id,
             feature.Version,
             new[] { LeadId("string") },
             feature.Output,
             feature.Scope,
             requireAsync: true));
+        Assert.Contains("features/crm.leads.assign", error.Message);
     }
 
     [Fact]
