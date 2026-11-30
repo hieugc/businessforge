@@ -66,8 +66,11 @@ test('generation enqueue uses an idempotency key and the saved revision digest',
   assert.equal(JSON.parse(captured.options.body).manifestSha256,'b'.repeat(64));
 });
 
-test('manifest API rejects unsafe project identifiers before fetch', async () => {
+test('manifest and revision APIs reject unsafe project identifiers before fetch', async () => {
   let called=false;
-  await assert.rejects(()=>getProjectManifest('token','../crm',undefined,async()=>{called=true;return Response.json({})}));
+  const fetcher=async()=>{called=true;return Response.json({})};
+  await assert.rejects(()=>getProjectManifest('token','../crm',undefined,fetcher), /Invalid project identifier/);
+  await assert.rejects(()=>commitProjectRevision('token','../crm',null,'{}','a'.repeat(64),undefined,fetcher), /Invalid project identifier/);
+  await assert.rejects(()=>enqueueGeneration('token','../crm','1.0','a'.repeat(64),'job-key',undefined,fetcher), /Invalid project identifier/);
   assert.equal(called,false);
 });
