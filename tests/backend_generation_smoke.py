@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compile generated read endpoints and carry-forward custom source in a fresh revision."""
+import hashlib
 import json
 import subprocess
 import sys
@@ -53,6 +54,8 @@ def main():
         assert (updated / "frontend/src/generated/details.ts").is_file()
         execution = json.loads((updated / "reports/execution-graph.json").read_text())
         self_plan = json.loads((updated / "generation-plan.json").read_text())["plan"]
+        toolchain_lock = (updated / "toolchain.lock").read_bytes()
+        assert hashlib.sha256(toolchain_lock).hexdigest() == self_plan["toolchainDigest"]
         self_ids = [step["id"] for step in self_plan["steps"]]
         assert execution["stepOrder"] == self_ids
         assert all(step["implemented"] for step in self_plan["steps"])
