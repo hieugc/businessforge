@@ -20,5 +20,6 @@ __pycache__/
 *.pyc
 .businessforge/projects.json
 .businessforge/project-settings/
+.businessforge/acceptance-cases/
 .superpowers/
 .worktrees/
