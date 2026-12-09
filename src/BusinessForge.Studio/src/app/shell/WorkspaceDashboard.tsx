@@ -33,6 +33,7 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [section, setSection] = useState<StudioSection>('overview');
   const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>('model');
+  const [workbenchNavigationRevision, setWorkbenchNavigationRevision] = useState(0);
   const slugInputRef = useRef<HTMLInputElement | null>(null);
   const canCreate = ['admin', 'editor'].includes(session.role.toLowerCase());
   const bindingStatus = describeRepositoryBinding(null);
@@ -46,12 +47,16 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
   function navigate(next: StudioSection) {
     if (next === 'workbench' || next === 'entities') setWorkbenchTab('model');
     if (next === 'graph') setWorkbenchTab('graph');
+    if (next === 'workbench' || next === 'entities' || next === 'graph') {
+      setWorkbenchNavigationRevision(value => value + 1);
+    }
     setSection(next);
   }
 
   function openProject(project: Project) {
     setSelectedProject(project);
     setWorkbenchTab('model');
+    setWorkbenchNavigationRevision(value => value + 1);
     setSection('workbench');
   }
 
@@ -182,6 +187,7 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
           onBack={() => setSection('projects')}
           onSignOut={onSignOut}
           initialTab={workbenchTab}
+          navigationRevision={workbenchNavigationRevision}
         />
       )}
 
