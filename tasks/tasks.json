@@ -1332,16 +1332,16 @@
       "id": "EX-02",
       "phase": "EX",
       "title": "Execution graph DSL/dependency validation",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Explicit legacyFeature preview normalizes AssignLead ordered steps with typed callable aliases. Unknown/version/scope/effect/type mismatches fail; plain CRM/HRM/Inventory IR digests unchanged; 13/13 Flow test cases passed. Broader parallel write checks, IR-to-async binding and live runtime remain.",
+      "notes": "Verified implementation 0d86290d5c7ec8cfea699207c8e3ebb1bc5df529: exact callable binding, legacy HRM normalization, stable typed graph/dependencies and diagnostics, standalone Flow 1.1 structured parallel validation rejects unsafe writes and branch ingress/exit. 17 CLI, two typed Release tests and 38 architecture tests pass. Prior IR digests unchanged. Runtime scheduling is EX-03. See docs/merlin/tasks/EX-02.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-02.md",
-        "entry": "src/BusinessForge.ModelGen/ExecutionGraphBinder.cs",
-        "entryInSnapshot": false,
+        "entry": "src/BusinessForge.ModelGen/Execution/Graph/ExecutionGraphValidator.cs",
+        "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "Graph AssignLead: authorize→validate→HRM→save→notify; missing HRM contract báo rõ; hai node cycle bị reject kèm IDs."
       }
