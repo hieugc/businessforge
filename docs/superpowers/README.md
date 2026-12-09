@@ -4,17 +4,15 @@
 
 ## Current state
 
-- Repository: [hieugc/businessforge](https://github.com/hieugc/businessforge)
-- Branch policy: `main` only; no branches or pull requests.
-- Current main baseline: `81d4bf4f20193d5dd6aaf9e7f536a91471e77a29`.
-- Registry: 83 total tasks; 19 DONE; 62 TODO; 2 IN_PROGRESS; 0 BLOCKED.
-- Last passing CI run [44806505434](https://github.com/hieugc/businessforge/actions/runs/44806505434): PASS — 30 Python, 99 .NET Release, dependency audit, Release FullBuild, Studio production build, schema 9/9, relationship 15/15 and API smoke.
-- B-03 and B-04 are DONE. B-05/B-06 implementation is committed with earlier Release CI passes on their candidate SHAs; final integrated latest-main verification remains queued. B-07 implementation is in progress. B-04 full Release verification passed in [Actions run 44867721617](https://github.com/hieugc/businessforge/actions/runs/44867721617): 31 Python tests, 99 .NET Release tests, dependency audit, FullBuild, Studio production build, schema 15/15, status 4/4, relationships 15/15 and API smoke.
+Read live status in [the canonical task registry](../../tasks/tasks.json), or
+run the CLI below. See the [local branch and verification instructions](../../README.md)
+and [the Architecture ADR](../../architecture/adr/0002-feature-first-migration-and-checks.md)
+for the current layout. Verification results are recorded per task, not as a duplicate status snapshot.
 
 ## Authoritative project documents
 
 1. [Application Factory design](specs/2026-11-21-businessforge-application-factory-design.md) — selected architecture and quality boundaries.
-2. [Master implementation plan](plans/2026-11-21-businessforge-application-factory.md) — execution order for all 66 remaining tasks.
+2. [Master implementation plan](plans/2026-11-21-businessforge-application-factory.md) — dependency order and acceptance guidance.
 3. [Task registry](../../tasks/tasks.json) — the only source of task status.
 4. [Architecture Engine blueprint](../14-architecture-engine-blueprint.md) — profile dimensions, first supported profile, IR/plan contracts and worker integration.
 5. [OSS-first policy](../12-oss-first-architecture.md) and [dependency-first generator policy](../13-dependency-first-code-generation.md).
@@ -35,9 +33,9 @@
 ## Task status commands
 
 ```bash
-python3 tasks/scripts/taskctl.py summary
-python3 tasks/scripts/taskctl.py list --phase P1
-python3 tasks/scripts/taskctl.py show B-03
+python3 scripts/taskctl.py summary
+python3 scripts/taskctl.py list --phase P1
+python3 scripts/taskctl.py show B-03
 ```
 
 ## Plan and evidence

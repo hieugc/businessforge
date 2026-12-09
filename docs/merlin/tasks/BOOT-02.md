@@ -55,7 +55,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 ## Source đọc trước khi thi công
 
 - [scripts/init.sh](../../../scripts/init.sh)
-- [tasks/ROADMAP.md](../../../tasks/ROADMAP.md)
+- [Task registry guide](../../../tasks/README.md)
 - [tests/Architecture/test_bootstrap.py](../../../tests/Architecture/test_bootstrap.py)
 
 [Tiến độ và thứ tự thi công](../README.md) · [Hợp đồng chung](../CONTRACTS.md)

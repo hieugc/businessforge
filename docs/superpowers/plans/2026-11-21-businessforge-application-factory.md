@@ -714,15 +714,8 @@ For every product task:
 3. Implement the smallest compatible change; use systematic debugging for unexpected failures.
 4. Run focused tests, then the full `bash scripts/verify.sh` Release pipeline.
 5. Inspect the diff and run a separate review pass before declaring the task done.
-6. Update only that task's status and evidence in `tasks/tasks.json`; update `tasks/ROADMAP.md` and the active progress summary when their counts change.
+6. Update only that task's status and evidence in `tasks/tasks.json`; derive counts from `python3 scripts/taskctl.py summary` rather than updating a second backlog.
 7. Commit with the task ID; push to `main` only if the remote SHA is still the expected parent and the update is fast-forward.
 8. Record commit SHA, test command/result, artifact/report digest and current remote SHA.
 
 **Do not mark DONE** when a test could not run, when CI is still red, when only documentation exists, or when a dependency remains unsupported. If a task cannot be completed in this execution environment, keep it TODO/BLOCKED and record the precise external prerequisite instead of inventing evidence.
-
-## Current execution snapshot
-
-- Baseline commit before this plan: `61ede3bec520b09486c8e25feaf8fe1fa3336b5e`.
-- Registry: 83 tasks; 17 DONE; 66 TODO; 0 IN_PROGRESS; 0 BLOCKED.
-- CI baseline failure: `tests/Architecture/test_bootstrap.py::TaskRegistryTests::test_has_all_roadmap_tasks` asserts 69 non-BOOT tasks, but the registry contains 74. Runner setup and dependency bootstrap succeeded; the full Release suite was not reached.
-- First action: repair this stale assertion dynamically, push one verified commit, then proceed to B-03.

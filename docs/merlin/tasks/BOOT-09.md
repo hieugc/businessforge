@@ -56,7 +56,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 ## Source đọc trước khi thi công
 
 - [scripts/git-push-main.sh](../../../scripts/git-push-main.sh)
-- [tasks/ROADMAP.md](../../../tasks/ROADMAP.md)
+- [Task registry guide](../../../tasks/README.md)
 - [scripts/init.sh](../../../scripts/init.sh)
 - [tests/Architecture/test_bootstrap.py](../../../tests/Architecture/test_bootstrap.py)
 

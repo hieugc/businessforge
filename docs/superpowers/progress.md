@@ -1,5 +1,7 @@
 # SDD ledger — plan: docs/superpowers/plans/2026-11-21-businessforge-application-factory.md
 
+Historical evidence only. For current status, use [the task registry](../../tasks/tasks.json).
+
 ## 2026-11-29 — runtime query, migration preview and worker starter export
 
 Code pushed directly to main per owner request, without waiting for CI between tasks.
@@ -57,7 +59,3 @@ The execution container has no .NET SDK. GitHub Actions remain queued; C# compil
 - Tests added: five-kind generated C# and TypeScript compile, old JSON wire value after label change, duplicate wire rejection, lookup key invariant and relationship mapping.
 - Verification status: Actions runs `44808435892`, `44809981789`, `44810203101`, `44810629881` and `44810884431` are queued. The self-hosted MacBook M3 runner has not accepted a job; no RED/GREEN result is claimed. A standalone TypeScript type-shape check passed, but it is not a substitute for generated-output verification.
 - Next: restore the self-hosted runner, run `bash scripts/verify.sh`, fix every failure and obtain a successful run for the latest source SHA. Do not start B-04 until B-03 is verified.
-
-## Product task ledger
-
-B-03 is the only active product task. Registry: 83 total / 17 DONE / 65 TODO / 1 IN_PROGRESS / 0 BLOCKED.

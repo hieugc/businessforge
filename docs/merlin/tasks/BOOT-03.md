@@ -56,7 +56,7 @@ python3 scripts/taskctl.py show BOOT-03
 ## Source đọc trước khi thi công
 
 - [scripts/link-project.sh](../../../scripts/link-project.sh)
-- [tasks/ROADMAP.md](../../../tasks/ROADMAP.md)
+- [Task registry guide](../../../tasks/README.md)
 - [scripts/init.sh](../../../scripts/init.sh)
 - [tests/Architecture/test_bootstrap.py](../../../tests/Architecture/test_bootstrap.py)
 - [config/connected-projects.json](../../../config/connected-projects.json)
