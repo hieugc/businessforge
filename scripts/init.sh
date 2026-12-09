@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/repository.sh"
+ROOT="$(bf_repo_root)"
 cd "$ROOT"
 source scripts/quality/node22.sh
 bf_select_node22

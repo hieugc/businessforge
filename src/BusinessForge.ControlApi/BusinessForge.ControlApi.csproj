@@ -4,7 +4,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);AD0001;CS8032;CS9057</WarningsAsErrors>
+  </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="BusinessForge.ControlApi.Tests" />
+    <!-- Use the pinned SDK analyzer at build time, not as an application dependency. -->
+    <ProjectReference Include="../../tools/BusinessForge.ArchitectureAnalyzer/BusinessForge.ArchitectureAnalyzer.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
     <ProjectReference Include="../BusinessForge.Application/BusinessForge.Application.csproj" />
     <ProjectReference Include="../BusinessForge.Domain/BusinessForge.Domain.csproj" />

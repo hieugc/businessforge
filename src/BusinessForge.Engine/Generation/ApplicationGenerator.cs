@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using BusinessForge.Engine.Generation.Emitters;
-using BusinessForge.Engine.Registry;
 using BusinessForge.ModelGen.Emitters;
 
 namespace BusinessForge.Engine.Generation;
@@ -18,31 +17,6 @@ public static partial class ApplicationGenerator
 
     [GeneratedRegex(@"\A[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex ProjectIdRegex();
-
-    public static int RunCli(string[] args)
-    {
-        if (args.Length < 2)
-        {
-            Console.Error.WriteLine("Usage: generate-app <manifestPath> --output <targetDir> [--profile <path>] [--verify] [--previous <dir>]");
-            return 2;
-        }
-        var manifest = args[0];
-        string? output = null, profile = null, previous = null;
-        var verify = false;
-        for (var i = 1; i < args.Length; i++)
-        {
-            if (args[i] == "--output" && i + 1 < args.Length) output = args[++i];
-            else if (args[i] == "--profile" && i + 1 < args.Length) profile = args[++i];
-            else if (args[i] == "--previous" && i + 1 < args.Length) previous = args[++i];
-            else if (args[i] == "--verify") verify = true;
-        }
-        if (string.IsNullOrEmpty(output)) throw new ArgumentException("--output is required");
-        var repoRoot = TaskRegistryCli.FindRepositoryRoot(Directory.GetCurrentDirectory());
-        profile ??= Path.Combine(repoRoot, "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json");
-        var result = Generate(repoRoot, manifest, output, verify, previous, profile);
-        Console.WriteLine(result);
-        return 0;
-    }
 
     public static string Generate(
         string repoRoot,
@@ -67,8 +41,7 @@ public static partial class ApplicationGenerator
             throw new InvalidOperationException("global.json SDK does not match the generation toolchain");
 
         GenerationArtifacts.ValidateTarget(target);
-        if (previous is not null && (target == previous || target.StartsWith(previous + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
-            throw new InvalidOperationException("Output must be outside previous source");
+        if (previousDir is not null) GenerationPathPolicy.RequireNewTreeOutsidePrevious(targetDir, previousDir);
 
         var profileSnapshot = File.ReadAllText(Path.GetFullPath(profilePath));
         var rawManifest = JsonNode.Parse(File.ReadAllText(manifest))!.AsObject();
@@ -318,8 +291,8 @@ public static partial class ApplicationGenerator
                         arch["semanticAnalysis"] = StarterReleaseConformance.BuildWithConformance(
                             runner, ["dotnet", "build", "App.slnx", "--configuration", "Release", "--disable-build-servers"], stage, tempDir, projects, repoRoot);
                         var fePath = GenerationArtifacts.SafePath(stage, feRoot);
-                        runner.Run("npm", ["ci"], fePath, stage);
-                        runner.Run("npm", ["run", "build"], fePath, stage);
+                        RequireFrontendSuccess(runner.Run("npm", ["ci"], fePath, stage), "npm ci");
+                        RequireFrontendSuccess(runner.Run("npm", ["run", "build"], fePath, stage), "npm run build");
                         GenerationArtifacts.Write(stage, "reports/release-build.json",
                             new JsonObject { ["configuration"] = "Release", ["backend"] = "passed", ["frontend"] = "passed", ["scope"] = "starter" }.ToJsonString(IndentedJson) + "\n");
                         Directory.Delete(Path.Combine(fePath, "node_modules"), true);
@@ -362,6 +335,11 @@ public static partial class ApplicationGenerator
 
             StarterAdapterRegistry.ExecuteStarterPlan(plan, stage, JsonNode.Parse(profileSnapshot)!.AsObject(), toolchainSnapshot, adapters);
             StarterAdapterRegistry.VerifyStarterOwnership(plan, stage, carriedCustom);
+            // Publish only after both ownership and the generated file digests agree.
+            var inventory = JsonNode.Parse(File.ReadAllText(Path.Combine(stage, GenerationArtifacts.InventoryPath)))!.AsObject();
+            var drift = GenerationArtifacts.VerifyInventory(stage, inventory);
+            if (drift.Count > 0)
+                throw new InvalidOperationException("Starter inventory drift: " + string.Join(", ", drift));
             Directory.Move(stage, target);
             return target;
         }
@@ -369,6 +347,12 @@ public static partial class ApplicationGenerator
         {
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
+    }
+
+    private static void RequireFrontendSuccess(BoundedProcessResult result, string command)
+    {
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException($"Frontend {command} failed ({result.ExitCode}): {result.Stderr}\n{result.Stdout}");
     }
 
     private static void StageSeedFixture(string repoRoot, string manifestPath, string dir, string? seedFixturePath)

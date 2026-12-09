@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "note": "Documentation only; the CLI owns the fixed argv. MCP availability is session-dependent.",
+  "tools": {
+    "discovery": "git grep; use Serena/SymbolIndex where already available",
+    "backend": "scripts/quality/architecture-check.sh backend",
+    "devops": "scripts/quality/architecture-check.sh devops",
+    "studio": "scripts/quality/frontend-lint.sh",
+    "docs": "bash scripts/bf-pipeline.sh docs-links",
+    "generation": "scripts/run-feature.sh (separate explicit invocation)",
+    "release": "Own independent acceptance and clean-room verification; not supplied by local receipts"
+  }
+}

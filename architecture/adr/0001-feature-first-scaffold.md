@@ -1,5 +1,7 @@
 # ADR 0001: Introduce feature-first layers without moving live entry points
 
+> Historical migration record. Use [the current architecture](../../docs/architecture/engine-blueprint.md) and [quality guide](../../docs/operations/quality-gates.md) for today's commands.
+
 Status: accepted for the scaffold. Migration is incremental.
 
 ## Decision

@@ -16,6 +16,9 @@ public static class EngineEntryPoint
             var rest = args[1..];
             return command switch
             {
+                "agent-pipeline" => Quality.AgentPipelineCli.Run(rest),
+                "devops-check" => Quality.DevOpsChecks.Run(rest),
+                "shell-ops" => Cli.ShellOperations.Run(rest),
                 "taskctl" => await Registry.TaskRegistryCli.RunAsync(rest),
                 "modelctl" => Registry.ModelRegistryCli.Run(rest),
                 "source-size" => Quality.SourceSizeChecker.Run(rest),

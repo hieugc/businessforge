@@ -16,4 +16,15 @@ export default [
       'react-hooks/rules-of-hooks': 'error',
     },
   },
+  {
+    files: ['src/BusinessForge.Studio/src/shared/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '(^|/)(features|app)(/|$)',
+          message: 'Shared Studio code must not import feature or app modules.',
+        }],
+      }],
+    },
+  },
 ];

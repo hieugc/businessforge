@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/repository.sh"
+ROOT="$(bf_repo_root)"
+if [[ "${1:-}" == --help ]]; then
+  echo 'Usage: bash scripts/run-demo.sh (Studio 5173, Control API 5070; Ctrl+C to stop)'
+  exit 0
+fi
+[[ $# == 0 ]] || { echo 'Unexpected argument to run-demo.sh' >&2; exit 2; }
+source "$ROOT/scripts/quality/node22.sh"
+bf_select_node22
 command -v dotnet >/dev/null || { echo 'dotnet not installed' >&2; exit 1; }
 [[ -d "$ROOT/src/BusinessForge.Studio/node_modules" ]] || { echo 'Run scripts/init.sh first' >&2; exit 1; }
 export BUSINESSFORGE_ROOT="$ROOT"

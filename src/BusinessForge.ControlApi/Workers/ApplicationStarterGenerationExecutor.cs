@@ -1,7 +1,5 @@
 using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Application.Features.Projects;
-using BusinessForge.Engine.Generation;
-using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,29 +15,20 @@ namespace BusinessForge.ControlApi.Workers;
 public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
 {
     private readonly GenerationArtifactStore _artifacts;
-    private readonly string _root;
-    private readonly string? _python;
+    private readonly IStarterSourceGenerator _generator;
     private const long MaxSourceBytes = 128L * 1024 * 1024;
     private const int MaxFiles = 10000;
     private const string InventoryEntry = "reports/source-inventory.json";
 
     public ApplicationStarterGenerationExecutor(GenerationArtifactStore artifacts, string trustedRepositoryRoot)
+        : this(artifacts, new EngineStarterSourceGenerator(trustedRepositoryRoot))
     {
-        _artifacts = artifacts;
-        _root = Path.GetFullPath(trustedRepositoryRoot);
-        if (!File.Exists(Path.Combine(_root, "BusinessForge.slnx")))
-            throw new ArgumentException("Trusted generator repository not found.", nameof(trustedRepositoryRoot));
     }
 
-    public ApplicationStarterGenerationExecutor(GenerationArtifactStore artifacts, string trustedRepositoryRoot, string pythonExecutable)
+    internal ApplicationStarterGenerationExecutor(GenerationArtifactStore artifacts, IStarterSourceGenerator generator)
     {
         _artifacts = artifacts;
-        _root = Path.GetFullPath(trustedRepositoryRoot);
-        if (!Path.IsPathFullyQualified(pythonExecutable) || !File.Exists(pythonExecutable))
-            throw new ArgumentException("An absolute Python executable is required.", nameof(pythonExecutable));
-        _python = pythonExecutable;
-        if (!File.Exists(Path.Combine(_root, "scripts", "generate_application.py")))
-            throw new ArgumentException("Trusted generator repository not found.", nameof(trustedRepositoryRoot));
+        _generator = generator;
     }
 
     public static string ArtifactPrefix(GenerationJob job) =>
@@ -92,12 +81,12 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             await File.WriteAllTextAsync(input, job.ManifestSnapshot, new UTF8Encoding(false), cancellationToken);
             await File.WriteAllTextAsync(profile, job.ArchitectureProfileSnapshot!, new UTF8Encoding(false), cancellationToken);
             await File.WriteAllTextAsync(toolchain, job.ToolchainSnapshot!, new UTF8Encoding(false), cancellationToken);
-            await RunGeneratorAsync(input, profile, target, cancellationToken);
+            await _generator.GenerateAsync(input, profile, target, cancellationToken);
             if ((File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0 ||
                 (File.GetAttributes(Path.Combine(target, "reports")) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidDataException("Generated source or reports root is a symbolic link.");
 
-            // Verify required receipts before collecting. The local script runs Release builds and reference conformance.
+            // Verify required receipts before collecting. The Engine runs Release builds and reference conformance.
             var plan = Path.Combine(target, "generation-plan.json");
             var build = Path.Combine(target, "reports", "release-build.json");
             var architecture = Path.Combine(target, "reports", "architecture-report.json");
@@ -209,53 +198,6 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             || pinnedPlan.GetProperty("toolchainDigest").GetString() != job.ToolchainSha256)
             throw new InvalidDataException("Generation plan does not match the job's pinned project and architecture inputs.");
         return digest;
-    }
-
-    private async Task RunGeneratorAsync(string input, string profile, string target, CancellationToken cancellationToken)
-    {
-        if (_python is null)
-        {
-            await Task.Run(() => ApplicationGenerator.Generate(_root, input, target, verify: true, profilePath: profile), cancellationToken);
-            return;
-        }
-        var info = new ProcessStartInfo(_python)
-        {
-            WorkingDirectory = _root, UseShellExecute = false,
-            RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true
-        };
-        // Do not forward ControlApi JWT secrets, database credentials, or GitHub tokens.
-        var allowed = new[] { "PATH", "HOME", "USERPROFILE", "TMP", "TEMP", "TMPDIR",
-            "SystemRoot", "DOTNET_ROOT", "DOTNET_CLI_HOME", "NUGET_PACKAGES" };
-        var environment = allowed.Select(key => (Key: key, Value: Environment.GetEnvironmentVariable(key))).ToArray();
-        info.Environment.Clear();
-        foreach (var item in environment)
-            if (item.Value is not null) info.Environment[item.Key] = item.Value;
-        info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-        info.Environment["GIT_TERMINAL_PROMPT"] = "0";
-        foreach (var arg in new[] { Path.Combine(_root, "scripts", "generate_application.py"), input,
-            "--profile", profile, "--output", target, "--verify" })
-            info.ArgumentList.Add(arg);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(20));
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Generator could not start.");
-        // Drain without storing secrets or unbounded diagnostic text in memory.
-        var stdout = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null, timeout.Token);
-        var stderr = process.StandardError.BaseStream.CopyToAsync(Stream.Null, timeout.Token);
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-            await Task.WhenAll(stdout, stderr);
-            if (process.ExitCode != 0)
-                throw new InvalidOperationException("Starter generation or verification failed.");
-        }
-        catch (OperationCanceledException)
-        {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync(CancellationToken.None);
-            try { await Task.WhenAll(stdout, stderr); } catch (OperationCanceledException) { }
-            cancellationToken.ThrowIfCancellationRequested();
-            throw new TimeoutException("Starter generation exceeded its execution limit.");
-        }
     }
 
     private static async Task ArchiveSourceAsync(string root, string archive, CancellationToken cancellationToken)

@@ -34,7 +34,7 @@ hợp đồng, chưa có adapter mới, đăng ký DI hay thay đổi luồng ru
 | FE/ST | [Frontend sinh tự động](../../src/BusinessForge.Studio/src/shared/contracts/generated-frontend.ts), [Studio authoring](../../src/BusinessForge.Studio/src/shared/contracts/studio-authoring.ts) |
 | V | [Source-analysis ports](../../src/BusinessForge.Application/Abstractions/SourceAnalysis/SourceAnalysisContracts.cs) |
 | EX/T | [Compiler contracts](../../src/BusinessForge.ModelGen/Execution/Contracts/ExecutionCompilerContracts.cs), [execution ports](../../src/BusinessForge.Application/Abstractions/Execution/ExecutionRuntimePorts.cs), [test ports](../../src/BusinessForge.Application/Abstractions/Execution/TestingPorts.cs) |
-| G/C | [Repository ports](../../src/BusinessForge.Application/Abstractions/Git/RepositoryPublicationPorts.cs), [CLI Protocols](../../scripts/contracts/git_cli.py) |
+| G/C | [Repository ports](../../src/BusinessForge.Application/Abstractions/Git/RepositoryPublicationPorts.cs), CLI Protocols |
 
 ## Ranh giới dùng chung
 

@@ -83,8 +83,8 @@ jobs:
       - name: Validate all sample business manifests
         run: dotnet run --no-build --configuration Release --project src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj -- --input business/projects --schema business/schema/project-manifest-v1.schema.json --validate-only true
 
-      - name: Test reusable feature and method contracts
-        run: dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj --configuration Release --filter "FullyQualifiedName~ArchitectureAndContractTests" -nodeReuse:false
+      - name: Check Backend architecture and DevOps wiring
+        run: bash scripts/quality/architecture-check.sh all
 
   check:
     needs: [lint, scope, callable-tests]

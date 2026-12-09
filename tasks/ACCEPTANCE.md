@@ -15,7 +15,7 @@ A development task is DONE only when (1) source or config is committed; (2) focu
 
 ## Open-source and license gate
 
-Every new direct and transitive dependency must be recorded in `docs/11-resources.md` with repository, package name, SPDX/license identifier, intended use and whether it is a runtime or build-time dependency.
+Every new direct and transitive dependency must be recorded in `docs/guides/dependencies.md` with repository, package name, SPDX/license identifier, intended use and whether it is a runtime or build-time dependency.
 
 Default approved license family: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and PostgreSQL License. LGPL dependencies require explicit architecture/license review. Commercial-license, RPL, GPL/AGPL and non-commercial dependencies are not part of the default stack.
 
@@ -32,4 +32,4 @@ These are tracked in tasks/tasks.json and must not be called complete until impl
 
 ## Dependency-first generation gate
 
-Before implementing a business feature, record the canonical source model, evaluated OSS package/scaffolder, generated artifacts, residual custom logic, license/dependency scope, and focused tests. No hand-maintained duplicate DTO/client/entity schema when a pinned generator can derive it from the canonical contract. No generated file may overwrite a custom-owned file, and repeating generation with unchanged input must be deterministic. Generated acceptance tests must be derived from explicit business requirements, not solely from the generated implementation. Migration generation requires review, and applying migrations must not be a build/publish side effect. See `AGENTS.md` and `docs/13-dependency-first-code-generation.md`.
+Before implementing a business feature, record the canonical source model, evaluated OSS package/scaffolder, generated artifacts, residual custom logic, license/dependency scope, and focused tests. No hand-maintained duplicate DTO/client/entity schema when a pinned generator can derive it from the canonical contract. No generated file may overwrite a custom-owned file, and repeating generation with unchanged input must be deterministic. Generated acceptance tests must be derived from explicit business requirements, not solely from the generated implementation. Migration generation requires review, and applying migrations must not be a build/publish side effect. See `AGENTS.md` and `docs/architecture/dependency-and-generation-policy.md`.

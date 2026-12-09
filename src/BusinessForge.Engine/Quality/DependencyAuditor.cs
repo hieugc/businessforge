@@ -5,7 +5,7 @@ using BusinessForge.Engine.Registry;
 namespace BusinessForge.Engine.Quality;
 
 /// <summary>
-/// Audits pinned direct and resolved NuGet/npm dependency licenses against config/dependency-policy.json.
+/// Audits pinned direct and resolved NuGet/npm dependency licenses against config/dependencies/dependency-policy.json.
 /// Replaces scripts/audit_dependencies.py.
 /// </summary>
 public static class DependencyAuditor
@@ -18,7 +18,7 @@ public static class DependencyAuditor
         var root = TaskRegistryCli.FindRepositoryRoot(Directory.GetCurrentDirectory());
         try
         {
-            using var policyDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "config", "dependency-policy.json")));
+            using var policyDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "config", "dependencies", "dependency-policy.json")));
             var policy = policyDoc.RootElement;
             var direct = CollectDirectDependencies(root);
             var nuget = CollectResolvedNuget(root, policy);
@@ -239,9 +239,11 @@ public static class DependencyAuditor
         var allowed = policy.GetProperty("allowedLicenses").EnumerateArray().Select(e => e.GetString()!).ToHashSet(StringComparer.Ordinal);
         var template = policy.GetProperty("template");
         var templateVer = template.GetProperty("version").GetString();
-        var initScript = File.ReadAllText(Path.Combine(root, "scripts", "init.sh"));
+        // Validate the pin in the canonical bootstrap command, not a second copy.
+        const string bootstrapScript = "scripts/init.sh";
+        var initScript = File.ReadAllText(Path.Combine(root, bootstrapScript));
         if (!initScript.Contains($"Clean.Architecture.Solution.Template@{templateVer}", StringComparison.Ordinal))
-            errors.Add("Template policy pin does not match scripts/init.sh");
+            errors.Add($"Template policy pin does not match {bootstrapScript}");
 
         var evidence = policy.GetProperty("templateDependencyEvidence");
         if (evidence.GetProperty("templateVersion").GetString() != templateVer)

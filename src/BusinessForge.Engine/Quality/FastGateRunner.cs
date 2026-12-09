@@ -8,7 +8,6 @@ namespace BusinessForge.Engine.Quality;
 
 /// <summary>
 /// Fast syntax checks against the Git index or a committed tree.
-/// Replaces scripts/quality/fast.py.
 /// </summary>
 public static class FastGateRunner
 {
@@ -39,6 +38,12 @@ public static class FastGateRunner
                 if (!SupportedExtensions.Contains(suffix) && !path.StartsWith(".githooks/", StringComparison.Ordinal))
                     continue;
                 count++;
+                if (suffix == ".py")
+                {
+                    Console.Error.WriteLine($"{path}: repository tooling uses .NET or Bash; Python source is not supported.");
+                    failed++;
+                    continue;
+                }
                 try
                 {
                     CheckBlob(root, path, oid, suffix);
@@ -115,8 +120,6 @@ public static class FastGateRunner
             XDocument.Load(ms);
             return;
         }
-        if (suffix == ".py")
-            return;
 
         var isShell = suffix == ".sh" || path.StartsWith(".githooks/", StringComparison.Ordinal);
         var psi = new ProcessStartInfo(isShell ? "bash" : "ruby")

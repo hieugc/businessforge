@@ -1,5 +1,7 @@
 # Interface Git, CLI, demo và phát hành
 
+> Historical implementation notes below may refer to retired Python tools. Use the current [CLI reference](../guides/cli.md) and check source before running older examples.
+
 Đây là hợp đồng triển khai; mục **Đề xuất** không phải API/lệnh đã có. `Sha256` là 64 chữ số hex thường; `CommitSha` là object ID đầy đủ đã xác minh là commit. `Result<T>` là kết quả phân biệt success và lỗi có `code`, `message`, `retryable`, không trả credential, môi trường tiến trình hay đường dẫn máy chủ ra ngoài scope. `ct` là `CancellationToken`. Workspace/actor lấy từ session đã xác thực; ID dự án không cấp quyền. Mọi thao tác remote ghi dùng chính commit đã duyệt, không tự publish từ lớp đọc, build hay generate.
 
 ## G-01
@@ -12,7 +14,7 @@
 
 ## G-02
 
-**Đề xuất**. [Script link dự án local](../../scripts/link-project.sh) không phải binding có thẩm quyền.
+**Đề xuất**. [Script link dự án local](../../scripts/operations/link-project.sh) không phải binding có thẩm quyền.
 
 - `BindAsync(project: ScopedProjectId, request: {connectionId, repositoryId: long, expectedVersion: long?}, actor: AdminContext, ct) → Result<RepositoryBinding>`; binding gồm workspace, project, connection, repo ID, tên hiển thị, `main`, revision của mapping.
 - `ResolveAsync(project: ScopedProjectId, ct) → Result<RepositoryTarget>`; trả repo ID, tên remote đã xác minh, `refs/heads/main`, connection ID và binding revision; không trả token. Đối chiếu lại installation hoạt động; không tin URL do client gửi.
@@ -28,15 +30,15 @@
 
 ## G-04
 
-**Có một phần** [snapshot_workspace.py](../../scripts/snapshot_workspace.py).
+Adapter snapshot trước đây đã nghỉ; giữ hợp đồng kiểm ownership bên dưới.
 
-- Lệnh hiện có: `python3 scripts/snapshot_workspace.py --origin URI --base COMMIT --checkout NEW_DIR --source STARTER --destination generated-apps/SLUG --generation-id ID`; tạo candidate local, trả JSON `CandidateCreated {generationId, baseSha, commitSha, diffSha256, pushed:false}`. Chỉ tạo app mới trong checkout riêng detached từ base; chỉ stage file thêm trong một app subtree, không cập nhật/xóa custom.
+- Xem [bằng chứng G-04 tại commit gốc](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/git-cli.md#g-04), không chạy cú pháp cũ.
 - **Đề xuất:** `CreateAsync(base: PinnedBase, jobId, attemptId, ct) → Result<SnapshotHandle>`; `StageGeneratedAsync(handle, changes: VerifiedChangeSet, ct) → Result<StagedChangeSet>`. Handle do server xác định chứa base/fence/path, change set chứa path+owner+SHA; stage theo danh sách đã duyệt, kiểm containment, symlink, clean base và hash. Không chọn path/binary Git từ dữ liệu manifest.
 - Lỗi: `UnsafePath, DirtySnapshot, BaseMismatch, OwnershipViolation, HashMismatch, LeaseLost`. Nghiệm thu: hai checkout độc lập; abort chỉ dọn checkout của attempt đó, không stage custom, cache, secret.
 
 ## G-05
 
-**Có một phần** [commit_candidate](../../scripts/snapshot_workspace.py). Candidate hiện có trailer `BusinessForge-Generation-ID` và hash diff; chưa cấp ID/audit bền vững.
+**Có một phần** commit_candidate. Candidate hiện có trailer `BusinessForge-Generation-ID` và hash diff; chưa cấp ID/audit bền vững.
 
 - **Đề xuất:** `ReserveIdAsync(jobId, idempotencyKey, fingerprint: Sha256, ct) → Result<GenerationId>`; ID dạng `BF-<scope>-<6+ digits>`, key cùng fingerprint trả ID cũ, khác fingerprint trả `IdempotencyConflict`.
 - `CommitVerifiedAsync(staged: StagedChangeSet, generationId, gate: QualityEvidence, ct) → Result<CommitReceipt | NoChanges>`; commit đúng patch đã duyệt, parent == base. Receipt gồm job, workspace, repo, ID, base, candidate SHA, diff hash, gate reference, actor/time. Bằng chứng checkout được ghi cho candidate cụ thể trước G-06; không dùng kết quả checkout khác.
@@ -44,15 +46,15 @@
 
 ## G-06
 
-**Có adapter local** [main_publication.py](../../scripts/main_publication.py).
+Adapter publish trước đây đã nghỉ. Xem [hướng dẫn GitHub hiện hành](../operations/github-publication.md).
 
-- Lệnh hiện có: `python3 scripts/main_publication.py REPO --base BASE --candidate COMMIT [--publish --verified-commit COMMIT]` → JSON `{status, baseSha, commitSha, observedMainSha}`. Mặc định chỉ inspect; `--publish` yêu cầu verified SHA đúng candidate và origin fetch/push URL giống nhau; adapter không xác nhận độc lập nguồn gốc bằng chứng đó.
+- Xem [bằng chứng G-06 tại commit gốc](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/git-cli.md#g-06), không chạy cú pháp cũ.
 - **Đề xuất:** `CheckBaseAsync(receipt: CommitReceipt, target: RepositoryTarget, lease: RepositoryLease, gate: QualityEvidence, ct) → Result<PublishPermit>`; kiểm scope/fence/binding, remote main == base, ancestor và gate đúng candidate. `PushAsync(permit, actor: PublisherContext, ct) → Result<Submitted | Conflict | Unknown>`; permit ràng buộc repo/ref/base/candidate/fence và hết hạn.
 - Chỉ normal push đến `refs/heads/main`; không force, rebase, merge hay đổi candidate. Xác minh remote sau submit hoặc timeout trước retry; không gọi thành công khi chưa xác minh. Nghiệm thu: bare origin tiến lên giữa kiểm tra và push, remote không bị ghi đè và giao diện báo conflict.
 
 ## G-07
 
-**Có một phần** [inspect/publish_verified](../../scripts/main_publication.py). Adapter local đã phân biệt `Ready, VerifiedAtHead, VerifiedThenAdvanced, Conflict, Unknown, NotPublished`; chưa có audit/retry bền vững.
+**Có một phần** inspect/publish_verified. Adapter local đã phân biệt `Ready, VerifiedAtHead, VerifiedThenAdvanced, Conflict, Unknown, NotPublished`; chưa có audit/retry bền vững.
 
 - **Đề xuất:** `VerifyAsync(receipt: CommitReceipt, ct) → Result<RemoteReceipt>`; receipt gồm repo/ref/base/candidate SHA, observed SHA hoặc null, timestamp, attempt và status. SHA bằng candidate → `VerifiedAtHead`; candidate là tổ tiên → `VerifiedThenAdvanced`; thấy base cũ → có thể retry; lịch sử khác → `Conflict`; mất truy cập → `Unknown`.
 - `RetryAsync(jobId, actor: PublisherContext, ct) → Result<RemoteReceipt>`; đọc audit cố định, verify trước, chỉ retry đúng commit khi base và thẩm quyền/lease còn hợp lệ, backoff/attempt giới hạn; không tạo commit mới.
@@ -60,7 +62,7 @@
 
 ## C-01
 
-**Có một phần** [businessforge_cli.py](../../scripts/businessforge_cli.py), [project_catalog_cli.py](../../scripts/project_catalog_cli.py). Các lệnh C-01–03 dưới đây dùng tiền tố `python3 scripts/businessforge_cli.py`.
+Các chữ ký bên dưới mô tả hợp đồng cũ hoặc mục tiêu, không phải lệnh hiện hành. Dùng [CLI .NET và Bash](../guides/cli.md).
 
 - `projects list [--root DIR]` → danh sách `{project, description, entityCount, path}`; `projects create --slug SLUG --name NAME [--description TEXT] [--root DIR]` → `{path}`, không ghi đè.
 - `projects import MANIFEST [--root DIR]` → `{path}` sau kiểm UTF-8 JSON v1, slug, entities và giới hạn 4 MiB. `projects import CHECKOUT [--root DIR] [--manifest-relative FILE] [--slug SLUG] [--openapi-relative FILE | --typescript-relative FILE | --ef-metadata-relative FILE] [--apply-sha256 HEX]` → preview manifest/projection, provenance, hash, số entity và destination; catalog đích ngoài checkout. Mặc định preview khi nhập checkout; apply cần hash đã duyệt. Cờ metadata chỉ cho checkout local; không chạy code hay tải remote.
@@ -68,7 +70,7 @@
 
 ## C-02
 
-**Có một phần** [businessforge_cli.py](../../scripts/businessforge_cli.py).
+Giữ hợp đồng và kết quả mong đợi bên dưới; xem [CLI .NET](../guides/cli.md) để chạy phần hiện có.
 
 - `generate MANIFEST --output NEW_DIR [--previous-source DIR] [--seed-fixture FILE] [--verify]` → `{status:"Generated", output, stdout}`; validate/compile/generate; `--verify` kiểm build, không đồng nghĩa tất cả business tests đã chạy.
 - `diff PREVIOUS CURRENT [--receipt NEW_FILE]` → `{added[], removed[], modified[], unchanged[]}`; chọn receipt thì ghi ngoài hai cây nguồn. `apply SOURCE TARGET --expected-inventory-sha256 HEX [--previous DIR --review FILE --expected-review-sha256 HEX]` → `{path}`, fail closed nếu receipt/source/base drift, target phải mới; không sửa tại chỗ hoặc gọi Git publish.
@@ -76,7 +78,7 @@
 
 ## C-03
 
-**Có một phần** [businessforge_cli.py](../../scripts/businessforge_cli.py).
+Giữ hợp đồng và kết quả mong đợi bên dưới; xem [CLI .NET](../guides/cli.md) để chạy phần hiện có.
 
 - `build APPLICATION [--report NEW_JSON]` → `{status, command, exitCode, stdout, stderr, steps[]}`; lệnh hiện có chạy `dotnet build App.slnx --configuration Release`, có frontend thì `npm ci` + `npm run build`. `test APPLICATION [--profile all|unit|integration] [--report NEW_JSON]` trả cùng cấu trúc, step có `tests:{total,executed,passed}` khi có TRX. Exit code tiến trình được giữ; thiếu test/TRX hợp lệ, zero tests, required skip hoặc không pass tất cả → thất bại.
 - **Đề xuất:** `RunAsync(app: VerifiedSnapshot, profile: TestProfile, policy: ExecutionPolicy, ct) → Result<BuildReceipt | GateReport>`; timeout/hủy process tree, log redacted, artifact/binlog có hash, report tách required suite với suite không cấu hình; không nâng report lên Passed khi test không chạy.
@@ -100,7 +102,7 @@
 
 ## C-06
 
-**Đề xuất**. [verify.sh](../../scripts/verify.sh) và [worker smoke](../../tests/E2E/starter_worker_smoke.py) cung cấp từng bước Release, chưa phải release package cho cả ba domain.
+**Đề xuất**. [verify.sh](../../scripts/verify.sh) và worker smoke cung cấp từng bước Release, chưa phải release package cho cả ba domain.
 
 - `RunMatrixAsync(candidate: CommitSha, projects: [crm, inventory, hrm], profiles: TestProfile[], ct) → Result<AcceptanceMatrix>`; một hàng/project+profile gồm input/plan/toolchain hash, validate/generate/Release backend + frontend, kết quả unit/integration/E2E thật, diff tái sinh và bằng chứng giữ file custom. `NotRun`/required skip/thiếu evidence làm gate fail.
 - `PackageAsync(matrix: AcceptanceMatrix, version, output: NewDirectory, ct) → Result<ReleaseManifest>`; chỉ khi cùng pinned SHA và tất cả required gate pass. Receipt ghi version, commit, schema/profile/tool versions, artifact kind/path/size/SHA và chứng minh chạy từ package sạch; không cần source checkout.

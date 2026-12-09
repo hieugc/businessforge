@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/repository.sh"
+ROOT="$(bf_repo_root)"
 cd "$ROOT"
 source scripts/quality/node22.sh
 bf_select_node22
@@ -17,13 +18,13 @@ dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -
 dotnet run --no-build --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- audit-dependencies
 dotnet run --no-build --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- probe-template-deps
 
-bash scripts/generate_ef_test_fixture.sh
+bash scripts/quality/generate_ef_test_fixture.sh
 
 dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --configuration Release -nodeReuse:false
 [[ -f BusinessForge.slnx ]] || { echo 'Run bash scripts/init.sh first (missing BusinessForge.slnx)' >&2; exit 1; }
 dotnet msbuild BusinessForge.Build.proj -t:FullBuild -p:Configuration=Release
-bash scripts/factory-views.sh --check
-bash scripts/generate-template-catalog.sh --check
+bash scripts/generation/factory-views.sh --check
+bash scripts/generation/generate-template-catalog.sh --check
 node --experimental-strip-types --test \
   src/BusinessForge.Studio/tests/session-api.test.mjs \
   src/BusinessForge.Studio/tests/generation-api.test.mjs \

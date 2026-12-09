@@ -4,7 +4,8 @@ Dùng [OpenAPI 3.1](crm-lead-crud.openapi.json) và các ví dụ trong từng o
 để viết mock FE/CLI trước. **Đây là draft cho tích hợp**, không cấp quyền hay bật
 route thật. Nguồn kiểu dữ liệu là [CRM manifest](../../business/projects/crm.json);
 spec ghi SHA-256 của manifest. Kiểm lại bằng
-`python3 scripts/crm_lead_crud_contract.py --check`.
+`dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --filter FullyQualifiedName~CrmLeadCrudContract`.
+Lệnh này kiểm hợp đồng OpenAPI, không thay smoke PostgreSQL.
 
 | Operation | Route [workspace] | Kết quả |
 | --- | --- | --- |
@@ -29,7 +30,7 @@ spec ghi SHA-256 của manifest. Kiểm lại bằng
 
 ## Xác minh trên fixture có quyền khai báo
 
-`python3 tests/Integration/generated_crm_lead_crud_smoke.py` chạy qua
+Probe trong [bằng chứng lịch sử](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/crm-lead-crud.md) từng chạy qua
 entrypoint ASP.NET, xác minh create/list/detail/update/delete trên PostgreSQL 17
 tạm. List có thứ tự UUID ổn định ở hai trang; workspace khác bị từ chối. Hai
 PUT dùng cùng ETag chỉ một lượt thắng, dùng `xmin` cho CAS; DELETE mắc Contact

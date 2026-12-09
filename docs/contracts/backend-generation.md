@@ -1,9 +1,11 @@
 # Hợp đồng backend và thực thi bộ sinh
 
+> Historical implementation notes below may refer to retired Python tools. Use the current [CLI reference](../guides/cli.md) and check source before running older examples.
+
 Phạm vi: 9 phiếu BE/AR chưa DONE trong [registry](../../tasks/tasks.json). **Đang có**
 chỉ API hoặc điểm tích hợp đã tồn tại; **Đề xuất** là chữ ký để triển khai,
-không phải chức năng đã chạy. Căn cứ: [blueprint kiến trúc](../14-architecture-engine-blueprint.md)
-và [quy trình dependency-first](../13-dependency-first-code-generation.md).
+không phải chức năng đã chạy. Căn cứ: [blueprint kiến trúc](../architecture/engine-blueprint.md)
+và [quy trình dependency-first](../architecture/dependency-and-generation-policy.md).
 
 ### Kiểu dùng chung
 
@@ -18,7 +20,7 @@ lỗi/cancel không chuyển kết quả thành `Passed`.
 
 ## BE-01
 
-[preflight đang có](../../scripts/scaffold_preflight.py).
+preflight đang có.
 **Đang có:** `new-generated-app.sh SLUG --preflight` kiểm archive chính thức,
 license và layout trong staging; khi policy chặn, không restore/build/publish.
 `--businessforge-starter` là nhánh riêng, không phải template upstream đã chuẩn hóa.
@@ -38,10 +40,7 @@ dependency tree xác nhận không kéo package bị chặn.
 
 ### Opt-in normalized Clean Architecture starter
 
-```bash
-bash scripts/new-generated-app.sh crm --normalized-cleanarchitecture
-python3 tests/Integration/normalized_scaffold_smoke.py
-```
+The [normalized export and its probe](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/backend-generation.md) are historical. For a supported SDK starter, use `bash scripts/run-feature.sh business/projects/crm.json --output /tmp/bf-crm-starter`.
 
 The opt-in uses the MIT 10.8.0 package digest and projects its four core
 project shells into the versioned GenerationPlan. It carries no upstream
@@ -60,8 +59,8 @@ a production-ready business app.
 
 ## BE-02
 
-[runtime](../../scripts/runtime_generation.py) ·
-[POST](../../scripts/validated_creation.py) · [PUT](../../scripts/validated_update.py).
+[runtime](../../src/BusinessForge.Engine/Generation/Emitters/RuntimeGeneration.cs) ·
+[POST](../../src/BusinessForge.Engine/Generation/Emitters/ValidatedCreateEmitter.cs) · [PUT](../../src/BusinessForge.Engine/Generation/Emitters/ValidatedUpdateDeleteEmitter.cs).
 **Đang có:** bộ sinh ASP.NET Core/EF cho các shape được hỗ trợ; PUT Catalog
 dùng `If-Match`, kiểm tra atomic và trả 412 khi ETag cũ. Không suy từ slice
 này rằng mọi entity đều có đủ CRUD.
@@ -88,14 +87,14 @@ concurrent attempts cannot both delete the same row. Old/wildcard versions
 cannot skip checks. Like the existing PUT this is content-based versioning,
 not a monotonic database revision token.
 
-`python3 tests/Integration/generated_delete_smoke.py` verifies HTTP
+The [historical Delete probe](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/backend-generation.md) verified HTTP
 authentication, cross-workspace and role rejection, missing/stale If-Match,
 two competing deletes, and 404 after the winner. No DELETE is inferred for
 existing manifests, and this slice alone does not complete broader CRUD.
 
 ## BE-03
 
-[compile/emitter đang có](../../scripts/runtime_generation.py).
+[compile/emitter đang có](../../src/BusinessForge.Engine/Generation/Emitters/RuntimeGeneration.cs).
 **Đang có:** `compile_actions(ir)` và `emit_action_contracts(ir, actions)`,
 request records, `IBusinessActionHandler<TRequest,TResponse>` và các interface
 theo feature được sinh. Không coi declaration là endpoint đã hoạt động.
@@ -150,10 +149,7 @@ the carried custom implementation is unchanged after regeneration.
 `CRM.LEADS.ASSIGN` is not opted in; `Update` does not imply `Execute`,
 and this adapter does not register HRM, Notify or transaction-owned invariants.
 
-```bash
-python3 -m unittest tests.Unit.test_action_http_bindings tests.Unit.test_backend_features tests.Unit.test_backend_feature_emitters tests.Architecture.test_task_contracts
-MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false python3 tests/Integration/generated_action_invariant_smoke.py
-```
+The [historical probes](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/backend-generation.md) are evidence for an earlier revision, not commands for this checkout.
 
 ### Chính sách người nhận AssignLead
 
@@ -178,9 +174,9 @@ kết quả đã xác thực, không lấy từ header do người gọi gửi. 
 hướng và không coi timeout hay lỗi danh bạ là đủ điều kiện.
 
 ```bash
-python3 scripts/generate_application.py business/projects/crm.json \
+bash scripts/run-feature.sh business/projects/crm.json \
   --output /tmp/bf-crm-assignment \
-  --enable-http-action CRM.LEADS.ASSIGN
+  --http-action CRM.LEADS.ASSIGN
 ```
 
 App sinh ra đọc `Auth__ControlApiBaseUrl` (HTTPS, kết thúc bằng `/`),
@@ -198,7 +194,7 @@ vào schema CRM của workspace; generator không áp migration tự động.
    Lỗi ghi outbox rollback Lead; xuất sự kiện và gửi thông báo là việc của
    worker, không chạy trong request.
 
-Smoke `tests/Integration/generated_crm_workspace_assignment_smoke.py` kiểm
+Smoke trong [lịch sử BE-03](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/backend-generation.md#be-03) từng kiểm
 app sinh ra, ControlApi với danh bạ fixture, xmin, outbox và rollback.
 Mặc định dùng PostgreSQL 17 tạm. Khi chạy có chủ đích với `BF_ASSIGN_DEV_PG`,
 probe chỉ chấp nhận database dev đã định danh trên loopback và tạo/xóa
@@ -206,8 +202,8 @@ schema test riêng. Không ghi bản ghi nghiệp vụ có sẵn.
 
 ## BE-04
 
-[FluentValidation emitter](../../scripts/fluent_validation_emitter.py) ·
-[HTTP/PostgreSQL smoke](../../tests/Integration/generated_unique_validation_smoke.py).
+FluentValidation emitter ·
+HTTP/PostgreSQL smoke.
 **Đang có:** `emit_fluent_validator(entity_type, method, rules)`, kiểm tra
 required/email và ánh xạ vi phạm unique trong các write shape được hỗ trợ.
 
@@ -237,14 +233,9 @@ validates the current Lead with FluentValidation before any write. It
 preserves rule ID, field and error code, and commits Notify in the same
 transaction. Required/email and database-unique validation on supported
 CRUD shapes, and exact async invariant registration on supported custom
-actions, were exercised in Release. The accepted emitter is the Python
-entry point producing C# validators. Replacing that emitter is BE-08; it
-does not block T-02.
+actions, were exercised in Release. The active starter uses [BusinessValidationEmitter](../../src/BusinessForge.ModelGen/Emitters/BusinessValidationEmitter.cs). BE-08's emitter contract must be validated separately before switching implementations.
 
-```bash
-python3 -m unittest tests.Unit.test_backend_features tests.Unit.test_backend_feature_emitters tests.Unit.test_assign_lead_store_emitter
-MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false python3 tests/Integration/generated_stored_action_validation_smoke.py
-```
+The [historical probes](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/backend-generation.md) are evidence for an earlier revision, not commands for this checkout.
 
 The Release probe exercises the **generated store** with disposable
 PostgreSQL 17. It checks workspace/actor denial, stale and concurrent xmin,
@@ -256,7 +247,7 @@ is used.
 
 ## BE-05
 
-[transition emitter đang có](../../scripts/stateless_workflow_emitter.py).
+[transition emitter đang có](../../src/BusinessForge.Engine/Generation/Emitters/StatelessWorkflowEmitter.cs).
 **Đang có:** ModelGen sinh cấu hình Stateless và DOT. Guard async dùng adapter có kiểu do caller đăng ký theo stable ID. Store PostgreSQL sinh sẵn chỉ chạy khi host gọi rõ và cung cấp policy, workspace database và expected xmin; lưu state + audit trong cùng transaction.
 
 **Đề xuất:** `WorkflowEmission Emit<TState,TTrigger>(BoundWorkflow workflow, GuardRegistry guards)`
@@ -271,7 +262,7 @@ request chạy đua chỉ có một lần đổi state.
 
 ## BE-07
 
-[inventory/carry-forward](../../scripts/generation_artifacts.py).
+[inventory/carry-forward](../../src/BusinessForge.Engine/Generation/GenerationArtifacts.cs).
 Sinh revision vào thư mục mới bằng generator chính thức. Nếu đã có bản
 đang dùng, truyền `--previous-source <output-root>/<project>` để generator mang
 theo mã `Custom/` và ghi SHA-256 của các byte đó vào biên nhận nguồn.
@@ -287,17 +278,14 @@ Không tự xóa file cũ, đổi quyền sở hữu file Custom hay sửa biên
 kiến trúc. Hoán đổi chạy trên macOS/Linux với filesystem hỗ trợ; nơi
 không hỗ trợ thì từ chối thay vì cập nhật từng file.
 
-`python3 tests/Integration/generated_application_regeneration_smoke.py`
-sinh CRM thật, kiểm từ chối candidate thiếu Custom, apply và retry theo
-biên nhận; `BusinessForge.Cli --verify` kiểm staging thiếu hoặc bị đổi.
+Bằng chứng sinh lại và giữ Custom ở [lịch sử BE-07](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/backend-generation.md#be-07). CLI .NET có regression cho staging thiếu hoặc bị đổi: `dotnet run --project tools/BusinessForge.Cli -c Release -- --verify`.
 
 ## BE-08
 
 [ModelGen validator emitter](../../src/BusinessForge.ModelGen/Emitters/ValidatorEmitter.cs)
 implements `IGeneratedValidatorEmitter.Emit(FeatureContract, IReadOnlyList<RuleContract>, IReadOnlyList<PlannedOutput>) → BackendEmission`.
 Its source-emission tests do not prove that a generated application uses
-the output. BE-04's verified Python emitter remains the production path
-until parity is established.
+the output. The starter uses BusinessValidationEmitter; verify parity before switching it to another emitter.
 
 - Bind to the actual generated request/entity types, assign a unique
   planned output to each validator, and reject missing bindings or collisions.
@@ -311,8 +299,8 @@ until parity is established.
 
 ## AR-03
 
-[registry/runner](../../scripts/execution_graph.py) ·
-[async staging](../../scripts/async_execution_graph.py).
+[registry/runner](../../src/BusinessForge.Engine/Generation/ExecutionGraph.cs) ·
+async staging.
 **Đang có:** `AdapterRegistry`, `GenerationOrchestrator` và `ProcessRunner`;
 starter đã có adapter cho các bước triển khai, không có nghĩa toàn bộ
 adapter dưới đây đã hỗ trợ.
@@ -332,12 +320,9 @@ lỗi/cancel không publish; metacharacter vẫn là argv literal.
 
 ### Registry theo profile và toolchain
 
-`starter_adapter_registry.execute_starter_plan` nhận callbacks đã có, đối chiếu profile ID/version và digest của toolchain, rồi dùng `AdapterRegistry` và `GenerationOrchestrator` để thực thi đúng DAG. Mỗi step kiểm quyền sở hữu các output khai báo và trả SHA-256 cùng kích thước sau khi chạy. Không thêm dependency hay đăng ký capability thiếu emitter.
+`StarterAdapterRegistry.ExecuteStarterPlan` nhận callbacks đã có, đối chiếu profile ID/version và digest của toolchain, rồi dùng `AdapterRegistry` và `GenerationOrchestrator` để thực thi đúng DAG. Mỗi step kiểm quyền sở hữu các output khai báo và trả SHA-256 cùng kích thước sau khi chạy. Không thêm dependency hay đăng ký capability thiếu emitter.
 
-`scripts/generate_application.py` gọi registry trực tiếp với bảy adapter.
-`python3 tests/Integration/starter_adapter_registry_smoke.py` chạy hai lần
-Inventory Release qua đường chính thức, đối chiếu thứ tự, SHA-256 cây
-source và output khai báo. Trước khi công bố, toàn bộ cây staging phải
+[ApplicationGenerator](../../src/BusinessForge.Engine/Generation/ApplicationGenerator.cs) gọi registry .NET với bảy adapter. Hai lượt Inventory cũ ở [lịch sử AR-03](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/backend-generation.md#ar-03); đó không phải kết quả hiện hành. Trước khi công bố, toàn bộ cây staging phải
 khớp các output đã khai báo (kể cả output tùy chọn theo biến thể) hoặc
 danh sách file Custom đã mang qua từ bản trước. File lạ hoặc đường dẫn
 trùng khi không phân biệt hoa thường chặn publish; không đổi cây đang dùng.
@@ -346,7 +331,7 @@ inventory là SHA-256 cuối sau khi các bước đã bổ sung project referen
 
 ## AR-04
 
-[layout checker đang có](../../scripts/generation_artifacts.py).
+[layout checker đang có](../../src/BusinessForge.Engine/Generation/GenerationArtifacts.cs).
 **Đang có:** `check_layout(root, projects, references)` kiểm reference,
 source boundary, imports/dependency cấm và phát report; không phải biên dịch
 ngữ nghĩa MSBuild/Roslyn cho mọi rule.

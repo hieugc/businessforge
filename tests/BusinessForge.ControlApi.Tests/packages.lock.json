@@ -889,9 +889,6 @@
       "businessforge.engine": {
         "type": "Project",
         "dependencies": {
-          "BusinessForge.Application": "[1.0.0, )",
-          "BusinessForge.Domain": "[1.0.0, )",
-          "BusinessForge.Infrastructure": "[1.0.0, )",
           "BusinessForge.ModelGen": "[1.0.0, )"
         }
       },

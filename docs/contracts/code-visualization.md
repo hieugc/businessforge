@@ -49,7 +49,7 @@ Artifact `reports/typescript-symbol-index.json`. ID gồm project, đường d�
 
 ## V-03
 
-**Đã có:** [generator](../../scripts/generate_application.py) ghi `reports/execution-graph.json` (các bước generation) và `reports/business-inspection.json` (khai báo/scenario); [worker](../../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) đưa inspection vào artifacts. Không phải symbol index, runtime trace hay graph hợp nhất. **Đề xuất:** `tools/BusinessForge.SymbolIndex/BusinessGraphBuilder.cs`; B-04, V-01 bắt buộc; nếu thiếu index V-02, graph đánh dấu partial.
+**Đã có:** [generator](../../src/BusinessForge.Engine/Generation/ApplicationGenerator.cs) ghi `reports/execution-graph.json` (các bước generation) và `reports/business-inspection.json` (khai báo/scenario); [worker](../../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) đưa inspection vào artifacts. Không phải symbol index, runtime trace hay graph hợp nhất. **Đề xuất:** `tools/BusinessForge.SymbolIndex/BusinessGraphBuilder.cs`; B-04, V-01 bắt buộc; nếu thiếu index V-02, graph đánh dấu partial.
 
 ```text
 Merge(ir: BusinessIr, ef: EfSourceMapping?, cs: CSharpSymbolIndex,
@@ -88,7 +88,7 @@ Giữ selection theo graph node ID giữa tab ở cùng revision, kể cả khi 
 
 ## V-05
 
-**Đề xuất:** `src/BusinessForge.Studio/src/features/graph/ImpactPanel.tsx` gọi service đã được Control API kiểm scope; không dùng trực tiếp đường dẫn người dùng gửi. Phụ thuộc V-03. Tham chiếu [quy tắc visualization hiện tại](../07-visualization.md).
+**Đề xuất:** `src/BusinessForge.Studio/src/features/graph/ImpactPanel.tsx` gọi service đã được Control API kiểm scope; không dùng trực tiếp đường dẫn người dùng gửi. Phụ thuộc V-03. Tham chiếu [quy tắc visualization hiện tại](../architecture/visualization.md).
 
 ```text
 GetImpactAsync(request: ImpactQuery, scope: AuthorizedProjectScope, ct) -> Task<ImpactSet>

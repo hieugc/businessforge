@@ -88,7 +88,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Checkout sạch → restore, generate, build solution và studio; xác minh 3 manifest mẫu được đọc; chạy lại không sinh file ngoài thư mục owned.",
-        "contract": "docs/12-oss-first-architecture.md"
+        "contract": "docs/architecture/oss-first-adr.md"
       }
     },
     {
@@ -106,7 +106,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Đổi thử một direct version nhưng giữ lock trong bản test → kiểm tra fail; hoàn nguyên fixture và chạy hai lượt clean install.",
-        "contract": "docs/12-oss-first-architecture.md"
+        "contract": "docs/architecture/oss-first-adr.md"
       }
     },
     {
@@ -124,7 +124,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Tạo slug sales ở A và B; sửa settings tại A, đọc B phải vẫn là giá trị của B; cùng workspace tạo trùng dẫn tới conflict.",
-        "contract": "docs/12-oss-first-architecture.md"
+        "contract": "docs/architecture/oss-first-adr.md"
       }
     },
     {
@@ -162,7 +162,7 @@
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
         "acceptanceCase": "PG17 Testcontainers: cùng key song song trả cùng id; đổi project/version/digest conflict; claim 8 job không trùng; migration DB mới và migrate lại. WebApplicationFactory+PG: Editor create/replay/digest rejection; Viewer read; workspace khác 404; Viewer POST 403. Job lưu exact manifest bytes/SHA-256. Artifact bytes write atomically dưới workspace/job, completion recompute hash/size; download đúng bytes, content bị tamper trả 503.",
-        "contract": "docs/12-oss-first-architecture.md"
+        "contract": "docs/architecture/oss-first-adr.md"
       }
     },
     {
@@ -181,7 +181,7 @@
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
         "acceptanceCase": "PASS — PG17 Testcontainers lease expiry/reclaim and attempt fencing; bounded retries and terminal failure; safe diagnostics; trace tag allowlist; .NET Release 99/99, 0 skipped; full scripts/verify.sh pass on Node 22.23.5 including Studio production build and schema/relationship/API smoke.",
-        "contract": "docs/12-oss-first-architecture.md"
+        "contract": "docs/architecture/oss-first-adr.md"
       }
     },
     {
@@ -194,13 +194,13 @@
         "F-02"
       ],
       "acceptance": "Committed ADR and package/license matrix; compared ABP OSS against CleanArchitecture + permissive packages; recorded reusable components, custom adapters, license exclusions and migration plan. No existing production source or dependencies removed.",
-      "notes": "ADR: docs/12-oss-first-architecture.md. Automated policy/inventory and generated-template provenance gate added: python3 scripts/audit_dependencies.py --report, scripts/probe_template_dependencies.py, both run from scripts/verify.sh. Verified generated starter dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5, runtime scope, Web + Infrastructure projects, evaluation-only approval; not added to BusinessForge runtime. Full verify passed (Python 29/29; .NET Release 99/99, 0 skipped; 22 direct decisions; 84 NuGet + 69 npm resolved licenses; FullBuild, Studio, schema/relationship/API smoke). CC-BY-4.0 exception is exact package/version-scoped to caniuse-lite data. Upstream CleanArchitecture template 10.8.0 restore is currently blocked by NuGet advisories for AutoMapper 16.1.1, Microsoft.OpenApi 2.0.0, OpenTelemetry 1.15.0 and System.Security.Cryptography.Pkcs/Xml 10.0.1; do not suppress; BE-01 must normalize/review before generated customer project release. See docs/11-resources.md and docs/12-oss-first-architecture.md.",
+      "notes": "ADR: docs/12-oss-first-architecture.md. Automated policy/inventory and generated-template provenance gate added: python3 scripts/audit_dependencies.py --report, scripts/probe_template_dependencies.py, both run from scripts/verify.sh. Verified generated starter dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5, runtime scope, Web + Infrastructure projects, evaluation-only approval; not added to BusinessForge runtime. Full verify passed (Python 29/29; .NET Release 99/99, 0 skipped; 22 direct decisions; 84 NuGet + 69 npm resolved licenses; FullBuild, Studio, schema/relationship/API smoke). CC-BY-4.0 exception is exact package/version-scoped to caniuse-lite data. Upstream CleanArchitecture template 10.8.0 restore is currently blocked by NuGet advisories for AutoMapper 16.1.1, Microsoft.OpenApi 2.0.0, OpenTelemetry 1.15.0 and System.Security.Cryptography.Pkcs/Xml 10.0.1; do not suppress; BE-01 must normalize/review before generated customer project release. See docs/guides/dependencies.md and docs/12-oss-first-architecture.md.",
       "implementation": {
-        "entry": "docs/12-oss-first-architecture.md",
+        "entry": "docs/architecture/oss-first-adr.md",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "PASS — generated starter probe traces Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5 → runtime → evaluation-only approved decision; resolved inventory checked by policy (84 NuGet, 69 npm). Full verify passed. Upstream template restore advisories recorded as BE-01 release risk; no advisory suppression.",
-        "contract": "docs/12-oss-first-architecture.md"
+        "contract": "docs/architecture/oss-first-adr.md"
       }
     },
     {
@@ -217,8 +217,8 @@
         "entry": "src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Một manifest đầu hợp lệ + manifest cuối sai tham chiếu: không được tạo file một phần. Chạy tests/Contract/schema_contract_smoke.py.",
-        "contract": "docs/02-business-schema.md"
+        "acceptanceCase": "Một manifest đầu hợp lệ + manifest cuối sai tham chiếu: không được tạo file một phần. Đối chiếu hợp đồng ModelGen và chạy nhóm ArchitectureAndContractTests; phải kiểm riêng ca batch lỗi nếu bộ test chưa bao phủ.",
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -235,8 +235,8 @@
         "entry": "src/BusinessForge.ModelGen/Program.cs",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "CRM Lead→Contact có LeadId optional + setNull; đổi LeadId thành required và vẫn setNull phải fail. Chạy tests/Contract/relationship_contract_smoke.py, đối chiếu C#/TS.",
-        "contract": "docs/02-business-schema.md"
+        "acceptanceCase": "CRM Lead→Contact có LeadId optional + setNull; đổi LeadId thành required và vẫn setNull phải fail. Kiểm tra quan hệ trong ModelGen và đối chiếu output C#/TS, gồm ca setNull trên trường required.",
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -254,7 +254,7 @@
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "LeadStatus đổi display label vẫn deserialize bản ghi cũ; trùng wireValue bị từ chối; snapshot 5 kiểu và compile output cả hai ngôn ngữ.",
-        "contract": "docs/02-business-schema.md"
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -272,7 +272,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã hoàn tất · verified Release CI run 44867721617",
         "acceptanceCase": "CRM ListLeads GET and AssignLead POST bind to distinct stable operation IDs; AssignLead receives required leadId/ownerId UUID and returns Lead; missing/unknown typeRef fails before any generated output; all CRM/HRM/Inventory manifests validate and full Release verification passes.",
-        "contract": "docs/02-business-schema.md"
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -290,7 +290,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "New → Qualified qua Qualify; trigger trên terminal trả errorCode; sai stateId fail validation; cycle hợp lệ nếu business cho phép.",
-        "contract": "docs/02-business-schema.md"
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -308,7 +308,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Viewer chỉ list, Editor được Update trong workspace; owner scope thiếu owner field bị chặn; ma trận không phụ thuộc thứ tự role.",
-        "contract": "docs/02-business-schema.md"
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -326,7 +326,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Amount âm → mã AMOUNT_MIN; hai request email trùng → DB bảo toàn unique; mô phỏng network rule phải nêu rõ cần fixture.",
-        "contract": "docs/02-business-schema.md"
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -348,7 +348,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Đảo key JSON không đổi digest; đổi displayName cùng stableId ra rename; thay ID ra delete/add. Hai client cùng base chỉ một lần commit.",
-        "contract": "docs/02-business-schema.md"
+        "contract": "docs/architecture/business-schema.md"
       }
     },
     {
@@ -366,7 +366,7 @@
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "CRM Lead và Inventory cùng chạy một process → context thuộc hai assembly riêng; so EF metadata nullable và decimal với manifest; re-run không đổi byte.",
-        "contract": "docs/04-generation-msbuild.md"
+        "contract": "docs/guides/generation-and-msbuild.md"
       }
     },
     {
@@ -384,7 +384,7 @@
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "PG thật từ chối FK không có parent; xóa Lead set Contact.LeadId null; one-to-one trùng FK bị chặn; many-to-many không sinh hai join table.",
-        "contract": "docs/04-generation-msbuild.md"
+        "contract": "docs/guides/generation-and-msbuild.md"
       }
     },
     {
@@ -398,11 +398,11 @@
       "acceptance": "Use EF Core migrations/dotnet-ef; custom logic computes safe business-schema diffs, approval gates and rollback/compatibility checks.",
       "notes": "IR pre-review plus explicit initial migration preparation in scripts/migration_preview.py (fb7904095dce0ea59a8f13790f51f5869eb09a55), reuses pinned dotnet-ef 10.0.3 with isolated design-time factory; outputs migrations and review-only idempotent SQL when run. Actual EF run, upgrade/diff migration and dependency audit pending. Incremental preview now stages a trusted prior migration bundle, verifies its project, SQL hash, migration inventory and lineage, uses EF has-pending-model-changes, emits bounded idempotent SQL for one appended migration, and produces NoChanges without new SQL. Added unit contracts and real CRM EF scaffolding smoke to CI. Verification pending; no automatic DB apply. D-05 initial-only application gate does not yet support incremental bundles. 2026-12-09: pinned EF 10.0.3 verified initial, ADD nullable column, NoChanges and destructive preview. Initial plus incremental apply was exercised only in disposable PostgreSQL; no automatic apply.",
       "implementation": {
-        "entry": "scripts/migration_preview.py",
+        "entry": "src/BusinessForge.ModelGen/Cli/PreviewCommand.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Thêm nullable column sinh ADD, bỏ column có risk high; cùng input không tạo migration mới khi schema trùng; generate/build không mở kết nối apply production.",
-        "contract": "docs/04-generation-msbuild.md"
+        "acceptanceCase": "Thêm nullable column sinh ADD, bỏ column có risk high; cùng input không tạo migration mới khi schema trùng; generate/build không mở kết nối apply production. PreviewCommand chỉ preview thay đổi và phân loại rủi ro, không sinh SQL; dùng EF CLI để kiểm SQL.",
+        "contract": "docs/guides/generation-and-msbuild.md"
       }
     },
     {
@@ -420,7 +420,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Chạy seed CRM hai lần count bằng nhau; reference profile không tạo demo Lead; lỗi FK ở row cuối không để lại batch dở.",
-        "contract": "docs/04-generation-msbuild.md"
+        "contract": "docs/guides/generation-and-msbuild.md"
       }
     },
     {
@@ -434,11 +434,11 @@
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/Unit/test_migration_safety.py and opt-in tests/Integration/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS. CI #176 (27528c3) passed. Real PostgreSQL backup/restore/apply verification remains outstanding. Incremental D-03 bundles are preview-only until D-05 lineage/transaction support is validated. 2026-12-09: migrator accepts the pinned EF BOM/history bootstrap and validated incremental lineage; 13 unit tests and disposable PG initial/incremental backup, approved apply, idempotency and tamper evidence in docs/04-generation-msbuild.md.",
       "implementation": {
-        "entry": "scripts/migration_safety.py",
+        "entry": "src/BusinessForge.ModelGen/IR/MigrationRiskClassifier.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Đổi một byte SQL sau duyệt → từ chối; migration đã applied → idempotent; thử restore bản backup trên PG test. Tách review khỏi FullBuild.",
-        "contract": "docs/04-generation-msbuild.md"
+        "acceptanceCase": "Đổi một byte SQL sau duyệt → từ chối; migration đã applied → idempotent; thử restore bản backup trên PG test. Tách review khỏi FullBuild. MigrationRiskClassifier chỉ phân loại rủi ro; ca apply/backup cần nghiệm thu PostgreSQL riêng.",
+        "contract": "docs/guides/generation-and-msbuild.md"
       }
     },
     {
@@ -453,7 +453,7 @@
       "acceptance": "Reuse pinned CleanArchitecture MIT structure/template. Before generation, replace current upstream AutoMapper >=15 and MediatR >=13 dependencies (commercial/RPL path) with Mapster and direct DI handlers, or record explicit license approval. Preserve existing custom code and generated ownership boundaries.",
       "notes": "Opt-in pinned Clean Architecture 10.8.0 core normalized against GenerationPlan. No AutoMapper/MediatR, direct DI contracts, Mapster 10.0.14 typed read projections. Two independent CRM runs matched project bytes, locked restore, 27 NuGet and 69 npm package licenses, backend/frontend Release, health and existing-root preservation verified. SDK starter is unchanged.",
       "implementation": {
-        "entry": "scripts/new-generated-app.sh",
+        "entry": "scripts/generation/new-generated-app.sh",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Tạo hai starter từ cùng fixture → layout tương đương, custom root có sẵn được bảo vệ; kiểm csproj và dependency tree đã review.",
@@ -472,7 +472,7 @@
       "acceptance": "Generate CRUD contracts/handlers/endpoints using ASP.NET Core + EF Core + DI; no MediatR dependency required. Reuse NSwag/OpenAPI for downstream client generation.",
       "notes": "Opt-in CRM Lead CRUD derives typed DTO, named OpenAPI operations and workspace role checks from explicit feature contracts. Disposable PostgreSQL and ASP.NET TestServer verify create/read/list/update/delete, stable UUID paging, foreign workspace denial, same-xmin update race, no owner overposting and no Contact cascade; no live CRM grant was added. OpenAPI mock and examples are in docs/contracts/crm-lead-crud.md.",
       "implementation": {
-        "entry": "scripts/crm_lead_crud_binding.py",
+        "entry": "src/BusinessForge.Engine/Generation/Emitters/CrmLeadCrudBinding.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Tạo Lead, list phân trang có order ổn định, sửa cùng version 2 lần → lần hai conflict; fetch khác workspace không trả entity.",
@@ -509,7 +509,7 @@
       "acceptance": "Use FluentValidation for validators and async external checks; custom domain invariants remain explicit domain logic with independently generated tests.",
       "notes": "Accepted current runtime path: Python emitter projects canonical rules into C# FluentValidation; generated Release smokes verified required/email without writes, stable PostgreSQL unique errors on POST/PUT and competing inserts, AssignLead stored amount validation and rollback, and scoped asynchronous invariant DI rejecting unbound rules. Evidence on 2026-12-09: 27 focused tests and three Release smoke tests. The C# replacement is explicitly deferred to BE-08 and is not a runtime dependency of T-02.",
       "implementation": {
-        "entry": "scripts/runtime_generation.py",
+        "entry": "src/BusinessForge.Engine/Generation/Emitters/RuntimeGeneration.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Email sai và field bắt buộc rỗng ra đúng 2 lỗi, action không tạo row; concurrent unique được map cùng business error như validation.",
@@ -527,7 +527,7 @@
       "acceptance": "Use Stateless for state/trigger/guard/entry-exit behavior and graph export; custom adapter maps BusinessForge workflow definitions to typed state machine configuration.",
       "notes": "Stateless generated Domain/DOT, fail-closed typed guards (bd69b4d, 63b9ea4); verified standalone EF PostgreSQL store (418bebd5c7ca755e0d9ef232ce9374e4ba8b519b) checks authorization first and uses xmin. Real CRM Release: New to Qualified, LEAD_TERMINAL, same-version race 1 applied/1 conflict, stale replay does not invoke guard; failed audit insert rolls state back, one audit event committed. No HTTP endpoint, production DB migration or dispatch; EX-07 owns dispatch. See docs/contracts/backend-generation.md#be-05.",
       "implementation": {
-        "entry": "scripts/stateless_workflow_emitter.py",
+        "entry": "src/BusinessForge.Engine/Generation/Emitters/StatelessWorkflowEmitter.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Qualify từ New thành Qualified; cùng trigger ở Converted trả lỗi định nghĩa; hai request đua chỉ một state change.",
@@ -563,7 +563,7 @@
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Inventory checks and fresh-directory regeneration landed in c4be67a and 740a2a9. The current worktree preserves developer-owned C#/TypeScript/CSS extension bytes, protects paths declared generator-owned under Custom, and rejects nested collisions before copying. Focused ownership tests passed. Digest-bound in-place apply and interrupted publication acceptance remain open. 2026-12-09: Acceptance rerun: generated artifact ownership and custom-source preservation tests passed. An isolated two-file publish fault reproduced a partial revision: remove staged B.cs before apply; A.cs is published, B.cs is absent, custom bytes stay intact. Require all-or-nothing publication and this regression before DONE.",
       "implementation": {
-        "entry": "scripts/generation_artifacts.py",
+        "entry": "src/BusinessForge.Engine/Generation/GenerationArtifacts.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Generate hai lần → lần 2 diff rỗng; sửa custom rồi generate → byte không đổi; simulate lỗi giữa publish → previous hoặc new revision hoàn chỉnh.",
@@ -578,13 +578,13 @@
       "depends_on": [
         "BE-04"
       ],
-      "acceptance": "Replace the Python validator emitter only after generated build/runtime parity and explicit binding coverage; do not run both emitters for one output.",
+      "acceptance": "Preserve generated build/runtime behavior and explicit binding coverage; use one validator emitter per output.",
       "notes": "Retain Antigravity's IGeneratedValidatorEmitter implementation and its three source-emission tests. Not wired into the live generator. Preserve planned output ownership, async fail-closed behavior, existing rule/error IDs and PostgreSQL semantics.",
       "implementation": {
         "entry": "src/BusinessForge.ModelGen/Emitters/ValidatorEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · Giữ hành vi validation khi chuyển bộ sinh",
-        "acceptanceCase": "Sinh C# từ cùng manifest hai lần giống byte; các validator compile và được runtime gọi; test parity với Python cho required/email/min/max, unique PostgreSQL và async missing/denied; thiếu bảng kiểu hay trùng output làm generation fail.",
+        "acceptanceCase": "Sinh C# từ cùng manifest hai lần giống byte; các validator compile và được runtime gọi; kiểm hồi quy theo hợp đồng cho required/email/min/max, unique PostgreSQL và async missing/denied; thiếu bảng kiểu hay trùng output làm generation fail.",
         "contract": "docs/contracts/backend-generation.md#be-08"
       }
     },
@@ -603,7 +603,7 @@
         "entryInSnapshot": false,
         "milestone": "M1 · IR và lựa chọn kiến trúc",
         "acceptanceCase": "Default profile validates; unsupported profile fails; legacy settings migrate idempotently; enqueue pins profile JSON/digest and idempotency fingerprint changes when profile changes.",
-        "contract": "docs/14-architecture-engine-blueprint.md"
+        "contract": "docs/architecture/engine-blueprint.md"
       }
     },
     {
@@ -622,7 +622,7 @@
         "entryInSnapshot": false,
         "milestone": "M1 · IR và lựa chọn kiến trúc",
         "acceptanceCase": "CRM/HRM/Inventory plans compile without project-specific branches; stable digest; invalid project references/cycles/unsupported capabilities fail before filesystem writes.",
-        "contract": "docs/14-architecture-engine-blueprint.md"
+        "contract": "docs/architecture/engine-blueprint.md"
       }
     },
     {
@@ -638,7 +638,7 @@
       "acceptance": "Deterministic adapter DAG execution in per-job staging; reuse dotnet templates, NJsonSchema, Scriban, EF Core/dotnet-ef and NSwag; enforce output declarations, process safety, license policy and BE-07 ownership.",
       "notes": "The versioned adapter registry and stage receipts landed in 1a8de63. The current registry checks required bootstrap files and rejects output owners without selected adapters. Inventory smoke ran all seven real callbacks, built backend and frontend in Release, and reproduced identical source and receipts. Dot still needs to wire the registry into generate_application.py and verify full stage output ownership. 2026-12-09: Acceptance rerun: Inventory builds in Release twice with identical source and receipts across seven real steps when the smoke injects execute_starter_plan. The official generate_application.py entry still uses the old registrations. Wire the official entry and verify artifact ownership without test injection before DONE.",
       "implementation": {
-        "entry": "scripts/starter_adapter_registry.py",
+        "entry": "src/BusinessForge.Engine/Generation/StarterAdapterRegistry.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · Backend generator đầu tiên",
         "acceptanceCase": "Topological adapter execution; missing adapter fails before writes; cancellation/failure leaves previous output intact; identical plan generates empty diff.",
@@ -658,7 +658,7 @@
       "acceptance": "Release build and architecture conformance are separate reports; validate project reference direction, namespace/layout, forbidden dependencies and bounded-context isolation using MSBuild/Roslyn.",
       "notes": "The layout gate now checks Release MSBuild-evaluated project references, packages, and compiled source paths. A fixture proves a conditional import cannot bypass forbidden-reference, package, or cross-project source checks. Roslyn semantic checks and integrated conformance acceptance remain open. 2026-12-09: Acceptance rerun: forbidden ref/import/package tests and diagnostics passed in isolation. The C# architecture validator is not invoked by the production generation/publish path. Require the checker to block publication through that path on a buildable bad reference and verify semantic rules before DONE.",
       "implementation": {
-        "entry": "scripts/generation_artifacts.py",
+        "entry": "src/BusinessForge.Engine/Generation/StarterReleaseConformance.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · Backend generator đầu tiên",
         "acceptanceCase": "Valid fixture passes; deliberate Domain→Infrastructure or Application→Web reference fails with stable diagnostic and blocks quality gate.",
@@ -812,7 +812,7 @@
         "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
         "acceptanceCase": "Đổi Lead.Name giữ nguyên ID; xóa FK còn dùng phải hiện diagnostic; hai tab save trên cùng base không ghi đè. Export/import không mất inverseName.",
-        "contract": "docs/07-visualization.md"
+        "contract": "docs/architecture/visualization.md"
       }
     },
     {
@@ -1031,7 +1031,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Tám job → tám claim distinct; hai workspace cùng idempotencyKey có hai rows; generated CRM FK invalid rollback. Khi Docker thiếu, profile báo chưa chạy.",
-        "contract": "docs/06-authorization-tests.md"
+        "contract": "docs/operations/authorization-and-test-profiles.md"
       }
     },
     {
@@ -1228,7 +1228,7 @@
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Typed LocalProjectCatalog and trusted loopback API verified. Custom checkout source hash stays unchanged; duplicate and repeated create produce one manifest; verified 32 scoped tests and real Release Control API smoke. Broader mappings are outside this acceptance. Verified implementation 7ea68489bb53f6ed18d20dae9fe6a366f3bfec65. See docs/contracts/git-cli.md#c-01.",
       "implementation": {
-        "entry": "scripts/project_catalog_cli.py",
+        "entry": "src/BusinessForge.Engine/Cli/ProjectCatalogCli.cs",
         "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
         "acceptanceCase": "Import repo có code custom → source ban đầu hash không đổi; tên trùng báo conflict; lặp create cùng slug không tạo file thứ hai.",
@@ -1265,7 +1265,7 @@
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Typed Release build/test adapter verified 39 focused tests and real CLI smoke, compiler nonzero diagnostics, skipped required suite gate, and SDK builds in spaced paths. Genuine optional MSBuild binlog includes verified checksum/size. Verified implementation b4d49af225c748b6b7563033c851dfd506481355. See docs/contracts/git-cli.md#c-03.",
       "implementation": {
-        "entry": "scripts/build_test_commands.py",
+        "entry": "src/BusinessForge.Engine/Cli/BusinessForgeCli.cs",
         "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
         "acceptanceCase": "Compiler fail → CLI exit khác 0 và diagnostic file; suite required skip → gate fail; path có space vẫn build được.",
@@ -1343,7 +1343,7 @@
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "EnsureLeadAssignable dùng lại từ hai features, cùng ID → cùng descriptor; mismatch Guid/string phải fail trước emit.",
-        "contract": "docs/03-execution-graph.md"
+        "contract": "docs/architecture/execution-graph.md"
       }
     },
     {
@@ -1463,11 +1463,11 @@
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
       "implementation": {
-        "entry": "scripts/clone-references.sh",
+        "entry": "scripts/bootstrap/clone-references.sh",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Chạy minimal trong workspace test rồi chạy lại, kiểm không tạo project trùng; solution vẫn build khi không có .references.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1483,7 +1483,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Clone sạch và init hai lượt; so solution membership, lock, generated files; thiếu SDK phải dừng trước khi tạo output.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1495,11 +1495,11 @@
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Local-link acceptance passed on Mac at baseline 6185517: 6/6 LinkProjectTests, covering recorded Git HEAD and registry, duplicate/invalid inputs with no mutation, and concurrent claims. Uses Bash, Git and Python standard library; no new dependencies. No external repository was onboarded and the remote clone routes were not exercised.",
       "implementation": {
-        "entry": "scripts/link-project.sh",
+        "entry": "scripts/operations/link-project.sh",
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
         "acceptanceCase": "Git fixture trong thư mục tạm → link, đọc HEAD và config; slug đã tồn tại bị từ chối; không chạy trên repo thật cho đến khi biết đích và quyền. Cập nhật status sau evidence onboarding.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1515,7 +1515,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "78 ID duy nhất, 69 development + 9 bootstrap; taskctl show F-05 hiển thị đúng note và đường dẫn blueprint.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1531,7 +1531,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Đi từ README đến một task và source/test tham chiếu; CLI product chưa có trong source luôn ghi là đề xuất.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1547,7 +1547,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "So output 3 manifest trước/sau lượt GenerateModels thứ hai, kiểm output biên dịch được. Thêm manifest mới phải sinh type mới không cần hardcode danh mục.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1559,11 +1559,11 @@
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
       "implementation": {
-        "entry": "scripts/taskctl.py",
+        "entry": "src/BusinessForge.Engine/Registry/TaskRegistryCli.cs",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Set B-05 DONE khi B-04 TODO phải fail trên fixture; show trả contract path; test round-trip giữ trường implementation sau cập nhật status.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1575,11 +1575,11 @@
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
       "implementation": {
-        "entry": "scripts/github-init.sh",
+        "entry": "scripts/operations/github-init.sh",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Trên bản clone mục tiêu, kiểm owner/repo/main khớp. Với ZIP đã giải nén, dùng clone chứa lịch sử trước khi dùng scripts/git-push-main.sh.",
-        "contract": "docs/15-quality-gates.md"
+        "acceptanceCase": "Trên bản clone mục tiêu, kiểm owner/repo/main khớp. Với ZIP đã giải nén, dùng clone chứa lịch sử trước khi dùng scripts/operations/git-push-main.sh.",
+        "contract": "docs/operations/quality-gates.md"
       }
     },
     {
@@ -1591,11 +1591,11 @@
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
       "implementation": {
-        "entry": "scripts/git-push-main.sh",
+        "entry": "scripts/operations/git-push-main.sh",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Dùng bare remote fixture có commit cạnh tranh → dừng; no change không sinh commit mới. Không stage local secrets, artifacts hoặc thay đổi ngoài task vào batch.",
-        "contract": "docs/15-quality-gates.md"
+        "contract": "docs/operations/quality-gates.md"
       }
     }
   ]

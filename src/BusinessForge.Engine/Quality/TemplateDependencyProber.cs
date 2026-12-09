@@ -14,7 +14,7 @@ public static class TemplateDependencyProber
     public static int Run(string[] args)
     {
         var root = TaskRegistryCli.FindRepositoryRoot(Directory.GetCurrentDirectory());
-        var policyPath = Path.Combine(root, "config", "dependency-policy.json");
+        var policyPath = Path.Combine(root, "config", "dependencies", "dependency-policy.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(policyPath));
         var evidence = doc.RootElement.GetProperty("templateDependencyEvidence");
 

@@ -11,7 +11,8 @@ internal static class SuiteProcess
     {
         var command = suite.CommandId switch
         {
-            "unit-contract" => new[] { "python3", "-m", "unittest", "discover", "-s", "tests/Architecture", "-p", "test_*.py" },
+            "unit-contract" => new[] { "dotnet", "test", "tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj",
+                "-c", "Release", "-nodeReuse:false", "--filter", "FullyQualifiedName~ArchitectureAndContractTests|FullyQualifiedName~BackendGateTests" },
             "postgres" => ["dotnet", "test", TestProject, "-c", "Release", "-nodeReuse:false", "--filter",
                 "FullyQualifiedName~DomainScheduleWorkerTests|FullyQualifiedName~PostgresScheduledJobDispatcherTests"],
             "release-workspace" => ["bash", "scripts/quality/full.sh"],

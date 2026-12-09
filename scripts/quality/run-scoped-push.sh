@@ -7,15 +7,19 @@ case "${1:-}" in
     dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj --configuration Release --filter "FullyQualifiedName~ArchitectureAndContractTests" -nodeReuse:false
     ;;
   quality)
+    bash scripts/quality/architecture-check.sh devops
     dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj --configuration Release --filter "FullyQualifiedName~QualityAndRegistryTests" -nodeReuse:false
     ;;
   crm-lead)
+    bash scripts/quality/architecture-check.sh backend
     dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj --configuration Release --filter "FullyQualifiedName~CrmLeadCrudContract" -nodeReuse:false
     ;;
   studio)
     bash scripts/quality/verify-studio-scope.sh "${2:?missing Studio feature group}"
     ;;
   full)
+    # The full verifier already runs the backend architecture tests and Release build.
+    bash scripts/quality/architecture-check.sh devops
     if [[ -f scripts/quality/node22.sh ]]; then
       source scripts/quality/node22.sh
       bf_select_node22

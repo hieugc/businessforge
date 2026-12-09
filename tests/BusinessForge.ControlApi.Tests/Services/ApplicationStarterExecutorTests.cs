@@ -133,11 +133,8 @@ public sealed class ApplicationStarterExecutorTests
             CreateStarterFixture(sandbox.FullName, job, tamper);
 
             var workspace = Path.Combine(sandbox.FullName, "artifacts");
-            var pythonName = OperatingSystem.IsWindows() ? "python.exe" : "python3";
-            var python = Environment.GetEnvironmentVariable("PATH")!.Split(Path.PathSeparator)
-                .Where(Path.IsPathFullyQualified).Select(directory => Path.Combine(directory, pythonName)).First(File.Exists);
             IGenerationExecutor executor = new ApplicationStarterGenerationExecutor(
-                new GenerationArtifactStore(workspace), sandbox.FullName, python);
+                new GenerationArtifactStore(workspace), new FixtureStarterSourceGenerator(Path.Combine(sandbox.FullName, "fixture")));
             if (expectedError is not null)
             {
                 var error = await Assert.ThrowsAsync<InvalidDataException>(() => executor.GenerateAsync(job, default));
@@ -207,14 +204,8 @@ public sealed class ApplicationStarterExecutorTests
 
     private static void CreateStarterFixture(string root, GenerationJob job, string? tamper)
     {
-        Directory.CreateDirectory(Path.Combine(root, "scripts"));
         var fixture = Path.Combine(root, "fixture");
         Directory.CreateDirectory(Path.Combine(fixture, "reports"));
-        File.WriteAllText(Path.Combine(root, "scripts", "generate_application.py"), """
-            import shutil, sys
-            from pathlib import Path
-            shutil.copytree(Path(__file__).resolve().parents[1] / "fixture", sys.argv[sys.argv.index("--output") + 1])
-            """);
         var plan = JsonSerializer.SerializeToElement(new
         {
             projectId = job.ProjectId, profileId = job.ArchitectureProfileId,
@@ -266,6 +257,24 @@ public sealed class ApplicationStarterExecutorTests
         if (tamper == "missing") files.Remove("App.slnx");
         foreach (var (path, contents) in files)
             File.WriteAllText(Path.Combine(fixture, path), contents);
+    }
+
+    // Generate a fresh copy per attempt; the worker must verify these files independently.
+    private sealed class FixtureStarterSourceGenerator(string fixture) : IStarterSourceGenerator
+    {
+        public Task GenerateAsync(string manifestPath, string profilePath, string targetPath, CancellationToken cancellationToken)
+        {
+            foreach (var source in Directory.EnumerateFiles(fixture, "*", SearchOption.AllDirectories))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var target = Path.Combine(targetPath, Path.GetRelativePath(fixture, source));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(source, target);
+                File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(source));
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     private static GenerationJob Job(string json) => new()

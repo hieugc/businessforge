@@ -151,7 +151,7 @@ public static partial class TemplateCatalogGenerator
         {
             if (existing != content)
             {
-                Console.Error.WriteLine("Factory views are stale. Run bash scripts/factory-views.sh --write");
+                Console.Error.WriteLine("Factory views are stale. Run bash scripts/generation/factory-views.sh --write");
                 return 1;
             }
         }

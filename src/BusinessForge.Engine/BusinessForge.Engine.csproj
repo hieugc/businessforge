@@ -7,9 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../BusinessForge.Domain/BusinessForge.Domain.csproj" />
-    <ProjectReference Include="../BusinessForge.Application/BusinessForge.Application.csproj" />
-    <ProjectReference Include="../BusinessForge.Infrastructure/BusinessForge.Infrastructure.csproj" />
     <ProjectReference Include="../BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" />
     <InternalsVisibleTo Include="BusinessForge.Engine.Tests" />
     <InternalsVisibleTo Include="BusinessForge.ControlApi" />

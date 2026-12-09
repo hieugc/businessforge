@@ -27,7 +27,7 @@
   <PropertyGroup>
     <PipelineShell Condition="'$(PipelineShell)' == '' and '$(OS)' == 'Windows_NT'">pwsh</PipelineShell>
     <PipelineShell Condition="'$(PipelineShell)' == ''">bash</PipelineShell>
-    <PipelineCommand Condition="'$(PipelineShell)' == 'bash'">bash scripts/pipeline-task.sh</PipelineCommand>
+    <PipelineCommand Condition="'$(PipelineShell)' == 'bash'">bash scripts/quality/pipeline-task.sh</PipelineCommand>
     <PipelineCommand Condition="'$(PipelineShell)' == 'pwsh'">pwsh -NoLogo -NoProfile -NonInteractive -File scripts/pipeline-task.ps1 -Task</PipelineCommand>
   </PropertyGroup>
 

@@ -12,7 +12,7 @@ if (-not $bash) {
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $root
 try {
-    & $bash.Source './scripts/pipeline-task.sh' $Task
+    & $bash.Source './scripts/quality/pipeline-task.sh' $Task
     $result = $LASTEXITCODE
 }
 finally {

@@ -28,14 +28,11 @@ public static partial class ScopePlanner
     private static readonly HashSet<string> LocalSourceSuffixes = new([".ts", ".tsx", ".css"], StringComparer.Ordinal);
     private static readonly HashSet<string> CrmSlice = new(
     [
-        "scripts/crm_lead_crud_binding.py", "scripts/crm_lead_crud_contract.py",
-        "src/BusinessForge.ModelGen/templates/backend/CrmLeadCrudEndpoints.cs.txt",
-        "tests/Integration/generated_crm_lead_crud_smoke.py", "tests/Unit/test_crm_lead_crud_contract.py"
+        "src/BusinessForge.ModelGen/templates/backend/CrmLeadCrudEndpoints.cs.txt"
     ], StringComparer.Ordinal);
     private static readonly HashSet<string> QualitySlice = new(
     [
-        ".githooks/pre-push", "scripts/quality/local_scope.py",
-        "scripts/quality/run-scoped-push.sh", "tests/Unit/test_local_scope.py"
+        ".githooks/pre-push", "scripts/quality/run-scoped-push.sh"
     ], StringComparer.Ordinal);
 
     [GeneratedRegex(@"\A[a-f0-9]{40}\z", RegexOptions.CultureInvariant)]

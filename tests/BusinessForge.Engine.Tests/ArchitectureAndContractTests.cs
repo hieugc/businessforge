@@ -7,7 +7,7 @@ using Xunit;
 
 namespace BusinessForge.Engine.Tests;
 
-public sealed class ArchitectureAndContractTests
+public sealed partial class ArchitectureAndContractTests
 {
     private static string RepoRoot => TaskRegistryCli.FindRepositoryRoot(Directory.GetCurrentDirectory());
 

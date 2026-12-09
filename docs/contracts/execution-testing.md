@@ -1,5 +1,7 @@
 # Hợp đồng Execution và Testing
 
+> Historical implementation notes below may refer to retired Python tools. Use the current [CLI reference](../guides/cli.md) and check source before running older examples.
+
 Các chữ ký **đề xuất** là biên giữa các module, không phải API đã có. ID là stable ID phân biệt chữ hoa/thường; revision tham chiếu digest Business IR bất biến. Lỗi kiểm tra có dạng `Diagnostic(code, refId, sourcePath?, details?)`; không đưa secret vào diagnostic hay artifact. Các ca nghiệm thu dưới đây là yêu cầu, không phải kết quả test mới.
 
 ## EX-02
@@ -18,9 +20,7 @@ Các chữ ký **đề xuất** là biên giữa các module, không phải API 
 
 `AsyncFlowCompiler` lấy snapshot từ `ManifestCompiler`, dùng lại `ExecutionGraphValidator`, `IAsyncFlowMapper` và `AsyncPipelineExecutor`. `CompiledAsyncFlow` bind callable theo ID, version và contract trong scope do consumer cung cấp. Giữ phụ thuộc dữ liệu qua các điểm fork/join. Hàm `pure` độc lập được chạy song song, các read có thể dùng cùng DbContext chạy tuần tự. Runtime hỗ trợ Flow tuyến tính và fork/join, báo lỗi với `if`, `switch` và legacy preview.
 
-Không thêm package hay sửa generated output. Test `CompiledAsyncFlowTests` dùng manifest thư viện qua compiler thật, kiểm giới hạn song song, kết quả theo node ID, lỗi/hủy chặn ghi, callable thiếu và ngân sách kết quả. Bộ Release EX-02/03 đạt 16/16. Starter độc lập đã nối đường sinh này. Chạy
-`python3 tests/Integration/standalone_async_flow_smoke.py` để build Release
-và kiểm callable thiếu, kết quả theo node, lỗi/hủy chặn write. Caller
+Không thêm package hay sửa generated output. Test `CompiledAsyncFlowTests` dùng manifest thư viện qua compiler thật, kiểm giới hạn song song, kết quả theo node ID, lỗi/hủy chặn ghi, callable thiếu và ngân sách kết quả. Bộ Release EX-02/03 đạt 16/16. Starter độc lập đã nối đường sinh này. Dùng `dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --filter FullyQualifiedName~CompiledAsyncFlowTests` cho test compiler/runtime trong repo. Smoke app độc lập cũ nằm trong [lịch sử](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/execution-testing.md). Caller
 truyền resolver theo scope; không tự bật HTTP, background hay external Flow.
 
 ## EX-04
@@ -125,7 +125,7 @@ missing handler. It does not apply migrations to the development database.
 
 ## T-05
 
-- **Đang có:** [verify.sh](../../scripts/verify.sh) và [quality gate integration test](../../tests/Integration/test_quality_gate.py) là điểm tích hợp.
+- **Đang có:** [verify.sh](../../scripts/verify.sh) và quality gate integration test là điểm tích hợp.
 - **Đề xuất:** `TestProfileRunner.Resolve(TestProfile profile, CapabilitySnapshot capabilities) → SuitePlan`; `RunAsync(SuitePlan plan, CancellationToken ct) → Task<GateReport>`. Plan ghi profile/revision, SDK/Docker/browser, suite ID/command/timeout/required; report ghi verdict, suite `passed|failed|skipped|blocked|timedOut`, exit code và TRX/JSON artifact ref.
 - Required skip/blocked/failed/timeout không đủ publish; optional được phép bỏ qua nhưng phải ghi lý do. Không chạy command tùy ý từ manifest; command resolve từ registry. Profile mặc định không im lặng hạ mức do thiếu capability.
 - **Nghiệm thu:** chuyển 2 profile cho suite plan đúng, thiếu prerequisite bắt buộc bị chặn, lỗi/skip/timeout phản ánh trong report; profile full chỉ xanh khi tất cả required chạy thật.
@@ -140,7 +140,7 @@ suite tree and preserves completed results in the report.
 
 | Profile | Suite | Required capabilities | Release eligible? |
 |---|---|---|---|
-| `unit` | Python architecture and contract unit tests | .NET 10 SDK; Python | No |
+| `unit` | Engine ArchitectureAndContractTests and BackendGateTests | .NET 10 SDK | No |
 | `integration` | Same suite plus scheduled-job PostgreSQL integration tests | Docker | No |
 | `full` | Existing `scripts/quality/full.sh`, including required browser smoke | Docker, Playwright module/browser, clean Git checkout | Only if every required suite passes |
 
@@ -170,5 +170,5 @@ A dirty checkout returned TEST_CLEAN_COMMIT_REQUIRED.
 ## T-06
 
 - **Đề xuất:** `AssertRegenerationAsync(RegenerationCase fixture, CancellationToken ct) → Task<RegenerationReport>`; `RunConcurrentScenarioAsync(ConcurrencyCase scenario, CancellationToken ct) → Task<ConcurrencyReport>`. Regen input gồm snapshot, seed, một mutation và allowlist output; report ghi path, owner và hash trước/sau. Concurrency case gồm operation, worker count, barrier, revision/seed; report ghi committed/rejected/claimed, hiệu ứng và invariant violations.
-- Regen lần hai không đổi byte; lần ba chỉ đổi generated paths cho phép, không sửa custom/handwritten. Concurrency dùng kết nối/context riêng, barrier có timeout, kiểm bằng context mới sau commit và dữ liệu cô lập. Làm nền trên [quality gate](../../docs/15-quality-gates.md) và [PostgreSQL fixture](../06-authorization-tests.md), không chạy vào DB dev.
+- Regen lần hai không đổi byte; lần ba chỉ đổi generated paths cho phép, không sửa custom/handwritten. Concurrency dùng kết nối/context riêng, barrier có timeout, kiểm bằng context mới sau commit và dữ liệu cô lập. Làm nền trên [quality gate](../operations/quality-gates.md) và [PostgreSQL fixture](../operations/authorization-and-test-profiles.md), không chạy vào DB dev.
 - **Nghiệm thu:** xác minh hash qua ba lần generate; ghi lặp/claim cạnh tranh không nhân hiệu ứng; conflict có mã dự kiến; report đủ seed và thao tác để tái hiện.

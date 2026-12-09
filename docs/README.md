@@ -1,35 +1,27 @@
 # BusinessForge documentation
 
-This index is shared by developers and coding agents in the BusinessForge worktree. Use the repository rules for contributions and the quickstart for local setup. [Agent rules](../AGENTS.md) · [Repository quickstart](../README.md#commands-in-order)
+Start at the task in the [registry](../tasks/README.md) and follow its contract.
+Use [AGENTS.md](../AGENTS.md) for repository rules and the [quickstart](../README.md#commands-in-order) for local setup.
 
-## Architecture and business contracts
+| If you need to… | Read |
+| --- | --- |
+| Start or resume an agent task without replaying chat | [Agent context](guides/agent-context.md) · [Business baseline](architecture/business-baseline.md) |
+| Understand what BusinessForge does and where code belongs | [Product overview](architecture/product-overview.md) · [System architecture](architecture/system-architecture.md) · [Engine blueprint](architecture/engine-blueprint.md) |
+| Change business behavior or an API | [Business schema](architecture/business-schema.md) · [Feature contracts and API schemas](contracts/README.md) |
+| Find the right command or work through a feature | [CLI](guides/cli.md) · [Generation and MSBuild](guides/generation-and-msbuild.md) · [Fullstack workflow](guides/fullstack-workflow.md) |
+| Keep code style and layer boundaries consistent | [Shared code style](guides/code-style.md) |
+| Decide what to reuse | [OSS decision](architecture/oss-first-adr.md) · [Dependency and generation policy](architecture/dependency-and-generation-policy.md) · [Dependency inventory](guides/dependencies.md) |
+| Trace generation, execution, and visualization | [Execution graph](architecture/execution-graph.md) · [Visualization](architecture/visualization.md) · [Flow upgrade scope](architecture/v2-flow-upgrade.md) |
+| Work on catalogs | [Native Template Catalog](guides/native-template-catalog.md) · [Self-generation pilots](guides/self-generation-pilots.md) · [Catalog interfaces](contracts/catalog-interfaces.md) |
+| Verify changes, review release evidence, or publish | [Quality gates](operations/quality-gates.md) · [Authorization and test profiles](operations/authorization-and-test-profiles.md) · [Acceptance](operations/acceptance.md) · [Security](operations/security.md) · [GitHub publication](operations/github-publication.md) |
 
-- [Product requirements and scope](00-overview.md)
-- [Current architecture and implementation](01-architecture.md)
-- [Business manifests, schema, and models](02-business-schema.md)
-- [Execution graph](03-execution-graph.md) and [visualization](07-visualization.md)
-- [Architecture Engine design](14-architecture-engine-blueprint.md)
-- [v2 upgrade audit, Flow contract and model/view generator](17-businessfore-v2-upgrade.md)
+- `architecture/`: boundaries and decisions. Distinguish implemented behavior from a design target.
+- `contracts/`: feature and API contracts; these paths are referenced by the task registry and tests.
+- `guides/`: current operator and developer commands.
+- `operations/`: verification, security, and publication.
 
-## Generation and development
+## History
 
-- [MSBuild and model generation](04-generation-msbuild.md)
-- [Command-line reference](08-cli-reference.md)
-- [Dependency inventory](11-resources.md) and [OSS architecture decision](12-oss-first-architecture.md)
-- [Dependency-first generation and template rules](13-dependency-first-code-generation.md)
-- [Architecture Profile Catalog generation example](self-generation-profile-catalog.md)
+For coordination across Codex and Antigravity, use the [shared agent pipeline](guides/agent-pipeline.md).
 
-## Verification and operations
-
-- [GitHub publication on main](05-project-github-main.md)
-- [Permissions, validation, and test profiles](06-authorization-tests.md)
-- [Security and operational safeguards](09-security-and-operations.md)
-- [Acceptance and verification](10-risks-and-acceptance.md)
-- [Lint, Git hooks, and CI](15-quality-gates.md)
-
-## Tasks and design history
-
-- [Task registry and status commands](../tasks/README.md)
-- [Interface và hợp đồng triển khai theo task](contracts/README.md)
-- [Workspace authentication and permissions (F-04)](contracts/workspace-authentication.md)
-- [Application Factory design history](superpowers/README.md)
+The [pinned design and verification history](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/superpowers/README.md), [acceptance wave](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/in-progress-acceptance-wave.md) and [Codex handoff](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/codex-integration-handoff.md) are historical, not current task status.

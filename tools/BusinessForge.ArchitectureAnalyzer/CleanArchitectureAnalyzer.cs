@@ -44,7 +44,7 @@ public sealed class CleanArchitectureAnalyzer : DiagnosticAnalyzer
         };
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [Evaluated, ForbiddenDependency, EndpointConstruction];
+        [Evaluated, ForbiddenDependency, EndpointConstruction, PlatformEndpointRule.DirectDbContext];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -53,6 +53,11 @@ public sealed class CleanArchitectureAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var assembly = start.Compilation.AssemblyName;
+            if (assembly == "BusinessForge.ControlApi")
+            {
+                PlatformEndpointRule.Register(start);
+                return;
+            }
             if (assembly is null || !ForbiddenLayers.TryGetValue(assembly, out var layers))
                 return;
 
