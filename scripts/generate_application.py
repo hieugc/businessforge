@@ -254,7 +254,8 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                 "customActions": actions, "unsupportedActions": action_skipped,
                 "validation": {key: validation[key] for key in (
                     "implementedRuleIds", "unresolvedRuleIds", "databaseConstraintRuleIds"
-                )},
+                )} | ({"storedActionValidators": validation["storedActionValidators"]}
+                      if validation["storedActionValidators"] else {}),
                 "workflows": workflows["workflows"], "unsupportedWorkflows": workflows["unsupported"],
                 **({"workflowPersistence": {"mode": "postgres-xmin", "stores": ef_preview["workflowStores"],
                                                 "automaticMigrations": False, "httpRoutesGenerated": False}}

@@ -14,8 +14,8 @@ def uses_fluent_validation(ir, entities):
     }
 
 
-def emit_fluent_validator(entity_type, method, rules):
-    name = entity_type + "Validator"
+def emit_fluent_validator(entity_type, method, rules, validator_name=None):
+    name = validator_name or entity_type + "Validator"
     lines = [
         f"    private static readonly {name} {method}Rules = new();",
         f"    public static IReadOnlyList<BusinessValidationFailure> {method}({entity_type} entity)",

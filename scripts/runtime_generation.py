@@ -185,6 +185,9 @@ def emit_validation_code(ir):
     from fluent_validation_emitter import emit_fluent_validator, uses_fluent_validation
     fluent_entities = uses_fluent_validation(ir, entities)
     fluent_checks = {name: [] for name in fluent_entities}
+    stored_action_checks = {}
+    custom_actions = {item["id"]: item for item in ir.get("features", [])
+                      if item.get("kind") == "action" and item.get("implementation") == "custom"}
     seen = set()
     for rule in sorted(ir.get("rules", []), key=lambda item: item.get("id", "")):
         rule_id = rule["id"]
@@ -201,7 +204,19 @@ def emit_validation_code(ir):
         if target == "databaseUnique" or kind == "unique":
             database.append(rule_id)
             continue
-        if entity is None or (rule.get("featureId") and (kind == "email" or entity_name in fluent_entities)):
+        if rule.get("featureId"):
+            # The record lives in the handler's transaction. Never run a feature-only rule
+            # against an unrelated write or imply that emitting a validator wires the handler.
+            action = custom_actions.get(rule["featureId"])
+            if (entity is not None and action and action.get("entityId") == entity_name
+                    and kind in ("minimum", "maximum", "email")
+                    and target == "fluentValidation" and rule.get("generatedFragment")):
+                method = "Validate" + pascal(action["name"])
+                key = (rule["featureId"], method, entity_name)
+                stored_action_checks.setdefault(key, []).append(rule)
+            unresolved.append(rule_id)
+            continue
+        if entity is None:
             unresolved.append(rule_id)
             continue
         if entity_name in fluent_entities and (
@@ -238,7 +253,7 @@ def emit_validation_code(ir):
         "public sealed record BusinessValidationFailure(string RuleId, string Field, string Code, string Message);",
         "public static class BusinessValidation", "{"
     ]
-    if fluent_entities:
+    if fluent_entities or stored_action_checks:
         source_lines.insert(4, "using FluentValidation;")
     for entity_name in sorted(checks):
         entity_type = prefix + identifier(entity_name)
@@ -255,9 +270,18 @@ def emit_validation_code(ir):
                 f"        if ({expression}) failures.Add(new({literal(rule_id)}, {literal(field_name)}, {literal(error_code)}, {message}));")
         source_lines.extend(["        return failures;", "    }", ""])
     source_lines.append("}")
+    stored_action_rules = []
+    if stored_action_checks:
+        source_lines.extend(["", "public static class StoredBusinessActionValidation", "{"])
+        for (feature_id, method, entity_name), rules in sorted(stored_action_checks.items()):
+            source_lines.extend(emit_fluent_validator(prefix + identifier(entity_name), method, rules, method + "Validator"))
+            stored_action_rules.append({"featureId": feature_id, "type": "StoredBusinessActionValidation",
+                                        "method": method, "ruleIds": [rule["id"] for rule in rules]})
+        source_lines.append("}")
     return {
-        "source": "\n".join(source_lines) + "\n" if implemented else "",
+        "source": "\n".join(source_lines) + "\n" if implemented or stored_action_rules else "",
+        "storedActionValidators": stored_action_rules,
         "implementedRuleIds": implemented, "unresolvedRuleIds": unresolved,
         "databaseConstraintRuleIds": database,
-        "requiresFluentValidation": bool(fluent_entities),
+        "requiresFluentValidation": bool(fluent_entities or stored_action_rules),
     }

@@ -83,6 +83,20 @@ class ValidationEmitterTests(unittest.TestCase):
         self.assertEqual(emitted["implementedRuleIds"], ["LEAD_AMOUNT_MIN"])
         self.assertEqual(emitted["unresolvedRuleIds"], ["CONTACT_EMAIL_DOMAIN"])
 
+    def test_feature_bound_scalar_never_appears_in_global_validator(self):
+        ir = rich_ir()
+        ir["rules"][0].update(featureId="CRM.ASSIGN", validatorTarget="fluentValidation",
+                              generatedFragment='RuleFor(x => x.Amount).GreaterThanOrEqualTo(0m).WithErrorCode("AMOUNT_MIN");')
+        emitted = emit_validation_code(ir)
+        entity, action = emitted["source"].split("public static class StoredBusinessActionValidation")
+        self.assertNotIn("AMOUNT_MIN", entity)
+        self.assertIn("ValidateAssignLead(CrmLead entity)", action)
+        self.assertIn("LEAD_AMOUNT_MIN", action)
+        self.assertNotIn("ValidateQualify", action)
+        self.assertNotIn("LEAD_AMOUNT_MIN", emitted["implementedRuleIds"])
+        self.assertIn("LEAD_AMOUNT_MIN", emitted["unresolvedRuleIds"])
+        self.assertEqual(emitted["storedActionValidators"][0]["featureId"], "CRM.ASSIGN")
+
     def test_invalid_rule_member_is_rejected_not_interpolated(self):
         ir = rich_ir()
         ir["rules"][0]["fieldName"] = "Amount;System.IO.File"
