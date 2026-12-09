@@ -1,5 +1,12 @@
 import { isButtonInteractive } from './ui-primitives';
 import type { ActionProps } from './ui-primitives';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
+
+export interface StudioButtonProps extends ActionProps {
+  icon?: IconName;
+  className?: string;
+}
 
 export function Button({
   label,
@@ -9,26 +16,32 @@ export function Button({
   busy = false,
   type = 'button',
   onActivate,
-}: ActionProps) {
+  icon,
+  className,
+}: StudioButtonProps) {
   const interactive = isButtonInteractive({ disabled, busy });
-  const className = [
+  const visualVariant = variant === 'quiet' ? 'ghost' : variant;
+  const classes = [
+    'bf-button',
+    'bf-button--' + visualVariant,
+    'bf-button--' + size,
     variant === 'secondary' ? 'button-secondary' : variant === 'quiet' ? 'tab' : '',
-    `btn-${size}`,
-  ]
-    .filter(Boolean)
-    .join(' ');
+    'btn-' + size,
+    className,
+  ].filter(Boolean).join(' ');
 
   return (
     <button
       type={type}
-      className={className || undefined}
+      className={classes}
       disabled={!interactive}
       aria-busy={busy || undefined}
       onClick={() => {
         if (interactive && onActivate) onActivate();
       }}
     >
-      {label}
+      {busy ? <span className="bf-spinner" aria-hidden="true" /> : icon ? <Icon name={icon} size={17} /> : null}
+      <span>{busy ? 'Đang xử lý…' : label}</span>
     </button>
   );
 }
