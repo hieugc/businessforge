@@ -41,7 +41,7 @@ export function Button({
       }}
     >
       {busy ? <span className="bf-spinner" aria-hidden="true" /> : icon ? <Icon name={icon} size={17} /> : null}
-      <span>{busy ? 'Đang xử lý…' : label}</span>
+      <span>{label}</span>
     </button>
   );
 }
