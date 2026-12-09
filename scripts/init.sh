@@ -4,7 +4,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 source scripts/quality/node22.sh
 bf_select_node22
-for cmd in dotnet node npm git python3; do
+for cmd in dotnet node npm git; do
   command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }
 done
 if ! dotnet --list-sdks | grep -q '^10\.'; then
@@ -30,5 +30,5 @@ npm --prefix quality/frontend ci
 dotnet new install Clean.Architecture.Solution.Template@10.8.0 --force
 # Generate backend and frontend models from the same source-of-truth manifests.
 dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
-python3 scripts/taskctl.py summary
+dotnet run --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- taskctl summary
 printf '\nBootstrap complete. Next: bash scripts/verify.sh && bash scripts/run-demo.sh\n'
