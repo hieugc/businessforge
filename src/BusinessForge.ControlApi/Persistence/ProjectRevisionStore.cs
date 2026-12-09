@@ -49,6 +49,8 @@ public sealed class ProjectRevisionStore(MetadataDbContext db)
                 Encoding.ASCII.GetBytes(digest.ToLowerInvariant())))
             throw new ArgumentException("Canonical snapshot does not match its SHA-256 digest.", nameof(digest));
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await ProjectRevisionLock.AcquireAsync(db, workspaceId, projectId, cancellationToken);
         var currentHead = await GetHeadAsync(workspaceId, projectId, cancellationToken);
         if (currentHead?.Id != expectedBaseRevisionId)
             throw new RevisionConflictException();
@@ -67,6 +69,7 @@ public sealed class ProjectRevisionStore(MetadataDbContext db)
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return revision;
         }
         catch (DbUpdateException exception) when (

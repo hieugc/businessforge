@@ -1,3 +1,4 @@
+using BusinessForge.Application.Abstractions;
 using BusinessForge.Application.Features.Projects.Validate;
 using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Application.Features.Projects;
@@ -209,6 +210,41 @@ internal static class ProjectEndpoints
             }
         })
         .RequireAuthorization(PolicyClaims.RequireEditor);
+
+        app.MapPost("/api/projects/{projectId}/revision-approvals", async (
+            string projectId,
+            ApproveRevisionRequest request,
+            ClaimsPrincipal user,
+            ProjectRegistry projects,
+            [FromServices] IRevisionApprovalWriter writer,
+            WorkspaceAccessor workspaceAccessor,
+            CancellationToken cancellationToken) =>
+        {
+            var actor = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            if (!Guid.TryParse(actor, out var actorId) || actorId == Guid.Empty)
+                return Results.Forbid();
+
+            try
+            {
+                var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+                if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
+                    return Results.NotFound();
+                var outcome = await writer.ApproveAsync(
+                    new(workspaceId, projectId), actorId, request, cancellationToken);
+                if (outcome.Status == ContractStatus.Success)
+                    return Results.Ok(outcome.Value);
+                var reason = outcome.Diagnostics[0];
+                return outcome.Status == ContractStatus.Conflict
+                    ? Results.Conflict(new { code = reason.Code, error = reason.Message })
+                    : Results.BadRequest(new { code = reason.Code, error = reason.Message });
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.BadRequest(new { error = exception.Message });
+            }
+        })
+        .RequireAuthorization(PolicyClaims.RequireAdmin);
 
         app.MapGet("/api/projects/{projectId}/settings", async (
             string projectId,

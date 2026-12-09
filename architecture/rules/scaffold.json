@@ -175,6 +175,10 @@
       "/api/projects/{projectId}/revisions"
     ],
     [
+      "POST",
+      "/api/projects/{projectId}/revision-approvals"
+    ],
+    [
       "GET",
       "/api/projects/{projectId}/settings"
     ],

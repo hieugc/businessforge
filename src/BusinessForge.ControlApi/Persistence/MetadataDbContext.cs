@@ -8,6 +8,7 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
     public DbSet<GenerationJob> GenerationJobs => Set<GenerationJob>();
     public DbSet<GenerationArtifact> GenerationArtifacts => Set<GenerationArtifact>();
     public DbSet<ProjectRevision> ProjectRevisions => Set<ProjectRevision>();
+    public DbSet<ProjectRevisionApproval> ProjectRevisionApprovals => Set<ProjectRevisionApproval>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,6 +58,21 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         revision.HasIndex(item => new { item.WorkspaceId, item.ProjectId, item.BaseRevisionKey })
             .IsUnique().HasDatabaseName("UX_project_revisions_workspace_project_base");
         revision.HasIndex(item => new { item.WorkspaceId, item.ProjectId, item.CreatedAt });
+
+        var approval = modelBuilder.Entity<ProjectRevisionApproval>();
+        approval.ToTable("project_revision_approvals");
+        approval.HasKey(item => item.Id);
+        approval.Property(item => item.Id).HasColumnName("id");
+        approval.Property(item => item.WorkspaceId).HasColumnName("workspace_id");
+        approval.Property(item => item.ProjectId).HasColumnName("project_id").HasMaxLength(100).IsRequired();
+        approval.Property(item => item.RevisionId).HasColumnName("revision_id");
+        approval.Property(item => item.Digest).HasColumnName("digest").HasMaxLength(64).IsRequired();
+        approval.Property(item => item.ApprovedAt).HasColumnName("approved_at");
+        approval.Property(item => item.ApprovedBy).HasColumnName("approved_by");
+        approval.HasIndex(item => new { item.WorkspaceId, item.ProjectId, item.RevisionId })
+            .IsUnique().HasDatabaseName("UX_project_revision_approvals_scope_revision");
+        approval.HasOne<ProjectRevision>().WithMany().HasForeignKey(item => item.RevisionId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         var artifact = modelBuilder.Entity<GenerationArtifact>();
         artifact.ToTable("generation_artifacts");

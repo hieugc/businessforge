@@ -30,6 +30,8 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
     private readonly Guid _workspaceId = Guid.NewGuid();
     private readonly Guid _otherWorkspaceId = Guid.NewGuid();
     private WebApplicationFactory<Program> _factory = null!;
+    private HttpClient _admin = null!;
+    private Guid _adminId;
     private HttpClient _editor = null!;
     private HttpClient _viewer = null!;
     private HttpClient _otherWorkspaceViewer = null!;
@@ -66,6 +68,10 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         var otherEditor = await identity.CreateUserAsync("other-editor", "GenerationPass123!", _otherWorkspaceId, Role.Editor, default);
         Assert.True(otherEditor.Result.Succeeded);
         _otherEditorId = otherEditor.User!.Id;
+        var admin = await identity.CreateUserAsync("revision-review-admin", "GenerationPass123!", _workspaceId, Role.Admin, default);
+        Assert.True(admin.Result.Succeeded);
+        _adminId = Guid.Parse(admin.User!.Id);
+        _admin = ClientFor(admin.User.Id, _workspaceId, Role.Admin);
         _editor = ClientFor(editor.User!.Id, _workspaceId, Role.Editor);
         _viewer = ClientFor(viewer.User!.Id, _workspaceId, Role.Viewer);
         _otherWorkspaceViewer = ClientFor(other.User!.Id, _otherWorkspaceId, Role.Viewer);
@@ -73,6 +79,7 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        _admin.Dispose();
         _editor.Dispose();
         _viewer.Dispose();
         _otherWorkspaceViewer.Dispose();
@@ -296,6 +303,58 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await foreignEditor.GetAsync(historyPath)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
             (await _editor.GetAsync($"/api/projects/{project.Id}/revisions/{Guid.NewGuid()}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Revision_approval_rejects_stale_or_non_admin_and_keeps_one_append_only_receipt()
+    {
+        var projects = _factory.Services.GetRequiredService<ProjectRegistry>();
+        var project = await projects.CreateAsync(
+            _workspaceId, new CreateProjectRequest("approval-project", "Approval Project", null));
+        var revisions = $"/api/projects/{project.Id}/revisions";
+        var approvals = $"/api/projects/{project.Id}/revision-approvals";
+        const string first = """
+            {"schemaVersion":"1.0","project":"approval-project","entities":[],"description":"First"}
+            """;
+        const string second = """
+            {"schemaVersion":"1.0","project":"approval-project","entities":[],"description":"Second"}
+            """;
+        var created = await _editor.PostAsJsonAsync(revisions, new CommitProjectRevisionRequest(null, first, Digest(first)));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var root = await created.Content.ReadFromJsonAsync<ProjectRevision>();
+        Assert.NotNull(root);
+        var advanced = await _editor.PostAsJsonAsync(revisions, new CommitProjectRevisionRequest(root.Id, second, Digest(second)));
+        Assert.Equal(HttpStatusCode.Created, advanced.StatusCode);
+        var head = await advanced.Content.ReadFromJsonAsync<ProjectRevision>();
+        Assert.NotNull(head);
+
+        static object Approval(ProjectRevision item, string? digest=null) =>
+            new { RevisionId=item.Id, ExpectedHeadRevisionId=item.Id, Digest=digest??item.Digest };
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await _editor.PostAsJsonAsync(approvals, Approval(head))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _admin.PostAsJsonAsync(approvals, Approval(root))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _admin.PostAsJsonAsync(approvals, Approval(head,Digest(first)))).StatusCode);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MetadataDbContext>();
+        Assert.False(await db.ProjectRevisionApprovals.AnyAsync());
+
+        var approved = await _admin.PostAsJsonAsync(approvals, Approval(head));
+        var replay = await _admin.PostAsJsonAsync(approvals, Approval(head));
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        var receipt = await approved.Content.ReadFromJsonAsync<
+            BusinessForge.Application.Features.Projects.Validate.RevisionApprovalReceipt>();
+        Assert.NotNull(receipt);
+        Assert.Equal(receipt, await replay.Content.ReadFromJsonAsync<
+            BusinessForge.Application.Features.Projects.Validate.RevisionApprovalReceipt>());
+        Assert.Equal(head.Id, receipt.RevisionId);
+        Assert.Equal(head.Digest, receipt.Digest);
+        Assert.Equal(_adminId, receipt.ApprovedBy);
+        Assert.Equal(1, await db.ProjectRevisionApprovals.CountAsync());
+
+        var immutable = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+            db.Database.ExecuteSqlRawAsync("DELETE FROM project_revision_approvals"));
+        Assert.Equal("55000", immutable.SqlState);
     }
 
     private static string Digest(string content) =>
