@@ -125,10 +125,10 @@ def main():
         generated_applier = valid / "src/App.Infrastructure/SeedFixtureApplier.g.cs"
         assert generated_applier.read_text(encoding="utf-8").startswith("#nullable enable\n"), "Generated seed applier must declare its nullable annotation context"
 
-        valid_output = write_probe(valid, "valid")
-
         invalid = root / "invalid"
+        # Clone the pristine starter before either probe writes/builds under tests/.
         shutil.copytree(valid, invalid)
+        valid_output = write_probe(valid, "valid")
         fixture_path = invalid / "src/App.Infrastructure/SeedFixtures/seed-fixtures.json"
         document = json.loads(fixture_path.read_text(encoding="utf-8"))
         demo = document["profiles"]["demo"]
