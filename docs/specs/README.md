@@ -4,6 +4,8 @@ Versioned specifications by task ID. Start from the [seven templates](../../conf
 
 | Spec | Scope | Status |
 | --- | --- | --- |
+| [BF-UI-CONTRAST-01](BF-UI-CONTRAST-01/README.md) | Bảng màu và kiểm tương phản Sáng/Tối/System | Draft |
+| [BF-FLOW-STUDIO-01](BF-FLOW-STUDIO-01/README.md) | Canvas kéo-thả và kiểm API theo thao tác | Draft |
 | [BF-MCP-READ-01](BF-MCP-READ-01/README.md) | MCP stdio chỉ đọc và nghiệm thu qua host thật | Draft |
 | [UIX-04](UIX-04/README.md) | Studio Sign In and Projects | Draft |
 | [BF-STUDIO-UI-01](BF-STUDIO-UI-01/README.md) | Đặc tả giao diện hệ thống theo ba bảng showcase, hành trình và nghiệm thu | Draft |
