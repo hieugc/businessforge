@@ -2,7 +2,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$ROOT"
 INPUT="$ROOT/tests/fixtures/ef-constraints"
 SCHEMA="$ROOT/business/schema/project-manifest-v1.schema.json"
 OUTPUT="$ROOT/tests/BusinessForge.ControlApi.Tests/Generated/EfConstraints"
