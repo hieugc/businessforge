@@ -18,12 +18,12 @@ import {projectManifestToGraph} from '../graph/manifest-to-graph';
 type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing';
 
 export function ProjectWorkbench({
-  session,project,onBack,onSignOut,initialTab='model'
-}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab}) {
+  session,project,onBack,onSignOut,initialTab='model',navigationRevision=0
+}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab;navigationRevision?:number}) {
   const tabsId=useId();
   const [pendingDiscard,setPendingDiscard]=useState<'back'|'reload'|null>(null);
   const [tab,setTab]=useState<WorkbenchTab>(initialTab);
-  useEffect(()=>{setTab(initialTab);},[initialTab]);
+  useEffect(()=>{setTab(initialTab);},[initialTab,navigationRevision]);
   const {
     manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
