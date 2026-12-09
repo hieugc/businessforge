@@ -4,7 +4,7 @@
 
 - src/BusinessForge.ControlApi contains workspace authentication/authorization, project registry, PostgreSQL metadata/job persistence, artifact storage, generation endpoints and a BackgroundService worker.
 - GenerationWorker owns claims, leases, retries, cancellation and stale-attempt fencing. Its current PinnedManifestGenerationExecutor stores the exact manifest as an artifact; it does not yet generate an application.
-- tools/BusinessForge.ModelGen validates the v1 manifest with NJsonSchema and custom semantic checks, then emits C#/TypeScript model files. Its current entry point uses JsonDocument and StringBuilder; typed Business IR is still planned.
+- src/BusinessForge.ModelGen validates the v1 manifest with NJsonSchema and custom semantic checks, then emits C#/TypeScript model files. Its current entry point uses JsonDocument and StringBuilder; typed Business IR is still planned.
 - BusinessForge.Build.proj currently exposes ValidateBusiness, GenerateModels, BuildBackend, BuildFrontend and FullBuild. It does not yet run the complete business compiler pipeline.
 - scripts/new-generated-app.sh scaffolds the CleanArchitecture template but explicitly does not map a business manifest into a complete application.
 

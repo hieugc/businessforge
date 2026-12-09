@@ -2,7 +2,7 @@
 
 ## Nine bootstrap requirements
 1. Clone external source: `clone-references.sh`, shallow clones under `.references/`.
-2. Main source structure: `src/`, `tools/`, `studio/`, `business/`, `scripts/`, `tasks/`, `docs/`.
+2. Main source structure: `src/`, `tools/`, `src/BusinessForge.Studio/`, `business/`, `scripts/`, `tasks/`, `docs/`.
 3. Link existing repo: `link-project.sh`, independent repo in ignored `connected-projects/`.
 4. Tasks ZIP: `BusinessForge-Tasks.zip` with 69+9 tracked tasks, acceptance and roadmap.
 5. Docs ZIP: `BusinessForge-Docs.zip` with architecture, schemas, execution, tests, security, GitHub and CLI.
@@ -18,7 +18,7 @@
 - MSBuild calls a custom generator; it does not have native `business → CRUD` conversion.
 
 ## Acceptance check
-Run `bash scripts/verify.sh`, then `bash scripts/run-demo.sh`. Validate `/health`, `/api/projects`, generated C#/TS under `src/.../Generated` and `studio/src/generated`. Test model mutation/re-generation. Only then call `github-init.sh` and `git-push-main.sh`.
+Run `bash scripts/verify.sh`, then `bash scripts/run-demo.sh`. Validate `/health`, `/api/projects`, generated C#/TS under `src/.../Generated` and `src/BusinessForge.Studio/src/generated`. Test model mutation/re-generation. Only then call `github-init.sh` and `git-push-main.sh`.
 
 
 ## OSS and package-license acceptance

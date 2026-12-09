@@ -40,7 +40,7 @@
 ### Task 0: Restore task-registry CI consistency (operational prerequisite; not one of the 83 product tasks)
 
 **Files:**
-- Modify: `tests/test_bootstrap.py`
+- Modify: `tests/Architecture/test_bootstrap.py`
 - Modify: `README.md`
 - Create: `docs/superpowers/README.md`
 - Create: `docs/superpowers/specs/2026-11-21-businessforge-application-factory-design.md`
@@ -61,10 +61,10 @@
 **Files:**
 - Modify: `BusinessForge.Build.proj`
 - Modify: `scripts/verify.sh`
-- Test: `tests/test_bootstrap.py`
+- Test: `tests/Architecture/test_bootstrap.py`
 
 - [x] Add `BuildConfigurationTests.test_full_build_and_api_smoke_use_release`; assert the MSBuild default is Release, `scripts/verify.sh` passes `-p:Configuration=Release`, and API smoke starts the already-built Release output.
-- [x] Run the focused Python suite and observe the expected failure because `tests/api_smoke.py` still launched Debug (Actions run 44806200434).
+- [x] Run the focused Python suite and observe the expected failure because `tests/E2E/api_smoke.py` still launched Debug (Actions run 44806200434).
 - [x] Change the MSBuild default to Release, pass `-p:Configuration=Release` from `scripts/verify.sh`, and start API smoke with `--configuration Release`.
 - [x] Run `bash scripts/verify.sh`; Actions run 44806505434 passed: 30 Python, 99 .NET Release, FullBuild, Studio, schema 9/9, relationship 15/15 and API smoke.
 - [x] Commit `c90b4711c069fb00c888254476002328d8d33d8f`; verify Actions run 44806505434 success.
@@ -77,7 +77,7 @@
 
 **Interfaces:** consumes B-02 entity/type symbols; produces `StatusContract` with stable ID, kind, backing type, wire values and optional lookup entity. Preserve current enum/constants/recordStruct support and add class/value-object and lookup representations only through validated schema contracts.
 
-- [x] Add `tests/status_contract_smoke.py` for five representations, label-only rename compatibility, duplicate wire-value rejection, lookup-key validation, C# compilation and TypeScript compilation.
+- [x] Add `tests/Contract/status_contract_smoke.py` for five representations, label-only rename compatibility, duplicate wire-value rejection, lookup-key validation, C# compilation and TypeScript compilation.
 - [x] Register the status smoke in `scripts/verify.sh` and the bootstrap test suite.
 - [x] Implement `StatusRepresentationEmitter.Bind(typeDef, symbols)` and target-specific C#/TypeScript `Emit`; integrate lookup storage-type mapping into relationship validation.
 - [ ] Observe the expected RED and then GREEN on the self-hosted runner. The test-first commit is present, but the runner has not picked up the queued Actions runs yet; no test result is claimed.
@@ -363,7 +363,7 @@
 - [ ] Add authenticated project dashboard tests, workspace-switch race tests and 409 duplicate-slug behavior.
 - [ ] Implement session-aware project catalog and repository binding UI; abort stale requests and clear scoped cache.
 - [ ] Use existing style tokens: Inter/system fallback, #f5f7fb canvas, #ffffff surface, #162239 text, #dfe5ee border, #3157a7 accent.
-- [ ] Verify `npm --prefix studio run build` and API integration tests.
+- [ ] Verify `npm --prefix src/BusinessForge.Studio run build` and API integration tests.
 - [ ] Commit `[BF-ST-01] add authenticated multi-project dashboard`.
 
 ### Task 30: ST-02 — Graphical entity/field/relation editor
@@ -724,5 +724,5 @@ For every product task:
 
 - Baseline commit before this plan: `61ede3bec520b09486c8e25feaf8fe1fa3336b5e`.
 - Registry: 83 tasks; 17 DONE; 66 TODO; 0 IN_PROGRESS; 0 BLOCKED.
-- CI baseline failure: `tests/test_bootstrap.py::TaskRegistryTests::test_has_all_roadmap_tasks` asserts 69 non-BOOT tasks, but the registry contains 74. Runner setup and dependency bootstrap succeeded; the full Release suite was not reached.
+- CI baseline failure: `tests/Architecture/test_bootstrap.py::TaskRegistryTests::test_has_all_roadmap_tasks` asserts 69 non-BOOT tasks, but the registry contains 74. Runner setup and dependency bootstrap succeeded; the full Release suite was not reached.
 - First action: repair this stale assertion dynamically, push one verified commit, then proceed to B-03.

@@ -1,4 +1,4 @@
-using BusinessForge.ControlApi.Projects.Migrations;
+using BusinessForge.Infrastructure.Persistence.Projects.Migrations;
 
 namespace BusinessForge.ControlApi.Tests.Projects;
 

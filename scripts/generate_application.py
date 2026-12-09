@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
 
 ROOT = Path(__file__).resolve().parents[1]
-GEN = ROOT / "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
+GEN = ROOT / "src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
 SCHEMA = ROOT / "business/schema/project-manifest-v1.schema.json"
 PROFILE = ROOT / "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
 TOOLCHAIN_SNAPSHOT = "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22"
@@ -139,14 +139,14 @@ def frontend(stage, ir, project_root, queries, details=()):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
-    package = json.loads((ROOT / "studio/package.json").read_text())
-    lock = json.loads((ROOT / "studio/package-lock.json").read_text())
+    package = json.loads((ROOT / "src/BusinessForge.Studio/package.json").read_text())
+    lock = json.loads((ROOT / "src/BusinessForge.Studio/package-lock.json").read_text())
     package["name"] = "generated-" + ir["projectId"]
     lock["name"] = package["name"]
     lock["packages"][""]["name"] = package["name"]
     write(stage, project_root + "/package.json", json.dumps(package, indent=2) + "\n")
     write(stage, project_root + "/package-lock.json", json.dumps(lock, indent=2) + "\n")
-    shutil.copyfile(ROOT / "studio/tsconfig.json", folder / "tsconfig.json")
+    shutil.copyfile(ROOT / "src/BusinessForge.Studio/tsconfig.json", folder / "tsconfig.json")
     write(stage, project_root + "/vite.config.ts",
           "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({plugins:[react()],server:{proxy:{'/api':'http://127.0.0.1:5071'}}});\n")
     write(stage, project_root + "/index.html",
@@ -165,7 +165,7 @@ def frontend(stage, ir, project_root, queries, details=()):
     from runtime_generation import emit_openapi_spec, emit_typescript_client
     write(stage, "reports/openapi.json", json.dumps(emit_openapi_spec(ir, queries, details), indent=2) + "\n")
     write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details))
-    write(stage, project_root + "/src/main.tsx", (ROOT / "tools/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
+    write(stage, project_root + "/src/main.tsx", (ROOT / "src/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
 
 def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
     from runtime_generation import (
@@ -283,7 +283,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
                 raise ValueError("Pinned Npgsql provider version is missing from toolchain snapshot")
             add_package(projects["Infrastructure"], "Npgsql.EntityFrameworkCore.PostgreSQL", provider_version)
 
-            seed_template = (ROOT / "tools/BusinessForge.ModelGen/templates/backend/SeedFixtureApplier.g.cs").read_text(encoding="utf-8")
+            seed_template = (ROOT / "src/BusinessForge.ModelGen/templates/backend/SeedFixtureApplier.g.cs").read_text(encoding="utf-8")
             write(stage, output_paths["seed_applier"], seed_template)
             write(stage, output_paths["seed_resource"], seed_json)
             resource_include = seed_resource_file.relative_to(infrastructure_root).as_posix()

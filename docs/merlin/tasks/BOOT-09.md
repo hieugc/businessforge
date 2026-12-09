@@ -58,6 +58,6 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 - [scripts/git-push-main.sh](../../../scripts/git-push-main.sh)
 - [tasks/ROADMAP.md](../../../tasks/ROADMAP.md)
 - [scripts/init.sh](../../../scripts/init.sh)
-- [tests/test_bootstrap.py](../../../tests/test_bootstrap.py)
+- [tests/Architecture/test_bootstrap.py](../../../tests/Architecture/test_bootstrap.py)
 
 [Tiến độ và thứ tự thi công](../README.md) · [Hợp đồng chung](../CONTRACTS.md)

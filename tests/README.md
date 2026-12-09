@@ -1,3 +1,3 @@
-# Test layout
+# Verification layout
 
-New work can use Unit, Integration, Contract, Architecture and E2E directories. Legacy Python, .NET and Studio tests are still discovered in their existing locations. Run `bash scripts/verify.sh` from the repository root.
+Python suites are grouped under Unit, Integration, Contract, Architecture and E2E. The .NET suite remains in BusinessForge.ControlApi.Tests with its own case folders, and Studio unit tests are colocated with Studio. Run bash scripts/verify.sh from the repository root.

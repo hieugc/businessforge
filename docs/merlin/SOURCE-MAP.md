@@ -74,9 +74,9 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 - `public JwtOptions Jwt { get; set; } = new();`
 
 
-## src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs
+## src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs
 
-[src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs · L1](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs#L1)
+[src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs · L1](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs#L1)
 
 **Types**
 
@@ -88,11 +88,11 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 
 **Chữ ký method / hàm local có khai báo**
 
-- `public static void MapAuthEndpoints(this IEndpointRouteBuilder routes)` · [src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs · L33](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs#L33)
-- `private static async Task<User?> GetExistingUserAsync( IdentityService identityService, string normalizedUsername, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs · L147](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs#L147)
+- `public static void MapAuthEndpoints(this IEndpointRouteBuilder routes)` · [src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs · L33](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs#L33)
+- `private static async Task<User?> GetExistingUserAsync( IdentityService identityService, string normalizedUsername, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs · L147](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs#L147)
 
-- `POST /api/auth/register` · [src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs · L35](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs#L35)
-- `POST /api/auth/login` · [src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs · L108](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs#L108)
+- `POST /api/auth/register` · [src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs · L35](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs#L35)
+- `POST /api/auth/login` · [src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs · L108](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs#L108)
 
 ## src/BusinessForge.ControlApi/Auth/Models/Requests.cs
 
@@ -395,9 +395,9 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 - `PUT /api/users/{userId}/role` · [src/BusinessForge.ControlApi/Program.cs · L315](../../src/BusinessForge.ControlApi/Program.cs#L315)
 - `DELETE /api/users/{userId}` · [src/BusinessForge.ControlApi/Program.cs · L360](../../src/BusinessForge.ControlApi/Program.cs#L360)
 
-## src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs
+## src/BusinessForge.Infrastructure/Persistence/Projects/Migrations/WorkspaceMigrationWizard.cs
 
-[src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs · L1](../../src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs#L1)
+[src/BusinessForge.Infrastructure/Persistence/Projects/Migrations/WorkspaceMigrationWizard.cs · L1](../../src/BusinessForge.Infrastructure/Persistence/Projects/Migrations/WorkspaceMigrationWizard.cs#L1)
 
 **Types**
 
@@ -405,12 +405,12 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 
 **Chữ ký method / hàm local có khai báo**
 
-- `public async Task MigrateAsync(Guid workspaceId, CancellationToken cancellationToken = default)` · [src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs · L9](../../src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs#L9)
+- `public async Task MigrateAsync(Guid workspaceId, CancellationToken cancellationToken = default)` · [src/BusinessForge.Infrastructure/Persistence/Projects/Migrations/WorkspaceMigrationWizard.cs · L9](../../src/BusinessForge.Infrastructure/Persistence/Projects/Migrations/WorkspaceMigrationWizard.cs#L9)
 
 
-## src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs
+## src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs
 
-[src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L1](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L1)
+[src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L1](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L1)
 
 **Types**
 
@@ -431,26 +431,26 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 
 **Chữ ký method / hàm local có khai báo**
 
-- `public ProjectRegistry(string workspaceRoot)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L53](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L53)
-- `public async Task<IReadOnlyList<ProjectSummary>> ListAsync( Guid workspaceId, CancellationToken cancellationToken = default)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L58](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L58)
-- `public async Task<ProjectSummary?> GetAsync( Guid workspaceId, string projectId, CancellationToken cancellationToken = default)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L84](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L84)
-- `public async Task<ProjectSummary> CreateAsync( Guid workspaceId, CreateProjectRequest request, CancellationToken cancellationToken = default)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L94](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L94)
-- `public async Task<ProjectSettings?> GetSettingsAsync( Guid workspaceId, string projectId, CancellationToken cancellationToken = default)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L164](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L164)
-- `public async Task<ProjectSettings?> UpdateSettingsAsync( Guid workspaceId, string projectId, ProjectSettings settings, CancellationToken cancellationToken = default)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L187](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L187)
-- `private WorkspaceLayout LayoutFor(Guid workspaceId)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L214](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L214)
-- `private async Task<List<ProjectRegistration>> EnsureRegistryAsync( WorkspaceLayout layout, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L225](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L225)
-- `private async Task<List<ProjectRegistration>> ReadRegistryAsync( WorkspaceLayout layout, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L278](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L278)
-- `private async Task WriteRegistryAsync( WorkspaceLayout layout, IEnumerable<ProjectRegistration> registrations, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L287](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L287)
-- `private async Task<ProjectSummary?> ToSummaryAsync( WorkspaceLayout layout, ProjectRegistration registration, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L296](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L296)
-- `private async Task<ProjectSettings> ReadSettingsAsync( WorkspaceLayout layout, string projectId, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L322](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L322)
-- `private static ProjectSettings ValidateSettings(ProjectSettings settings)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L337](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L337)
-- `private static string ManifestPath(WorkspaceLayout layout, string slug)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L361](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L361)
-- `private static string SettingsPath(WorkspaceLayout layout, string slug)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L367](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L367)
-- `private static string ResolveInside(string directory, string child)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L373](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L373)
-- `private static void ValidateSlug(string slug)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L387](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L387)
-- `private static string GetString(JsonElement element, string property)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L393](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L393)
-- `private static string ToDisplayName(string slug)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L400](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L400)
-- `private static async Task WriteJsonAtomicallyAsync<T>( string path, T value, CancellationToken cancellationToken)` · [src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs · L406](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs#L406)
+- `public ProjectRegistry(string workspaceRoot)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L53](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L53)
+- `public async Task<IReadOnlyList<ProjectSummary>> ListAsync( Guid workspaceId, CancellationToken cancellationToken = default)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L58](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L58)
+- `public async Task<ProjectSummary?> GetAsync( Guid workspaceId, string projectId, CancellationToken cancellationToken = default)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L84](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L84)
+- `public async Task<ProjectSummary> CreateAsync( Guid workspaceId, CreateProjectRequest request, CancellationToken cancellationToken = default)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L94](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L94)
+- `public async Task<ProjectSettings?> GetSettingsAsync( Guid workspaceId, string projectId, CancellationToken cancellationToken = default)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L164](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L164)
+- `public async Task<ProjectSettings?> UpdateSettingsAsync( Guid workspaceId, string projectId, ProjectSettings settings, CancellationToken cancellationToken = default)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L187](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L187)
+- `private WorkspaceLayout LayoutFor(Guid workspaceId)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L214](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L214)
+- `private async Task<List<ProjectRegistration>> EnsureRegistryAsync( WorkspaceLayout layout, CancellationToken cancellationToken)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L225](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L225)
+- `private async Task<List<ProjectRegistration>> ReadRegistryAsync( WorkspaceLayout layout, CancellationToken cancellationToken)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L278](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L278)
+- `private async Task WriteRegistryAsync( WorkspaceLayout layout, IEnumerable<ProjectRegistration> registrations, CancellationToken cancellationToken)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L287](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L287)
+- `private async Task<ProjectSummary?> ToSummaryAsync( WorkspaceLayout layout, ProjectRegistration registration, CancellationToken cancellationToken)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L296](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L296)
+- `private async Task<ProjectSettings> ReadSettingsAsync( WorkspaceLayout layout, string projectId, CancellationToken cancellationToken)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L322](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L322)
+- `private static ProjectSettings ValidateSettings(ProjectSettings settings)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L337](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L337)
+- `private static string ManifestPath(WorkspaceLayout layout, string slug)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L361](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L361)
+- `private static string SettingsPath(WorkspaceLayout layout, string slug)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L367](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L367)
+- `private static string ResolveInside(string directory, string child)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L373](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L373)
+- `private static void ValidateSlug(string slug)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L387](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L387)
+- `private static string GetString(JsonElement element, string property)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L393](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L393)
+- `private static string ToDisplayName(string slug)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L400](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L400)
+- `private static async Task WriteJsonAtomicallyAsync<T>( string path, T value, CancellationToken cancellationToken)` · [src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs · L406](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs#L406)
 
 
 ## src/BusinessForge.GeneratedModels/Generated/Crm.g.cs
@@ -530,9 +530,9 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 - `public InventoryProduct Product { get; set; } = null!;`
 
 
-## tools/BusinessForge.ModelGen/BusinessManifestValidator.cs
+## src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs
 
-[tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L1](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L1)
+[src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L1](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L1)
 
 **Types**
 
@@ -540,21 +540,21 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 
 **Chữ ký method / hàm local có khai báo**
 
-- `internal static void ValidateSemantics(JsonElement root, string file, HashSet<string> seenProjects)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L16](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L16)
-- `private static void ValidateFieldMetadata( string project, string entity, string fieldName, JsonElement field, string fieldType)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L108](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L108)
-- `private static void ValidateRelationships( string project, JsonElement root, Dictionary<string, JsonElement> entities, Dictionary<string, Dictionary<string, JsonElement>> fieldsByEntity, Dictionary<string, JsonElement> typeDefinitions, Dictionary<string, HashSet<string>> navigationNames)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L129](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L129)
-- `private static void AddNavigationName( string project, string entity, string navigation, Dictionary<string, HashSet<string>> navigationNames)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L213](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L213)
-- `private static string EffectiveStorageType( JsonElement field, Dictionary<string, JsonElement> typeDefinitions, string context)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L220](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L220)
-- `private static string GetPrimaryKeyName(JsonElement entity)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L233](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L233)
-- `private static bool GetBoolean(JsonElement element, string name)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L236](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L236)
-- `private static string GetString(JsonElement element, string name)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L239](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L239)
-- `private static JsonElement[] ReadArray(JsonElement root, string name)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L242](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L242)
-- `private static void RequireIdentifier(string name, string context)` · [tools/BusinessForge.ModelGen/BusinessManifestValidator.cs · L245](../../tools/BusinessForge.ModelGen/BusinessManifestValidator.cs#L245)
+- `internal static void ValidateSemantics(JsonElement root, string file, HashSet<string> seenProjects)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L16](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L16)
+- `private static void ValidateFieldMetadata( string project, string entity, string fieldName, JsonElement field, string fieldType)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L108](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L108)
+- `private static void ValidateRelationships( string project, JsonElement root, Dictionary<string, JsonElement> entities, Dictionary<string, Dictionary<string, JsonElement>> fieldsByEntity, Dictionary<string, JsonElement> typeDefinitions, Dictionary<string, HashSet<string>> navigationNames)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L129](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L129)
+- `private static void AddNavigationName( string project, string entity, string navigation, Dictionary<string, HashSet<string>> navigationNames)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L213](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L213)
+- `private static string EffectiveStorageType( JsonElement field, Dictionary<string, JsonElement> typeDefinitions, string context)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L220](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L220)
+- `private static string GetPrimaryKeyName(JsonElement entity)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L233](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L233)
+- `private static bool GetBoolean(JsonElement element, string name)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L236](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L236)
+- `private static string GetString(JsonElement element, string name)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L239](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L239)
+- `private static JsonElement[] ReadArray(JsonElement root, string name)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L242](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L242)
+- `private static void RequireIdentifier(string name, string context)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L245](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L245)
 
 
-## tools/BusinessForge.ModelGen/Program.cs
+## src/BusinessForge.ModelGen/Program.cs
 
-[tools/BusinessForge.ModelGen/Program.cs · L1](../../tools/BusinessForge.ModelGen/Program.cs#L1)
+[src/BusinessForge.ModelGen/Program.cs · L1](../../src/BusinessForge.ModelGen/Program.cs#L1)
 
 **Types**
 
@@ -563,18 +563,18 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 
 **Chữ ký method / hàm local có khai báo**
 
-- `static Dictionary<string, string> ParseArgs(string[] args)` · [tools/BusinessForge.ModelGen/Program.cs · L175](../../tools/BusinessForge.ModelGen/Program.cs#L175)
-- `static string Required(Dictionary<string, string> args, string name)` · [tools/BusinessForge.ModelGen/Program.cs · L187](../../tools/BusinessForge.ModelGen/Program.cs#L187)
-- `static string GetString(JsonElement obj, string name)` · [tools/BusinessForge.ModelGen/Program.cs · L190](../../tools/BusinessForge.ModelGen/Program.cs#L190)
-- `static JsonElement[] ReadArray(JsonElement obj, string name)` · [tools/BusinessForge.ModelGen/Program.cs · L191](../../tools/BusinessForge.ModelGen/Program.cs#L191)
-- `static string RequireIdentifier(string value)` · [tools/BusinessForge.ModelGen/Program.cs · L193](../../tools/BusinessForge.ModelGen/Program.cs#L193)
-- `static string Pascal(string value)` · [tools/BusinessForge.ModelGen/Program.cs · L200](../../tools/BusinessForge.ModelGen/Program.cs#L200)
-- `static string CsPrimitive(string type)` · [tools/BusinessForge.ModelGen/Program.cs · L201](../../tools/BusinessForge.ModelGen/Program.cs#L201)
-- `static string TsPrimitive(string type)` · [tools/BusinessForge.ModelGen/Program.cs · L209](../../tools/BusinessForge.ModelGen/Program.cs#L209)
-- `static Dictionary<string, List<NavigationProperty>> BuildNavigationProperties( JsonElement[] entities, JsonElement[] relationships)` · [tools/BusinessForge.ModelGen/Program.cs · L217](../../tools/BusinessForge.ModelGen/Program.cs#L217)
-- `static string CsFieldType(string type, Dictionary<string, JsonElement> definitions, string prefix)` · [tools/BusinessForge.ModelGen/Program.cs · L275](../../tools/BusinessForge.ModelGen/Program.cs#L275)
-- `static string TsFieldType(string type, Dictionary<string, JsonElement> definitions, string prefix)` · [tools/BusinessForge.ModelGen/Program.cs · L281](../../tools/BusinessForge.ModelGen/Program.cs#L281)
-- `static void WriteIfChanged(string path, string content)` · [tools/BusinessForge.ModelGen/Program.cs · L283](../../tools/BusinessForge.ModelGen/Program.cs#L283)
+- `static Dictionary<string, string> ParseArgs(string[] args)` · [src/BusinessForge.ModelGen/Program.cs · L175](../../src/BusinessForge.ModelGen/Program.cs#L175)
+- `static string Required(Dictionary<string, string> args, string name)` · [src/BusinessForge.ModelGen/Program.cs · L187](../../src/BusinessForge.ModelGen/Program.cs#L187)
+- `static string GetString(JsonElement obj, string name)` · [src/BusinessForge.ModelGen/Program.cs · L190](../../src/BusinessForge.ModelGen/Program.cs#L190)
+- `static JsonElement[] ReadArray(JsonElement obj, string name)` · [src/BusinessForge.ModelGen/Program.cs · L191](../../src/BusinessForge.ModelGen/Program.cs#L191)
+- `static string RequireIdentifier(string value)` · [src/BusinessForge.ModelGen/Program.cs · L193](../../src/BusinessForge.ModelGen/Program.cs#L193)
+- `static string Pascal(string value)` · [src/BusinessForge.ModelGen/Program.cs · L200](../../src/BusinessForge.ModelGen/Program.cs#L200)
+- `static string CsPrimitive(string type)` · [src/BusinessForge.ModelGen/Program.cs · L201](../../src/BusinessForge.ModelGen/Program.cs#L201)
+- `static string TsPrimitive(string type)` · [src/BusinessForge.ModelGen/Program.cs · L209](../../src/BusinessForge.ModelGen/Program.cs#L209)
+- `static Dictionary<string, List<NavigationProperty>> BuildNavigationProperties( JsonElement[] entities, JsonElement[] relationships)` · [src/BusinessForge.ModelGen/Program.cs · L217](../../src/BusinessForge.ModelGen/Program.cs#L217)
+- `static string CsFieldType(string type, Dictionary<string, JsonElement> definitions, string prefix)` · [src/BusinessForge.ModelGen/Program.cs · L275](../../src/BusinessForge.ModelGen/Program.cs#L275)
+- `static string TsFieldType(string type, Dictionary<string, JsonElement> definitions, string prefix)` · [src/BusinessForge.ModelGen/Program.cs · L281](../../src/BusinessForge.ModelGen/Program.cs#L281)
+- `static void WriteIfChanged(string path, string content)` · [src/BusinessForge.ModelGen/Program.cs · L283](../../src/BusinessForge.ModelGen/Program.cs#L283)
 
 
 ## scripts/modelctl.py
@@ -606,5 +606,5 @@ Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy
 
 [BusinessForge.Build.proj · L1](../../BusinessForge.Build.proj#L1)
 
-- [studio/src/main.tsx · L1](../../studio/src/main.tsx#L1) · App(), useState<Project[]>, useEffect fetch /api/projects, createRoot; ba trạng thái dữ liệu, lỗi hoặc danh sách rỗng.
-- [studio/src/style.css · L1](../../studio/src/style.css#L1) · typography, card grid và breakpoint 560px.
+- [src/BusinessForge.Studio/src/app/main.tsx · L1](../../src/BusinessForge.Studio/src/app/main.tsx#L1) · App(), useState<Project[]>, useEffect fetch /api/projects, createRoot; ba trạng thái dữ liệu, lỗi hoặc danh sách rỗng.
+- [src/BusinessForge.Studio/src/app/style.css · L1](../../src/BusinessForge.Studio/src/app/style.css#L1) · typography, card grid và breakpoint 560px.

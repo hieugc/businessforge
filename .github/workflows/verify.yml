@@ -32,13 +32,13 @@ jobs:
         run: dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --configuration Release --filter FullyQualifiedName~FeatureMethodRegistryTests
 
       - name: Build ModelGen
-        run: dotnet build tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj --configuration Release
+        run: dotnet build src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj --configuration Release
 
       - name: Validate all sample business manifests
-        run: dotnet run --no-build --configuration Release --project tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj -- --input business/projects --schema business/schema/project-manifest-v1.schema.json --validate-only true
+        run: dotnet run --no-build --configuration Release --project src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj -- --input business/projects --schema business/schema/project-manifest-v1.schema.json --validate-only true
 
       - name: Test reusable feature and method contracts
-        run: python3 tests/feature_method_registry_contract_smoke.py
+        run: python3 tests/Contract/feature_method_registry_contract_smoke.py
 
   check:
     needs: callable-tests

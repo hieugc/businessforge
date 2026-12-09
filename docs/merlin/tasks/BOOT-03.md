@@ -58,14 +58,14 @@ python3 scripts/taskctl.py show BOOT-03
 - [scripts/link-project.sh](../../../scripts/link-project.sh)
 - [tasks/ROADMAP.md](../../../tasks/ROADMAP.md)
 - [scripts/init.sh](../../../scripts/init.sh)
-- [tests/test_bootstrap.py](../../../tests/test_bootstrap.py)
+- [tests/Architecture/test_bootstrap.py](../../../tests/Architecture/test_bootstrap.py)
 - [config/connected-projects.json](../../../config/connected-projects.json)
 
 ## Implementation increment (2026-11-30)
 
 Hardened `scripts/link-project.sh` for local Git links and remote clone sources. It now validates the project slug against the manifest slug policy, rejects invalid or duplicate registry entries before creating a destination, verifies the linked repository HEAD, records its SHA, stages the link/clone before atomic publication, uses per-slug and cross-process registry locks to protect concurrent agents, writes the registry atomically, and removes a partially created destination if publication fails.
 
-Added `tests/test_link_project.py` with temporary local Git repositories, duplicate binding, non-Git directory, missing local path, invalid slug and invalid registry cases, plus concurrent different-slug and same-slug link attempts. Remote clone providers are intentionally not exercised in CI; the local-link path is the deterministic acceptance proof.
+Added `tests/Integration/test_link_project.py` with temporary local Git repositories, duplicate binding, non-Git directory, missing local path, invalid slug and invalid registry cases, plus concurrent different-slug and same-slug link attempts. Remote clone providers are intentionally not exercised in CI; the local-link path is the deterministic acceptance proof.
 
 [Tiến độ và thứ tự thi công](../README.md) · [Hợp đồng chung](../CONTRACTS.md)
 

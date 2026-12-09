@@ -14,12 +14,15 @@ fi
 for project in \
   src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj \
   src/BusinessForge.ControlApi/BusinessForge.ControlApi.csproj \
-  tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj; do
+  src/BusinessForge.Domain/BusinessForge.Domain.csproj \
+  src/BusinessForge.Application/BusinessForge.Application.csproj \
+  src/BusinessForge.Infrastructure/BusinessForge.Infrastructure.csproj \
+  src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj; do
   if ! dotnet sln BusinessForge.slnx list | grep -q "$(basename "$project")"; then
     dotnet sln BusinessForge.slnx add "$project"
   fi
 done
-npm --prefix studio ci
+npm --prefix src/BusinessForge.Studio ci
 # Install the pinned official application template (not used for the Studio control plane itself).
 dotnet new install Clean.Architecture.Solution.Template@10.8.0 --force
 # Generate backend and frontend models from the same source-of-truth manifests.

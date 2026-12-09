@@ -1,4 +1,6 @@
-using BusinessForge.ControlApi.Projects;
+using BusinessForge.Domain.ArchitectureProfiles;
+using BusinessForge.Application.Features.Projects;
+using BusinessForge.Infrastructure.Persistence.Projects;
 using FluentAssertions;
 using System.IO;
 using System.Threading.Tasks;

@@ -1,3 +1,3 @@
-# Studio migration target
+# BusinessForge Studio
 
-The runnable UI remains in [studio](../../studio). The folders here reserve the proposed feature structure. Do not start a second React app in this directory.
+The active React/Vite app. app/ composes feature UIs; features can use shared/session-api.ts. Compiler-owned output stays in src/generated. Run npm ci and npm run dev here.

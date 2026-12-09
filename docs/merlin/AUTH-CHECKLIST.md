@@ -36,7 +36,7 @@ Các dòng kiểm thử của checklist ghi loại bằng chứng cần lấy. T
 
 ## T004
 
-**Chủ sở hữu** [AuthEndpoints.cs](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs) · **Điểm gọi** `AuthEndpoints.MapAuthEndpoints`.
+**Chủ sở hữu** [AuthEndpoints.cs](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs) · **Điểm gọi** `AuthEndpoints.MapAuthEndpoints`.
 
 | Input / khi gọi | Cách triển khai và kiểm tra | Output / tiêu chí đạt |
 |---|---|---|
@@ -166,7 +166,7 @@ Các dòng kiểm thử của checklist ghi loại bằng chứng cần lấy. T
 
 ## T050
 
-**Chủ sở hữu** [ProjectRegistry.cs](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs) · **Điểm gọi** `CreateAsync / ListAsync / GetAsync / GetSettingsAsync / UpdateSettingsAsync`.
+**Chủ sở hữu** [ProjectRegistry.cs](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs) · **Điểm gọi** `CreateAsync / ListAsync / GetAsync / GetSettingsAsync / UpdateSettingsAsync`.
 
 | Input / khi gọi | Cách triển khai và kiểm tra | Output / tiêu chí đạt |
 |---|---|---|
@@ -216,7 +216,7 @@ Các dòng kiểm thử của checklist ghi loại bằng chứng cần lấy. T
 
 ## T070
 
-**Chủ sở hữu** [AuthEndpoints.cs](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs) · **Điểm gọi** `MapAuthEndpoints → register`.
+**Chủ sở hữu** [AuthEndpoints.cs](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs) · **Điểm gọi** `MapAuthEndpoints → register`.
 
 | Input / khi gọi | Cách triển khai và kiểm tra | Output / tiêu chí đạt |
 |---|---|---|
@@ -246,7 +246,7 @@ Các dòng kiểm thử của checklist ghi loại bằng chứng cần lấy. T
 
 ## T080
 
-**Chủ sở hữu** [AuthEndpoints.cs](../../src/BusinessForge.ControlApi/Auth/Endpoints/AuthEndpoints.cs) · **Điểm gọi** `GetExistingUserAsync / VerifyHashedPassword`.
+**Chủ sở hữu** [AuthEndpoints.cs](../../src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs) · **Điểm gọi** `GetExistingUserAsync / VerifyHashedPassword`.
 
 | Input / khi gọi | Cách triển khai và kiểm tra | Output / tiêu chí đạt |
 |---|---|---|
@@ -476,7 +476,7 @@ Các dòng kiểm thử của checklist ghi loại bằng chứng cần lấy. T
 
 ## T170
 
-**Chủ sở hữu** [WorkspaceMigrationWizard.cs](../../src/BusinessForge.ControlApi/Projects/Migrations/WorkspaceMigrationWizard.cs) · **Điểm gọi** `MigrateAsync`.
+**Chủ sở hữu** [WorkspaceMigrationWizard.cs](../../src/BusinessForge.Infrastructure/Persistence/Projects/Migrations/WorkspaceMigrationWizard.cs) · **Điểm gọi** `MigrateAsync`.
 
 | Input / khi gọi | Cách triển khai và kiểm tra | Output / tiêu chí đạt |
 |---|---|---|

@@ -1,0 +1,22 @@
+public sealed record CreateGenerationJobRequest(string ManifestVersion, string ManifestSha256);
+public sealed record GenerationArtifactResponse(Guid Id, string Kind, string RelativePath, string Sha256, long SizeBytes);
+public sealed record GenerationJobResponse(Guid Id, string Status, string ProjectId, string ManifestVersion, string ManifestSha256,
+    int AttemptCount, DateTimeOffset CreatedAt, DateTimeOffset? ClaimedAt, DateTimeOffset? CompletedAt,
+    IReadOnlyList<GenerationArtifactResponse> ArtifactRefs)
+{
+    public string? ArchitectureProfileId { get; init; }
+    public string? ArchitectureProfileVersion { get; init; }
+    public string? ArchitectureProfileSha256 { get; init; }
+    public string? ToolchainSha256 { get; init; }
+
+    public static GenerationJobResponse From(BusinessForge.ControlApi.Persistence.Models.GenerationJob job) => new(
+        job.Id, job.Status, job.ProjectId, job.ManifestVersion, job.ManifestSha256, job.AttemptCount, job.CreatedAt,
+        job.ClaimedAt, job.CompletedAt,
+        job.Artifacts.Select(item => new GenerationArtifactResponse(item.Id, item.Kind, item.RelativePath, item.Sha256, item.SizeBytes)).ToList())
+    {
+        ArchitectureProfileId = job.ArchitectureProfileId,
+        ArchitectureProfileVersion = job.ArchitectureProfileVersion,
+        ArchitectureProfileSha256 = job.ArchitectureProfileSha256,
+        ToolchainSha256 = job.ToolchainSha256
+    };
+}

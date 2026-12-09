@@ -1,3 +1,4 @@
+using BusinessForge.Application.Features.Projects;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -6,7 +7,7 @@ using System.Security.Claims;
 using System.Text;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
-using BusinessForge.ControlApi.Projects;
+using BusinessForge.Infrastructure.Persistence.Projects;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;

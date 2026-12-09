@@ -1,8 +1,10 @@
+using BusinessForge.Domain.ArchitectureProfiles;
+using BusinessForge.Application.Features.Projects;
 using System.Security.Cryptography;
 using System.Text;
 using BusinessForge.ControlApi.Persistence.Models;
 using BusinessForge.ControlApi.Workers;
-using BusinessForge.ControlApi.Projects;
+using BusinessForge.Infrastructure.Persistence.Projects;
 
 namespace BusinessForge.ControlApi.Tests.Services;
 

@@ -4,7 +4,7 @@
 
 A starter control plane and shared model-generation proof for a multi-project, business-driven .NET + React platform.
 
-[Feature-first scaffold](architecture/adr/0001-feature-first-scaffold.md) · [Generate BusinessForge’s own Architecture Profile Catalog](docs/self-generation-profile-catalog.md)
+[Feature-first layout and verification gates](architecture/adr/0002-feature-first-migration-and-checks.md) · [Generate BusinessForge’s own Architecture Profile Catalog](docs/self-generation-profile-catalog.md)
 This is **not** the complete universal business-to-application compiler.
 
 ## Requirements (macOS)
@@ -36,7 +36,7 @@ python3 scripts/modelctl.py add-enum sales CustomerStatus New Active Inactive
 python3 scripts/modelctl.py add-field sales Customer Status CustomerStatus --required
 dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
 # C#: src/BusinessForge.GeneratedModels/Generated/Sales.g.cs
-# TS: studio/src/generated/sales.generated.ts
+# TS: src/BusinessForge.Studio/src/generated/sales.generated.ts
 ```
 
 `Generated` files are generated-only. Do not manually edit them. Manifest JSON is the source of truth.
@@ -47,11 +47,11 @@ ModelGen validates manifests, compiles typed Business IR, emits C#/TypeScript mo
 The November 28 implementation adds a real **starter-source** generation path, not yet a production-ready application factory. Build the ModelGen tool in Release first:
 
 ```bash
-dotnet build tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj --configuration Release
-dotnet run --no-build --configuration Release --project tools/BusinessForge.ModelGen -- \
+dotnet build src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj --configuration Release
+dotnet run --no-build --configuration Release --project src/BusinessForge.ModelGen -- \
   --input business/projects --schema business/schema/project-manifest-v1.schema.json \
   --validate-only true --ef-preview true
-dotnet run --no-build --configuration Release --project tools/BusinessForge.ModelGen -- \
+dotnet run --no-build --configuration Release --project src/BusinessForge.ModelGen -- \
   --input business/projects --schema business/schema/project-manifest-v1.schema.json \
   --validate-only true --plan-preview business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json
 python3 scripts/generate_application.py business/projects/crm.json --output generated-apps/crm-starter --verify

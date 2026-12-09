@@ -32,7 +32,7 @@ python3 scripts/modelctl.py add-enum sales CustomerStatus New Active Inactive
 python3 scripts/modelctl.py add-field sales Customer Status CustomerStatus --required
 dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
 # C#: src/BusinessForge.GeneratedModels/Generated/Sales.g.cs
-# TS: studio/src/generated/sales.generated.ts
+# TS: src/BusinessForge.Studio/src/generated/sales.generated.ts
 ```
 
 `Generated` files are generated-only. Do not manually edit them. Manifest JSON is the source of truth.

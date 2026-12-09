@@ -1,7 +1,8 @@
+using BusinessForge.Domain.ArchitectureProfiles;
 using System.Security.Cryptography;
 using System.Text;
 using BusinessForge.ControlApi.Persistence;
-using BusinessForge.ControlApi.Projects;
+using BusinessForge.Infrastructure.Persistence.Projects;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 

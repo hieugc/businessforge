@@ -30,9 +30,9 @@ of separately maintaining its model, endpoint, API client, and list view.
 
 ## Run locally
 
-Build tools/BusinessForge.ModelGen in Release and use Node 22, then run:
+Build src/BusinessForge.ModelGen in Release and use Node 22, then run:
 
-    python3 tests/self_generation_profile_catalog_smoke.py \
+    python3 tests/Contract/self_generation_profile_catalog_smoke.py \
       --output generated-apps/forge-profile-catalog-pilot
 
 Use a new directory name if that output already exists. This smoke builds and

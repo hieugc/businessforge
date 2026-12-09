@@ -6,11 +6,11 @@
   </PropertyGroup>
 
   <Target Name="ValidateBusiness">
-    <Exec Command='dotnet run --project &quot;$(RepoRoot)tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --validate-only true' />
+    <Exec Command='dotnet run --project &quot;$(RepoRoot)src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --validate-only true' />
   </Target>
 
   <Target Name="GenerateModels" DependsOnTargets="ValidateBusiness">
-    <Exec Command='dotnet run --project &quot;$(RepoRoot)tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --csharp &quot;$(RepoRoot)src/BusinessForge.GeneratedModels/Generated&quot; --typescript &quot;$(RepoRoot)studio/src/generated&quot;' />
+    <Exec Command='dotnet run --project &quot;$(RepoRoot)src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj&quot; -- --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --csharp &quot;$(RepoRoot)src/BusinessForge.GeneratedModels/Generated&quot; --typescript &quot;$(RepoRoot)src/BusinessForge.Studio/src/generated&quot;' />
 
     <Exec Command='python3 &quot;$(RepoRoot)scripts/export_ef_contexts.py&quot; --input &quot;$(RepoRoot)business/projects&quot; --schema &quot;$(RepoRoot)business/schema/project-manifest-v1.schema.json&quot; --output &quot;$(RepoRoot)src/BusinessForge.GeneratedModels/Generated/Persistence&quot;' />
   </Target>
@@ -20,7 +20,7 @@
   </Target>
 
   <Target Name="BuildFrontend" DependsOnTargets="GenerateModels">
-    <Exec Command='npm --prefix &quot;$(RepoRoot)studio&quot; run build' />
+    <Exec Command='npm --prefix &quot;$(RepoRoot)src/BusinessForge.Studio&quot; run build' />
   </Target>
 
   <Target Name="FullBuild" DependsOnTargets="BuildBackend;BuildFrontend" />

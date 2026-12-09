@@ -18,7 +18,7 @@ Proof sinh model .NET và TS từ manifest đã hoạt động. Không coi FullB
 
 | Class / hàm / operation | Caller và thời điểm gọi | Xử lý trong implementation | Kết quả / lỗi |
 |---|---|---|---|
-| `ValidateBusiness / GenerateModels(input,schema)` | MSBuild target | tool ModelGen đọc tất cả project và validate, sau đó emit partial class + TS theo project; WriteIfChanged tránh churn | src/BusinessForge.GeneratedModels/Generated và studio/src/generated |
+| `ValidateBusiness / GenerateModels(input,schema)` | MSBuild target | tool ModelGen đọc tất cả project và validate, sau đó emit partial class + TS theo project; WriteIfChanged tránh churn | src/BusinessForge.GeneratedModels/Generated và src/BusinessForge.Studio/src/generated |
 | `BuildBackend / BuildFrontend(configuration)` | FullBuild | build .NET solution và npm build đúng thư mục, chuyển status của tool con | assembly .NET và Vite dist |
 
 ## Model và thuộc tính
@@ -57,6 +57,6 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 - [BusinessForge.Build.proj](../../../BusinessForge.Build.proj)
 - [tasks/ROADMAP.md](../../../tasks/ROADMAP.md)
 - [scripts/init.sh](../../../scripts/init.sh)
-- [tests/test_bootstrap.py](../../../tests/test_bootstrap.py)
+- [tests/Architecture/test_bootstrap.py](../../../tests/Architecture/test_bootstrap.py)
 
 [Tiến độ và thứ tự thi công](../README.md) · [Hợp đồng chung](../CONTRACTS.md)

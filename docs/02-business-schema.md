@@ -53,7 +53,7 @@ A feature is identified by `featureId` and includes version, inputs/outputs, pre
 
 The bootstrap format now has a versioned JSON Schema in `business/schema/project-manifest-v1.schema.json`. The build-time ModelGen tool uses **NJsonSchema 11.6.1 (MIT)** to validate each manifest's structure before generation. Additional BusinessForge-specific semantic checks reject duplicate type/entity/field/feature IDs, unknown field types, invalid identifiers and filename/project mismatches. A new project with `entities: []` is valid.
 
-`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. Contract tests: `tests/schema_contract_smoke.py` (run via `bash scripts/verify.sh`). This validates the existing v1 manifests; producing a full typed Business IR is tracked separately under B-08.
+`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. Contract tests: `tests/Contract/schema_contract_smoke.py` (run via `bash scripts/verify.sh`). This validates the existing v1 manifests; producing a full typed Business IR is tracked separately under B-08.
 
 
 ## B-02 — Entities, fields, data types and relationships

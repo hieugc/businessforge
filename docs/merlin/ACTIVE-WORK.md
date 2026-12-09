@@ -23,7 +23,7 @@ ModelGen validates v1 JSON Schema with NJsonSchema, runs custom semantic validat
 
 | Area | Verified source | Remaining work |
 |---|---|---|
-| Business compiler | tools/BusinessForge.ModelGen/Program.cs and BusinessManifestValidator.cs | Program still reads JsonDocument and emits with StringBuilder; no typed canonical Business IR |
+| Business compiler | src/BusinessForge.ModelGen/Program.cs and BusinessManifestValidator.cs | Program still reads JsonDocument and emits with StringBuilder; no typed canonical Business IR |
 | Build orchestration | BusinessForge.Build.proj | Current targets are ValidateBusiness, GenerateModels, BuildBackend, BuildFrontend and FullBuild; no complete compile/generate/test pipeline |
 | App scaffold | scripts/new-generated-app.sh | Scaffolds CleanArchitecture; business-to-application mapping is not implemented |
 | Worker executor | src/BusinessForge.ControlApi/Workers/GenerationWorker.cs | PinnedManifestGenerationExecutor writes manifest.json only; it does not generate backend/frontend code |

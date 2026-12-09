@@ -66,14 +66,119 @@
       "BusinessForge.Application"
     ],
     "BusinessForge.ControlApi": [
-      "BusinessForge.GeneratedModels"
+      "BusinessForge.GeneratedModels",
+      "BusinessForge.Application",
+      "BusinessForge.Domain",
+      "BusinessForge.Infrastructure"
     ],
-    "BusinessForge.GeneratedModels": []
+    "BusinessForge.GeneratedModels": [],
+    "BusinessForge.ModelGen": []
   },
   "activeEntryPoints": [
-    "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj",
-    "studio/package.json",
-    "studio/src/main.tsx",
+    "src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj",
+    "src/BusinessForge.Studio/package.json",
+    "src/BusinessForge.Studio/src/app/main.tsx",
     "src/BusinessForge.ControlApi/Program.cs"
+  ],
+  "featureFiles": [
+    "src/BusinessForge.Domain/ArchitectureProfiles/ArchitectureProfileCatalog.cs",
+    "src/BusinessForge.Application/Features/Projects/ProjectContracts.cs",
+    "src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs",
+    "src/BusinessForge.ControlApi/Endpoints/GenerationEndpoints.cs",
+    "src/BusinessForge.ControlApi/Endpoints/ProjectEndpoints.cs",
+    "src/BusinessForge.ControlApi/Endpoints/UserEndpoints.cs",
+    "src/BusinessForge.ControlApi/Contracts/GenerationContracts.cs",
+    "src/BusinessForge.ControlApi/Composition/ControlApiRoutes.cs",
+    "src/BusinessForge.ModelGen/Parsing/CommandLineOptions.cs",
+    "src/BusinessForge.ModelGen/Binding/FeatureMethodRegistry.cs",
+    "src/BusinessForge.ModelGen/IR/BusinessIrCompiler.cs",
+    "src/BusinessForge.ModelGen/Emitters/EfModelEmitter.cs",
+    "src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs",
+    "src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx",
+    "src/BusinessForge.Studio/src/features/generation/GenerationExplorer.tsx",
+    "src/BusinessForge.Studio/src/shared/session-api.ts"
+  ],
+  "legacyEntrypoints": [
+    "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj",
+    "studio/package.json"
+  ],
+  "allowedStudioFeatureImports": {
+    "business-definition": [
+      "generation"
+    ]
+  },
+  "httpRoutes": [
+    [
+      "GET",
+      "/health"
+    ],
+    [
+      "POST",
+      "/api/projects/{projectId}/generation-jobs"
+    ],
+    [
+      "GET",
+      "/api/generation-jobs/{jobId:guid}"
+    ],
+    [
+      "GET",
+      "/api/generation-jobs/{jobId:guid}/artifacts/{artifactId:guid}"
+    ],
+    [
+      "GET",
+      "/api/generation-jobs/{jobId:guid}/artifacts/{artifactId:guid}/content"
+    ],
+    [
+      "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
+      "/api/projects"
+    ],
+    [
+      "GET",
+      "/api/projects/{projectId}"
+    ],
+    [
+      "POST",
+      "/api/projects"
+    ],
+    [
+      "GET",
+      "/api/projects/{projectId}/manifest"
+    ],
+    [
+      "GET",
+      "/api/projects/{projectId}/revisions/head"
+    ],
+    [
+      "POST",
+      "/api/projects/{projectId}/revisions"
+    ],
+    [
+      "GET",
+      "/api/projects/{projectId}/settings"
+    ],
+    [
+      "PUT",
+      "/api/projects/{projectId}/settings"
+    ],
+    [
+      "GET",
+      "/api/users"
+    ],
+    [
+      "POST",
+      "/api/users"
+    ],
+    [
+      "PUT",
+      "/api/users/{userId}/role"
+    ],
+    [
+      "DELETE",
+      "/api/users/{userId}"
+    ]
   ]
 }

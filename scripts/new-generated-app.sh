@@ -12,5 +12,5 @@ cat <<MSG
 Created Clean Architecture app template: $target
 NOTE: Business-to-application mapping is NOT implemented in the bootstrap.
 The working model generator creates C# types in src/BusinessForge.GeneratedModels/Generated
-and TypeScript types in studio/src/generated.
+and TypeScript types in src/BusinessForge.Studio/src/generated.
 MSG

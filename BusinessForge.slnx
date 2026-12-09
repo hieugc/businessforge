@@ -5,8 +5,6 @@
     <Project Path="src/BusinessForge.Domain/BusinessForge.Domain.csproj" />
     <Project Path="src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
     <Project Path="src/BusinessForge.Infrastructure/BusinessForge.Infrastructure.csproj" />
-  </Folder>
-  <Folder Name="/tools/">
-    <Project Path="tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" />
+    <Project Path="src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" />
   </Folder>
 </Solution>

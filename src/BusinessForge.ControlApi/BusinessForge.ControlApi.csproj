@@ -6,8 +6,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
-    <EmbeddedResource Include="../../business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
-                      LogicalName="BusinessForge.ControlApi.ArchitectureProfiles.modular-monolith-clean-ddd-vslice-1.0.0.json" />
+    <ProjectReference Include="../BusinessForge.Application/BusinessForge.Application.csproj" />
+    <ProjectReference Include="../BusinessForge.Domain/BusinessForge.Domain.csproj" />
+    <ProjectReference Include="../BusinessForge.Infrastructure/BusinessForge.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />

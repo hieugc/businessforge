@@ -40,7 +40,7 @@ def direct_dependencies():
             version = node.attrib.get("Version")
             if name and version:
                 dependencies[("nuget", name)] = version
-    package = read_json(ROOT / "studio/package.json")
+    package = read_json(ROOT / "src/BusinessForge.Studio/package.json")
     for scope in ("dependencies", "devDependencies", "optionalDependencies"):
         for name, version in package.get(scope, {}).items():
             dependencies[("npm", name)] = version
@@ -63,12 +63,12 @@ def resolved_nuget(policy):
 
 
 def resolved_npm():
-    lock = read_json(ROOT / "studio/package-lock.json")
+    lock = read_json(ROOT / "src/BusinessForge.Studio/package-lock.json")
     found = {}
     for package_path, metadata in lock.get("packages", {}).items():
         if not package_path.startswith("node_modules/") or not metadata.get("version"):
             continue
-        package_json = ROOT / "studio" / package_path / "package.json"
+        package_json = ROOT / "src" / "BusinessForge.Studio" / package_path / "package.json"
         if not package_json.is_file():
             if metadata.get("optional") or metadata.get("os") or metadata.get("cpu"):
                 continue

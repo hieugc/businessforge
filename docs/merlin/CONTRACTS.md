@@ -16,8 +16,8 @@ ControlApi có manifest workspace scoped; ModelGen trong Build.proj mặc địn
 |---|---|---|
 | ProjectManifest | schemaVersion="1.0", project, description?, types, entities, features, relationships theo required/optional của schema. V1 dùng tên entity và field; revision/stable IDs mở rộng ở B-08. | [JSON Schema](../../business/schema/project-manifest-v1.schema.json) |
 | Entity, Field | name, primaryKey? (mặc định Id), fields[]. Field name/type/required, unique?, precision?, scale?. Ví dụ CRM Contact.LeadId optional; quan hệ oneToMany và setNull. | [CRM](../../business/projects/crm.json) |
-| Custom type | enum/constants có values[], recordStruct có baseType. Class/smart enum và lookup cần thực hiện ở B-03. | [ModelGen](../../tools/BusinessForge.ModelGen/Program.cs) |
-| ProjectSummary / settings | Id,Name,Description,EntityCount,File,Settings. DatabaseProvider mặc định PostgreSQL; BuildConfiguration hiện mặc định Debug; GenerateBackend/GenerateFrontend bool mặc định true. | [ProjectRegistry](../../src/BusinessForge.ControlApi/Projects/ProjectRegistry.cs) |
+| Custom type | enum/constants có values[], recordStruct có baseType. Class/smart enum và lookup cần thực hiện ở B-03. | [ModelGen](../../src/BusinessForge.ModelGen/Program.cs) |
+| ProjectSummary / settings | Id,Name,Description,EntityCount,File,Settings. DatabaseProvider mặc định PostgreSQL; BuildConfiguration hiện mặc định Debug; GenerateBackend/GenerateFrontend bool mặc định true. | [ProjectRegistry](../../src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs) |
 | Platform auth | User kế thừa IdentityUser, WorkspaceId, Role, CreatedAt, IsActive; membership gồm UserId, WorkspaceId, Role, JoinedAt, IsActive. Raw JWT sub, unique_name, workspace_id, role, iat, exp. | [TokenService](../../src/BusinessForge.ControlApi/Auth/Services/TokenService.cs) |
 | Platform DB | GenerationJob, unique(workspace_id,idempotency_key), index(status,created_at). PostgreSQL metadata optional ở startup. | [MetadataDbContext](../../src/BusinessForge.ControlApi/Persistence/MetadataDbContext.cs) |
 | TaskRecord | id,phase,title,status,depends_on[],acceptance,notes?,merlin. taskctl set dựa vào statusCodes và chặn DONE khi dependency chưa DONE. | [Registry](../../tasks/tasks.json) |
@@ -37,7 +37,7 @@ ControlApi có manifest workspace scoped; ModelGen trong Build.proj mặc địn
 |---|---|---|
 | .NET pipeline | net10.0, global.json 10.0.100 rollForward latestPatch; ASP.NET minimal APIs + Identity/JwtBearer; Npgsql EF package trong ControlApi | worker BackgroundService/telemetry, typed IR, EF app đích, approval/migration flow |
 | Codegen | NJsonSchema validation, ModelGen emit text C#/TS, scripts/modelctl.py, Build.proj có 5 target | chọn official scaffolder, NSwag, Scriban/Roslyn nếu cần; custom code cho semantics thuộc BusinessForge |
-| UI | studio/package.json pin React và react-dom 19.3.1, Vite 6.4.6, TypeScript 5.9.3 | Refine cho CRUD app đích; React Router cho routing, React Flow/ELK/Mermaid cho graph, Monaco readonly cho source |
+| UI | src/BusinessForge.Studio/package.json pin React và react-dom 19.3.1, Vite 6.4.6, TypeScript 5.9.3 | Refine cho CRUD app đích; React Router cho routing, React Flow/ELK/Mermaid cho graph, Monaco readonly cho source |
 | Test | xUnit ControlApi.Tests, Testcontainers PostgreSQL, Python bootstrap và smoke scripts | phát thêm tests dựa trên business examples, generated app E2E và multi-project acceptance |
 | Source control | scripts/github-init.sh, scripts/git-push-main.sh, workflow M3 | GitHub App, fenced lease, isolated job snapshots, verified receipts khi retry |
 

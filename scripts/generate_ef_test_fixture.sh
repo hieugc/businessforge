@@ -21,7 +21,7 @@ echo "===== GENERATE TEST ENTITY MODELS ====="
 
 dotnet run \
   --configuration Release \
-  --project "$ROOT/tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" \
+  --project "$ROOT/src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" \
   -- \
   --input "$INPUT" \
   --schema "$SCHEMA" \

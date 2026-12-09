@@ -1,3 +1,5 @@
+using BusinessForge.Domain.ArchitectureProfiles;
+using BusinessForge.Application.Features.Projects;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -6,7 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using BusinessForge.ControlApi.Persistence;
 using BusinessForge.ControlApi.Persistence.Models;
-using BusinessForge.ControlApi.Projects;
+using BusinessForge.Infrastructure.Persistence.Projects;
 
 namespace BusinessForge.ControlApi.Workers;
 

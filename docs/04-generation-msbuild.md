@@ -13,7 +13,7 @@ dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
 
 Outputs:
 - Backend C#: `src/BusinessForge.GeneratedModels/Generated/Sales.g.cs`
-- Frontend TS: `studio/src/generated/sales.generated.ts`
+- Frontend TS: `src/BusinessForge.Studio/src/generated/sales.generated.ts`
 
 The current `BusinessForge.ModelGen` is a small custom model proof. Keep it until the NJsonSchema adapter reaches feature parity; do not delete or silently replace it.
 
@@ -74,7 +74,7 @@ Use `scripts/link-project.sh OWNER/REPO slug` to bring an existing project into 
 - .NET SDK: `global.json` pins 10.0.100 and permits latest patch within that feature band.
 - GitHub Actions uses the same `global.json` through `actions/setup-dotnet`.
 - Node.js: CI uses the Node 22 LTS line.
-- Studio direct dependencies are exact versions in `studio/package.json`; `studio/package-lock.json` locks the full dependency graph.
+- Studio direct dependencies are exact versions in `src/BusinessForge.Studio/package.json`; `src/BusinessForge.Studio/package-lock.json` locks the full dependency graph.
 - Bootstrap uses `npm ci`, not a floating `npm install`.
 - Clean Architecture solution template: `Clean.Architecture.Solution.Template@10.8.0`.
 
