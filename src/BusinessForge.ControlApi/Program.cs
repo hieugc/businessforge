@@ -198,7 +198,15 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
 // ---- Application ----------------------------------------------------------
 builder.AddNativeTemplateCatalog();
 builder.AddDevelopmentApiDocs();
+var migrateDomainJobs = args.Contains(DomainJobComposition.MigrationArgument, StringComparer.Ordinal);
+builder.AddDomainJobRuntime(migrateDomainJobs);
 var app = builder.Build();
+
+if (migrateDomainJobs)
+{
+    await app.MigrateDomainJobRuntimeAsync();
+    return;
+}
 
 if (args.Contains("--migrate-metadata", StringComparer.Ordinal))
 {

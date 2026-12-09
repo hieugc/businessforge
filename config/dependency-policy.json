@@ -37,6 +37,7 @@
     {"ecosystem":"nuget","name":"Microsoft.AspNetCore.Authentication.JwtBearer","version":"10.0.0","license":"MIT","scope":"runtime","decision":"approved","rationale":"ASP.NET Core JWT bearer authentication integration."},
     {"ecosystem":"nuget","name":"Microsoft.Extensions.Identity.Core","version":"10.0.0","license":"MIT","scope":"runtime","decision":"approved","rationale":"ASP.NET Core Identity primitives used by authentication services."},
     {"ecosystem":"nuget","name":"Npgsql.EntityFrameworkCore.PostgreSQL","version":"10.0.3","license":"PostgreSQL","scope":"runtime","decision":"approved","rationale":"EF Core provider required for PostgreSQL metadata persistence."},
+    {"ecosystem":"nuget","name":"Quartz","version":"3.22.12","license":"Apache-2.0","scope":"runtime","decision":"approved","rationale":"Official timezone-aware cron evaluation for EX-04. PostgreSQL owns domain job and schedule checkpoints."},
     {"ecosystem":"nuget","name":"OpenTelemetry.Exporter.OpenTelemetryProtocol","version":"1.15.3","license":"Apache-2.0","scope":"runtime","decision":"approved","rationale":"OTLP trace export for worker observability."},
     {"ecosystem":"nuget","name":"OpenTelemetry.Extensions.Hosting","version":"1.15.3","license":"Apache-2.0","scope":"runtime","decision":"approved","rationale":"OpenTelemetry service registration for the .NET host."},
     {"ecosystem":"nuget","name":"System.IdentityModel.Tokens.Jwt","version":"8.3.0","license":"MIT","scope":"runtime","decision":"approved","rationale":"JWT token creation and validation primitives."},

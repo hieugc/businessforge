@@ -55,6 +55,12 @@
           "OpenTelemetry": "1.15.3"
         }
       },
+      "Quartz": {
+        "type": "Direct",
+        "requested": "[3.22.12, )",
+        "resolved": "3.22.12",
+        "contentHash": "N/siqPw9WipG6dUG07pbWBd1Cb0NTSxG81oqPTw/vDJ5JqI5ykkk0Bx1+9grf1ZT7qkcOfPtY6dJ+Wt4QL22rA=="
+      },
       "Swashbuckle.AspNetCore.SwaggerUI": {
         "type": "Direct",
         "requested": "[11.0.1, )",

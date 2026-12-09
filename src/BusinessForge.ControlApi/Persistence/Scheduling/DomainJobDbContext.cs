@@ -6,6 +6,7 @@ namespace BusinessForge.ControlApi.Persistence.Scheduling;
 public sealed class DomainJobDbContext(DbContextOptions<DomainJobDbContext> options) : DbContext(options)
 {
     internal DbSet<DomainJobRow> Jobs => Set<DomainJobRow>();
+    internal DbSet<ScheduleCursorRow> Cursors => Set<ScheduleCursorRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -15,6 +16,11 @@ public sealed class DomainJobDbContext(DbContextOptions<DomainJobDbContext> opti
         job.HasIndex(item => new { item.WorkspaceId, item.ProjectId, item.ScheduleId, item.OccurrenceUtc }).IsUnique();
         job.HasIndex(item => new { item.WorkspaceId, item.ProjectId, item.Status, item.DueAtUtc });
         job.Property(item => item.PayloadJson).HasColumnType("jsonb");
+
+        var cursor = modelBuilder.Entity<ScheduleCursorRow>();
+        cursor.ToTable("domain_schedule_cursors");
+        cursor.HasKey(item => new { item.WorkspaceId, item.ProjectId, item.ScheduleId });
+        cursor.Property(item => item.Fingerprint).HasMaxLength(64);
     }
 }
 
@@ -36,4 +42,13 @@ internal sealed class DomainJobRow
     public required string HandlerVersion { get; set; }
     public required string RevisionDigest { get; set; }
     public required string PayloadJson { get; set; }
+}
+
+internal sealed class ScheduleCursorRow
+{
+    public Guid WorkspaceId { get; set; }
+    public required string ProjectId { get; set; }
+    public required string ScheduleId { get; set; }
+    public DateTimeOffset ThroughUtc { get; set; }
+    public required string Fingerprint { get; set; }
 }

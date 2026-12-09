@@ -1368,12 +1368,12 @@
       "id": "EX-04",
       "phase": "EX",
       "title": "Durable background jobs and scheduling",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "EX-02"
       ],
       "acceptance": "Use .NET BackgroundService for execution and Quartz.NET (Apache-2.0) only for durable schedules; GenerationJob status/audit/idempotency remain explicit BusinessForge domain data.",
-      "notes": "Scoped PostgreSQL domain job store with idempotent occurrence, row-lock claim, fenced lease and bounded retry plus explicitly registered typed executor. 3 Release tests on disposable PostgreSQL verify restart before acknowledgement with one idempotent effect. Periodic scheduler, hosted worker registration and reviewed production migration remain.",
+      "notes": "Quartz 3.22.12 schedules configured recurring jobs; a durable PostgreSQL checkpoint catches up on restart and .NET BackgroundService executes typed handlers with fenced leases. Release tests cover real EF migration, two replicas, schedule catch-up, retry/dead letter, and exactly one idempotent effect after interruption. Runtime is off by default; no migration applied to shared DB.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-04.md",
         "entry": "src/BusinessForge.ControlApi/Persistence/Scheduling/PostgresScheduledJobDispatcher.cs",

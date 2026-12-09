@@ -26,14 +26,10 @@ public sealed class PostgresScheduledJobDispatcher(
         cancellationToken.ThrowIfCancellationRequested();
         if (authorizedScope.WorkspaceId == Guid.Empty || schedule.Scope != authorizedScope)
             return Failure(ContractStatus.Forbidden, "JOB_SCOPE_FORBIDDEN");
-        if (!Token(authorizedScope.ProjectId) || !Token(schedule.ScheduleId) || !Token(payload.HandlerId) ||
-            !Token(payload.HandlerVersion) || payload.RevisionDigest is not { Length: 64 } digest ||
-            !digest.All(Uri.IsHexDigit) || payload.Data.ValueKind != JsonValueKind.Object ||
-            !ValidDocument(payload.Data, 0))
-            return Failure(ContractStatus.Rejected, "JOB_PAYLOAD_INVALID");
+        if (Validate(schedule, payload) is { } error)
+            return Failure(ContractStatus.Rejected, error);
         var json = payload.Data.GetRawText();
-        if (Encoding.UTF8.GetByteCount(json) > 64 * 1024)
-            return Failure(ContractStatus.Rejected, "JOB_PAYLOAD_TOO_LARGE");
+        var digest = payload.RevisionDigest;
 
         var occurrence = NormalizeUtc(fireTimeUtc);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -148,6 +144,19 @@ public sealed class PostgresScheduledJobDispatcher(
         Scope(db).Where(item => item.Id == claim.JobId.Value && item.ScheduleId == claim.Schedule.ScheduleId &&
             item.Status == Claimed && item.Attempt == claim.Attempt && item.Fence == claim.Fence &&
             item.LeaseUntilUtc == claim.LeaseUntilUtc && item.LeaseUntilUtc > now);
+
+    internal static string? Validate(JobScheduleRef schedule, ScheduledJobPayload payload)
+    {
+        if (schedule.Scope.WorkspaceId == Guid.Empty || !Token(schedule.Scope.ProjectId) ||
+            !Token(schedule.ScheduleId) || !Token(payload.HandlerId) || !Token(payload.HandlerVersion) ||
+            payload.RevisionDigest is not { Length: 64 } digest || !digest.All(Uri.IsHexDigit) ||
+            payload.Data.ValueKind != JsonValueKind.Object || !ValidDocument(payload.Data, 0))
+            return "JOB_PAYLOAD_INVALID";
+
+        return Encoding.UTF8.GetByteCount(payload.Data.GetRawText()) > 64 * 1024
+            ? "JOB_PAYLOAD_TOO_LARGE"
+            : null;
+    }
 
     private static bool ValidDocument(JsonElement value, int depth)
     {

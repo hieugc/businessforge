@@ -16,7 +16,7 @@ Các chữ ký **đề xuất** là biên giữa các module, không phải API 
 
 ## EX-04
 
-- **Đề xuất:** `EnqueueAsync(JobScheduleRef schedule, DateTimeOffset fireTimeUtc, JobPayload payload, CancellationToken ct) → Task<JobId>`; `ClaimAsync(WorkerId worker, TimeSpan lease, CancellationToken ct) → Task<JobClaim?>`; `RunAsync(JobClaim claim, CancellationToken ct) → Task<JobOutcome>`. Payload chứa workspace/project, handler ID/version và revision; claim mang `jobId, attempt, fence, leaseUntilUtc`; outcome `Completed | RetryScheduled(nextAtUtc) | DeadLetter(code)`.
+- **Đã triển khai:** `EnqueueAsync(JobScheduleRef schedule, DateTimeOffset fireTimeUtc, ScheduledJobPayload payload, CancellationToken ct) → Task<ContractResult<ScheduledJobId>>`; `ClaimAsync(WorkerId worker, TimeSpan lease, CancellationToken ct) → Task<JobClaim?>`; `RunAsync(JobClaim claim, CancellationToken ct) → Task<JobOutcome>`. Payload chứa workspace/project, handler ID/version và revision; claim mang `jobId, attempt, fence, leaseUntilUtc`; outcome `Completed | RetryScheduled(nextAtUtc) | DeadLetter(code)`.
 - Giữ khóa idempotency unique theo workspace/project/schedule/occurrence UTC; lần enqueue lặp trả job ID cũ nếu payload giống, từ chối nếu khác. Worker không được ghi outcome nếu lease/fence cũ; backoff và số lần thử hữu hạn. Scheduler chỉ phát occurrence, không lưu job trong RAM.
 - **Nghiệm thu:** restart vẫn thấy job; hai worker không có hai claim hợp lệ đồng thời; lease hết hạn được thu hồi, worker cũ bị từ chối; retry/dead-letter kiểm bằng clock giả. [Blueprint](../merlin/tasks/EX-04.md)
 

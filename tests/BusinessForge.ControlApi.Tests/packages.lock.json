@@ -691,6 +691,7 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.15.3, )",
           "OpenTelemetry.Extensions.Hosting": "[1.15.3, )",
+          "Quartz": "[3.22.12, )",
           "Swashbuckle.AspNetCore.SwaggerUI": "[11.0.1, )",
           "System.IdentityModel.Tokens.Jwt": "[8.3.0, )"
         }
@@ -774,6 +775,15 @@
         "dependencies": {
           "Microsoft.Extensions.Hosting.Abstractions": "10.0.0",
           "OpenTelemetry": "1.15.3"
+        }
+      },
+      "Quartz": {
+        "type": "CentralTransitive",
+        "requested": "[3.22.12, )",
+        "resolved": "3.22.12",
+        "contentHash": "N/siqPw9WipG6dUG07pbWBd1Cb0NTSxG81oqPTw/vDJ5JqI5ykkk0Bx1+9grf1ZT7qkcOfPtY6dJ+Wt4QL22rA==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "2.1.1"
         }
       },
       "Swashbuckle.AspNetCore.SwaggerUI": {
