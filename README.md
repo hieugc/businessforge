@@ -3,6 +3,8 @@
 [Active engineering workflow, 83-task registry and Superpowers implementation plan](docs/superpowers/README.md)
 
 A starter control plane and shared model-generation proof for a multi-project, business-driven .NET + React platform.
+
+[Feature-first scaffold](architecture/adr/0001-feature-first-scaffold.md) · [Generate BusinessForge’s own Architecture Profile Catalog](docs/self-generation-profile-catalog.md)
 This is **not** the complete universal business-to-application compiler.
 
 ## Requirements (macOS)

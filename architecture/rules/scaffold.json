@@ -1,0 +1,79 @@
+{
+  "directories": {
+    "src/BusinessForge.Domain": [
+      "Projects",
+      "BusinessDefinitions",
+      "ArchitectureProfiles",
+      "GenerationPlans",
+      "ExecutionGraph",
+      "Callables"
+    ],
+    "src/BusinessForge.Application": [
+      "Features/Projects/Create",
+      "Features/Projects/Update",
+      "Features/Projects/Validate",
+      "Features/Generation/Plan",
+      "Features/Generation/Execute",
+      "Features/Generation/Export",
+      "Features/Workflows",
+      "Abstractions"
+    ],
+    "src/BusinessForge.Infrastructure": [
+      "Persistence",
+      "Git",
+      "Templates",
+      "ProcessExecution"
+    ],
+    "src/BusinessForge.ControlApi": [
+      "Endpoints",
+      "Contracts",
+      "Composition"
+    ],
+    "src/BusinessForge.ModelGen": [
+      "Parsing",
+      "Binding",
+      "IR",
+      "Emitters",
+      "Validation"
+    ],
+    "src/BusinessForge.Studio/src": [
+      "app",
+      "features/business-definition",
+      "features/entity-designer",
+      "features/workflow-designer",
+      "features/generation",
+      "features/code-explorer",
+      "shared"
+    ],
+    "tests": [
+      "Unit",
+      "Integration",
+      "Contract",
+      "Architecture",
+      "E2E"
+    ],
+    "architecture": [
+      "rules",
+      "adr"
+    ]
+  },
+  "projectReferences": {
+    "BusinessForge.Domain": [],
+    "BusinessForge.Application": [
+      "BusinessForge.Domain"
+    ],
+    "BusinessForge.Infrastructure": [
+      "BusinessForge.Application"
+    ],
+    "BusinessForge.ControlApi": [
+      "BusinessForge.GeneratedModels"
+    ],
+    "BusinessForge.GeneratedModels": []
+  },
+  "activeEntryPoints": [
+    "tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj",
+    "studio/package.json",
+    "studio/src/main.tsx",
+    "src/BusinessForge.ControlApi/Program.cs"
+  ]
+}

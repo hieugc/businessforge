@@ -182,6 +182,9 @@ class FoundationScaffoldTests(unittest.TestCase):
         project_paths = {node.attrib['Path'] for node in solution.iter('Project')}
         expected = {
             'src/BusinessForge.ControlApi/BusinessForge.ControlApi.csproj',
+            'src/BusinessForge.Domain/BusinessForge.Domain.csproj',
+            'src/BusinessForge.Application/BusinessForge.Application.csproj',
+            'src/BusinessForge.Infrastructure/BusinessForge.Infrastructure.csproj',
             'src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj',
             'tools/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj',
         }
