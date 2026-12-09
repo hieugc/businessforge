@@ -9,16 +9,19 @@ import { resolveExtension } from './extension-contracts';
 import { ExtensionBoundary } from './extensionRegistry';
 
 type Page = ApiPage<Record<string,unknown>>;
-type Route = { featureId: string; id?: string };
+type Route = { featureId: string; id?: string; create?: true };
+const createPaths: readonly string[] = [];
 function readRoute(): Route | null {
   const hash = window.location.hash;
   if (!hash || hash === '#/') return {featureId:queries[0]?.featureId ?? ''};
   const match = /^#\/resources\/([^/]+)(?:\/([^/]+))?$/.exec(hash);
   if (!match) return null;
   try {
+    const featureId = decodeURIComponent(match[1]);
     const id = match[2] ? decodeURIComponent(match[2]) : undefined;
+    if (id === 'new') return {featureId, create:true};
     if (id !== undefined && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return null;
-    return {featureId:decodeURIComponent(match[1]), id};
+    return {featureId, id};
   } catch { return null; }
 }
 function resourceUrl(featureId:string,id?:string) {
@@ -48,11 +51,13 @@ function App() {
   const id = route?.id;
   const data = listResult && listResult.featureId === query?.featureId && listResult.page === page ? listResult.data : null;
   const detailData = detailResult && detailResult.featureId === detail?.featureId && detailResult.id === id ? detailResult.data : null;
-  const notFound = !route || (!!route.featureId && (!query || (id !== undefined && !detail)));
+  const creating = route?.create === true;
+  const supportsCreate = !!query && createPaths.includes(query.path);
+  const notFound = !route || (!!route.featureId && (!query || (id !== undefined && !detail) || (creating && !supportsCreate)));
   useEffect(() => setPage(1),[route?.featureId]);
   useEffect(() => {
     setListResult(null); setError(''); setBusy(false);
-    if (!token || !query || id !== undefined) return;
+    if (!token || !query || notFound || id !== undefined) return;
     const controller = new AbortController();
     setBusy(true);
     const client = createApiClient('', () => token);
@@ -61,7 +66,7 @@ function App() {
       .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) setToken(''); setError(String(err)); }})
       .finally(() => {if(!controller.signal.aborted) setBusy(false);});
     return () => controller.abort();
-  },[token,query,page,id]);
+  },[token,query,page,id,notFound]);
   useEffect(() => {
     setDetailResult(null); setDetailError(''); setDetailBusy(false);
     if (!token || id === undefined || !detail) return;
@@ -128,6 +133,7 @@ function App() {
         <label>Access token from configured identity provider <input type="password" value={draft} onChange={e=>setDraft(e.target.value)} required autoComplete="off"/></label>
         <button>Connect</button>
       </form>}
+      {/* generated creation surface */}
       {busy && <p role="status">Loading…</p>}
       {error && <p role="alert">{error}</p>}
       {token && id !== undefined && detail && query && <section>
@@ -138,12 +144,12 @@ function App() {
             <DetailExtension resource={detail.entity} id={id} row={detailData} />
           </ExtensionBoundary> : defaultDetail)}
       </section>}
-      {token && data && query && id === undefined && (ListExtension ?
+      {token && data && query && id === undefined && !creating && (ListExtension ?
         <ExtensionBoundary key={query.featureId+':'+data.page} fallback={defaultList}>
           <ListExtension resource={query.entity} columns={columns} rows={data.items} total={data.total}
             page={data.page} pageSize={data.pageSize} />
         </ExtensionBoundary> : defaultList)}
-      {token && data && id === undefined && <>
+      {token && data && id === undefined && !creating && <>
         <button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>Previous</button>
         <span> Page {page} </span>
         <button disabled={page*25>=data.total} onClick={()=>setPage(n=>n+1)}>Next</button>

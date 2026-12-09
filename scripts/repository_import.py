@@ -13,10 +13,10 @@ MAX_SCHEMAS = 160
 MAX_FIELDS = 120
 
 
-def bounded_file(checkout, relative):
+def bounded_file(checkout, relative, *, suffix=".json", kind="OpenAPI document", label="JSON"):
     relative = Path(relative)
-    if relative.is_absolute() or not relative.parts or ".." in relative.parts or relative.suffix != ".json":
-        raise ValueError("Select a relative JSON file within the checkout")
+    if relative.is_absolute() or not relative.parts or ".." in relative.parts or relative.suffix != suffix:
+        raise ValueError(f"Select a relative {label} file within the checkout")
     file = checkout
     for part in relative.parts:
         if part in IGNORED:
@@ -29,7 +29,7 @@ def bounded_file(checkout, relative):
     with file.open("rb") as stream:
         buffer = stream.read(MAX_SPEC_SIZE + 1)
     if len(buffer) > MAX_SPEC_SIZE:
-        raise ValueError("OpenAPI document exceeds the 4 MiB import limit")
+        raise ValueError(f"{kind} exceeds the 4 MiB import limit")
     return file.relative_to(checkout).as_posix(), buffer
 
 

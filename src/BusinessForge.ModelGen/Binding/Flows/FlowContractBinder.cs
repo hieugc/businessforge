@@ -12,11 +12,14 @@ internal static class FlowContractBinder
         {
             var id = Read(definition, "id");
             if (!ids.Add(id)) throw Error(id, "Duplicate Flow id.");
-            var inputs = definition.GetProperty("inputs").EnumerateArray()
+            var version = Read(definition, "version");
+            var normalized = definition.TryGetProperty("legacyFeature", out var sourceFeature)
+                ? LegacyFlowNormalizer.Normalize(manifest, definition, sourceFeature, id, version, registry) : null;
+            var inputs = normalized?.Inputs.ToArray() ?? definition.GetProperty("inputs").EnumerateArray()
                 .Select(item => new FlowInput(Read(item, "id"), Read(item, "type")))
                 .OrderBy(item => item.Id, StringComparer.Ordinal).ToArray();
             var inputIndex = Unique(inputs, item => item.Id, id, "input");
-            var nodes = definition.GetProperty("nodes").EnumerateArray().Select(item =>
+            var nodes = normalized?.Nodes.ToArray() ?? definition.GetProperty("nodes").EnumerateArray().Select(item =>
             {
                 var nodeId = Read(item, "id");
                 var op = Read(item, "operator");
@@ -60,7 +63,7 @@ internal static class FlowContractBinder
                 return new FlowNode(nodeId, op, input, target, bindings, inputNode);
             }).OrderBy(item => item.Id, StringComparer.Ordinal).ToArray();
             var nodeIndex = Unique(nodes, item => item.Id, id, "node");
-            var edges = definition.GetProperty("edges").EnumerateArray()
+            var edges = normalized?.Edges.ToArray() ?? definition.GetProperty("edges").EnumerateArray()
                 .Select(item => new FlowEdge(Read(item, "id"), Read(item, "from"), Read(item, "to"),
                     Read(item, "branch"), Optional(item, "value")))
                 .OrderBy(item => item.Id, StringComparer.Ordinal).ToArray();
@@ -94,19 +97,23 @@ internal static class FlowContractBinder
                 if (!valid) throw Error(id, $"Invalid outgoing branches for node {node.Id} ({node.Operator}).");
             }
             var active = new HashSet<string>(StringComparer.Ordinal);
+            var path = new List<string>();
             var visited = new HashSet<string>(StringComparer.Ordinal);
             void Visit(string node)
             {
-                if (active.Contains(node)) throw Error(id, $"Dependency cycle at node {node}.");
+                if (active.Contains(node))
+                    throw Error(id, $"Dependency cycle: {string.Join(" -> ", path.Skip(path.IndexOf(node)).Append(node))}.");
                 if (!visited.Add(node)) return;
                 active.Add(node);
+                path.Add(node);
                 foreach (var edge in outgoing[node]) Visit(edge.To);
+                path.RemoveAt(path.Count - 1);
                 active.Remove(node);
             }
             Visit(starts[0].Id);
             if (visited.Count != nodes.Length) throw Error(id, "Flow contains unreachable nodes.");
             ValidateBindings(id, starts[0].Id, nodes, nodeIndex, inputIndex, outgoing);
-            result.Add(new(id, Read(definition, "version"), inputs, nodes, edges));
+            result.Add(new(id, version, inputs, nodes, edges, normalized?.LegacySource));
         }
         return result.OrderBy(flow => flow.Id, StringComparer.Ordinal).ToArray();
     }

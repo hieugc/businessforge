@@ -95,6 +95,23 @@ assumptions, and unmapped diagnostics. Only conservative scalar fields of OpenAP
 that key is an assumption to review, not evidence of a database constraint.
 Unsupported required fields prevent projecting that entity. References are never
 resolved, and paths, operations, authorization, workflows and relationships are
-not inferred. EF and TypeScript candidates are reported by filename only. Import
+not inferred. EF candidates are reported by filename only. Import
 does not execute project code, contact the network, edit the checkout, or overwrite
 a manifest.
+
+### Import from standalone local TypeScript interfaces
+
+```bash
+python3 scripts/businessforge_cli.py projects import ./existing-app --slug customer \
+    --typescript-relative src/customer.model.ts --root /tmp/bf-catalog
+python3 scripts/businessforge_cli.py projects import ./existing-app --slug customer \
+    --typescript-relative src/customer.model.ts --root /tmp/bf-catalog --apply-sha256 "$reviewed_projection_sha256"
+```
+
+Select a UTF-8 file within the checkout containing only standalone exported
+interfaces, blank lines, and whole-line `//` comments. Put each semicolon-terminated
+member on its own line. The initial subset supports `string`, `boolean`, and
+`number` (mapped to `double`), optional members, and a required string `id`
+as a proposed key. The preview reports source line numbers, original property
+names, and unsupported syntax. It does not execute a compiler or resolve
+imports. Review the key assumption and numeric precision before applying.

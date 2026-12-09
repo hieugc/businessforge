@@ -17,10 +17,15 @@ const {pathToFileURL} = require('node:url');
     await vite.listen();
     const base = vite.resolvedUrls.local[0];
     browser = await chromium.launch({headless:true});
+    const listRoute='#/resources/FORGE.TEMPLATES.LIST';
+    const createRoute=listRoute+'/new';
     let posts = 0;
     let items = [{id:'demo', name:'Read-only lookup', version:'1.0.0', description:null}];
-    async function connect(token) {
+    async function connect(token, fragment='') {
       const page = await browser.newPage();
+      const diagnostics = [];
+      page.on('pageerror', error => diagnostics.push(error.message));
+      page.on('requestfailed', request => diagnostics.push(request.url()+': '+request.failure()?.errorText));
       await page.route('**/*', async route => {
         const url = new URL(route.request().url());
         if (url.origin !== new URL(base).origin) return route.abort();
@@ -38,16 +43,30 @@ const {pathToFileURL} = require('node:url');
         items = [...items, item];
         return route.fulfill({status:201,json:item});
       });
-      await page.goto(base);
+      await page.goto(base+fragment);
       await page.getByLabel('Access token from configured identity provider').fill(token);
       await page.getByRole('button',{name:'Connect',exact:true}).click();
-      await page.getByRole('cell',{name:'Read-only lookup',exact:true}).waitFor();
+      if (!fragment) {
+        try { await page.getByRole('cell',{name:'Read-only lookup',exact:true}).waitFor({timeout:5000}); }
+        catch (error) { throw new Error((await page.locator('body').innerText())+'\n'+diagnostics.join('\n'),{cause:error}); }
+      }
       return page;
     }
     const viewer = await connect('viewer');
     assert.equal(await viewer.getByRole('button',{name:'Create',exact:true}).count(),0);
+    assert.equal(await viewer.getByRole('link',{name:'New record'}).count(),0);
     await viewer.close();
+    const denied = await connect('viewer',createRoute);
+    await denied.getByRole('alert').filter({hasText:'do not have permission'}).waitFor();
+    assert.equal(await denied.getByRole('button',{name:'Create',exact:true}).count(),0);
+    assert.equal(posts,0);
+    await denied.close();
     const editor = await connect('editor');
+    await editor.getByRole('link',{name:'New record'}).click();
+    assert.equal(new URL(editor.url()).hash,createRoute);
+    await editor.getByRole('link',{name:'Back to results'}).click();
+    await editor.getByRole('cell',{name:'Read-only lookup',exact:true}).waitFor();
+    await editor.goBack();
     const create = editor.getByRole('button',{name:'Create',exact:true});
     const form = editor.locator('form').filter({has:create});
     await form.getByLabel('Name',{exact:true}).fill('  ');
@@ -61,8 +80,10 @@ const {pathToFileURL} = require('node:url');
     await form.getByLabel('Name',{exact:true}).fill(' Accepted ');
     await create.click();
     await editor.getByRole('cell',{name:'Accepted',exact:true}).waitFor();
+    assert.equal(new URL(editor.url()).hash,listRoute);
+    await editor.getByRole('status').filter({hasText:'Created successfully.'}).waitFor();
     assert.equal(posts,2);
-    console.log('PASS: no Viewer form; whitespace blocked before POST; API errors rendered; successful create refreshes list.');
+    console.log('PASS: Viewer deep link denied; Editor new route/back; local and API validation; successful create returns to refreshed list.');
   } finally {
     if (browser) await browser.close();
     if (vite) await vite.close();

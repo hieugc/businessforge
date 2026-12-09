@@ -197,6 +197,71 @@ class FlowTests(unittest.TestCase):
         next(edge for edge in flow["edges"] if edge["id"] == "next-eligible")["to"] = "channel"
         self.run_flow(error="compatible output on every path")
 
+    def add_legacy_assign_lead(self):
+        flow = {"id": "legacy-assign-lead", "version": "1.0",
+                "legacyFeature": {"id": "CRM.LEADS.ASSIGN", "version": "1.0.0", "aliases": [
+                    {"step": "external-api:HRM", "id": "LookupOwnerInHrm", "version": "1.0.0"},
+                    {"step": "background:Notify", "id": "NotifyOwner", "version": "1.0.0"},
+                ]}}
+        self.manifest["businessFlows"] = [flow]
+        for callable_id, effect in [("LookupOwnerInHrm", "external"), ("NotifyOwner", "background")]:
+            self.manifest["methods"].append({
+                "id": callable_id, "version": "1.0.0", "isAsync": True, "sideEffect": effect,
+                "scope": "workspace", "implementation": "custom", "handlerKey": "methods." + callable_id,
+                "sourcePath": "src/Custom/" + callable_id + ".cs",
+                "input": [{"id": "owner-id", "name": "ownerId", "typeRef": "uuid", "required": True}],
+                "output": {"id": "accepted", "name": "Accepted", "typeRef": "bool", "required": True},
+            })
+        return flow
+
+    def test_legacy_assign_lead_normalizes_exact_order_with_typed_references(self):
+        declaration = self.add_legacy_assign_lead()
+        snapshot = self.run_flow()[0]
+        flow = snapshot["ir"]["businessFlows"][0]
+        self.assertEqual(flow["legacySource"],
+                         {"featureId": "CRM.LEADS.ASSIGN", "version": "1.0.0", "scope": "workspace"})
+        self.assertEqual([node["operator"] for node in flow["nodes"]],
+                         ["start", "authorize", "validate", "executeMethod", "externalCall", "save", "enqueueBackground", "end"])
+        self.assertEqual([node["legacyStep"] for node in flow["nodes"] if "legacyStep" in node],
+                         ["authorize", "validate", "call-feature:EnsureLeadAssignable",
+                          "external-api:HRM", "save", "background:Notify"])
+        self.assertEqual(flow["nodes"][4]["callable"]["id"], "LookupOwnerInHrm")
+        self.assertEqual(flow["nodes"][4]["bindings"], [{"input": "owner-id", "port": "owner-id"}])
+        self.assertEqual([(edge["from"], edge["to"]) for edge in flow["edges"]],
+                         list(zip([n["id"] for n in flow["nodes"][:-1]], [n["id"] for n in flow["nodes"][1:]])))
+        declaration["legacyFeature"]["aliases"].reverse()
+        self.assertEqual(self.run_flow()[0], snapshot)
+        preview = self.scenario(flowId=flow["id"], inputs={
+            "lead-id": "a0975404-c153-41d4-bffc-dee7854311db",
+            "owner-id": "c04ad68f-4300-4253-a3e0-ffe543082205"})
+        self.assertEqual(preview["status"], "LegacyFlowPreviewOnly")
+        self.assertEqual(preview["trace"], [])
+
+    def test_legacy_graph_fails_closed_for_hrm_alias_and_scope(self):
+        self.add_legacy_assign_lead()
+        original = copy.deepcopy(self.manifest)
+        for case, alter, error in [
+            ("missing", lambda aliases: aliases.pop(0), "unresolved external-api:HRM at step-004"),
+            ("unknown version", lambda aliases: aliases[0].update(version="9.0.0"), "LookupOwnerInHrm@9.0.0 does not exist"),
+            ("wrong effect", lambda aliases: aliases[0].update(id="NotifyOwner"), "check scope, async behavior, kind and side effect"),
+            ("duplicate", lambda aliases: aliases.append(aliases[0]), "duplicate alias"),
+        ]:
+            with self.subTest(case=case):
+                self.manifest = copy.deepcopy(original)
+                alter(self.manifest["businessFlows"][0]["legacyFeature"]["aliases"])
+                self.run_flow(error=error)
+        self.manifest = copy.deepcopy(original)
+        next(method for method in self.manifest["methods"] if method["id"] == "LookupOwnerInHrm")["scope"] = "global"
+        self.run_flow(error="check scope, async behavior, kind and side effect")
+        self.manifest = copy.deepcopy(original)
+        next(method for method in self.manifest["methods"] if method["id"] == "LookupOwnerInHrm")["input"][0]["typeRef"] = "string"
+        self.run_flow(error="no compatible source parameter for external-api:HRM")
+
+    def test_cycle_diagnostic_lists_each_node_on_cycle(self):
+        flow = self.manifest["businessFlows"][0]
+        next(edge for edge in flow["edges"] if edge["from"] == "channel" and edge["branch"] == "case")["to"] = "eligible"
+        self.run_flow(error="eligible -> channel -> eligible")
+
     def test_ir_diff_reports_flow_addition(self):
         old = copy.deepcopy(self.manifest)
         old.pop("businessFlows")

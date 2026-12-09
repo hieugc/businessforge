@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {dependentEntity} from './model-draft';
 import type {FieldCommand,ManifestDraft,ModelEdit,Relationship} from './model-draft';
 import {RelationshipGraph} from './RelationshipGraph';
@@ -30,6 +30,7 @@ export function EntityDesigner({
   const [relationshipForeignKey,setRelationshipForeignKey]=useState('');
   const [relationshipJoinTable,setRelationshipJoinTable]=useState('');
   const [inverseName,setInverseName]=useState('');
+  const relationshipNameInput=useRef<HTMLInputElement>(null);
   // Keep unsubmitted form fields while the operator switches tabs or repairs JSON.
   if(!visible||!model)return null;
   const {entities}=model;
@@ -49,6 +50,10 @@ export function EntityDesigner({
   }
   function applyFieldEdit(entity:string,field:string,command:FieldCommand) {
     onEdit({kind:'changeField',entity,field,command});
+  }
+  function prefillRelationship(from:string,to:string) {
+    setRelationshipFrom(from);setRelationshipTo(to);setRelationshipForeignKey('');
+    relationshipNameInput.current?.focus();
   }
   function addRelationship(event:React.FormEvent) {
     event.preventDefault();
@@ -100,18 +105,19 @@ export function EntityDesigner({
         </section>
         <section className="panel designer-panel">
           <h2>Relationships</h2><p>{relationships.length} relationships defined</p>
-          <RelationshipGraph entities={entities} relationships={relationships} />
+          <RelationshipGraph entities={entities} relationships={relationships}
+            onConnect={canEdit&&!busy?prefillRelationship:undefined} />
           <div className="relationship-list">{relationships.map(item=><div className="relationship-row" key={item.name}>
             <strong>{item.name}</strong><span>{item.from} → {item.to}</span><code>{item.cardinality}</code>
             {item.foreignKey&&<span>FK: {dependentEntity(item)}.{item.foreignKey}</span>}{item.inverseName&&<span>Inverse: {item.inverseName}</span>}
           </div>)}</div>
           {canEdit&&<form className="relationship-form" onSubmit={addRelationship}>
-            <label>Name<input value={relationshipName} onChange={e=>setRelationshipName(e.target.value)} placeholder="e.g. LeadContacts" required /></label>
+            <label>Name<input ref={relationshipNameInput} value={relationshipName} onChange={e=>setRelationshipName(e.target.value)} placeholder="e.g. LeadContacts" required /></label>
             <div className="form-two">
-              <label>From<select value={relationshipFromValue} onChange={e=>setRelationshipFrom(e.target.value)} required>
+              <label>From<select aria-label="From" value={relationshipFromValue} onChange={e=>setRelationshipFrom(e.target.value)} required>
                 {entities.map(entity=><option key={entity.name}>{entity.name}</option>)}
               </select></label>
-              <label>To<select value={relationshipToValue} onChange={e=>setRelationshipTo(e.target.value)} required>
+              <label>To<select aria-label="To" value={relationshipToValue} onChange={e=>setRelationshipTo(e.target.value)} required>
                 {entities.map(entity=><option key={entity.name}>{entity.name}</option>)}
               </select></label>
             </div>

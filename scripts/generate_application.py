@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
+from frontend_generation import frontend, write_frontend_extension_bindings
 from generation_artifacts import (
     add_embedded_resource, add_package, carry_custom_source, check_layout,
     create_solution_file, inventory, planned_output, reference_seeds,
@@ -47,85 +48,6 @@ def run(*args, cwd=ROOT, workspace=None):
 def generator(input_dir, *options):
     return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
                "--input", input_dir, "--schema", SCHEMA, *options)
-
-def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=()):
-    folder = safe_path(stage, project_root)
-    folder.mkdir(parents=True, exist_ok=True)
-    # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
-    package = json.loads((ROOT / "src/BusinessForge.Studio/package.json").read_text())
-    lock = json.loads((ROOT / "src/BusinessForge.Studio/package-lock.json").read_text())
-    package["name"] = "generated-" + ir["projectId"]
-    lock["name"] = package["name"]
-    lock["packages"][""]["name"] = package["name"]
-    write(stage, project_root + "/package.json", json.dumps(package, indent=2) + "\n")
-    write(stage, project_root + "/package-lock.json", json.dumps(lock, indent=2) + "\n")
-    shutil.copyfile(ROOT / "src/BusinessForge.Studio/tsconfig.json", folder / "tsconfig.json")
-    write(stage, project_root + "/vite.config.ts",
-          "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({plugins:[react()],server:{proxy:{'/api':'http://127.0.0.1:5071'}}});\n")
-    write(stage, project_root + "/index.html",
-          '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Generated application</title><div id="root"></div><script type="module" src="/src/main.tsx"></script></html>\n')
-    resources = [{"id": e["stableId"], "name": e["name"], "fields": [f["name"] for f in e["fields"]]} for e in ir["entities"]]
-    write(stage, project_root + "/src/generated/resources.json", json.dumps(resources, indent=2) + "\n")
-    # JSON metadata is generated as TypeScript too, so no resolveJsonModule setting is necessary.
-    write(stage, project_root + "/src/generated/resources.ts",
-          "export const resources: readonly {id:string; name:string; fields:readonly string[]}[] = " + json.dumps(resources, ensure_ascii=True) + ";\n")
-    public_queries = [{k:q[k] for k in ("featureId","name","path","fields","entity","primaryKey")} for q in queries]
-    write(stage, project_root + "/src/generated/queries.ts",
-          "export const queries: readonly {featureId:string;name:string;path:string;fields:readonly string[];entity:string;primaryKey:string}[] = " + json.dumps(public_queries) + ";\n")
-    public_details = [{k:d[k] for k in ("featureId","name","entity","path","routeParameter","primaryKey","fields")} for d in details]
-    write(stage, project_root + "/src/generated/details.ts",
-          "export const details: readonly {featureId:string;name:string;entity:string;path:string;routeParameter:string;primaryKey:string;fields:readonly string[]}[] = " + json.dumps(public_details) + ";\n")
-    from runtime_generation import emit_openapi_spec, emit_typescript_client
-    from validated_creation import add_create_openapi
-    from validated_update import add_update_openapi
-    spec = add_update_openapi(add_create_openapi(emit_openapi_spec(ir, queries, details), ir, creates), ir, updates)
-    write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
-    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates, updates))
-    templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"
-    for template in ("extensionRegistry.tsx", "extension-contracts.ts"):
-        write(stage, project_root + "/src/" + template, (templates / template).read_text(encoding="utf-8"))
-    slots = {q["featureId"] + ".list": "list" for q in queries}
-    slots.update({d["featureId"] + ".detail": "detail" for d in details})
-    if len(slots) != len(queries) + len(details):
-        raise ValueError("Duplicate generated frontend extension slots")
-    write(stage, project_root + "/src/generated/extension-slots.ts",
-          "export const extensionSlotKinds = " + json.dumps(slots, sort_keys=True, ensure_ascii=True) + " as const;\n")
-    shell = (templates / "QueryShell.tsx").read_text(encoding="utf-8")
-    if creates:
-        write(stage, project_root + "/src/generated/creates.ts", "export const creates = " +
-              json.dumps(creates, ensure_ascii=True) + " as const;\n")
-        write(stage, project_root + "/src/CreateForm.tsx", (templates / "CreateForm.tsx").read_text(encoding="utf-8"))
-        anchor = "type Page ="
-        shell = shell.replace(anchor, "import { CreateForm } from './CreateForm';\n\n" + anchor, 1)
-        shell = shell.replace("  const [page,setPage] = useState(1);", "  const [page,setPage] = useState(1);\n  const [reload, setReload] = useState(0);", 1)
-        shell = shell.replace("},[token,query,page,id]);", "},[token,query,page,id,reload]);", 1)
-        shell = shell.replace("      {busy &&", "      {token && query && id === undefined && data?.canCreate && <CreateForm key={query.featureId} route={query.path} token={token} onCreated={()=>setReload(n=>n+1)} />}\n      {busy &&", 1)
-        shell = shell.replace("Read-only business query starter. Mutations are not enabled.", "Business starter with explicitly granted creation.", 1)
-    write(stage, project_root + "/src/main.tsx", shell)
-
-def write_frontend_extension_bindings(stage, frontend_root, verify):
-    # Inspect the staged, ownership-checked copy, never execute or rewrite the
-    # previous project's custom source. A single canonical file owns bindings.
-    directory = safe_path(stage, frontend_root + "/src/Custom")
-    allowed = {"extensions.ts", "extensions.tsx"}
-    matches = sorted(p.name for p in directory.iterdir() if p.name.casefold() in allowed) if directory.is_dir() else []
-    if len(matches) > 1 or any(name not in allowed for name in matches):
-        raise ValueError("Custom UI extension entrypoint must be exactly extensions.ts or extensions.tsx")
-    if matches and not verify:
-        raise ValueError("Custom UI extension bindings require generation with --verify")
-    if matches:
-        source = (
-            "import { extensions } from '../Custom/extensions';\n"
-            "import { defineExtensions } from '../extension-contracts';\n"
-            "export const extensionBindings = defineExtensions(extensions);\n"
-        )
-    else:
-        source = (
-            "import type { ExtensionRegistry } from '../extension-contracts';\n"
-            "export const extensionBindings: ExtensionRegistry = {};\n"
-        )
-    write(stage, frontend_root + "/src/generated/extension-bindings.ts", source)
-
 
 def stage_seed_fixture(manifest, directory, seed_fixture=None):
     if seed_fixture is None and manifest.resolve().parent in (ROOT / "business/projects", ROOT / "business/internal"):

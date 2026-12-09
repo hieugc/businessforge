@@ -678,7 +678,7 @@
         "F-01"
       ],
       "acceptance": "Keep React/Vite base; evaluate Refine MIT for CRUD/admin resources rather than building list/form/filter/pagination state from scratch.",
-      "notes": "React/Vite starter now includes read-only query shell and dedicated API dev proxy (c4be67a). Reuses pinned dependencies. Full React Router/Refine auth provider and browser verification pending. 2026-12-09: generated React uses native responsive navigation, stable list/detail hash routes, cold-start token prompt, back/forward and modal focus return. Release and Chromium fixture smoke passed; OIDC return and grant-filtered navigation remain.",
+      "notes": "React/Vite starter now includes read-only query shell and dedicated API dev proxy (c4be67a). Reuses pinned dependencies. Full React Router/Refine auth provider and browser verification pending. 2026-12-09: generated React uses native responsive navigation, stable list/detail hash routes, cold-start token prompt, back/forward and modal focus return. Release and Chromium fixture smoke passed; OIDC return and grant-filtered navigation remain. Generated #/resources/<feature-id>/new uses a lazy form and requires a corresponding POST plus server canCreate; 201 refreshes list page one. Viewer direct route was denied with no POST. Verified TypeScript/Vite build and Chromium fixture; edit/OIDC/menu scope and real API acceptance remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/FE-01.md",
         "entry": "src/BusinessForge.ModelGen/templates/frontend/AppShell.tsx",
@@ -788,7 +788,7 @@
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "ProjectWorkbench composes a reusable EntityDesigner and typed immutable model commands; useProjectDraft manages history, revision CAS and generation through ProjectRevisionGateway. Verified frontend lint/Release build, 14 Studio tests, and Chromium fixture tests for draft recovery, stale saves and denied permissions. Real Chromium + loopback Control API + disposable PostgreSQL: two independent editors from the same base returned exactly HTTP 201/409; loser retained its draft; winner kept stable field ID and inverseName; one CRM revision in PostgreSQL. See docs/merlin/tasks/ST-02.md. Keep IN_PROGRESS: drag-to-connect/layout editing and full semantic compiler validation on server revision saves are still open.",
+      "notes": "Added drag-to-connect and keyboard source/target in reusable EntityDesigner, with relationship form validation and viewer read-only. Real Chromium + Control API + PostgreSQL: 201/409 on a common base, losing draft preserved, stable ID and inverseName, one stored CRM revision. Browser fixture covers drag/keyboard/focus, undo/redo, malformed JSON and stale clients. Keep IN_PROGRESS: full compiler validation before server saves and persisted graph layout still open.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-02.md",
         "entry": "src/BusinessForge.Studio/src/features/entity-designer/EntityDesigner.tsx",
@@ -1002,12 +1002,12 @@
       "id": "T-03",
       "phase": "P7",
       "title": "Testcontainers PostgreSQL integration",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "D-01"
       ],
       "acceptance": "Use Testcontainers for .NET (MIT) with PostgreSQL container; custom tests cover migration, tenant isolation, job concurrency and persistence semantics.",
-      "notes": "",
+      "notes": "Release profile passed 13/13 in disposable PostgreSQL 17; migration ledger stable, tenant keys isolated, 8/8 IDs claimed once, CRM FK rejects and rolls back. No Docker exits 77 as NOT RUN. Implementation 75f527d; evidence docs/merlin/tasks/T-03.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/T-03.md",
         "entry": "tests/BusinessForge.ControlApi.Tests/Services/GenerationJobPersistenceTests.cs",
@@ -1208,7 +1208,7 @@
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added scripts/businessforge_cli.py projects create/list/import commands. Import preserves source manifest bytes, validates v1 envelope and rejects duplicate slugs. It imports manifest JSON only; reverse-engineering existing source repositories into entities/features is not implemented. 2026-12-09: existing checkout import can preview canonical manifest and confirm SHA before copying; it does not infer EF/OpenAPI/TS business models. 2026-12-09 wave 2: OpenAPI 3 JSON import preview emits supported scalar entities, per-field provenance, explicit warnings, no source execution or external refs, and reviewed SHA before writing separately. Real generated catalog imports through ModelGen; EF/TypeScript only listed as candidates.",
+      "notes": "Added explicit reviewed OpenAPI 3 JSON and scalar TypeScript interface preview/import with source hashes and provenance. TypeScript preview plus hash apply and Release ModelGen validation passed; focused CLI/import 22/22. EF discovery has no mapping yet; shared .NET CLI/catalog also remains.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/C-01.md",
         "entry": "tools/BusinessForge.Cli/ProjectCommands.cs",
@@ -1337,7 +1337,7 @@
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added generic execution DAG validator with stable topological ordering, missing dependency/cycle/duplicate detection, output ownership validation and adapter contracts. This validates GenerationPlan steps; typed business node DSL, legacy feature-step normalization and data/control port validation remain open. 2026-12-09: Flow bindings check scalar port types and require producing nodes to dominate the destination; fixture-based callable results can drive If/Switch. Legacy AssignLead adapter and broader operators remain.",
+      "notes": "Explicit legacyFeature preview normalizes AssignLead ordered steps with typed callable aliases. Unknown/version/scope/effect/type mismatches fail; plain CRM/HRM/Inventory IR digests unchanged; 13/13 Flow test cases passed. Broader parallel write checks, IR-to-async binding and live runtime remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-02.md",
         "entry": "src/BusinessForge.ModelGen/ExecutionGraphBinder.cs",

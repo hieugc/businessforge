@@ -18,6 +18,9 @@ internal static class FlowSimulator
             if (!supplied.TryGetValue(input.Id, out var value) || !Matches(value, input.Type))
                 throw new InvalidOperationException($"Missing or invalid fixture input: {input.Id}");
         }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (flow.LegacySource is not null)
+            return new(flow.Id, "LegacyFlowPreviewOnly", []);
         var nodes = flow.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var fixtures = callableFixtures.ValueKind == JsonValueKind.Undefined
             ? new Dictionary<string, JsonElement>(StringComparer.Ordinal)

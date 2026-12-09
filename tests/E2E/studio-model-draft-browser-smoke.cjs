@@ -62,6 +62,32 @@ const fixture = require('../../business/projects/crm.json');
     }
     const a=await editor('Editor'), b=await editor('Editor');
     await a.getByText('Relationship graph · 1 links',{exact:true}).waitFor();
+    const lead=a.getByRole('button',{name:'Nối từ Lead',exact:true});
+    const contact=a.getByRole('button',{name:'Nối từ Contact',exact:true});
+    await contact.focus();
+    await a.keyboard.press('Enter');
+    await lead.focus();
+    await a.keyboard.press('Enter');
+    assert.equal(await a.getByLabel('From',{exact:true}).inputValue(),'Contact');
+    assert.equal(await a.getByLabel('To',{exact:true}).inputValue(),'Lead');
+
+    await lead.scrollIntoViewIfNeeded();
+    await contact.scrollIntoViewIfNeeded();
+    const from=await lead.boundingBox(),to=await contact.boundingBox();
+    assert.ok(from&&to);
+    await a.mouse.move(from.x+from.width/2,from.y+from.height/2);
+    await a.mouse.down();
+    await a.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:10});
+    await a.mouse.up();
+    assert.equal(await a.getByLabel('From',{exact:true}).inputValue(),'Lead');
+    assert.equal(await a.getByLabel('To',{exact:true}).inputValue(),'Contact');
+    assert.equal(await a.getByRole('button',{name:'Save revision',exact:true}).isDisabled(),true);
+
+    await a.getByPlaceholder('e.g. LeadContacts').fill('AdditionalContacts');
+    await a.getByPlaceholder('e.g. LeadId').fill('LeadId');
+    await a.getByLabel('Inverse name').fill('AdditionalLead');
+    await a.getByRole('button',{name:'Add relationship',exact:true}).click();
+    await a.getByText('Relationship graph · 2 links',{exact:true}).waitFor();
     await a.getByLabel('New entity').fill('Invoice');
     await a.getByRole('button',{name:'JSON source'}).click();
     await a.getByRole('button',{name:'Data model'}).click();
@@ -90,6 +116,7 @@ const fixture = require('../../business/projects/crm.json');
     assert.equal(saved.entities.find(e=>e.name==='Lead').fields.find(f=>f.name==='FullName').id,original.id??'Lead.Name');
     assert.equal(saved.relationships[0].inverseName,fixture.relationships[0].inverseName);
     assert.ok(saved.entities.some(entity=>entity.name==='Invoice'));
+    assert.equal(saved.relationships.find(item=>item.name==='AdditionalContacts').inverseName,'AdditionalLead');
     await a.getByRole('button',{name:'Generate application',exact:true}).click();
     await a.getByRole('heading',{name:'crm · Queued',exact:true}).waitFor();
 
@@ -104,11 +131,12 @@ const fixture = require('../../business/projects/crm.json');
     assert.equal(await b.getByRole('button',{name:'Save revision',exact:true}).count(),0);
     const viewer=await editor('Viewer');
     assert.equal(await viewer.getByRole('button',{name:'Add field',exact:true}).count(),0);
+    assert.equal(await viewer.getByRole('button',{name:'Nối từ Lead',exact:true}).count(),0);
     assert.equal(await viewer.getByRole('button',{name:'Generate application',exact:true}).count(),0);
     await viewer.getByRole('button',{name:'JSON source'}).click();
     assert.equal(await viewer.getByRole('textbox',{name:'Canonical Business Definition'}).isEditable(),false);
     assert.equal(attempts,3);
-    console.log('PASS: Studio reusable designer, tab form preservation, visual rename, FK guard, undo/redo, JSON recovery, inverseName, concurrent-draft 409 and live role denial.');
+    console.log('PASS: Studio keyboard/drag relationships, tab form preservation, visual rename, FK guard, undo/redo, JSON recovery, inverseName, concurrent-draft 409 and live role denial.');
   } finally {
     if(browser)await browser.close();
     await vite.close();
