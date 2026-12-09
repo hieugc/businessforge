@@ -29,6 +29,6 @@ git grep -n -E 'EnableStarterExecutor|executor.GenerateAsync|ApplicationGenerato
 git grep -n 'ApplicationGenerator' -- src/BusinessForge.Engine src/BusinessForge.ControlApi
 ```
 
-No indexing service, agent hooks or hosted upload are needed. GitNexus was not adopted: its [PolyForm Noncommercial license](https://github.com/abhigyanpatwari/GitNexus#license) is outside the [repo's default permissive-only dependency policy](../architecture/oss-first-adr.md).
+No indexing service, agent hooks or hosted upload are needed. GitNexus was not adopted: its [PolyForm Noncommercial license](https://github.com/abhigyanpatwari/GitNexus#license) is outside the [repo's default permissive-only dependency policy](../architecture/generation/oss-first-adr.md).
 
-For the v2 upgrade, see the [Flow contract and script-driven model/view inventory](../architecture/v2-flow-upgrade.md#modelview-inventory-and-generation).
+For the v2 upgrade, see the [Flow contract and script-driven model/view inventory](../architecture/platform/v2-flow-upgrade.md#modelview-inventory-and-generation).

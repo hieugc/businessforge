@@ -5,7 +5,7 @@
 Phạm vi: 9 phiếu BE/AR chưa DONE trong [registry](../../tasks/tasks.json). **Đang có**
 chỉ API hoặc điểm tích hợp đã tồn tại; **Đề xuất** là chữ ký để triển khai,
 không phải chức năng đã chạy. Căn cứ: [blueprint kiến trúc](../architecture/engine-blueprint.md)
-và [quy trình dependency-first](../architecture/dependency-and-generation-policy.md).
+và [quy trình dependency-first](../architecture/generation/dependency-and-generation-policy.md).
 
 ### Kiểu dùng chung
 

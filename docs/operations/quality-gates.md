@@ -128,6 +128,19 @@ removal plus addition.
 
 The GitHub main-branch regression remains full and runs after push.
 
+## Studio architecture lint
+
+`bash scripts/quality/frontend-lint.sh` checks the current TypeScript/TSX
+source. The shared layer cannot import app/features, features cannot
+import the app shell, cross-feature imports require a reviewed edge in
+`architecture/rules/scaffold.json`, and Entity Designer cannot import
+session transport. Static and type-only imports, re-exports, literal
+dynamic imports and direct require calls are checked. This is a source
+boundary check, not a bundle or API authorization check.
+
+The same rule runs in the existing CI lint job, full verifier and
+scoped Studio pre-push. The rule fixtures run with the lint command.
+
 ## Backend and DevOps checks
 
 Run `bash scripts/quality/architecture-check.sh all` locally, or pass

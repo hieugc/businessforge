@@ -24,6 +24,8 @@ for feature in "${features[@]}"; do
 done
 if [[ "$model" == true ]]; then tests+=("$studio/tests/model-draft.test.mjs" "$studio/tests/permission-diff.test.mjs"); fi
 pnpm --dir "$studio" install --frozen-lockfile --ignore-scripts
+pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
+bash scripts/quality/frontend-lint.sh
 pnpm --dir "$studio" run build
 node --experimental-strip-types --test "${tests[@]}"
 if [[ "$model" == true && -n "${BF_SMOKE_PLAYWRIGHT_MODULE:-}" ]]; then

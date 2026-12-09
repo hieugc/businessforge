@@ -35,3 +35,17 @@ constraints and keep handwritten files within the reviewed size policy.
 Use `bash scripts/quality/architecture-check.sh backend` or `devops`,
 `bash scripts/quality/frontend-lint.sh`, and the relevant feature tests.
 [Quality gates](../operations/quality-gates.md) explains when each runs.
+
+## Changed-file C# style gate
+
+See [BF-STYLE-01](../specs/BF-STYLE-01/README.md) for
+the task contract, candidate scope, tool contract, and negative tests.
+Editor preferences are not a mandatory formatter; Git whitespace checks
+do not enforce naming, namespace style, or ordering.
+
+Run `bash scripts/quality/architecture-check.sh style -- PATH.cs` with explicit
+paths, or `style --diff BASE HEAD` from the checkout of HEAD. Pre-push uses
+the outgoing archive; CI uses its checked-out revision. Both check IDE0161
+and IDE0065 only. A new ref with no base checks the candidate files; manual
+CI compares HEAD with its first parent when available. Compiler-owned output
+and detached integration fixtures are out of scope.

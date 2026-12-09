@@ -44,6 +44,23 @@ public static class TaskRegistryCli
             return Task.FromResult(0);
         }
 
+        if (args is ["queue"] or ["queue", "--limit", _])
+        {
+            var limit = 5;
+            if (args.Length == 3 && (!int.TryParse(args[2], out limit) || limit is < 1 or > 25))
+                throw new ArgumentException("Queue limit must be between 1 and 25.");
+            Console.WriteLine(JsonSerializer.Serialize(TaskQueue.Read(tasks, limit), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            return Task.FromResult(0);
+        }
+
+        if (args is ["show", var selectedId])
+        {
+            var selected = tasks.FirstOrDefault(task => task?["id"]?.GetValue<string>() == selectedId)
+                ?? throw new ArgumentException($"Unknown task: {selectedId}");
+            Console.WriteLine(selected.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            return Task.FromResult(0);
+        }
+
         if (args is ["set", var taskId, var newStatus])
         {
             if (!ValidStatuses.Contains(newStatus))
@@ -72,7 +89,7 @@ public static class TaskRegistryCli
             return Task.FromResult(0);
         }
 
-        throw new ArgumentException("Usage: taskctl <list|summary|set <TASK_ID> <STATUS>>");
+        throw new ArgumentException("Usage: taskctl <list|summary|queue [--limit N]|show <TASK_ID>|set <TASK_ID> <STATUS>>");
     }
 
     internal static string FindRepositoryRoot(string startDir)

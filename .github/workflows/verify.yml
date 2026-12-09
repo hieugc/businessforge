@@ -22,6 +22,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -34,6 +40,15 @@ jobs:
         run: dotnet run --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- fast --tree HEAD
       - name: Enforce handwritten source size
         run: dotnet run --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- source-size --tree HEAD
+      - name: Check changed C# style
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$BASE_SHA"
+          if [[ -z "$base" ]]; then
+            base="$(git rev-parse --verify HEAD^ 2>/dev/null || printf %040d 0)"
+          fi
+          bash scripts/quality/architecture-check.sh style --diff "$base" HEAD
       - name: Install locked lint tools
         run: pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
       - name: Lint Studio source

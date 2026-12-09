@@ -22,15 +22,15 @@ ModelGen validates v1 manifests and compiles typed Business IR for supported fea
 
 ## Starter generation and verification
 
-Use the application factory CLI for separate generation of a starter .NET/React solution. Use `bash scripts/verify.sh` for the platform Release checks, including lint and contract tests. The catalog and verification targets below are also implemented. [Starter CLI](cli.md#application-factory-cli) · [Quality gates](../operations/quality-gates.md) · [Generation policy](../architecture/dependency-and-generation-policy.md#msbuild-target-contract)
+Use the application factory CLI for separate generation of a starter .NET/React solution. Use `bash scripts/verify.sh` for the platform Release checks, including lint and contract tests. The catalog and verification targets below are also implemented. [Starter CLI](cli.md#application-factory-cli) · [Quality gates](../operations/quality-gates.md) · [Generation policy](../architecture/generation/dependency-and-generation-policy.md#msbuild-target-contract)
 
 ## Reproducible toolchain and dependency pins
 
-Use the .NET SDK pinned in `global.json` and the Node 22 toolchain from the quality guide. Bootstrap installs from the Studio and lint pnpm lockfiles and pins the Clean Architecture template to `10.8.0`. Review the template's transitive package licenses separately before using it for generation. [Bootstrap script](../../scripts/init.sh) · [Dependency policy](../architecture/oss-first-adr.md)
+Use the .NET SDK pinned in `global.json` and the Node 22 toolchain from the quality guide. Bootstrap installs from the Studio and lint pnpm lockfiles and pins the Clean Architecture template to `10.8.0`. Review the template's transitive package licenses separately before using it for generation. [Bootstrap script](../../scripts/init.sh) · [Dependency policy](../architecture/generation/oss-first-adr.md)
 
 ## v2 upgrade status
 
-Factory view metadata and standalone previews use a separate script over the existing pinned ModelGen; runtime Flow manifests cannot be exported as executable apps yet. [Runnable scope](../architecture/v2-flow-upgrade.md#modelview-inventory-and-generation).
+Factory view metadata and standalone previews use a separate script over the existing pinned ModelGen; runtime Flow manifests cannot be exported as executable apps yet. [Runnable scope](../architecture/platform/v2-flow-upgrade.md#modelview-inventory-and-generation).
 
 ## Template Catalog and local pipeline
 

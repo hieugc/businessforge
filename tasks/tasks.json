@@ -88,7 +88,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Checkout sạch → restore, generate, build solution và studio; xác minh 3 manifest mẫu được đọc; chạy lại không sinh file ngoài thư mục owned.",
-        "contract": "docs/architecture/oss-first-adr.md"
+        "contract": "docs/architecture/generation/oss-first-adr.md"
       }
     },
     {
@@ -106,7 +106,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Đổi thử một direct version nhưng giữ lock trong bản test → kiểm tra fail; hoàn nguyên fixture và chạy hai lượt clean install.",
-        "contract": "docs/architecture/oss-first-adr.md"
+        "contract": "docs/architecture/generation/oss-first-adr.md"
       }
     },
     {
@@ -124,7 +124,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Tạo slug sales ở A và B; sửa settings tại A, đọc B phải vẫn là giá trị của B; cùng workspace tạo trùng dẫn tới conflict.",
-        "contract": "docs/architecture/oss-first-adr.md"
+        "contract": "docs/architecture/generation/oss-first-adr.md"
       }
     },
     {
@@ -162,7 +162,7 @@
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
         "acceptanceCase": "PG17 Testcontainers: cùng key song song trả cùng id; đổi project/version/digest conflict; claim 8 job không trùng; migration DB mới và migrate lại. WebApplicationFactory+PG: Editor create/replay/digest rejection; Viewer read; workspace khác 404; Viewer POST 403. Job lưu exact manifest bytes/SHA-256. Artifact bytes write atomically dưới workspace/job, completion recompute hash/size; download đúng bytes, content bị tamper trả 503.",
-        "contract": "docs/architecture/oss-first-adr.md"
+        "contract": "docs/architecture/generation/oss-first-adr.md"
       }
     },
     {
@@ -181,7 +181,7 @@
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
         "acceptanceCase": "PASS — PG17 Testcontainers lease expiry/reclaim and attempt fencing; bounded retries and terminal failure; safe diagnostics; trace tag allowlist; .NET Release 99/99, 0 skipped; full scripts/verify.sh pass on Node 22.23.5 including Studio production build and schema/relationship/API smoke.",
-        "contract": "docs/architecture/oss-first-adr.md"
+        "contract": "docs/architecture/generation/oss-first-adr.md"
       }
     },
     {
@@ -196,11 +196,11 @@
       "acceptance": "Committed ADR and package/license matrix; compared ABP OSS against CleanArchitecture + permissive packages; recorded reusable components, custom adapters, license exclusions and migration plan. No existing production source or dependencies removed.",
       "notes": "ADR: docs/12-oss-first-architecture.md. Automated policy/inventory and generated-template provenance gate added: python3 scripts/audit_dependencies.py --report, scripts/probe_template_dependencies.py, both run from scripts/verify.sh. Verified generated starter dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5, runtime scope, Web + Infrastructure projects, evaluation-only approval; not added to BusinessForge runtime. Full verify passed (Python 29/29; .NET Release 99/99, 0 skipped; 22 direct decisions; 84 NuGet + 69 npm resolved licenses; FullBuild, Studio, schema/relationship/API smoke). CC-BY-4.0 exception is exact package/version-scoped to caniuse-lite data. Upstream CleanArchitecture template 10.8.0 restore is currently blocked by NuGet advisories for AutoMapper 16.1.1, Microsoft.OpenApi 2.0.0, OpenTelemetry 1.15.0 and System.Security.Cryptography.Pkcs/Xml 10.0.1; do not suppress; BE-01 must normalize/review before generated customer project release. See docs/guides/dependencies.md and docs/12-oss-first-architecture.md.",
       "implementation": {
-        "entry": "docs/architecture/oss-first-adr.md",
+        "entry": "docs/architecture/generation/oss-first-adr.md",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "PASS — generated starter probe traces Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5 → runtime → evaluation-only approved decision; resolved inventory checked by policy (84 NuGet, 69 npm). Full verify passed. Upstream template restore advisories recorded as BE-01 release risk; no advisory suppression.",
-        "contract": "docs/architecture/oss-first-adr.md"
+        "contract": "docs/architecture/generation/oss-first-adr.md"
       }
     },
     {
@@ -218,7 +218,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "Một manifest đầu hợp lệ + manifest cuối sai tham chiếu: không được tạo file một phần. Đối chiếu hợp đồng ModelGen và chạy nhóm ArchitectureAndContractTests; phải kiểm riêng ca batch lỗi nếu bộ test chưa bao phủ.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -236,7 +236,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
         "acceptanceCase": "CRM Lead→Contact có LeadId optional + setNull; đổi LeadId thành required và vẫn setNull phải fail. Kiểm tra quan hệ trong ModelGen và đối chiếu output C#/TS, gồm ca setNull trên trường required.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -254,7 +254,7 @@
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "LeadStatus đổi display label vẫn deserialize bản ghi cũ; trùng wireValue bị từ chối; snapshot 5 kiểu và compile output cả hai ngôn ngữ.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -272,7 +272,7 @@
         "entryInSnapshot": true,
         "milestone": "Đã hoàn tất · verified Release CI run 44867721617",
         "acceptanceCase": "CRM ListLeads GET and AssignLead POST bind to distinct stable operation IDs; AssignLead receives required leadId/ownerId UUID and returns Lead; missing/unknown typeRef fails before any generated output; all CRM/HRM/Inventory manifests validate and full Release verification passes.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -290,7 +290,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "New → Qualified qua Qualify; trigger trên terminal trả errorCode; sai stateId fail validation; cycle hợp lệ nếu business cho phép.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -308,7 +308,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Viewer chỉ list, Editor được Update trong workspace; owner scope thiếu owner field bị chặn; ma trận không phụ thuộc thứ tự role.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -326,7 +326,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Amount âm → mã AMOUNT_MIN; hai request email trùng → DB bảo toàn unique; mô phỏng network rule phải nêu rõ cần fixture.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -348,7 +348,7 @@
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Đảo key JSON không đổi digest; đổi displayName cùng stableId ra rename; thay ID ra delete/add. Hai client cùng base chỉ một lần commit.",
-        "contract": "docs/architecture/business-schema.md"
+        "contract": "docs/architecture/business/business-schema.md"
       }
     },
     {
@@ -812,7 +812,7 @@
         "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
         "acceptanceCase": "Đổi Lead.Name giữ nguyên ID; xóa FK còn dùng phải hiện diagnostic; hai tab save trên cùng base không ghi đè. Export/import không mất inverseName.",
-        "contract": "docs/architecture/visualization.md"
+        "contract": "docs/architecture/platform/visualization.md"
       }
     },
     {
@@ -1343,7 +1343,7 @@
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "EnsureLeadAssignable dùng lại từ hai features, cùng ID → cùng descriptor; mismatch Guid/string phải fail trước emit.",
-        "contract": "docs/architecture/execution-graph.md"
+        "contract": "docs/architecture/platform/execution-graph.md"
       }
     },
     {

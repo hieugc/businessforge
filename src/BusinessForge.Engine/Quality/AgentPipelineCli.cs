@@ -33,11 +33,14 @@ internal sealed class AgentPipelineCli(string root)
     public static int Run(string[] args) =>
         new AgentPipelineCli(TaskRegistryCli.FindRepositoryRoot(Directory.GetCurrentDirectory())).Execute(args);
 
+    internal static IReadOnlyList<string> RequiredTemplates(string kind) =>
+        Templates.TryGetValue(kind, out var names) ? names : throw new ArgumentException("Unknown task kind");
+
     internal int Execute(string[] args)
     {
         if (args.Length == 0 || args is ["--help"])
         {
-            Console.WriteLine("Usage: bf-pipeline.sh doctor|init-task|claim|reserve-paths|discover|ready|run|validate|release|docs-links");
+            Console.WriteLine("Usage: bf-pipeline.sh doctor|init-task|claim|reserve-paths|discover|triage|ready|run|validate|release|docs-links");
             return 0;
         }
         var verb = args[0];
@@ -50,6 +53,15 @@ internal sealed class AgentPipelineCli(string root)
         var opts = Parse(args[1..], verb);
         string Value(string key) => opts.TryGetValue(key, out var value) && value.Length == 1
             ? value[0] : throw new ArgumentException($"--{key} is required");
+        if (verb == "triage")
+        {
+            var selected = opts.ContainsKey("spec") ? Value("spec") : null;
+            var triage = PipelineTriage.Read(root, selected);
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(triage,
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+            return triage.Status == "SPEC_STRUCTURE_BLOCKED" ? 2 : 0;
+        }
+
         var task = AgentPipelineState.TaskId(Value("task"));
         string Agent(string key) => Agents.Contains(Value(key), StringComparer.Ordinal)
             ? Value(key) : throw new ArgumentException($"Unknown --{key}");
@@ -65,7 +77,10 @@ internal sealed class AgentPipelineCli(string root)
                 state.SetClaim(task, Agent("agent"), verb, opts.GetValueOrDefault("paths") ?? []);
                 return 0;
             case "discover":
-                Console.WriteLine(Discover(task, Value("query")));
+                var limit = 12;
+                if (opts.ContainsKey("limit") && (!int.TryParse(Value("limit"), out limit) || limit is < 1 or > 50))
+                    throw new ArgumentException("Discovery limit must be between 1 and 50.");
+                Console.WriteLine(Discover(task, Value("query"), limit));
                 return 0;
             case "run":
                 return RunCheck(task, Agent("agent"), Value("check"));
@@ -110,14 +125,18 @@ internal sealed class AgentPipelineCli(string root)
         return Path.GetRelativePath(root, dest);
     }
 
-    internal string Discover(string task, string query)
+    internal string Discover(string task, string query, int limit = 12)
     {
         _ = state.ReadMeta(task);
-        var result = LocalToolProcess.Run("git", ["grep", "-il", "-F", "-e", query, "--", "src", "tests", "tools", "business", "docs"], root);
+        if (limit is < 1 or > 50) throw new ArgumentOutOfRangeException(nameof(limit));
+        if (string.IsNullOrWhiteSpace(query) || query.Length > 200)
+            throw new ArgumentException("Search for a non-empty symbol or literal of at most 200 characters.");
+        var result = LocalToolProcess.Run("git", ["grep", "-ilz", "-F", "-e", query, "--", "src", "tests", "tools", "business", "docs"], root);
         if (result.ExitCode is not (0 or 1)) throw new InvalidOperationException("Git discovery failed");
+        var matches = result.Stdout.Split((char)0, StringSplitOptions.RemoveEmptyEntries);
         var evidence = new
         {
-            query, paths = result.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(60).ToArray(),
+            query, matched = matches.Length, omitted = Math.Max(0, matches.Length - limit), paths = matches.Take(limit).ToArray(),
             recordedAt = DateTimeOffset.UtcNow, method = "literal git grep; semantic/MCP searches not verified"
         };
         AgentPipelineState.Write(AgentPipelineState.Safe(state.TaskPath(task), "discovery.json"), evidence);
@@ -229,7 +248,8 @@ internal sealed class AgentPipelineCli(string root)
     {
         var switches = verb switch
         {
-            "init-task" => new[] { "task", "kind", "title", "owner" }, "discover" => ["task", "query"],
+            "init-task" => new[] { "task", "kind", "title", "owner" }, "discover" => ["task", "query", "limit"],
+            "triage" => ["spec"],
             "claim" or "release" => ["task", "agent"], "reserve-paths" => ["task", "agent", "paths"],
             "run" => ["task", "agent", "check"], "ready" or "validate" => ["task"],
             _ => throw new ArgumentException($"Unknown pipeline command: {verb}")

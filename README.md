@@ -126,5 +126,5 @@ acceptance and clean-room ZIP acceptance are **not verified as one complete
 workflow**. An installed tool is not evidence that these gates ran.
 
 For dependency changes or publication, follow the
-[dependency policy](docs/architecture/dependency-and-generation-policy.md)
+[dependency policy](docs/architecture/generation/dependency-and-generation-policy.md)
 and [GitHub publication guide](docs/operations/github-publication.md).

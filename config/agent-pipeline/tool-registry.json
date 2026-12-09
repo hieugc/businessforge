@@ -1,8 +1,22 @@
 {
   "schemaVersion": 1,
-  "note": "Documentation only; the CLI owns the fixed argv. MCP availability is session-dependent.",
+  "note": "The CLI owns fixed argv. For progress, triage reports queue, specReviews and git separately. MCP availability is session-dependent.",
+  "specReviews": [
+    {
+      "id": "UIX-04",
+      "kind": "fullstack",
+      "directory": "docs/specs/UIX-04"
+    },
+    {
+      "id": "BF-STYLE-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-STYLE-01"
+    }
+  ],
   "tools": {
-    "discovery": "git grep; use Serena/SymbolIndex where already available",
+    "entry": "bash scripts/bf-pipeline.sh triage [--spec SPEC-ID]",
+    "task": "bash scripts/operations/task-status.sh show TASK-ID",
+    "discovery": "bash scripts/bf-pipeline.sh discover --task TASK-ID --query SYMBOL --limit 12; use an enabled symbol tool only when needed",
     "backend": "scripts/quality/architecture-check.sh backend",
     "devops": "scripts/quality/architecture-check.sh devops",
     "studio": "scripts/quality/frontend-lint.sh",

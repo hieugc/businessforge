@@ -3,8 +3,59 @@ name: businessforge-fullstack
 description: Plan, implement, or review a BusinessForge feature across Business Definition or IR, ASP.NET Core, PostgreSQL, and React Studio. Use when changing a model, API, generated starter, or Studio workflow.
 ---
 
-1. Read `AGENTS.md` and `docs/guides/fullstack-workflow.md`. Use the code-map commands there to trace an existing vertical slice before editing.
-2. Read the registry task and its feature contract in docs/contracts/. Record requirements and acceptance cases there. Follow the five runtime layers in the source blueprint and record verified status in tasks/tasks.json.
-3. Reuse approved framework capabilities, existing generators, or templates first. Keep generated and custom ownership separate. A control-plane endpoint is not automatically part of a generated application.
-4. For .NET, preserve layer direction, workspace authorization and contract behavior. For PostgreSQL changes, generate and review migrations separately. For React/Vite, use the shared session client and existing feature folder; handle loading, empty, failure and success without speculative Next.js patterns.
-5. Prove the affected behavior with an independent test, repeat generation when relevant, and report exact Release commands and results.
+These are technical rules only. Task selection, approval and gates come from the [pipeline skill](../businessforge-pipeline/SKILL.md). Run its Step 0 first. Background: [fullstack workflow](../../../docs/guides/fullstack-workflow.md), [five-layer blueprint](../../../docs/architecture/engine-blueprint.md#five-runtime-layers), [code style](../../../docs/guides/code-style.md).
+
+## 1. Turn the spec into a contract before code
+
+Go from spec to a typed contract, then a test, then the implementation. Don't jump from spec straight to implementation.
+
+1. Read the task's contract in `docs/contracts/` (index: [README](../../../docs/contracts/README.md)). Copy each acceptance case as a row with an ID, input, expected outcome, and the layer that owns it.
+2. If generation is involved, trace each row to its stable ID in the Business Definition/IR. Add requirements to the versioned definition first. Never put them only in code.
+3. Write or update the **typed interface** in the owning module before implementing: a C# interface or TS type. Reuse existing types and compile it. Don't register placeholder adapters or switch live call sites until implementation and tests exist.
+
+## 2. Trace an existing slice before editing
+
+Check the code map in the fullstack workflow against tracked source:
+
+```bash
+git grep -n -E 'enqueueGeneration|generation-jobs' -- src/BusinessForge.Studio/src src/BusinessForge.ControlApi/Endpoints
+git grep -n 'ApplicationGenerator' -- src/BusinessForge.Engine src/BusinessForge.ControlApi
+```
+
+Then run `bash scripts/bf-pipeline.sh discover --task <T> --query <Symbol>` for your feature's symbols.
+
+## 3. Choose what to build, in this order
+
+Record the choice in the run's `reuse-decision.md`.
+
+1. A framework feature or an approved package already in `config/dependencies/dependency-policy.json`.
+2. An existing generator or emitter in `src/BusinessForge.Engine/Generation/` or ModelGen.
+3. An existing versioned template.
+4. A new reusable template or generator, when the same input→output contract repeats. **If you'd write the same shape twice, build a generator.**
+5. Custom code, only for BusinessForge-specific semantics. Record why.
+
+A new dependency needs user approval and must use an exact version. Add its policy decision and update the lockfile in the same change.
+
+## 4. Rules per layer
+
+| Layer | Must | Must not |
+| --- | --- | --- |
+| Business Definition / IR | Keep stable IDs. Keep Flow (execution), Workflow (lifecycle) and GenerationPlan separate. | Create a second compiler or a UI-only schema. |
+| Engine / generators | Produce deterministic output, preserve custom files, keep fixed text in constants or templates. Tooling is .NET only. | Hand-edit generated files or add Python. |
+| .NET API / Application / Domain | Keep dependencies pointing inward: API → Application → Domain ← Infrastructure. Use workspace-scoped authorization. | Put business rules in endpoints. |
+| PostgreSQL | Generate EF migrations, review the SQL separately. | Auto-apply destructive migrations. |
+| React Studio | Put code in an existing `src/features/<feature>/` folder. Use the `shared/session-api` client. Handle loading, empty, error and success states. Keep pure logic in `*.ts` with Node 22 tests. | Use Next.js patterns, request waterfalls, or new UI libraries without approval. |
+
+Handwritten files stay under 400 code lines. Split a file when you touch it if it's over the limit.
+
+## 5. Prove the behavior
+
+| Change | Command |
+| --- | --- |
+| Studio logic | `node --test src/BusinessForge.Studio/tests/<feature>.test.mjs`, then add it to the list in `scripts/verify.sh` |
+| Studio build / lint | `pnpm --dir src/BusinessForge.Studio run build` · `bash scripts/quality/frontend-lint.sh` |
+| Engine / generator | `dotnet test tests/BusinessForge.Engine.Tests -c Release -nodeReuse:false`. Then generate twice and diff to prove determinism. |
+| Control API | `dotnet test tests/BusinessForge.ControlApi.Tests -c Release -nodeReuse:false` |
+| Architecture | `bash scripts/quality/architecture-check.sh all` |
+
+Tests must come from the contract's acceptance rows, not from reading the generated code. Report the exact commands and the real pass/fail counts. Afterwards, run `dotnet build-server shutdown`.

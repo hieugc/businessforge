@@ -8,5 +8,6 @@ bf_select_node22
   echo 'Install quality tooling with: pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts' >&2
   exit 1
 }
+node --test --test-reporter=dot quality/frontend/studio-boundaries.test.mjs
 exec quality/frontend/node_modules/.bin/eslint --max-warnings 0 \
   --config quality/frontend/eslint.config.mjs src/BusinessForge.Studio/src src/BusinessForge.Studio/vite.config.ts

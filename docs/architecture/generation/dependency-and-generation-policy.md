@@ -2,13 +2,13 @@
 
 - **Policy:** Mandatory for new BusinessForge implementation tasks
 - **Date:** 2026-11-13
-- **Companion:** [Agent rules](../../AGENTS.md), [dependency inventory](../guides/dependencies.md), [OSS policy](oss-first-adr.md), [MSBuild guide](../guides/generation-and-msbuild.md)
+- **Companion:** [Agent rules](../../../AGENTS.md), [dependency inventory](../../guides/dependencies.md), [OSS policy](oss-first-adr.md), [MSBuild guide](../../guides/generation-and-msbuild.md)
 
 ## Principle
 
 **Describe business → validate/compile into Business IR → generate only what can be generated → build → run independent acceptance tests → review → publish.**
 
-Before implementing a feature, use the task record or technical brief to capture these decisions. Search the source tree, [dependency register](../../config/dependencies/dependency-policy.json), generator entry points, and existing templates before choosing an approach.
+Before implementing a feature, use the task record or technical brief to capture these decisions. Search the source tree, [dependency register](../../../config/dependencies/dependency-policy.json), generator entry points, and existing templates before choosing an approach.
 
 | Field | Required answer |
 |---|---|
@@ -30,7 +30,7 @@ Reject handwritten duplication when a maintained generator can derive the output
 4. Verify new and changed templates by generating into two isolated destinations with the same inputs and pinned toolchain. Compare the file lists and contents. Build or type-check the output, verify that regeneration preserves custom files, and test the contract against at least two representative feature fixtures. Derive business assertions from acceptance examples and run regression tests for supported profiles and existing consumers affected by the change.
 5. At task close, record any reusable pattern with the features that demonstrate it. Changes to a shared template require a reviewed proposal and regression evidence before adoption of a new version. Register the approved version in the central catalog when it exists. In the meantime, record the template path, version and verification evidence in its task record.
 
-Start with the compiler-owned [ModelGen templates](../../src/BusinessForge.ModelGen/templates), the [generation plan](../../src/BusinessForge.ModelGen/IR/GenerationPlanCompiler.cs), and the [scaffold and dependency inventory](../guides/dependencies.md). The central template catalog is planned. Reuse the generation plan's output and ownership declarations where available.
+Start with the compiler-owned [ModelGen templates](../../../src/BusinessForge.ModelGen/templates), the [generation plan](../../../src/BusinessForge.ModelGen/IR/GenerationPlanCompiler.cs), and the [scaffold and dependency inventory](../../guides/dependencies.md). The central template catalog is planned. Reuse the generation plan's output and ownership declarations where available.
 
 ## Capability matrix
 
@@ -117,7 +117,7 @@ dotnet msbuild BusinessForge.Build.proj -t:FullBuild -p:Configuration=Release
 bash scripts/verify.sh
 ```
 
-These targets validate manifests, generate C#/TypeScript models and EF metadata previews, and build the backend and Studio. ModelGen also exposes IR and architecture previews. The separate [starter CLI](../guides/cli.md) supports partial application source generation. The expanded MSBuild pipeline below remains a plan.
+These targets validate manifests, generate C#/TypeScript models and EF metadata previews, and build the backend and Studio. ModelGen also exposes IR and architecture previews. The separate [starter CLI](../../guides/cli.md) supports partial application source generation. The expanded MSBuild pipeline below remains a plan.
 
 ### Targets to implement incrementally
 
@@ -140,9 +140,9 @@ ValidateBusiness
 
 ## Quality checks
 
-- Before committing, run focused tests and [`bash scripts/verify.sh`](../../scripts/verify.sh). Review the staged files and include the task ID in the commit message. The verifier includes Studio ESLint, dependency and architecture checks, .NET Release tests, the full build, TypeScript checks, and contract/API smoke tests.
-- [The quality gate guide](../operations/quality-gates.md) documents hook installation, staged syntax and whitespace checks, and the full Release check of each outgoing branch commit. Pre-push verification includes extended generation and database smoke tests. When hooks are inactive, verify the outgoing revision explicitly before publishing.
-- [`scripts/operations/git-push-main.sh`](../../scripts/operations/git-push-main.sh) calls the verifier before its commit and push. Publication requires maintainer review and a fast-forward update to `main`. [GitHub Actions](../../.github/workflows/verify.yml) checks the event revision independently. Push-triggered checks report after the server accepts the push.
+- Before committing, run focused tests and [`bash scripts/verify.sh`](../../../scripts/verify.sh). Review the staged files and include the task ID in the commit message. The verifier includes Studio ESLint, dependency and architecture checks, .NET Release tests, the full build, TypeScript checks, and contract/API smoke tests.
+- [The quality gate guide](../../operations/quality-gates.md) documents hook installation, staged syntax and whitespace checks, and the full Release check of each outgoing branch commit. Pre-push verification includes extended generation and database smoke tests. When hooks are inactive, verify the outgoing revision explicitly before publishing.
+- [`scripts/operations/git-push-main.sh`](../../../scripts/operations/git-push-main.sh) calls the verifier before its commit and push. Publication requires maintainer review and a fast-forward update to `main`. [GitHub Actions](../../../.github/workflows/verify.yml) checks the event revision independently. Push-triggered checks report after the server accepts the push.
 - Review task IDs, staged secrets, and generated ownership as part of the change review. Additional automated checks for those items and broader lint coverage remain proposals. Pin and review the licenses of tools before enabling them. Keep the dependency audit and Release verifier as shared entry points.
 
 ## Coding review policy (mandatory)

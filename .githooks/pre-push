@@ -39,6 +39,8 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     fi
     cd -P "$snapshot" || exit 1
     for var in $git_vars; do unset "$var"; done
+    # Check style on the archived outgoing files, never on the dirty checkout.
+    bash scripts/quality/architecture-check.sh style --diff "$remote_oid" "$local_oid" "$repo" </dev/null || exit 1
     if [[ -f scripts/quality/run-scoped-push.sh ]]; then
       bash scripts/quality/run-scoped-push.sh "$scope" "$features" </dev/null
     else

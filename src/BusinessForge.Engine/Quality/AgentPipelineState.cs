@@ -9,8 +9,8 @@ internal sealed class AgentPipelineState(string root)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private static readonly string[] InputRoots =
-        ["src", "scripts", "tools", "tests", "business", "architecture", "config", "docs", ".github", ".githooks",
-         "quality", "AGENTS.md", "README.md", "global.json", "tasks", "Directory.Build.props",
+        ["src", "scripts", "tools", "tests", "business", "architecture", "config", "docs", ".agents", ".github", ".githooks",
+         "quality", ".editorconfig", "AGENTS.md", "README.md", "global.json", "tasks", "Directory.Build.props",
          "Directory.Packages.props", "BusinessForge.Build.proj", "BusinessForge.slnx"];
     internal sealed record Meta(string Id, string Kind, string Owner, DateTimeOffset CreatedAt);
     internal sealed record Claim(string Agent, string[] Paths);

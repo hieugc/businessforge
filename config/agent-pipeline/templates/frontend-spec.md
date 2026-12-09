@@ -7,6 +7,10 @@
 - Existing screen/component to reuse: [TODO]
 - Supported viewport sizes: [TODO]
 
+- Surface and state of evidence: existing / partial / prototype / proposed.
+- Layout preset, dimensions and semantic tokens: [TODO]. Map to the shared UI specification; do not invent a new token scale.
+- Exact baseline revision and one proposed visual test/fixture ID: [TODO].
+
 ## 2. Component tree
 ```text
 Route

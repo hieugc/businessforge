@@ -7,7 +7,8 @@
 - Source task: `tasks/tasks.json` / {{TASK_ID}}
 - Approved Business Definition revision/SHA: [TODO]
 - Contract revision/SHA: [TODO]
-- Status: DRAFT
+
+Status: DRAFT
 
 - Shared context index: docs/guides/agent-context.md
 - Canonical manifest and current acceptance evidence: [TODO]

@@ -23,4 +23,4 @@ No push unless configured required checks pass. Generator must fail closed on mi
 
 ## v2 upgrade status
 
-The Flow contract is checked by Release with legacy digest, invalid graph, branch and bounded simulation cases. This does not verify live callable execution. [Runnable scope](../architecture/v2-flow-upgrade.md#flow-10-current-runnable-slice).
+The Flow contract is checked by Release with legacy digest, invalid graph, branch and bounded simulation cases. This does not verify live callable execution. [Runnable scope](../architecture/platform/v2-flow-upgrade.md#flow-10-current-runnable-slice).

@@ -5,7 +5,7 @@ It turns a versioned business definition into an independent .NET/React
 application that can be built, tested and maintained without Studio. The Control
 API and Studio are the authoring/operations platform, not the generated app.
 
-- Product source: [current product scope](product-overview.md) and the
+- Product source: [current product scope](business/product-overview.md) and the
   [original design pinned at 2d3421f](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/superpowers/specs/2026-11-21-businessforge-application-factory-design.md).
 - The product targets multiple workspaces and projects, with independently
   versioned repositories. CRM, HRM, inventory, ERP, e-commerce and CAD are
@@ -51,7 +51,7 @@ source → verification → optional packaging/reviewed publication`.
 Current profile: [modular monolith / Clean Architecture / tactical DDD /
 vertical slice](../../business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json).
 The [source ownership map](engine-blueprint.md#platform-source-map) defines
-where code belongs. The [schema guide](business-schema.md) explains the input format.
+where code belongs. The [schema guide](business/business-schema.md) explains the input format.
 
 ## Public example manifests
 
@@ -96,6 +96,6 @@ do not import it blindly into output.
 | UI, graph and visualization | Refine and xyflow/React Flow. |
 | Scheduling, telemetry and testing | Quartz.NET, OpenTelemetry, Testcontainers and Playwright; xUnit is used in platform tests; verify any other candidate against policy. |
 
-The [v2 Flow comparison](v2-flow-upgrade.md) is an adaptation reference, not a
+The [v2 Flow comparison](platform/v2-flow-upgrade.md) is an adaptation reference, not a
 replacement business definition. Distinguish a reference, an approved runtime
 dependency, a template option and independently tested behavior.

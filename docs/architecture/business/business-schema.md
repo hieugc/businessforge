@@ -1,7 +1,7 @@
 # Business DSL and models
 
 ## Schema version 1.0 bootstrap
-Manifests live at `business/projects/<slug>.json`, one file per sample project. The versioned schema defines the declarative input. ModelGen binds and compiles supported manifest contracts into typed Business IR. [Manifest schema](../../business/schema/project-manifest-v1.schema.json)
+Manifests live at `business/projects/<slug>.json`, one file per sample project. The versioned schema defines the declarative input. ModelGen binds and compiles supported manifest contracts into typed Business IR. [Manifest schema](../../../business/schema/project-manifest-v1.schema.json)
 
 ```json
 {
@@ -42,7 +42,7 @@ In schema v1, `lookupEntityId` in a status type references an entity name. The I
 
 ## Business feature contracts
 
-A feature has a stable `id`, a name, an implementation reference and declared steps. The manifest supports features, typed callable signatures, workflows, permissions, and validation rules. ModelGen binds these declarations into the IR and validates references. Starter support varies by operation. The blueprint defines the target for execution, source mappings, and acceptance tests. [Architecture Engine design](engine-blueprint.md)
+A feature has a stable `id`, a name, an implementation reference and declared steps. The manifest supports features, typed callable signatures, workflows, permissions, and validation rules. ModelGen binds these declarations into the IR and validates references. Starter support varies by operation. The blueprint defines the target for execution, source mappings, and acceptance tests. [Architecture Engine design](../engine-blueprint.md)
 
 ## Consistency
 - Project manifests and generated source in `main` are the official source for a released generation.
@@ -54,7 +54,7 @@ A feature has a stable `id`, a name, an implementation reference and declared st
 
 The bootstrap format now has a versioned JSON Schema in `business/schema/project-manifest-v1.schema.json`. The build-time ModelGen tool uses **NJsonSchema 11.6.1 (MIT)** to validate each manifest's structure before generation. Additional BusinessForge-specific semantic checks reject duplicate type/entity/field/feature IDs, unknown field types, invalid identifiers and filename/project mismatches. A new project with `entities: []` is valid.
 
-`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. B-08 tracks the remaining IR and revision acceptance criteria. Schema smoke test · [Task B-08 trong backlog](../../tasks/tasks.json)
+`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. B-08 tracks the remaining IR and revision acceptance criteria. Schema smoke test · [Task B-08 trong backlog](../../../tasks/tasks.json)
 
 
 ## B-02 — Entities, fields, data types and relationships
@@ -97,10 +97,10 @@ A relationship is declared once in the project-level `relationships` array:
 - Navigation names cannot collide with scalar fields or other navigation properties. Join-table names must be valid identifiers and unique within a project.
 - Relationship validation and C#/TypeScript navigation generation do not create EF Core migrations or apply database changes. Persistence configuration and approval-gated migrations remain separate tasks.
 
-The generator emits both C# navigation properties (`ICollection<T>` or nullable/non-nullable references) and TypeScript arrays/interfaces from this same manifest. [Engine `modelctl add-field`](../guides/cli.md) supports uniqueness and decimal metadata; `add-relationship` creates relationship declarations. The compiler remains the final semantic validator.
+The generator emits both C# navigation properties (`ICollection<T>` or nullable/non-nullable references) and TypeScript arrays/interfaces from this same manifest. [Engine `modelctl add-field`](../../guides/cli.md) supports uniqueness and decimal metadata; `add-relationship` creates relationship declarations. The compiler remains the final semantic validator.
 
 ## Business execution flows
 
-See [the versioned Flow contract and runnable fixture](v2-flow-upgrade.md#flow-10-current-runnable-slice).
+See [the versioned Flow contract and runnable fixture](../platform/v2-flow-upgrade.md#flow-10-current-runnable-slice).
 The optional `businessFlows` field does not change legacy manifest versions or
 digests. It is separate from entity-state `workflows`.

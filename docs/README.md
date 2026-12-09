@@ -6,17 +6,20 @@ Use [AGENTS.md](../AGENTS.md) for repository rules and the [quickstart](../READM
 | If you need to… | Read |
 | --- | --- |
 | Start or resume an agent task without replaying chat | [Agent context](guides/agent-context.md) · [Business baseline](architecture/business-baseline.md) |
-| Understand what BusinessForge does and where code belongs | [Product overview](architecture/product-overview.md) · [System architecture](architecture/system-architecture.md) · [Engine blueprint](architecture/engine-blueprint.md) |
-| Change business behavior or an API | [Business schema](architecture/business-schema.md) · [Feature contracts and API schemas](contracts/README.md) |
+| Browse architecture by responsibility | [Architecture index](architecture/README.md) |
+| Understand what BusinessForge does and where code belongs | [Product overview](architecture/business/product-overview.md) · [System architecture](architecture/platform/system-architecture.md) · [Engine blueprint](architecture/engine-blueprint.md) |
+| Change business behavior or an API | [Business schema](architecture/business/business-schema.md) · [Feature contracts and API schemas](contracts/README.md) |
 | Find the right command or work through a feature | [CLI](guides/cli.md) · [Generation and MSBuild](guides/generation-and-msbuild.md) · [Fullstack workflow](guides/fullstack-workflow.md) |
 | Keep code style and layer boundaries consistent | [Shared code style](guides/code-style.md) |
-| Decide what to reuse | [OSS decision](architecture/oss-first-adr.md) · [Dependency and generation policy](architecture/dependency-and-generation-policy.md) · [Dependency inventory](guides/dependencies.md) |
-| Trace generation, execution, and visualization | [Execution graph](architecture/execution-graph.md) · [Visualization](architecture/visualization.md) · [Flow upgrade scope](architecture/v2-flow-upgrade.md) |
+| Decide what to reuse | [OSS decision](architecture/generation/oss-first-adr.md) · [Dependency and generation policy](architecture/generation/dependency-and-generation-policy.md) · [Dependency inventory](guides/dependencies.md) |
+| Design Studio, generated or MCP UI | [UI specification and design system](architecture/ui/README.md) (proposed) |
+| Trace generation, execution, and visualization | [Execution graph](architecture/platform/execution-graph.md) · [Visualization](architecture/platform/visualization.md) · [Flow upgrade scope](architecture/platform/v2-flow-upgrade.md) |
 | Work on catalogs | [Native Template Catalog](guides/native-template-catalog.md) · [Self-generation pilots](guides/self-generation-pilots.md) · [Catalog interfaces](contracts/catalog-interfaces.md) |
 | Verify changes, review release evidence, or publish | [Quality gates](operations/quality-gates.md) · [Authorization and test profiles](operations/authorization-and-test-profiles.md) · [Acceptance](operations/acceptance.md) · [Security](operations/security.md) · [GitHub publication](operations/github-publication.md) |
 
 - `architecture/`: boundaries and decisions. Distinguish implemented behavior from a design target.
 - `contracts/`: feature and API contracts; these paths are referenced by the task registry and tests.
+- `specs/`: [versioned task specifications and acceptance cases](specs/README.md).
 - `guides/`: current operator and developer commands.
 - `operations/`: verification, security, and publication.
 

@@ -6,6 +6,29 @@ These rules govern any code change in this repository, whether implemented by a 
 
 Read the [shared agent context](docs/guides/agent-context.md) for the product baseline, canonical inputs, approved references, task handoff and current checks. Do not substitute a chat summary for the versioned business manifest or contract.
 
+## Task entry and empty-backlog rule
+
+If the user names a task, spec, or feature, start there; do not replace
+their explicit scope with a registry summary. For a generic “work on tasks”
+request, use the [task routing and stop rules](docs/guides/agent-pipeline.md#choose-the-next-task).
+A DONE-only registry is not approval for a new task. Report the next
+concrete spec-review or audit step rather than reopening a task, starting
+implementation, or asking an ungrounded “what next?”.
+Before editing production source, the named task must have independently
+reviewed specs, an owner with reserved paths, and a passing `ready` result.
+
+## Prefer tools; limit what you load
+
+Use [tool-first routing](docs/guides/agent-pipeline.md#tool-first-bounded-context).
+For a generic task or task-count request, actually run `bash scripts/bf-pipeline.sh triage`;
+report `queue`, `specReviews`, and `git` separately. Never use a registry-only
+count to claim that the project is finished or all work is pushed.
+For a named task/spec, use the corresponding narrow command. Only then read
+the needed source range or spec section. Use the generator and focused checks
+instead of hand-writing generated output or dumping whole feature trees.
+Do not ask permission again for read-only pipeline inspection, and never
+invent tool results or bypass implementation/release approval.
+
 ## Dependency and template selection
 
 Use the [shared agent pipeline](docs/guides/agent-pipeline.md) for coordinated implementation: initialize the task, claim its scope, record reuse and run the named checks. Keep business acceptance independent of local receipts.
@@ -18,13 +41,13 @@ Use the [shared agent pipeline](docs/guides/agent-pipeline.md) for coordinated i
 
 Do not create custom validators, DTO mappers, CRUD infrastructure, API clients, state-machine engines, scheduling engines, or data-access frameworks when approved packages already cover them.
 
-Before writing feature code, search the repository for existing implementations, approved packages, generator entry points and templates. Look for the same generation contract across features. Record the task ID, reuse decision, canonical inputs, generated artifacts and ownership, remaining custom logic, dependencies, and tests. See [the decision record](docs/architecture/dependency-and-generation-policy.md#principle).
+Before writing feature code, search the repository for existing implementations, approved packages, generator entry points and templates. Look for the same generation contract across features. Record the task ID, reuse decision, canonical inputs, generated artifacts and ownership, remaining custom logic, dependencies, and tests. See [the decision record](docs/architecture/generation/dependency-and-generation-policy.md#principle).
 
-For a reusable template, specify its stable ID and version, pinned engine and dependencies, typed input contract, output manifest, ownership and extension points, supported profiles, and test fixtures. Verify deterministic output, builds, preservation of custom files, and independent business acceptance with representative inputs. Propose changes to shared templates for review, test existing consumers, and register the verified version with evidence. See [the template protocol](docs/architecture/dependency-and-generation-policy.md#template-protocol).
+For a reusable template, specify its stable ID and version, pinned engine and dependencies, typed input contract, output manifest, ownership and extension points, supported profiles, and test fixtures. Verify deterministic output, builds, preservation of custom files, and independent business acceptance with representative inputs. Propose changes to shared templates for review, test existing consumers, and register the verified version with evidence. See [the template protocol](docs/architecture/generation/dependency-and-generation-policy.md#template-protocol).
 
 ## Canonical contract and generation order
 
-- Keep execution Flow, entity lifecycle Workflow and build-time GenerationPlan distinct. Add execution Flow to the existing typed IR, not a second compiler or UI-only schema. See [the versioned contract](docs/architecture/v2-flow-upgrade.md#flow-10-current-runnable-slice).
+- Keep execution Flow, entity lifecycle Workflow and build-time GenerationPlan distinct. Add execution Flow to the existing typed IR, not a second compiler or UI-only schema. See [the versioned contract](docs/architecture/platform/v2-flow-upgrade.md#flow-10-current-runnable-slice).
 
 - Treat versioned Business Definition / Business IR as the canonical specification for generated features, rules, stable IDs, and acceptance scenarios.
 - Generate from validated, typed Business IR or a contract derived from it. Translate requirements into the versioned definition before using them as generation input.
@@ -58,7 +81,7 @@ Prefer five runtime layers for the platform and generated apps. Put UI in Studio
 ## Dependency and release discipline
 
 - Use the pinned pnpm version and checked-in pnpm locks for Studio, quality tools and generated apps. Install with the frozen lockfile and keep lifecycle scripts disabled; use the shared pnpm store. .NET uses its own NuGet cache.
-- Follow `docs/architecture/oss-first-adr.md` for permitted licenses and template-license exceptions. Audit transitive dependencies and record pinned versions.
+- Follow `docs/architecture/generation/oss-first-adr.md` for permitted licenses and template-license exceptions. Audit transitive dependencies and record pinned versions.
 - Prefer exact package versions and lockfiles; add dependencies only to projects that use them. Do not copy or compile sources in `.references/` into BusinessForge as dependencies; that directory is for reference clones only.
 - Separate build-time tools from runtime dependencies; deploy published Release artifacts rather than repository clones or build caches.
 - Run focused tests (unit/integration/E2E as appropriate) and `bash scripts/verify.sh` before committing. Review the staged changes and include the task ID in the commit. Verify the revision intended for publication, obtain maintainer review, and use a fast-forward update to `main`.
@@ -78,4 +101,4 @@ Prefer five runtime layers for the platform and generated apps. Put UI in Studio
 
 Use the shared BusinessForge worktree for project documentation. Start from the [documentation index](docs/README.md) and link to the same guides from agent-specific notes. When agents share the checkout, coordinate edits to the same file and stage only the changes for your task.
 
-See the [dependency-first generation guide](docs/architecture/dependency-and-generation-policy.md) for the capability matrix, implementation priorities, and acceptance gates.
+See the [dependency-first generation guide](docs/architecture/generation/dependency-and-generation-policy.md) for the capability matrix, implementation priorities, and acceptance gates.

@@ -1,6 +1,6 @@
 # BusinessForge upgrade using businessfore_v2 as a reference
 
-> Historical implementation notes below may refer to retired Python tools. Use the current [CLI reference](../guides/cli.md) and check source before running older examples.
+> Historical implementation notes below may refer to retired Python tools. Use the current [CLI reference](../../guides/cli.md) and check source before running older examples.
 
 Audit base: BusinessForge `38b88875195b26f2faf17635189b97005581ea22`; local
 businessfore_v2 `bd7a525ecbae946f0864203eae40795bd1658357`. Both main checkouts
@@ -19,7 +19,7 @@ pinned local reference revision. No reference build was run.
 | Test/impact | `RevisionDiffer`, `MigrationRiskClassifier`, actual Release verifier; generated-app reports `NotRun` unless backed by real execution | `impact-analyzer.ts`, `ir-diff.ts`, `test-profile-runner.ts`; some probes run tools, others report simulated/hardcoded results | REUSE typed diff and real commands. ADAPT evidence format, IMPLEMENT impact graph, capability checks and test receipts. Never import simulated results as Passed. |
 | Studio | `ProjectWorkbench` and `GenerationExplorer` exist | `FlowBuilderView.tsx` has canvas/draft/trace patterns | ADAPT UX when official graph contracts are ready; keep React and shared session client. No separate UI Flow model. |
 | MCP | No production MCP server in main | `mcp-service.ts` scopes a custom JSON-RPC tool registry | ADAPT tool/authorization behavior; IMPLEMENT over existing .NET application services, no Node server. |
-| Publisher | The publishing contract requires an approved, verified SHA; see the [GitHub guide](../operations/github-publication.md) | v2 publisher/tests describe leases and receipts | REUSE exact-SHA/no-force protection. IMPLEMENT GitHub App configuration, scoped authorization and audit/retry only after verification. |
+| Publisher | The publishing contract requires an approved, verified SHA; see the [GitHub guide](../../operations/github-publication.md) | v2 publisher/tests describe leases and receipts | REUSE exact-SHA/no-force protection. IMPLEMENT GitHub App configuration, scoped authorization and audit/retry only after verification. |
 
 ## Target ownership and dependency order
 
@@ -92,10 +92,10 @@ legacy Flow 1.0 manifests.
 ## Model/view inventory and generation
 
 The same JSON manifest format drives
-[`forge_factory_views.json`](../../business/internal/forge_factory_views.json);
+[`forge_factory_views.json`](../../../business/internal/forge_factory_views.json);
 its optional fields describe **read-only model/view prototypes**, not the
 canonical execution types or a new database for BusinessForge itself. A
-[demo fixture](../../business/fixtures/forge_factory_views.json) labels every row
+[demo fixture](../../../business/fixtures/forge_factory_views.json) labels every row
 Prototype; no generated test, MCP tool or publish receipt is fabricated.
 
 | Surface | Models used for script-driven prototype |

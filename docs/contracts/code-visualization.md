@@ -88,7 +88,7 @@ Giữ selection theo graph node ID giữa tab ở cùng revision, kể cả khi 
 
 ## V-05
 
-**Đề xuất:** `src/BusinessForge.Studio/src/features/graph/ImpactPanel.tsx` gọi service đã được Control API kiểm scope; không dùng trực tiếp đường dẫn người dùng gửi. Phụ thuộc V-03. Tham chiếu [quy tắc visualization hiện tại](../architecture/visualization.md).
+**Đề xuất:** `src/BusinessForge.Studio/src/features/graph/ImpactPanel.tsx` gọi service đã được Control API kiểm scope; không dùng trực tiếp đường dẫn người dùng gửi. Phụ thuộc V-03. Tham chiếu [quy tắc visualization hiện tại](../architecture/platform/visualization.md).
 
 ```text
 GetImpactAsync(request: ImpactQuery, scope: AuthorizedProjectScope, ct) -> Task<ImpactSet>

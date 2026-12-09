@@ -3,11 +3,11 @@
 ## Verified implementation state
 
 - Control API provides workspace authentication and authorization, the project registry, PostgreSQL-backed job persistence, generation endpoints, and artifact storage.
-- ModelGen validates v1 manifests, compiles supported contracts into typed Business IR, emits C# and TypeScript models, and exposes IR, EF metadata, and generation plan previews. [Business schema](business-schema.md) · [MSBuild targets](../guides/generation-and-msbuild.md)
-- `GenerationWorker` handles claims, leases, retries, cancellation, and stale-attempt fencing. The default executor publishes the pinned manifest. The opt-in starter executor uses pinned manifest, architecture profile, and toolchain snapshots to build and export starter source. [Worker setup](../guides/cli.md#application-factory-cli)
-- Starter generation emits a standalone .NET/React solution with EF source and supported read-only features. The export includes architecture and Release build evidence when verified. Generated business acceptance tests and production readiness remain open. [Starter CLI](../guides/cli.md#application-factory-cli)
+- ModelGen validates v1 manifests, compiles supported contracts into typed Business IR, emits C# and TypeScript models, and exposes IR, EF metadata, and generation plan previews. [Business schema](../business/business-schema.md) · [MSBuild targets](../../guides/generation-and-msbuild.md)
+- `GenerationWorker` handles claims, leases, retries, cancellation, and stale-attempt fencing. The default executor publishes the pinned manifest. The opt-in starter executor uses pinned manifest, architecture profile, and toolchain snapshots to build and export starter source. [Worker setup](../../guides/cli.md#application-factory-cli)
+- Starter generation emits a standalone .NET/React solution with EF source and supported read-only features. The export includes architecture and Release build evidence when verified. Generated business acceptance tests and production readiness remain open. [Starter CLI](../../guides/cli.md#application-factory-cli)
 
-Use the five runtime layers for platform features and generated applications. The blueprint maps each responsibility to its source project. [Five runtime layers](engine-blueprint.md#five-runtime-layers) · [Source ownership map](engine-blueprint.md#platform-source-map)
+Use the five runtime layers for platform features and generated applications. The blueprint maps each responsibility to its source project. [Five runtime layers](../engine-blueprint.md#five-runtime-layers) · [Source ownership map](../engine-blueprint.md#platform-source-map)
 
 ## Platform separation
 
@@ -65,4 +65,4 @@ The first supported profile is Modular Monolith + Clean Architecture + DDD tacti
 
 Reuse NJsonSchema, Scriban, EF Core/Npgsql, dotnet-ef, ASP.NET Core OpenAPI, NSwag, FluentValidation, Stateless, Mapster, Roslyn/MSBuild, Refine, NUnit/xUnit, Testcontainers and Playwright where fit and license-approved. BusinessForge owns the business IR, architecture profile, semantic mapping, safe regeneration, conformance rules and acceptance mapping.
 
-See the target pipeline and ownership contract in the [Architecture Engine design](engine-blueprint.md).
+See the target pipeline and ownership contract in the [Architecture Engine design](../engine-blueprint.md).

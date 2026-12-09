@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BusinessForge.Engine.Quality;
 using FluentAssertions;
 using Xunit;
@@ -81,6 +82,118 @@ public sealed class AgentPipelinePortTests : IDisposable
                 Path.Combine(Root, "alias/new"), Path.Combine(Root, "old")));
         BusinessForge.Engine.Generation.GenerationPathPolicy.RequireNewTreeOutsidePrevious(
             Path.Combine(Root, "new"), Path.Combine(Root, "old"));
+    }
+
+    [Fact]
+    public void Triage_reviews_a_known_draft_without_creating_a_run()
+    {
+        Write("tasks/tasks.json", """{"tasks":[{"id":"TEST-001","title":"Completed","status":"DONE"}]}""");
+        Write("config/agent-pipeline/tool-registry.json", """
+            {"specReviews":[{"id":"TEST-UI","kind":"docs","directory":"docs/review"}]}
+            """);
+        foreach (var name in new[] { "task-contract", "reuse-decision", "test-spec" })
+            Write($"docs/review/{name}.md", "# TEST-UI\nStatus: DRAFT");
+        var next = PipelineTriage.Read(Root);
+        next.Status.Should().Be("NEEDS_SPEC_REVIEW");
+        next.Spec!.CheckedFiles.Should().Be(3);
+        next.Spec.Errors.Should().BeEmpty();
+        Directory.Exists(Path.Combine(Root, ".businessforge")).Should().BeFalse();
+
+        Write("docs/review/frontend-spec.md", "# Irrelevant extra file");
+        Write("docs/review/test-spec.md", "# TEST-UI\n[TODO]");
+        PipelineTriage.Read(Root, "TEST-UI").Status.Should().Be("SPEC_STRUCTURE_BLOCKED");
+        Assert.Throws<ArgumentException>(() => PipelineTriage.Read(Root, "UNLISTED"));
+    }
+
+    [Fact]
+    public void Triage_surfaces_queue_without_claiming_the_task()
+    {
+        Write("tasks/tasks.json", """{"tasks":[{"id":"TEST-001","title":"Open","status":"TODO"}]}""");
+        var next = PipelineTriage.Read(Root);
+        next.Status.Should().Be("CHECK_TASK_APPROVAL");
+        next.Next.Should().Contain("show TEST-001");
+        next.Spec.Should().BeNull();
+        Directory.Exists(Path.Combine(Root, ".businessforge")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Discover_returns_a_bounded_number_of_paths_and_reports_omissions()
+    {
+        Cli.Initialize("TEST-001", "docs", "codex", null);
+        for (var i = 0; i < 14; i++)
+            Write($"docs/hit-{i}.md", "DistinctFixtureMatch");
+        Git("add", "docs");
+
+        using var narrow = JsonDocument.Parse(Cli.Discover("TEST-001", "DistinctFixtureMatch", 2));
+        narrow.RootElement.GetProperty("paths").GetArrayLength().Should().Be(2);
+        narrow.RootElement.GetProperty("matched").GetInt32().Should().Be(14);
+        narrow.RootElement.GetProperty("omitted").GetInt32().Should().Be(12);
+
+        using var defaults = JsonDocument.Parse(Cli.Discover("TEST-001", "DistinctFixtureMatch"));
+        defaults.RootElement.GetProperty("paths").GetArrayLength().Should().Be(12);
+        Assert.Throws<ArgumentException>(() => Cli.Discover("TEST-001", " "));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Cli.Discover("TEST-001", "Test", 51));
+    }
+
+
+    [Fact]
+    public void Triage_reports_dirty_work_separately_from_a_done_registry()
+    {
+        Write("tasks/tasks.json", """{"tasks":[{"id":"TEST-001","title":"Completed","status":"DONE"}]}""");
+        Write("config/agent-pipeline/tool-registry.json", """
+            {"specReviews":[
+                {"id":"TEST-UI","kind":"docs","directory":"docs/review"},
+                {"id":"TEST-GATE","kind":"docs","directory":"docs/gate"}
+            ]}
+            """);
+        foreach (var name in new[] { "task-contract", "reuse-decision", "test-spec" })
+            Write($"docs/review/{name}.md", "# TEST-UI\nStatus: DRAFT");
+        Write("docs/gate/task-contract.md", "# TEST-GATE\nStatus: APPROVED");
+        Git("add", "tasks", "config", "docs");
+        Git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "register");
+        Git("update-ref", "refs/remotes/origin/fixture", "HEAD^");
+        var branch = LocalToolProcess.Run("git", ["branch", "--show-current"], Root).Stdout.Trim();
+        Git("config", $"branch.{branch}.remote", "origin");
+        Git("config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
+        Git("config", $"branch.{branch}.merge", "refs/heads/fixture");
+        Write("README.md", "# Staged");
+        Git("add", "README.md");
+        Write("README.md", "# Unstaged");
+        Write("untracked.txt", "x");
+
+        var json = JsonSerializer.SerializeToElement(PipelineTriage.Read(Root), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        json.GetProperty("queue").GetProperty("open").GetInt32().Should().Be(0);
+        json.TryGetProperty("git", out var git).Should().BeTrue("a DONE registry is not a clean checkout");
+        git.GetProperty("stagedEntries").GetInt32().Should().Be(1);
+        git.GetProperty("unstagedEntries").GetInt32().Should().Be(1);
+        git.GetProperty("untrackedEntries").GetInt32().Should().Be(1);
+        git.GetProperty("aheadOfCachedUpstream").GetInt32().Should().Be(1);
+        git.GetProperty("behindCachedUpstream").GetInt32().Should().Be(0);
+        git.GetProperty("comparedAgainst").GetString().Should().Be("CACHED_UPSTREAM");
+        var specs = json.GetProperty("specReviews").GetProperty("items");
+        specs[0].GetProperty("declaredStatus").GetString().Should().Be("DRAFT");
+        specs[1].GetProperty("declaredStatus").GetString().Should().Be("APPROVED");
+        json.GetRawText().Should().NotContain("untracked.txt");
+    }
+
+    [Fact]
+    public void Triage_reports_git_only_work_and_does_not_invent_an_upstream()
+    {
+        Write("tasks/tasks.json", """{"tasks":[]}""");
+        Write("config/agent-pipeline/tool-registry.json", """{"specReviews":[]}""");
+        Git("add", "tasks", "config");
+        Git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "empty");
+        PipelineTriage.Read(Root).Status.Should().Be("NO_ACTIONABLE_TASK");
+        Git("mv", "docs/contracts/README.md", "docs/contracts/renamed file.md");
+        Write("untracked.txt", "x");
+        var json = JsonSerializer.SerializeToElement(PipelineTriage.Read(Root), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        json.GetProperty("status").GetString().Should().Be("LOCAL_WORK_REVIEW");
+        var git = json.GetProperty("git");
+        git.GetProperty("stagedEntries").GetInt32().Should().Be(1);
+        git.GetProperty("untrackedEntries").GetInt32().Should().Be(1);
+        git.GetProperty("aheadOfCachedUpstream").ValueKind.Should().Be(JsonValueKind.Null);
+        git.GetProperty("comparedAgainst").GetString().Should().Be("UNKNOWN_UPSTREAM");
     }
 
     private void Write(string relative, string data)

@@ -6,7 +6,7 @@ This blueprint describes the current application starter pipeline and the
 remaining work to release independently buildable and testable applications
 from a versioned Business Definition. The original design was reviewed against
 `6be7d603b2320122ad583d982b2b117eba317b1d`. Use the task registry for current
-status and acceptance receipts. [Current architecture](system-architecture.md#verified-implementation-state) · [Task registry](../../tasks/README.md) · [Implementation contracts](../contracts/README.md)
+status and acceptance receipts. [Current architecture](platform/system-architecture.md#verified-implementation-state) · [Task registry](../../tasks/README.md) · [Implementation contracts](../contracts/README.md)
 
 ## 1. Product goal
 
@@ -50,7 +50,7 @@ independently. [AR-05 acceptance](../contracts/backend-generation.md#ar-05) · [
 Deployment, dependency direction, domain modeling and presentation are
 independent choices. A profile becomes supported when its adapters,
 conformance rules and Release acceptance are verified.
-[Profile catalog](../../business/architecture/profiles) · [v2 profile decisions](v2-flow-upgrade.md#phase-0-implementation-mapping)
+[Profile catalog](../../business/architecture/profiles) · [v2 profile decisions](platform/v2-flow-upgrade.md#phase-0-implementation-mapping)
 
 ## 4. Architecture boundaries
 
@@ -135,6 +135,8 @@ commands live under bootstrap, generation, quality or operations.
 Shared repository resolution lives in `scripts/lib/`. Domain rules
 and test selection remain in their .NET owners.
 
+[Proposed UI architecture and design system](ui/README.md) extends this blueprint for the three separate presentation surfaces; it does not replace the runtime or generator contracts.
+
 ## 5. First supported architecture profile
 
 
@@ -215,7 +217,7 @@ ModelGen owns validation, binding, canonical serialization and typed diffs.
 Execution **Flow** describes business actions, entity lifecycle **Workflow**
 describes state transitions, and **GenerationPlan** orders build-time work.
 Each has its own validation and execution semantics. Use the existing callable
-registry and stable feature and rule IDs as inputs. [Business contracts](business-schema.md) · [Flow contract](v2-flow-upgrade.md#flow-10-current-runnable-slice)
+registry and stable feature and rule IDs as inputs. [Business contracts](business/business-schema.md) · [Flow contract](platform/v2-flow-upgrade.md#flow-10-current-runnable-slice)
 
 ### 8.2 Profile resolution and planning
 
@@ -223,7 +225,7 @@ The Domain catalog resolves exact job snapshots. ModelGen validates the profile
 for compilation and owns `GenerationPlanCompiler`. Both use the same
 versioned profile and toolchain sources. A new profile needs adapters for
 its advertised capabilities, stable plan fixtures and an independent Release
-check. [Dependency-first policy](dependency-and-generation-policy.md)
+check. [Dependency-first policy](generation/dependency-and-generation-policy.md)
 
 ### 8.3 Adapter execution · AR-03
 
@@ -275,7 +277,7 @@ Use maintained, pinned and license-approved libraries and supported framework
 generators first. Evaluate Scriban for repeated source templates with stable
 input and ownership contracts. Record dependency decisions and audit
 transitive licenses before using an upstream template.
-[OSS policy](oss-first-adr.md) · [Template protocol](dependency-and-generation-policy.md#template-protocol) · [Dependency audit](../../src/BusinessForge.Engine/Quality/DependencyAuditor.cs)
+[OSS policy](generation/oss-first-adr.md) · [Template protocol](generation/dependency-and-generation-policy.md#template-protocol) · [Dependency audit](../../src/BusinessForge.Engine/Quality/DependencyAuditor.cs)
 
 ## 10. MSBuild and local entry points
 
@@ -331,4 +333,4 @@ Flow 1.0 validation and fixture simulation use the canonical Business IR.
 Flow 1.1 validates supported parallel group shapes. The standalone starter
 rejects manifests with executable Business Flow declarations. Additional
 profiles and runtime operators require their own adapters and acceptance
-evidence. [Flow contract and upgrade audit](v2-flow-upgrade.md)
+evidence. [Flow contract and upgrade audit](platform/v2-flow-upgrade.md)
