@@ -520,16 +520,16 @@
       "id": "BE-05",
       "phase": "P3",
       "title": "Workflow to typed C# state transitions",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-05"
       ],
       "acceptance": "Use Stateless for state/trigger/guard/entry-exit behavior and graph export; custom adapter maps BusinessForge workflow definitions to typed state machine configuration.",
-      "notes": "Implemented pure typed C# workflow transition emitter for unguarded workflows, including terminal-state error and invalid-trigger result. Guarded workflows are not emitted and return UNSUPPORTED_WORKFLOW_GUARD. Generated CRM smoke compiles the workflow output. Remaining: Stateless adapter parity, guard registry, aggregate persistence/transaction and workflow execution tests.",
+      "notes": "Stateless generated Domain/DOT, fail-closed typed guards (bd69b4d, 63b9ea4); verified standalone EF PostgreSQL store (418bebd5c7ca755e0d9ef232ce9374e4ba8b519b) checks authorization first and uses xmin. Real CRM Release: New to Qualified, LEAD_TERMINAL, same-version race 1 applied/1 conflict, stale replay does not invoke guard; failed audit insert rolls state back, one audit event committed. No HTTP endpoint, production DB migration or dispatch; EX-07 owns dispatch. See docs/merlin/tasks/BE-05.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-05.md",
-        "entry": "src/BusinessForge.ModelGen/StateMachineEmitter.cs",
-        "entryInSnapshot": false,
+        "entry": "scripts/stateless_workflow_emitter.py",
+        "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Qualify từ New thành Qualified; cùng trigger ở Converted trả lỗi định nghĩa; hai request đua chỉ một state change."
       }
