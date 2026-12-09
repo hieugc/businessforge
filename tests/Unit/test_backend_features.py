@@ -58,7 +58,8 @@ class ActionContractTests(unittest.TestCase):
         self.assertIn("IBusinessActionHandlerRegistry", source)
         registration = emit_action_registration(actions)
         self.assertIn("AddAssignLeadHandler<THandler>", registration)
-        self.assertIn("GetRequiredService<IAssignLeadHandler>", registration)
+        self.assertIn("AddScoped<IBusinessActionHandlerDescriptor, THandler>()", registration)
+        self.assertNotIn("AddScoped<IAssignLeadHandler", registration)
         self.assertIn("IBusinessActionHandler", source)
         self.assertNotIn("MapPost", source)
 

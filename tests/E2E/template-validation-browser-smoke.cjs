@@ -1,21 +1,15 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const os = require('node:os');
 const path = require('node:path');
-const {pathToFileURL} = require('node:url');
+const {serveFixture} = require('./generated-frontend-fixture.cjs');
 
 (async () => {
   const source = await fs.realpath(path.resolve(process.argv[2], 'frontend'));
-  const root = path.resolve(__dirname, '../..');
-  const {createServer} = await import(pathToFileURL(path.join(root, 'src/BusinessForge.Studio/node_modules/vite/dist/node/index.js')));
   const {chromium} = require(process.env.BF_SMOKE_PLAYWRIGHT_MODULE || 'playwright');
-  const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bf-validation-browser-'));
-  let vite, browser;
+  let server, browser;
   try {
-    vite = await createServer({root: source, cacheDir, configFile:false, logLevel:'error',
-      server:{host:'127.0.0.1', port:0, fs:{allow:[source, path.join(root,'src/BusinessForge.Studio')]}}});
-    await vite.listen();
-    const base = vite.resolvedUrls.local[0];
+    server = await serveFixture(source);
+    const {base} = server;
     browser = await chromium.launch({headless:true});
     const listRoute='#/resources/FORGE.TEMPLATES.LIST';
     const createRoute=listRoute+'/new';
@@ -25,11 +19,18 @@ const {pathToFileURL} = require('node:url');
       const page = await browser.newPage();
       const diagnostics = [];
       page.on('pageerror', error => diagnostics.push(error.message));
+      page.on('response', response => {
+        if (new URL(response.url()).pathname.startsWith('/api/')) diagnostics.push(response.status()+' '+new URL(response.url()).pathname);
+      });
       page.on('requestfailed', request => diagnostics.push(request.url()+': '+request.failure()?.errorText));
-      await page.route('**/*', async route => {
+      await page.route('**/api/**', async route => {
         const url = new URL(route.request().url());
         if (url.origin !== new URL(base).origin) return route.abort();
-        if (!url.pathname.startsWith('/api/')) return route.continue();
+        if (url.pathname === '/api/_businessforge/resource-capabilities') {
+          assert.equal(route.request().headers().authorization,'Bearer '+token);
+          return route.fulfill({json:{workspaceId:'5f62c995-90c8-4e76-b1fb-28bf512028ac',revision:'a'.repeat(64),
+            entries:[{featureId:'FORGE.TEMPLATES.LIST',action:'List',allowed:true}]}});
+        }
         assert.equal(url.pathname, '/api/templates');
         assert.equal(route.request().headers().authorization, 'Bearer ' + token);
         if (route.request().method() === 'GET') return route.fulfill({json:{items,total:items.length,page:1,pageSize:25,canCreate:token==='editor'}});
@@ -86,7 +87,6 @@ const {pathToFileURL} = require('node:url');
     console.log('PASS: Viewer deep link denied; Editor new route/back; local and API validation; successful create returns to refreshed list.');
   } finally {
     if (browser) await browser.close();
-    if (vite) await vite.close();
-    await fs.rm(cacheDir,{recursive:true,force:true});
+    if (server) await server.close();
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});

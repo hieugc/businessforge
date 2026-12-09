@@ -51,6 +51,15 @@ class RuntimeGenerationTests(unittest.TestCase):
         source = emit_query_endpoints(ir, queries)
         self.assertIn('e.OwnerId == actorId', source)
         self.assertIn('FindFirst("sub")', source)
+        self.assertIn('validActor && (user.IsInRole("Viewer"))', source)
+
+    def test_resource_capability_route_is_reserved_and_absent_when_no_queries(self):
+        ir = fixture()
+        self.assertNotIn('resource-capabilities',emit_query_endpoints(ir,[]))
+        ir["features"][0]["api"]["path"] = "/api/_BusinessForge/resource-capabilities"
+        queries,_ = compile_queries(ir)
+        with self.assertRaisesRegex(ValueError,"reserved resource capabilities"):
+            emit_query_endpoints(ir,queries)
 
     def test_custom_and_undeclared_steps_are_not_executed(self):
         ir = fixture()

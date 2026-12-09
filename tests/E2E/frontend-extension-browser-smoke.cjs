@@ -1,46 +1,63 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {realpath}=require('node:fs/promises');
-const {pathToFileURL}=require('node:url');
+const {serveFixture}=require('./generated-frontend-fixture.cjs');
 
 (async()=>{
   const app=await realpath(path.resolve(process.argv[2]));
-  const studio=path.resolve(__dirname,'../../src/BusinessForge.Studio');
-  const {createServer}=await import(pathToFileURL(path.join(studio,'node_modules/vite/dist/node/index.js')));
   const {chromium}=require(process.env.BF_SMOKE_PLAYWRIGHT_MODULE || 'playwright');
-  const vite=await createServer({root:app,configFile:false,logLevel:'error',resolve:{alias:{
-    'react-dom':path.join(studio,'node_modules/react-dom'),
-    react:path.join(studio,'node_modules/react')
-  }},server:{host:'127.0.0.1',port:0,fs:{allow:[app,studio]}}});
-  let browser;
+  let server, browser;
   try {
-    await vite.listen();
+    server=await serveFixture(app);
     browser=await chromium.launch({headless:true});
+    const caps = {workspaceId:'5f62c995-90c8-4e76-b1fb-28bf512028ac',revision:'a'.repeat(64),
+      entries:[{featureId:'FORGE.PROFILES.LIST',action:'List',allowed:true}]};
+    const capsUrl = '**/api/_businessforge/resource-capabilities';
     async function viewer(profileKey) {
       const page=await browser.newPage();
+      await page.route(capsUrl, route=>route.fulfill({json:caps}));
       await page.route('**/api/architecture-profiles?*', route=>{
         assert.equal(route.request().headers().authorization,'Bearer fixture-only');
         return route.fulfill({json:{items:[{id:'fixture',profileKey,topology:'ModularMonolith'}],total:1,page:1,pageSize:25}});
       });
-      await page.goto(vite.resolvedUrls.local[0]);
+      await page.goto(server.base);
       await page.getByLabel('Access token from configured identity provider').fill('fixture-only');
       await page.getByRole('button',{name:'Connect'}).click();
       return page;
     }
     const custom=await viewer('fixture');
     await custom.getByText(/Custom profiles:.*Topology/).waitFor();
+    assert.equal(await custom.getByRole('link',{name:'AuditArchitectureProfiles'}).count(),0);
+    await custom.goto(server.base+'#/resources/FORGE.PROFILES.AUDIT');
+    await custom.getByRole('alert').filter({hasText:'not available to your account'}).waitFor();
+    assert.equal(await custom.getByText(/Custom profiles:.*Topology/).count(),0);
+
+    const revoked = await browser.newPage();
+    let permissionCalls = 0;
+    await revoked.route(capsUrl, route=>route.fulfill({json:++permissionCalls===1 ? caps : {...caps,entries:[]}}));
+    await revoked.route('**/api/architecture-profiles?*', route=>route.fulfill({status:403}));
+    await revoked.goto(server.base);
+    await revoked.getByLabel('Access token from configured identity provider').fill('fixture-only');
+    await revoked.getByRole('button',{name:'Connect'}).click();
+    await revoked.getByRole('alert').filter({hasText:'Refresh permissions to continue'}).waitFor();
+    assert.equal(await revoked.getByRole('link',{name:'ListArchitectureProfiles'}).count(),0);
+    assert.equal(permissionCalls,1);
+    await revoked.getByRole('button',{name:'Retry permissions'}).click();
+    await revoked.getByText('No list resources are available to your account.').waitFor();
+    assert.equal(permissionCalls,2);
 
     const broken=await viewer('crash');
     await broken.getByRole('alert').getByText('Custom view unavailable. Showing the default view.').waitFor();
     await broken.getByRole('cell',{name:'ModularMonolith'}).waitFor();
     const mobile=await browser.newPage({viewport:{width:390,height:844}});
-    const base=vite.resolvedUrls.local[0];
+    const base=server.base;
     const id='5b381906-a5d8-416e-a868-d96be1dd50d4';
     const listRoute='#/resources/FORGE.PROFILES.LIST';
     const detailRoute=listRoute+'/'+id;
     let unauthorized=0;
     let allowDetail=false;
     let detailRequests=0;
+    await mobile.route(capsUrl, route=>route.fulfill({json:caps}));
     await mobile.route('**/api/architecture-profiles?*', route=>route.fulfill({json:{items:[],total:0,page:1,pageSize:25}}));
     await mobile.route('**/api/architecture-profiles/'+id, route=>{
       detailRequests++;
@@ -89,6 +106,6 @@ const {pathToFileURL}=require('node:url');
     console.log('PASS: custom view mounts after regeneration; rendering exception returns to default view.');
   } finally {
     if(browser)await browser.close();
-    await vite.close();
+    if(server)await server.close();
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});

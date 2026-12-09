@@ -1,0 +1,45 @@
+public interface IBusinessActionInvariantDescriptor
+{
+    string FeatureId { get; }
+    string RuleId { get; }
+}
+
+public interface IBusinessActionInvariant<in TRequest> : IBusinessActionInvariantDescriptor
+{
+    Task<bool> IsSatisfiedAsync(TRequest request, BusinessActionContext context, CancellationToken cancellationToken);
+}
+
+public sealed record BusinessActionViolation(string RuleId, string Field, string Code, string Message);
+public sealed class BusinessActionValidationException(IReadOnlyList<BusinessActionViolation> violations)
+    : Exception("The action violated one or more business rules.")
+{
+    public IReadOnlyList<BusinessActionViolation> Violations { get; } = violations;
+}
+
+internal sealed record BusinessActionPolicy(bool RequiresValidation,
+    IReadOnlyList<BusinessActionViolation> Rules, IReadOnlyList<string> Unsupported);
+
+internal sealed class GuardedBusinessActionHandler<TRequest, TResponse>(
+    IBusinessActionHandler<TRequest, TResponse> handler,
+    IReadOnlyList<(BusinessActionViolation Rule, IBusinessActionInvariant<TRequest> Check)> checks)
+    : IBusinessActionHandler<TRequest, TResponse>
+{
+    string IBusinessActionHandlerDescriptor.FeatureId => handler.FeatureId;
+
+    public async Task<TResponse> HandleAsync(
+        TRequest request, BusinessActionContext context, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var violations = new List<BusinessActionViolation>();
+        foreach (var (rule, check) in checks)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!await check.IsSatisfiedAsync(request, context, cancellationToken))
+                violations.Add(rule);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (violations.Count != 0)
+            throw new BusinessActionValidationException(violations.AsReadOnly());
+        return await handler.HandleAsync(request, context, cancellationToken);
+    }
+}

@@ -35,6 +35,10 @@ class OpenApiTests(unittest.TestCase):
         self.assertEqual(spec["paths"]["/api/leads"]["get"]["operationId"],"crm_list")
         self.assertEqual(spec["paths"]["/api/leads/{leadId}"]["get"]["operationId"],"crm_read")
         self.assertIn("bearerAuth",spec["components"]["securitySchemes"])
+        capability = spec["paths"]["/api/_businessforge/resource-capabilities"]["get"]
+        self.assertEqual(capability["operationId"],"businessforge_resource_capabilities")
+        self.assertEqual(capability["security"],[{"bearerAuth":[]}])
+        self.assertIn("403",capability["responses"])
         self.assertIn("PageCrmLead",spec["components"]["schemas"])
         self.assertIn("CrmLead",spec["components"]["schemas"])
 

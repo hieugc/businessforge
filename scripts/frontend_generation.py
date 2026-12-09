@@ -63,8 +63,8 @@ type Page =""", 1)
         shell = shell.replace("  const [page,setPage] = useState(1);", """  const [page,setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [createdFor, setCreatedFor] = useState('');""", 1)
-        shell = shell.replace("},[token,query,page,id,notFound]);", "},[token,query,page,id,notFound,reload]);", 1)
-        shell = shell.replace("{/* generated creation surface */}", """{token && query && supportsCreate && id === undefined && (creating ?
+        shell = shell.replace("},[token,query,page,id,listBlocked]);", "},[token,query,page,id,listBlocked,reload]);", 1)
+        shell = shell.replace("{/* generated creation surface */}", """{token && !listBlocked && query && supportsCreate && id === undefined && (creating ?
         <section aria-label="Create record">
           <a href={resourceUrl(query.featureId)}>Back to results</a>
           {data && (data.canCreate ?
@@ -103,7 +103,7 @@ type Page ='''),
         ("  const [detailBusy,setDetailBusy] = useState(false);", '''  const [detailBusy,setDetailBusy] = useState(false);
   const [detailReload,setDetailReload] = useState(0);
   const [updatedRecord,setUpdatedRecord] = useState('');'''),
-        ("},[token,id,detail,notFound]);", "},[token,id,detail,notFound,detailReload]);"),
+        ("},[token,id,detail,detailBlocked]);", "},[token,id,detail,detailBlocked,detailReload]);"),
         ("{/* generated edit surface */}", '''{editOperation && activeDetail && (() => {
           const {etag, canUpdate, data:row} = activeDetail;
           const editable = canUpdate && etag && /^"[a-f0-9]{64}"$/i.test(etag);

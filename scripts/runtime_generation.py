@@ -2,6 +2,8 @@
 import json
 import re
 
+from action_invariant_emitter import action_invariant_policy, emit_invariant_gate
+
 from runtime_api_contracts import emit_openapi_spec, emit_typescript_client, openapi_schema, prefix_type, ts_type
 from runtime_http import compile_details, compile_queries, emit_detail_lines, emit_program, emit_query_endpoints
 from runtime_types import csharp_type, identifier, literal, pascal
@@ -58,7 +60,8 @@ def compile_actions(ir):
                 "handlerInterface": "I" + name + "Handler",
                 "input": properties, "api": api,
                 "steps": list(feature.get("steps") or []),
-                "handlerRegistrationRequired": True, "endpointEnabled": False
+                "handlerRegistrationRequired": True, "endpointEnabled": False,
+                **action_invariant_policy(ir, feature, properties),
             })
         except (KeyError, TypeError, ValueError):
             skipped.append({"featureId":feature_id,"reason":"UNSUPPORTED_ACTION_CONTRACT"})
@@ -83,7 +86,8 @@ def emit_action_contracts(ir, actions):
         "{",
         "    IBusinessActionHandler<TRequest, TResponse> GetRequired<TRequest, TResponse>(string featureId);",
         "}",
-        "public sealed class BusinessActionHandlerRegistry(IEnumerable<IBusinessActionHandlerDescriptor> handlers) : IBusinessActionHandlerRegistry",
+        "public sealed class BusinessActionHandlerRegistry(IEnumerable<IBusinessActionHandlerDescriptor> handlers,",
+        "    IEnumerable<IBusinessActionInvariantDescriptor> invariants) : IBusinessActionHandlerRegistry",
         "{",
         "    private readonly IReadOnlyDictionary<string, IBusinessActionHandlerDescriptor> _handlers = Build(handlers);",
         "    private static IReadOnlyDictionary<string, IBusinessActionHandlerDescriptor> Build(IEnumerable<IBusinessActionHandlerDescriptor> handlers)",
@@ -97,10 +101,30 @@ def emit_action_contracts(ir, actions):
         "    {",
         "        if (!_handlers.TryGetValue(featureId, out var handler)) throw new InvalidOperationException($\"No action handler registered for {featureId}.\");",
         "        if (handler is not IBusinessActionHandler<TRequest, TResponse> typed) throw new InvalidOperationException($\"Action handler contract mismatch for {featureId}.\");",
-        "        return typed;",
+        "        var policy = BusinessActionPolicies.Get(featureId);",
+        '        if (policy.Unsupported.Count != 0 || (policy.RequiresValidation && policy.Rules.Count == 0))',
+        '            throw new InvalidOperationException($"No executable invariant policy for {featureId}.");',
+        "        var registered = new Dictionary<string, IBusinessActionInvariant<TRequest>>(StringComparer.Ordinal);",
+        "        foreach (var invariant in invariants)",
+        "        {",
+        "            if (invariant.FeatureId != featureId) continue;",
+        "            if (invariant is not IBusinessActionInvariant<TRequest> check || !registered.TryAdd(check.RuleId, check))",
+        '                throw new InvalidOperationException($"Duplicate or mismatched action invariant for {featureId}.");',
+        "        }",
+        "        if (registered.Count != policy.Rules.Count)",
+        '            throw new InvalidOperationException($"Incomplete or unexpected action invariants for {featureId}.");',
+        "        var checks = new List<(BusinessActionViolation, IBusinessActionInvariant<TRequest>)>();",
+        "        foreach (var rule in policy.Rules)",
+        "        {",
+        "            if (!registered.TryGetValue(rule.RuleId, out var check))",
+        '                throw new InvalidOperationException($"No action invariant registered for {rule.RuleId}.");',
+        "            checks.Add((rule, check));",
+        "        }",
+        "        return new GuardedBusinessActionHandler<TRequest, TResponse>(typed, checks);",
         "    }",
         "}", ""
     ]
+    lines.extend(emit_invariant_gate(actions))
     for action in actions:
         fields = ", ".join(item["type"] + " " + item["name"] for item in action["input"])
         lines.extend([
@@ -108,6 +132,11 @@ def emit_action_contracts(ir, actions):
             f'public interface {action["handlerInterface"]} : IBusinessActionHandler<{action["requestType"]}, {action["responseType"]}>',
             "{", f'    string IBusinessActionHandlerDescriptor.FeatureId => {literal(action["featureId"])};', "}", ""
         ])
+        if action["invariantRules"]:
+            lines.extend([
+                f'public interface I{action["name"]}Invariant : IBusinessActionInvariant<{action["requestType"]}>',
+                "{", f'    string IBusinessActionInvariantDescriptor.FeatureId => {literal(action["featureId"])};', "}", ""
+            ])
     return "\n".join(lines) + "\n"
 
 
@@ -129,11 +158,19 @@ def emit_action_registration(actions):
             f'    public static IServiceCollection Add{action["name"]}Handler<THandler>(this IServiceCollection services)',
             f'        where THandler : class, {action["handlerInterface"]}',
             "    {",
-            f'        services.AddScoped<{action["handlerInterface"]}, THandler>();',
-            f'        services.AddScoped<IBusinessActionHandlerDescriptor>(provider => provider.GetRequiredService<{action["handlerInterface"]}>());',
+            "        services.AddScoped<IBusinessActionHandlerDescriptor, THandler>();",
             "        return services;",
             "    }"
         ])
+        if action["invariantRules"]:
+            lines.extend([
+                f'    public static IServiceCollection Add{action["name"]}Invariant<TInvariant>(this IServiceCollection services)',
+                f'        where TInvariant : class, I{action["name"]}Invariant',
+                "    {",
+                "        services.AddScoped<IBusinessActionInvariantDescriptor, TInvariant>();",
+                "        return services;",
+                "    }"
+            ])
     lines.extend(["}", ""])
     return "\n".join(lines)
 

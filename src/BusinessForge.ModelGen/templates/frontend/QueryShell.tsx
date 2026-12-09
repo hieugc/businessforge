@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { resources } from './generated/resources';
 import { queries } from './generated/queries';
 import { details } from './generated/details';
-import { ApiError, createApiClient, type Page as ApiPage } from './generated/api-client';
+import { ApiError, createApiClient, resourceCapabilitiesPath, type ResourceCapabilitySnapshot, type Page as ApiPage } from './generated/api-client';
 import { extensionBindings } from './generated/extension-bindings';
 import { resolveExtension } from './extension-contracts';
 import { ExtensionBoundary } from './extensionRegistry';
@@ -15,7 +15,7 @@ type EditOperation = {readFeatureId:string;fields:readonly {name:string;wireName
 const editOperations: readonly EditOperation[] = [];
 function readRoute(): Route | null {
   const hash = window.location.hash;
-  if (!hash || hash === '#/') return {featureId:queries[0]?.featureId ?? ''};
+  if (!hash || hash === '#/') return {featureId:''};
   const match = /^#\/resources\/([^/]+)(?:\/([^/]+)(\/edit)?)?$/.exec(hash);
   if (!match) return null;
   try {
@@ -29,9 +29,39 @@ function readRoute(): Route | null {
 function resourceUrl(featureId:string,id?:string, edit=false) {
   return '#/resources/'+encodeURIComponent(featureId)+(id === undefined ? '' : '/'+encodeURIComponent(id)+(edit ? '/edit' : ''));
 }
+function readCapabilities(value:unknown): ResourceCapabilitySnapshot {
+  if (!value || typeof value !== 'object' || !('workspaceId' in value) || typeof value.workspaceId !== 'string' ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value.workspaceId) ||
+      !('revision' in value) || typeof value.revision !== 'string' || !/^[a-f0-9]{64}$/.test(value.revision) ||
+      !('entries' in value) || !Array.isArray(value.entries)) throw new Error('Invalid resource capability snapshot');
+  const entries = value.entries;
+  if (!entries.every((entry:unknown)=>entry && typeof entry === 'object' && 'featureId' in entry &&
+    typeof entry.featureId === 'string' && 'action' in entry && entry.action === 'List' &&
+    'allowed' in entry && entry.allowed === true)) throw new Error('Invalid resource capability entry');
+  return {workspaceId:value.workspaceId,revision:value.revision,entries};
+}
+
 function App() {
   const [token,setToken] = useState('');
   const [draft,setDraft] = useState('');
+  const [capabilities,setCapabilities] = useState<{token:string;snapshot:ResourceCapabilitySnapshot}|null>(null);
+  const [capabilityError,setCapabilityError] = useState('');
+  const [capabilityReload,setCapabilityReload] = useState(0);
+  useEffect(()=>{
+    setCapabilities(null);
+    setCapabilityError('');
+    if (!token || !queries.length) return;
+    const controller = new AbortController();
+    createApiClient('',()=>token).request<unknown>(resourceCapabilitiesPath,{method:'GET'},controller.signal)
+      .then(readCapabilities)
+      .then(snapshot=>{if(!controller.signal.aborted) setCapabilities({token,snapshot});})
+      .catch(error=>{
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.status === 401) setToken('');
+        else setCapabilityError('Could not load resource permissions.');
+      });
+    return ()=>controller.abort();
+  },[token,capabilityReload]);
   const [route,setRoute] = useState(readRoute);
   const menu = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -47,7 +77,9 @@ function App() {
   const [detailError,setDetailError] = useState('');
   const [detailBusy,setDetailBusy] = useState(false);
   const [busy,setBusy] = useState(false);
-  const query = queries.find(q => q.featureId === route?.featureId);
+  const capabilityReady = Boolean(token && capabilities?.token === token);
+  const visibleQueries = capabilityReady ? queries.filter(q=>capabilities?.snapshot.entries.some(entry=>entry.featureId===q.featureId)) : [];
+  const query = route?.featureId ? queries.find(q=>q.featureId===route.featureId) : route ? visibleQueries[0] : undefined;
   const detailForEntity = details.find(d => d.entity === query?.entity);
   const detail = route?.id === undefined ? undefined : detailForEntity;
   const id = route?.id;
@@ -59,22 +91,32 @@ function App() {
   const creating = route?.create === true;
   const supportsCreate = !!query && createPaths.includes(query.path);
   const notFound = !route || (!!route.featureId && (!query || (id !== undefined && !detail) || (creating && !supportsCreate) || (editing && !editOperation)));
-  useEffect(() => setPage(1),[route?.featureId]);
+  const listDenied = Boolean(capabilityReady && query && id === undefined && !visibleQueries.includes(query));
+  const listBlocked = !capabilityReady || listDenied || notFound;
+  const detailBlocked = !capabilityReady || notFound;
+  useEffect(() => setPage(1),[query?.featureId]);
   useEffect(() => {
     setListResult(null); setError(''); setBusy(false);
-    if (!token || !query || notFound || id !== undefined) return;
+    if (!token || !query || listBlocked || id !== undefined) return;
     const controller = new AbortController();
     setBusy(true);
     const client = createApiClient('', () => token);
     client.request<Page>(query.path+'?page='+page+'&pageSize=25', {method:'GET'}, controller.signal)
       .then(result => {if(!controller.signal.aborted) setListResult({featureId:query.featureId,page,data:result});})
-      .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) setToken(''); setError(String(err)); }})
+      .catch(err => {
+        if (controller.signal.aborted) return;
+        if (err instanceof ApiError && err.status === 401) setToken('');
+        else if (err instanceof ApiError && err.status === 403) {
+          setCapabilities(null);
+          setCapabilityError('Resource access changed. Refresh permissions to continue.');
+        } else setError(String(err));
+      })
       .finally(() => {if(!controller.signal.aborted) setBusy(false);});
     return () => controller.abort();
-  },[token,query,page,id,notFound]);
+  },[token,query,page,id,listBlocked]);
   useEffect(() => {
     setDetailResult(null); setDetailError(''); setDetailBusy(false);
-    if (!token || id === undefined || !detail || notFound) return;
+    if (!token || id === undefined || !detail || detailBlocked) return;
     const controller = new AbortController();
     setDetailBusy(true);
     const path = detail.path.replace('{' + detail.routeParameter + '}', encodeURIComponent(id));
@@ -91,7 +133,7 @@ function App() {
       .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) setToken(''); setDetailError(String(err)); }})
       .finally(() => {if(!controller.signal.aborted) setDetailBusy(false);});
     return () => controller.abort();
-  },[token,id,detail,notFound]);
+  },[token,id,detail,detailBlocked]);
   const columns = query?.fields ?? [];
   function cell(value:unknown) {
     if (value == null) return '—';
@@ -107,7 +149,7 @@ function App() {
             <a href={resourceUrl(query.featureId,String(row[detailForEntity.primaryKey[0].toLowerCase()+detailForEntity.primaryKey.slice(1)]))}>View</a>}</td>}</tr>)}</tbody>
         </table></div>
       </section>;
-  const links = (onNavigate?:()=>void) => queries.map(q=><a key={q.featureId} href={resourceUrl(q.featureId)}
+  const links = (onNavigate?:()=>void) => visibleQueries.map(q=><a key={q.featureId} href={resourceUrl(q.featureId)}
     aria-current={query===q ? 'page' : undefined} onClick={onNavigate}>{q.name}</a>);
   return <div className="bf-query-shell">
     <style>{`
@@ -141,15 +183,19 @@ function App() {
     <p>Read-only business query starter. Mutations are not enabled.</p>
     {notFound && <section><h2>Resource not found</h2><a href="#/">Back to resources</a></section>}
     {queries.length>0 && <section>
-      {token ? <button onClick={()=>{setToken('');setListResult(null);}}>Sign out</button> :
-      <form onSubmit={e=>{e.preventDefault();setToken(draft.trim());setDraft('');setPage(1);}}>
+      {token ? <button onClick={()=>{setToken('');setListResult(null);setCapabilities(null);}}>Sign out</button> :
+      <form onSubmit={e=>{e.preventDefault();setToken(draft.trim());setCapabilities(null);setDraft('');setPage(1);}}>
         <label>Access token from configured identity provider <input type="password" value={draft} onChange={e=>setDraft(e.target.value)} required autoComplete="off"/></label>
         <button>Connect</button>
       </form>}
+      {token && capabilityError && <div><p role="alert">{capabilityError}</p><button onClick={()=>setCapabilityReload(n=>n+1)}>Retry permissions</button></div>}
+      {token && !capabilityReady && !capabilityError && <p role="status">Loading resource permissions…</p>}
+      {listDenied && <p role="alert">This resource is not available to your account.</p>}
+      {capabilityReady && route?.featureId === '' && !visibleQueries.length && <p>No list resources are available to your account.</p>}
       {/* generated creation surface */}
       {busy && <p role="status">Loading…</p>}
       {error && <p role="alert">{error}</p>}
-      {token && !notFound && id !== undefined && detail && query && <section>
+      {token && !detailBlocked && id !== undefined && detail && query && <section>
         <a href={resourceUrl(query.featureId)}>Back to results</a><h2>{editing ? 'Edit record' : detail.name}</h2>
         {detailBusy && <p role="status">Loading detail…</p>}{detailError && <p role="alert">{detailError}</p>}
         {/* generated edit surface */}
@@ -158,20 +204,20 @@ function App() {
             <DetailExtension resource={detail.entity} id={id} row={detailData} />
           </ExtensionBoundary> : defaultDetail)}
       </section>}
-      {token && data && query && id === undefined && !creating && (ListExtension ?
+      {token && !listBlocked && data && query && id === undefined && !creating && (ListExtension ?
         <ExtensionBoundary key={query.featureId+':'+data.page} fallback={defaultList}>
           <ListExtension resource={query.entity} columns={columns} rows={data.items} total={data.total}
             page={data.page} pageSize={data.pageSize} />
         </ExtensionBoundary> : defaultList)}
-      {token && data && id === undefined && !creating && <>
+      {token && !listBlocked && data && id === undefined && !creating && <>
         <button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>Previous</button>
         <span> Page {page} </span>
         <button disabled={page*25>=data.total} onClick={()=>setPage(n=>n+1)}>Next</button>
       </>}
     </section>}
-    <h2>Declared entities</h2>
+    {(!queries.length || visibleQueries.length>0) && <h2>Declared entities</h2>}
     <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:16}}>
-      {resources.map(resource=><article key={resource.id} style={{border:'1px solid #ccc',padding:16,borderRadius:8}}>
+      {resources.filter(resource=>!queries.length || visibleQueries.some(q=>q.entity===resource.name)).map(resource=><article key={resource.id} style={{border:'1px solid #ccc',padding:16,borderRadius:8}}>
         <h3>{resource.name}</h3><ul>{resource.fields.map(field=><li key={field}>{field}</li>)}</ul></article>)}
     </section>
   </main></div></div>;

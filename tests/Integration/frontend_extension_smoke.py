@@ -55,6 +55,13 @@ def main():
         })
         raw["grants"].append({"roleId": "Viewer", "featureId": detail_id, "action": "Read",
                               "scopeKind": "workspace"})
+        audit = json.loads(json.dumps(raw["features"][0]))
+        audit.update(id="FORGE.PROFILES.AUDIT", name="AuditArchitectureProfiles",
+                     api={"method": "GET", "path": "/api/architecture-profiles-audit",
+                          "operationId": "forge_architecture_profiles_audit"})
+        raw["features"].append(audit)
+        raw["roles"].append({"id": "Auditor", "parents": []})
+        raw["grants"].append({"roleId":"Auditor", "featureId":audit["id"], "action":"List", "scopeKind":"workspace"})
         save_manifest(manifest, raw)
         first = generate(manifest, scratch / "first")
         assert "Custom/extensions" not in (first / BINDING).read_text()

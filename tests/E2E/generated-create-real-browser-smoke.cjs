@@ -30,6 +30,38 @@ const {pathToFileURL} = require('node:url');
       await page.getByLabel('Access token from configured identity provider').fill(token);
       await page.getByRole('button',{name:'Connect',exact:true}).click();
     }
+    const capabilitiesPath = base+'api/_businessforge/resource-capabilities';
+    const scope = await browser.newPage();
+    const fetchCapabilities = token => scope.request.get(capabilitiesPath,{
+      headers:token ? {Authorization:'Bearer '+token} : {},
+    });
+    assert.equal((await fetchCapabilities()).status(),401);
+    assert.equal((await fetchCapabilities('wrong-workspace')).status(),403);
+    const safeResponse = await fetchCapabilities('viewer');
+    assert.match(safeResponse.headers()['cache-control'],/no-store/);
+    assert.deepEqual((await safeResponse.json()).entries,[{featureId:'FORGE.TEMPLATES.LIST',action:'List',allowed:true}]);
+    const noEntries = await fetchCapabilities('wrong-role');
+    assert.equal(noEntries.status(),200);
+    assert.deepEqual((await noEntries.json()).entries,[]);
+    let deniedListRequested = false;
+    scope.on('request', request=>{if(new URL(request.url()).pathname==='/api/templates') deniedListRequested = true;});
+    await scope.goto(base+list);
+    assert.equal(await scope.getByRole('link',{name:'ListTemplates'}).count(),0);
+    await scope.getByLabel('Access token from configured identity provider').fill('wrong-role');
+    await scope.getByRole('button',{name:'Connect',exact:true}).click();
+    await scope.getByRole('alert').filter({hasText:'not available to your account'}).waitFor();
+    assert.equal(await scope.getByRole('link',{name:'ListTemplates'}).count(),0);
+    assert.equal(deniedListRequested,false);
+    await scope.getByRole('button',{name:'Sign out'}).click();
+    await scope.getByLabel('Access token from configured identity provider').fill('viewer');
+    await scope.getByRole('button',{name:'Connect',exact:true}).click();
+    await scope.getByRole('link',{name:'ListTemplates'}).waitFor();
+    await scope.getByRole('cell',{name:'Read-only lookup',exact:true}).waitFor();
+    await scope.getByRole('button',{name:'Sign out'}).click();
+    assert.equal(await scope.getByRole('link',{name:'ListTemplates'}).count(),0);
+    await scope.close();
+    console.log('PASS: real capabilities 401/403, role-filtered navigation and fresh reconnect.');
+
     const viewer = await browser.newPage();
     let viewerPosts = 0;
     viewer.on('request', request => {
