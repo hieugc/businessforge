@@ -41,7 +41,7 @@ For a reusable template, specify its stable ID and version, pinned engine and de
 - Prefer exact package versions and lockfiles; add dependencies only to projects that use them. Do not copy or compile sources in `.references/` into BusinessForge as dependencies; that directory is for reference clones only.
 - Separate build-time tools from runtime dependencies; deploy published Release artifacts rather than repository clones or build caches.
 - Run focused tests (unit/integration/E2E as appropriate) and `bash scripts/verify.sh` before committing. Review the staged changes and include the task ID in the commit. Verify the revision intended for publication, obtain maintainer review, and use a fast-forward update to `main`.
-- Use the checks available in the repository and record the commands, results, and any skipped checks. See [quality checks](docs/13-dependency-first-code-generation.md#quality-checks) for the current pipeline and planned lint and Git hook stages.
+- Use the staged and outgoing-commit checks described in the [quality gate guide](docs/15-quality-gates.md). Record the verified revision, commands, results, and any skipped checks.
 - Confirm generator and quality-check capabilities against the repository before relying on or reporting them.
 
 ## Reference

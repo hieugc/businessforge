@@ -140,22 +140,10 @@ ValidateBusiness
 
 ## Quality checks
 
-### Available today
-
-- Run focused tests for the change, review staged files, and run [`bash scripts/verify.sh`](../scripts/verify.sh) before committing with a task ID. The script runs the dependency audit, architecture checks, .NET Release tests, the full build, TypeScript checks and contract/API smoke tests. Extended generation and database smoke tests run in GitHub Actions or with `BUSINESSFORGE_VERIFY_EF_MIGRATIONS=1`.
-- [`scripts/git-push-main.sh`](../scripts/git-push-main.sh) calls the same verification script before its commit and push. For a direct `git push`, run verification against the revision being pushed. Publication requires maintainer review and a fast-forward update to `main`.
-- [The existing GitHub Actions workflow](../.github/workflows/verify.yml) independently checks the checked-out revision. A push-triggered run reports the result after the remote has accepted the push.
-
-### Planned lint and Git hook stages
-
-| Stage | Expected check |
-|---|---|
-| Pre-commit | Run read-only checks on staged changes for applicable formatting and lint, JSON/YAML validity, accidentally staged secrets, and generated-file ownership. |
-| Commit message | Check that the message includes the task ID. Preserve compatibility with publication commits created by the existing wrapper. |
-| Pre-push | Run the applicable lint checks and reuse `scripts/verify.sh` against the revision being pushed. Cover architecture and contract tests and generation determinism through the shared verification entry point. A failing local hook blocks that push when the hook is installed and enabled. |
-| CI | Run the same checks independently on the event revision and include the commit SHA, check results, and failures or skips in the verification evidence. |
-
-Evaluate maintained tools for the repository's languages. Candidates include EditorConfig, `dotnet format` and Roslyn analyzers for C#, ESLint for TypeScript/React, Ruff for Python, yamllint for YAML, ShellCheck for Bash, and markdownlint for Markdown. Pin versions and review licenses before enabling tools. Keep the existing dependency audit and Release verifier as shared entry points. Local hooks require installation in each clone and post-push CI reports on commits the server has already accepted.
+- Before committing, run focused tests and [`bash scripts/verify.sh`](../scripts/verify.sh). Review the staged files and include the task ID in the commit message. The verifier includes Studio ESLint, dependency and architecture checks, .NET Release tests, the full build, TypeScript checks, and contract/API smoke tests.
+- [The quality gate guide](15-quality-gates.md) documents hook installation, staged syntax and whitespace checks, and the full Release check of each outgoing branch commit. Pre-push verification includes extended generation and database smoke tests. When hooks are inactive, verify the outgoing revision explicitly before publishing.
+- [`scripts/git-push-main.sh`](../scripts/git-push-main.sh) calls the verifier before its commit and push. Publication requires maintainer review and a fast-forward update to `main`. [GitHub Actions](../.github/workflows/verify.yml) checks the event revision independently. Push-triggered checks report after the server accepts the push.
+- Review task IDs, staged secrets, and generated ownership as part of the change review. Additional automated checks for those items and broader lint coverage remain proposals. Pin and review the licenses of tools before enabling them. Keep the dependency audit and Release verifier as shared entry points.
 
 ## Coding review policy (mandatory)
 
