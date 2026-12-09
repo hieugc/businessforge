@@ -187,9 +187,6 @@ a { color: var(--bf-color-primary); }
 
 /* Dark theme uses the same semantic component classes. */
 :root[data-theme="system"] { color-scheme:light dark; }
-@media (prefers-color-scheme: dark) {
-}
-
 /* Responsive layouts */
 @media (max-width:1200px) {
   .bf-project-grid, .bf-content .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
