@@ -2,18 +2,24 @@
 
 These rules govern any code change in this repository, whether implemented by a human or a coding agent.
 
-## Mandatory hierarchy
+## Dependency and template selection
 
 1. **Use a maintained, compatible, permissively licensed NuGet/npm package or official framework feature** when it already solves the problem.
 2. **Use an official code generator/scaffolder** when it can create the target from a versioned schema/model.
-3. **Use a pinned, deterministic template** (Scriban, Roslyn generator, or supported framework templates) to adapt BusinessForge Business IR to the target.
-4. **Write custom implementation only for BusinessForge-specific semantics** or when a reviewed alternative is unsuitable. Record the reason, trade-offs, and rejected packages.
+3. **Use an existing approved, versioned, deterministic template** compatible with the project's architecture profile and input contract.
+4. **Add a reusable template** when multiple features need the same stable input and output contract and the preceding options do not cover it. Use a pinned engine such as Scriban, a Roslyn generator, or a supported framework template.
+5. **Write custom implementation only for BusinessForge-specific semantics** or when a reviewed alternative is unsuitable. Record the reason, trade-offs, and rejected options.
 
 Do not create custom validators, DTO mappers, CRUD infrastructure, API clients, state-machine engines, scheduling engines, or data-access frameworks when approved packages already cover them.
+
+Before writing feature code, search the repository for existing implementations, approved packages, generator entry points and templates. Look for the same generation contract across features. Record the task ID, reuse decision, canonical inputs, generated artifacts and ownership, remaining custom logic, dependencies, and tests. See [the decision record](docs/13-dependency-first-code-generation.md#principle).
+
+For a reusable template, specify its stable ID and version, pinned engine and dependencies, typed input contract, output manifest, ownership and extension points, supported profiles, and test fixtures. Verify deterministic output, builds, preservation of custom files, and independent business acceptance with representative inputs. Propose changes to shared templates for review, test existing consumers, and register the verified version with evidence. See [the template protocol](docs/13-dependency-first-code-generation.md#template-protocol).
 
 ## Canonical contract and generation order
 
 - Treat versioned Business Definition / Business IR as the canonical specification for generated features, rules, stable IDs, and acceptance scenarios.
+- Generate from validated, typed Business IR or a contract derived from it. Translate requirements into the versioned definition before using them as generation input.
 - Convert IR to the required target contracts (JSON Schema, EF Core metadata, OpenAPI, Refine resources).
 - Generate C#/TypeScript models (NJsonSchema); application scaffolding (ASP.NET Core and vetted templates); DB migrations (EF Core); typed clients (NSwag); CRUD screens (Refine); validators (FluentValidation templates); state-machine adapters (Stateless); tests (NUnit/xUnit/Testcontainers/Playwright).
 - Use existing framework functionality directly when no generated code is needed.
@@ -31,11 +37,12 @@ Do not create custom validators, DTO mappers, CRUD infrastructure, API clients, 
 
 ## Dependency and release discipline
 
-- Before writing feature code, document `task → existing package/scaffolder → generated artifacts → remaining custom logic → tests`.
 - Follow `docs/12-oss-first-architecture.md` for permitted licenses and template-license exceptions. Audit transitive dependencies and record pinned versions.
 - Prefer exact package versions and lockfiles; add dependencies only to projects that use them. Do not copy or compile sources in `.references/` into BusinessForge as dependencies; that directory is for reference clones only.
 - Separate build-time tools from runtime dependencies; deploy published Release artifacts rather than repository clones or build caches.
-- Test (unit/integration/E2E as appropriate), run `bash scripts/verify.sh`, then commit with task ID to `main` fast-forward only. Never claim an unimplemented generator is available.
+- Run focused tests (unit/integration/E2E as appropriate) and `bash scripts/verify.sh` before committing. Review the staged changes and include the task ID in the commit. Verify the revision intended for publication, obtain maintainer review, and use a fast-forward update to `main`.
+- Use the checks available in the repository and record the commands, results, and any skipped checks. See [quality checks](docs/13-dependency-first-code-generation.md#quality-checks) for the current pipeline and planned lint and Git hook stages.
+- Confirm generator and quality-check capabilities against the repository before relying on or reporting them.
 
 ## Reference
 

@@ -2,27 +2,39 @@
 
 - **Policy:** Mandatory for new BusinessForge implementation tasks
 - **Date:** 2026-11-13
-- **Companion:** `AGENTS.md`; `docs/11-resources.md`; `docs/12-oss-first-architecture.md`; `docs/04-generation-msbuild.md`
+- **Companion:** [Agent rules](../AGENTS.md), [dependency inventory](11-resources.md), [OSS policy](12-oss-first-architecture.md), [MSBuild guide](04-generation-msbuild.md)
 
 ## Principle
 
 **Describe business → validate/compile into Business IR → generate only what can be generated → build → run independent acceptance tests → review → publish.**
 
-Before implementing any task, complete this mini-design record:
+Before implementing a feature, use the task record or technical brief to capture these decisions. Search the source tree, [dependency register](../config/dependency-policy.json), generator entry points, and existing templates before choosing an approach.
 
 | Field | Required answer |
 |---|---|
 | Business task / canonical model | Task ID, project, schema/feature IDs |
-| Reuse-first evaluation | Framework/package/scaffolder chosen; why it fits; compatible OSS license |
+| Reuse decision | Framework/package, official scaffolder, existing template, new template, or custom implementation. Record what fits, its license, and why applicable alternatives were rejected. |
 | Input | Business IR, JSON Schema, C# model, OpenAPI, EF model, or acceptance examples |
-| Output | Exact generated files/contracts/runtime components |
+| Output | Exact generated paths, contracts or runtime components, with generated and custom ownership |
 | Remaining custom work | Business-specific adapters, rules, UI or authorization boundaries |
 | Verification | Determinism, ownership, tests, migration/permission boundaries, release checks |
 | Dependency scope | Build-time vs runtime; pinned version and transitive license review |
 
 Reject handwritten duplication when a maintained generator can derive the output from a canonical contract. A package that **executes behavior at runtime** is distinct from a generator that **writes source files**; do not claim one is the other.
 
+## Template protocol
+
+1. Look for repeated work across features that share a typed input shape, output layout, and ownership boundary. Identify the common checks and the business acceptance examples that vary by feature. A few similar lines are insufficient evidence for a new template.
+2. Choose a maintained package or framework feature first, then an official generator or scaffolder, then an approved template. Propose a new template when those options leave a stable pattern that multiple features need. Keep business-specific rules in the Business Definition/IR and use custom extensions where required.
+3. When adding or changing a template, define its stable ID and version, source path, pinned engine and dependencies, input schema or typed contract, supported profiles, output manifest, generated and custom ownership, extension points, and test fixtures. Use validated Business IR or a derived contract such as OpenAPI or JSON Schema as input.
+4. Verify new and changed templates by generating into two isolated destinations with the same inputs and pinned toolchain. Compare the file lists and contents. Build or type-check the output, verify that regeneration preserves custom files, and test the contract against at least two representative feature fixtures. Derive business assertions from acceptance examples and run regression tests for supported profiles and existing consumers affected by the change.
+5. At task close, record any reusable pattern with the features that demonstrate it. Changes to a shared template require a reviewed proposal and regression evidence before adoption of a new version. Register the approved version in the central catalog when it exists. In the meantime, record the template path, version and verification evidence in its task record.
+
+Start with the compiler-owned [ModelGen templates](../src/BusinessForge.ModelGen/templates), the [generation plan](../src/BusinessForge.ModelGen/IR/GenerationPlanCompiler.cs), and the [scaffold and dependency inventory](11-resources.md). The central template catalog is planned. Reuse the generation plan's output and ownership declarations where available.
+
 ## Capability matrix
+
+This matrix maps capabilities to intended tooling. Confirm implementation and coverage in the entry point for the target before selecting it.
 
 | Capability | Input/source of truth | Reusable tool | Result | Automation | Task |
 |---|---|---|---|---|---|
@@ -67,13 +79,13 @@ Reject handwritten duplication when a maintained generator can derive the output
 For new generated applications, use one canonical versioned Business Definition and typed IR.
 
 ```text
-business/projects/{project}.json  [currently implemented: basic type/entity manifests]
+business/projects/{project}.json  [versioned Business Definition]
                  |
                  v
        Business schema validation
                  |
                  v
-        Typed Business IR [planned]
+        Typed Business IR [implemented for supported manifest features]
               /  |  \
              /   |   \
       JSON Schema  EF model  Feature/workflow graph
@@ -105,7 +117,7 @@ dotnet msbuild BusinessForge.Build.proj -t:FullBuild -p:Configuration=Release
 bash scripts/verify.sh
 ```
 
-These currently generate only C#/TS model proofs and build backend/frontend; they **do not** generate CRUD, migrations, full React screens, business tests or workflows.
+These targets validate manifests, generate C#/TypeScript models and EF metadata previews, and build the backend and Studio. ModelGen also exposes IR and architecture previews. The separate [starter CLI](08-cli-reference.md) supports partial application source generation. The expanded MSBuild pipeline below remains a plan.
 
 ### Targets to implement incrementally
 
@@ -126,9 +138,28 @@ ValidateBusiness
 
 `GenerateMigrations` should be an explicit *separate* approval-gated step, not a side effect of regular compile/build. `PublishRelease` should occur only after verification, using published binaries/static assets. Build/test-time dependencies should not ship unless needed by runtime.
 
+## Quality checks
+
+### Available today
+
+- Run focused tests for the change, review staged files, and run [`bash scripts/verify.sh`](../scripts/verify.sh) before committing with a task ID. The script runs the dependency audit, architecture checks, .NET Release tests, the full build, TypeScript checks and contract/API smoke tests. Extended generation and database smoke tests run in GitHub Actions or with `BUSINESSFORGE_VERIFY_EF_MIGRATIONS=1`.
+- [`scripts/git-push-main.sh`](../scripts/git-push-main.sh) calls the same verification script before its commit and push. For a direct `git push`, run verification against the revision being pushed. Publication requires maintainer review and a fast-forward update to `main`.
+- [The existing GitHub Actions workflow](../.github/workflows/verify.yml) independently checks the checked-out revision. A push-triggered run reports the result after the remote has accepted the push.
+
+### Planned lint and Git hook stages
+
+| Stage | Expected check |
+|---|---|
+| Pre-commit | Run read-only checks on staged changes for applicable formatting and lint, JSON/YAML validity, accidentally staged secrets, and generated-file ownership. |
+| Commit message | Check that the message includes the task ID. Preserve compatibility with publication commits created by the existing wrapper. |
+| Pre-push | Run the applicable lint checks and reuse `scripts/verify.sh` against the revision being pushed. Cover architecture and contract tests and generation determinism through the shared verification entry point. A failing local hook blocks that push when the hook is installed and enabled. |
+| CI | Run the same checks independently on the event revision and include the commit SHA, check results, and failures or skips in the verification evidence. |
+
+Evaluate maintained tools for the repository's languages. Candidates include EditorConfig, `dotnet format` and Roslyn analyzers for C#, ESLint for TypeScript/React, Ruff for Python, yamllint for YAML, ShellCheck for Bash, and markdownlint for Markdown. Pin versions and review licenses before enabling tools. Keep the existing dependency audit and Release verifier as shared entry points. Local hooks require installation in each clone and post-push CI reports on commits the server has already accepted.
+
 ## Coding review policy (mandatory)
 
-- For each change, document **library/tool considered → reuse decision → generated artifacts → custom code justification → tests**.
+- Review the reuse decision, generated output and ownership, and focused verification against the [decision record](#principle).
 - Prefer official framework scaffolding/maintained OSS to ad-hoc string concatenation.
 - Pin versions in NuGet central package management, dotnet tool manifest, and npm lockfile as appropriate. Validate exact license and transitive dependency set before enabling each package.
 - Preserve custom extension files; generated output must be deterministic/idempotent (generate twice without diff).
