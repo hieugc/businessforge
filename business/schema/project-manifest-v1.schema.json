@@ -912,6 +912,7 @@
             "enum": [
               "minimum",
               "maximum",
+              "email",
               "required",
               "unique",
               "custom"

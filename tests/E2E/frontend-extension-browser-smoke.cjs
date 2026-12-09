@@ -76,12 +76,16 @@ const {pathToFileURL}=require('node:url');
     await mobile.waitForURL('**/'+listRoute);
     await mobile.goBack();
     await mobile.getByText('deep-link-profile').waitFor();
+    assert.equal(await mobile.getByRole('link',{name:'Edit record'}).count(),0);
+    await mobile.goto(base+detailRoute+'/edit');
+    await mobile.getByRole('heading',{name:'Resource not found'}).waitFor();
+    assert.equal(detailRequests,3);
     await mobile.goto(base+listRoute+'/%2e%2e');
     await mobile.getByRole('heading',{name:'Resource not found'}).waitFor();
     assert.equal(detailRequests,3);
     await mobile.goto(base+'#/resources/not-a-resource');
     await mobile.getByRole('heading',{name:'Resource not found'}).waitFor();
-    console.log('PASS: cold detail link through 401/reconnect; 403 hides detail; mobile drawer; back; unknown route.');
+    console.log('PASS: cold detail link through 401/reconnect; 403 hides detail; mobile drawer; back; unknown route; no undeclared editor.');
     console.log('PASS: custom view mounts after regeneration; rendering exception returns to default view.');
   } finally {
     if(browser)await browser.close();

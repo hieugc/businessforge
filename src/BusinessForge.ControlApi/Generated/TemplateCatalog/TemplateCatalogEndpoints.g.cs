@@ -40,6 +40,7 @@ internal static class TemplateCatalogEndpoints
                 .Select(e => new { e.Description, e.Id, e.Name, e.Version }).SingleOrDefaultAsync(ct);
             if (item is null) return Results.NotFound();
             http.Response.Headers.ETag = RecordTag(item.Id, item.Name, item.Version, item.Description);
+            http.Response.Headers["X-BusinessForge-Can-Update"] = (user.HasClaim("role", "Admin") || user.HasClaim("role", "Editor")) ? "true" : "false";
             return Results.Ok(item);
         }).WithName("forge_templates_read").RequireAuthorization();
         app.MapPost("/api/templates", async Task<IResult> (ClaimsPrincipal user, CreateTemplateRequest input, Forge_template_validationDbContext db, CancellationToken ct) =>

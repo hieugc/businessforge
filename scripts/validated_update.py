@@ -116,7 +116,13 @@ def add_update_openapi(spec, ir, updates):
     for update in updates:
         path = spec["paths"][update["path"]]
         tag = {"schema": {"type": "string"}}
-        path["get"]["responses"]["200"]["headers"] = {"ETag": tag}
+        path["get"]["responses"]["200"]["headers"] = {
+            "ETag": tag,
+            "X-BusinessForge-Can-Update": {
+                "description": "Whether the authenticated actor may update this record",
+                "schema": {"type": "boolean"},
+            },
+        }
         path["put"] = {
             "operationId": update["operationId"], "summary": update["name"], "security": [{"bearerAuth": []}],
             "parameters": [

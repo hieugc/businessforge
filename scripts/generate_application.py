@@ -220,6 +220,9 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                 write(stage, "src/App.Application/Features/Actions/BusinessActionContracts.g.cs",
                       emit_action_contracts(ir, actions))
                 write(stage, "src/App.Web/BusinessActionHandlerRegistration.g.cs", emit_action_registration(actions))
+            if validation["requiresFluentValidation"]:
+                from fluent_validation_emitter import FLUENTVALIDATION_VERSION
+                add_package(projects["Application"], "FluentValidation", FLUENTVALIDATION_VERSION)
             if validation["source"]:
                 write(stage, "src/App.Application/Validation/BusinessValidation.g.cs", validation["source"])
             for workflow, source in zip(workflows["workflows"], workflows["sources"]):

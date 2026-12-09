@@ -36,6 +36,14 @@ internal sealed class PreviewCommand(IManifestCompiler compiler)
                 Console.CancelKeyPress -= onCancel;
             }
         }
+        else if (argsMap.TryGetValue("workflow-scenario", out var workflowScenarioPath))
+        {
+            var scenario = WorkflowScenarioFile.Read(workflowScenarioPath);
+            var snapshot = batch.Snapshots.SingleOrDefault(item =>
+                item.Ir.Workflows.Any(workflow => workflow.Id == scenario.WorkflowId))
+                ?? throw new InvalidOperationException($"Unknown workflow: {scenario.WorkflowId}");
+            WriteJson(WorkflowScenarioSimulator.Run(scenario, snapshot), CamelCase);
+        }
         else if (argsMap.TryGetValue("workflow-preview", out var workflowId))
         {
             var stateId = Required(argsMap, "state");

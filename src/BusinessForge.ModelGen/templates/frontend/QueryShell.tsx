@@ -9,23 +9,25 @@ import { resolveExtension } from './extension-contracts';
 import { ExtensionBoundary } from './extensionRegistry';
 
 type Page = ApiPage<Record<string,unknown>>;
-type Route = { featureId: string; id?: string; create?: true };
+type Route = { featureId: string; id?: string; create?: true; edit?: true };
 const createPaths: readonly string[] = [];
+type EditOperation = {readFeatureId:string;fields:readonly {name:string;wireName:string;required:boolean}[]};
+const editOperations: readonly EditOperation[] = [];
 function readRoute(): Route | null {
   const hash = window.location.hash;
   if (!hash || hash === '#/') return {featureId:queries[0]?.featureId ?? ''};
-  const match = /^#\/resources\/([^/]+)(?:\/([^/]+))?$/.exec(hash);
+  const match = /^#\/resources\/([^/]+)(?:\/([^/]+)(\/edit)?)?$/.exec(hash);
   if (!match) return null;
   try {
     const featureId = decodeURIComponent(match[1]);
     const id = match[2] ? decodeURIComponent(match[2]) : undefined;
-    if (id === 'new') return {featureId, create:true};
+    if (id === 'new' && !match[3]) return {featureId, create:true};
     if (id !== undefined && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return null;
-    return {featureId, id};
+    return {featureId, id, edit:match[3] ? true : undefined};
   } catch { return null; }
 }
-function resourceUrl(featureId:string,id?:string) {
-  return '#/resources/'+encodeURIComponent(featureId)+(id === undefined ? '' : '/'+encodeURIComponent(id));
+function resourceUrl(featureId:string,id?:string, edit=false) {
+  return '#/resources/'+encodeURIComponent(featureId)+(id === undefined ? '' : '/'+encodeURIComponent(id)+(edit ? '/edit' : ''));
 }
 function App() {
   const [token,setToken] = useState('');
@@ -41,7 +43,7 @@ function App() {
   const [page,setPage] = useState(1);
   const [listResult,setListResult] = useState<{featureId:string;page:number;data:Page}|null>(null);
   const [error,setError] = useState('');
-  const [detailResult,setDetailResult] = useState<{featureId:string;id:string;data:Record<string,unknown>}|null>(null);
+  const [detailResult,setDetailResult] = useState<{featureId:string;id:string;data:Record<string,unknown>;etag:string|null;canUpdate:boolean}|null>(null);
   const [detailError,setDetailError] = useState('');
   const [detailBusy,setDetailBusy] = useState(false);
   const [busy,setBusy] = useState(false);
@@ -50,10 +52,13 @@ function App() {
   const detail = route?.id === undefined ? undefined : detailForEntity;
   const id = route?.id;
   const data = listResult && listResult.featureId === query?.featureId && listResult.page === page ? listResult.data : null;
-  const detailData = detailResult && detailResult.featureId === detail?.featureId && detailResult.id === id ? detailResult.data : null;
+  const activeDetail = detailResult && detailResult.featureId === detail?.featureId && detailResult.id === id ? detailResult : null;
+  const detailData = activeDetail?.data;
+  const editing = route?.edit === true;
+  const editOperation = editOperations.find(operation => operation.readFeatureId === detail?.featureId);
   const creating = route?.create === true;
   const supportsCreate = !!query && createPaths.includes(query.path);
-  const notFound = !route || (!!route.featureId && (!query || (id !== undefined && !detail) || (creating && !supportsCreate)));
+  const notFound = !route || (!!route.featureId && (!query || (id !== undefined && !detail) || (creating && !supportsCreate) || (editing && !editOperation)));
   useEffect(() => setPage(1),[route?.featureId]);
   useEffect(() => {
     setListResult(null); setError(''); setBusy(false);
@@ -69,16 +74,24 @@ function App() {
   },[token,query,page,id,notFound]);
   useEffect(() => {
     setDetailResult(null); setDetailError(''); setDetailBusy(false);
-    if (!token || id === undefined || !detail) return;
+    if (!token || id === undefined || !detail || notFound) return;
     const controller = new AbortController();
     setDetailBusy(true);
     const path = detail.path.replace('{' + detail.routeParameter + '}', encodeURIComponent(id));
-    createApiClient('', () => token).request<Record<string,unknown>>(path, {method:'GET'}, controller.signal)
-      .then(result => {if(!controller.signal.aborted) setDetailResult({featureId:detail.featureId,id,data:result});})
+    let etag: string|null = null;
+    let canUpdate = false;
+    const client = createApiClient('', () => token, async (input, init) => {
+      const response = await fetch(input, init);
+      etag = response.headers.get('etag');
+      canUpdate = response.headers.get('x-businessforge-can-update') === 'true';
+      return response;
+    });
+    client.request<Record<string,unknown>>(path, {method:'GET'}, controller.signal)
+      .then(result => {if(!controller.signal.aborted) setDetailResult({featureId:detail.featureId,id,data:result,etag,canUpdate});})
       .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) setToken(''); setDetailError(String(err)); }})
       .finally(() => {if(!controller.signal.aborted) setDetailBusy(false);});
     return () => controller.abort();
-  },[token,id,detail]);
+  },[token,id,detail,notFound]);
   const columns = query?.fields ?? [];
   function cell(value:unknown) {
     if (value == null) return '—';
@@ -136,10 +149,11 @@ function App() {
       {/* generated creation surface */}
       {busy && <p role="status">Loading…</p>}
       {error && <p role="alert">{error}</p>}
-      {token && id !== undefined && detail && query && <section>
-        <a href={resourceUrl(query.featureId)}>Back to results</a><h2>{detail.name}</h2>
+      {token && !notFound && id !== undefined && detail && query && <section>
+        <a href={resourceUrl(query.featureId)}>Back to results</a><h2>{editing ? 'Edit record' : detail.name}</h2>
         {detailBusy && <p role="status">Loading detail…</p>}{detailError && <p role="alert">{detailError}</p>}
-        {detailData && (DetailExtension ?
+        {/* generated edit surface */}
+        {!editing && detailData && (DetailExtension ?
           <ExtensionBoundary key={detail.featureId+':'+id} fallback={defaultDetail}>
             <DetailExtension resource={detail.entity} id={id} row={detailData} />
           </ExtensionBoundary> : defaultDetail)}

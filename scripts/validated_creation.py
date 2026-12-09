@@ -47,13 +47,17 @@ def compile_creates(ir, queries, details):
         unique_rules = [rule for rule in rules if rule.get("kind") == "unique" and
                         rule.get("validatorTarget") == "databaseUnique" and
                         rule.get("fieldType") == "string" and not rule.get("featureId")]
+        email_rules = [rule for rule in rules if rule.get("kind") == "email" and
+                       rule.get("validatorTarget") == "fluentValidation" and
+                       rule.get("fieldType") == "string" and rule.get("fieldName") in writable and
+                       not rule.get("featureId")]
         required_fields = {field for field, info in writable.items() if info["required"]}
         unique_fields = {field for field, info in writable.items() if info.get("unique")}
         if (len(required_rules) != len(required_fields) or
             {rule.get("fieldName") for rule in required_rules} != required_fields or
             len(unique_rules) != len(unique_fields) or
             {rule.get("fieldName") for rule in unique_rules} != unique_fields or
-            any(rule not in required_rules and rule not in unique_rules and not (
+            any(rule not in required_rules and rule not in unique_rules and rule not in email_rules and not (
                 rule.get("kind") == "required" and rule.get("fieldName") == key and
                 rule.get("fieldType") == "uuid" and not rule.get("featureId")
             ) for rule in rules) or

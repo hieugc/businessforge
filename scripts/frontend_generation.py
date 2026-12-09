@@ -87,7 +87,54 @@ type Page =""", 1)
         shell = shell.replace("e.preventDefault();setToken(draft.trim());", "e.preventDefault();setCreatedFor('');setToken(draft.trim());", 1)
         shell = shell.replace("setToken('');setListResult(null);", "setToken('');setListResult(null);setCreatedFor('');", 1)
         shell = shell.replace("Read-only business query starter. Mutations are not enabled.", "Business starter with explicitly granted creation.", 1)
+    if updates:
+        write(stage, project_root + "/src/EditForm.tsx", (templates / "EditForm.tsx").read_text(encoding="utf-8"))
+        shell = wire_generated_edit(shell, updates)
     write(stage, project_root + "/src/main.tsx", shell)
+
+def wire_generated_edit(shell, updates):
+    descriptors = [{key: update[key] for key in ("readFeatureId", "fields")} for update in updates]
+    replacements = [
+        ("const editOperations: readonly EditOperation[] = [];",
+         "const editOperations: readonly EditOperation[] = " + json.dumps(descriptors) + ";"),
+        ("type Page =", '''const EditForm = React.lazy(async () => ({default: (await import('./EditForm')).EditForm}));
+
+type Page ='''),
+        ("  const [detailBusy,setDetailBusy] = useState(false);", '''  const [detailBusy,setDetailBusy] = useState(false);
+  const [detailReload,setDetailReload] = useState(0);
+  const [updatedRecord,setUpdatedRecord] = useState('');'''),
+        ("},[token,id,detail,notFound]);", "},[token,id,detail,notFound,detailReload]);"),
+        ("{/* generated edit surface */}", '''{editOperation && activeDetail && (() => {
+          const {etag, canUpdate, data:row} = activeDetail;
+          const editable = canUpdate && etag && /^"[a-f0-9]{64}"$/i.test(etag);
+          const recordKey = detail.featureId+':'+id;
+          if (!editing) return <>
+            {updatedRecord === recordKey && <p role="status">Updated successfully.</p>}
+            {editable && <a href={resourceUrl(query.featureId,id,true)} onClick={()=>setUpdatedRecord('')}>Edit record</a>}
+          </>;
+          return <>
+            <a href={resourceUrl(query.featureId,id)}>Back to detail</a>
+            {editable && etag ? <React.Suspense fallback={<p role="status">Loading editor…</p>}>
+              <EditForm key={recordKey} fields={editOperation.fields} row={row} etag={etag} token={token}
+                path={detail.path.replace('{'+detail.routeParameter+'}',encodeURIComponent(id))}
+                onSessionExpired={()=>{setUpdatedRecord('');setToken('');}}
+                onReload={()=>{setDetailResult(null);setDetailReload(n=>n+1);}}
+                onUpdated={()=>{
+                  setUpdatedRecord(recordKey);
+                  setDetailResult(null);
+                  setDetailReload(n=>n+1);
+                  window.location.replace(resourceUrl(query.featureId,id));
+                }} />
+            </React.Suspense> : <p role="alert">Editing is not available for this record.</p>}
+          </>;
+        })()}'''),
+    ]
+    for marker, replacement in replacements:
+        if shell.count(marker) != 1:
+            raise ValueError("Unexpected generated edit template anchor: " + marker)
+        shell = shell.replace(marker, replacement, 1)
+    return shell.replace("setToken(draft.trim());", "setUpdatedRecord('');setToken(draft.trim());", 1)
+
 
 def write_frontend_extension_bindings(stage, frontend_root, verify):
     # Inspect the staged, ownership-checked copy, never execute or rewrite the

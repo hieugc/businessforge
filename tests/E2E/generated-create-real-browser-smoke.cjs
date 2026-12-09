@@ -56,11 +56,69 @@ const {pathToFileURL} = require('node:url');
     const post = editor.waitForResponse(response =>
       response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/templates');
     await form.getByRole('button',{name:'Create',exact:true}).click();
-    assert.equal((await post).status(),201);
+    const created = await post;
+    assert.equal(created.status(),201);
+    const {id} = await created.json();
+    const detail = list+'/'+id;
+    const edit = detail+'/edit';
     await editor.getByRole('cell',{name:'Browser authorized create',exact:true}).waitFor();
     await editor.getByRole('status').filter({hasText:'Created successfully.'}).waitFor();
     assert.equal(new URL(editor.url()).hash,list);
     console.log('PASS: real Browser→API Viewer denied, Editor POST 201, and list refresh.');
+
+    const readOnly = await browser.newPage();
+    await connect(readOnly,'viewer',edit);
+    await readOnly.getByRole('alert').filter({hasText:'Editing is not available'}).waitFor();
+    assert.equal(await readOnly.getByRole('button',{name:'Save changes'}).count(),0);
+    await readOnly.getByRole('link',{name:'Back to detail'}).click();
+    await readOnly.getByText('Browser authorized create',{exact:true}).waitFor();
+    assert.equal(await readOnly.getByRole('link',{name:'Edit record'}).count(),0);
+    await readOnly.close();
+
+    await editor.getByRole('row').filter({hasText:'Browser authorized create'}).getByRole('link',{name:'View'}).click();
+    await editor.getByRole('link',{name:'Edit record'}).click();
+    assert.equal(new URL(editor.url()).hash,edit);
+    const current = editor.getByRole('group',{name:'Edit fields'});
+    await current.waitFor();
+    assert.equal(await current.getByLabel('Name',{exact:true}).inputValue(),'Browser authorized create');
+
+    const staleEditor = await browser.newPage();
+    await connect(staleEditor,'editor',edit);
+    const stale = staleEditor.getByRole('group',{name:'Edit fields'});
+    await stale.waitFor();
+    await stale.getByLabel('Name',{exact:true}).fill('Stale draft that must not overwrite');
+
+    function updateResponse(page) {
+      return page.waitForResponse(response =>
+        response.request().method() === 'PUT' && new URL(response.url()).pathname === '/api/templates/'+id);
+    }
+    await current.getByLabel('Name',{exact:true}).fill('Browser authorized edit');
+    const write = updateResponse(editor);
+    await current.getByRole('button',{name:'Save changes'}).click();
+    const updated = await write;
+    assert.equal(updated.status(),200);
+    const initialTag = updated.request().headers()['if-match'];
+    const updatedTag = updated.headers()['etag'];
+    assert.match(initialTag,/^"[a-f0-9]{64}"$/i);
+    assert.match(updatedTag,/^"[a-f0-9]{64}"$/i);
+    assert.notEqual(updatedTag,initialTag);
+    await editor.getByText('Browser authorized edit',{exact:true}).waitFor();
+    await editor.getByRole('status').filter({hasText:'Updated successfully.'}).waitFor();
+    assert.equal(new URL(editor.url()).hash,detail);
+
+    const failedWrite = updateResponse(staleEditor);
+    await stale.getByRole('button',{name:'Save changes'}).click();
+    const conflict = await failedWrite;
+    assert.equal(conflict.status(),412);
+    assert.equal(conflict.request().headers()['if-match'],initialTag);
+    await staleEditor.getByRole('alert').filter({hasText:'Your draft is still here'}).waitFor();
+    assert.equal(await stale.getByLabel('Name',{exact:true}).inputValue(),'Stale draft that must not overwrite');
+    assert.equal(await stale.getByRole('button',{name:'Save changes'}).isEnabled(),false);
+    await staleEditor.getByRole('button',{name:'Discard draft and reload'}).click();
+    await stale.locator('input[value="Browser authorized edit"]').waitFor();
+    assert.equal(await stale.getByLabel('Name',{exact:true}).inputValue(),'Browser authorized edit');
+    console.log('PASS: generated edit capability, strong If-Match PUT, 412 draft retention, and explicit reload.');
+
   } finally {
     if (browser) await browser.close();
     if (vite) await vite.close();

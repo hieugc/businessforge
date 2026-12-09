@@ -58,6 +58,7 @@ def main():
         save_manifest(manifest, raw)
         first = generate(manifest, scratch / "first")
         assert "Custom/extensions" not in (first / BINDING).read_text()
+        assert not (first / "frontend/src/EditForm.tsx").exists(), "read-only manifest emitted an editor"
         custom = first / PREVIEW
         custom.parent.mkdir()
         custom.write_bytes(SOURCE)

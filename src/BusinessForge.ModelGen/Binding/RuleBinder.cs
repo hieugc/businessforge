@@ -14,7 +14,7 @@ internal static class RuleBinder
 
     private static readonly HashSet<string> SupportedKinds = new(StringComparer.Ordinal)
     {
-        "minimum", "maximum", "required", "custom"
+        "minimum", "maximum", "required", "email", "custom"
     };
 
     internal static IReadOnlyList<RuleContract> Bind(
@@ -104,9 +104,12 @@ internal static class RuleBinder
                 if (operand is null || operand.Value.ValueKind != JsonValueKind.Number)
                     throw new InvalidOperationException($"{id}: {kind} requires a numeric operand");
             }
-            else if (operand is not null)
+            else
             {
-                throw new InvalidOperationException($"{id}: custom validation does not accept operand");
+                if (kind == "email" && fieldType != "string")
+                    throw new InvalidOperationException($"{id}: email validation requires a string field");
+                if (operand is not null)
+                    throw new InvalidOperationException($"{id}: {kind} validation does not accept operand");
             }
 
             var isAsync = GetBoolean(rule, "isAsync");
@@ -164,6 +167,7 @@ internal static class RuleBinder
         var rule = contract.Kind switch
         {
             "required" => RequiredRule(contract.FieldType),
+            "email" => $"EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.{contract.FieldName}), ApplyConditionTo.CurrentValidator)",
             "minimum" => $"GreaterThanOrEqualTo({FormatOperand(contract)})",
             "maximum" => $"LessThanOrEqualTo({FormatOperand(contract)})",
             _ => throw new InvalidOperationException($"{contract.Id}: No FluentValidation emitter for {contract.Kind}")

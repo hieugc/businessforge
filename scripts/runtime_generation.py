@@ -1,36 +1,10 @@
-"""Generate explicitly granted read-only queries; no implicit CRUD permissions."""
+"""Emit business actions, validators, and workflows; compatibility entry point for runtime generation."""
 import json
 import re
 
-def identifier(value):
-    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
-        raise ValueError("Invalid generated identifier")
-    return value
-
-def literal(value):
-    return json.dumps(value, ensure_ascii=True)
-
-
-def pascal(value):
-    identifier(value)
-    return value[0].upper() + value[1:]
-
-
-def csharp_type(type_ref, ir):
-    primitive = {
-        "uuid":"Guid", "string":"string", "bool":"bool", "byte":"byte",
-        "short":"short", "int":"int", "long":"long", "float":"float",
-        "double":"double", "decimal":"decimal", "date":"DateOnly",
-        "time":"TimeOnly", "datetime":"DateTimeOffset", "bytes":"byte[]"
-    }
-    if type_ref in primitive:
-        return primitive[type_ref]
-    known = {item["name"] for item in ir.get("types", [])}
-    known.update(item["name"] for item in ir.get("entities", []))
-    if type_ref in known:
-        return pascal(ir["projectId"]) + identifier(type_ref)
-    raise ValueError("Unknown generated type: " + str(type_ref))
-
+from runtime_api_contracts import emit_openapi_spec, emit_typescript_client, openapi_schema, prefix_type, ts_type
+from runtime_http import compile_details, compile_queries, emit_detail_lines, emit_program, emit_query_endpoints
+from runtime_types import csharp_type, identifier, literal, pascal
 
 def compile_actions(ir):
     """Compile custom action contracts only; never expose an unimplemented route."""
@@ -170,9 +144,14 @@ def emit_validation_code(ir):
     entities = {item["name"]: item for item in ir.get("entities", [])}
     implemented, unresolved, database = [], [], []
     checks = {name: [] for name in entities}
+    from fluent_validation_emitter import emit_fluent_validator, uses_fluent_validation
+    fluent_entities = uses_fluent_validation(ir, entities)
+    fluent_checks = {name: [] for name in fluent_entities}
     seen = set()
     for rule in sorted(ir.get("rules", []), key=lambda item: item.get("id", "")):
-        rule_id = identifier(rule["id"])
+        rule_id = rule["id"]
+        if not isinstance(rule_id, str) or not rule_id:
+            raise ValueError("Validation rule requires a stable ID")
         if rule_id in seen:
             raise ValueError("Duplicate validation rule ID: " + rule_id)
         seen.add(rule_id)
@@ -184,8 +163,15 @@ def emit_validation_code(ir):
         if target == "databaseUnique" or kind == "unique":
             database.append(rule_id)
             continue
-        if entity is None:
+        if entity is None or (rule.get("featureId") and (kind == "email" or entity_name in fluent_entities)):
             unresolved.append(rule_id)
+            continue
+        if entity_name in fluent_entities and (
+            kind in ("email", "minimum", "maximum") or
+            kind == "required" and rule.get("fieldType") == "string"
+        ):
+            fluent_checks[entity_name].append(rule)
+            implemented.append(rule_id)
             continue
         error_code = identifier(rule.get("errorCode", ""))
         message = literal(rule.get("message", ""))
@@ -214,9 +200,14 @@ def emit_validation_code(ir):
         "public sealed record BusinessValidationFailure(string RuleId, string Field, string Code, string Message);",
         "public static class BusinessValidation", "{"
     ]
+    if fluent_entities:
+        source_lines.insert(4, "using FluentValidation;")
     for entity_name in sorted(checks):
         entity_type = prefix + identifier(entity_name)
         method = "Validate" + identifier(entity_name)
+        if entity_name in fluent_entities:
+            source_lines.extend(emit_fluent_validator(entity_type, method, fluent_checks[entity_name]))
+            continue
         source_lines.extend([
             f"    public static IReadOnlyList<BusinessValidationFailure> {method}({entity_type} entity)",
             "    {", "        var failures = new List<BusinessValidationFailure>();"
@@ -229,7 +220,8 @@ def emit_validation_code(ir):
     return {
         "source": "\n".join(source_lines) + "\n" if implemented else "",
         "implementedRuleIds": implemented, "unresolvedRuleIds": unresolved,
-        "databaseConstraintRuleIds": database
+        "databaseConstraintRuleIds": database,
+        "requiresFluentValidation": bool(fluent_entities),
     }
 
 
@@ -285,468 +277,3 @@ def emit_workflow_code(ir):
             "transitionCount":len(transitions)
         })
     return {"sources":sources,"workflows":workflows,"unsupported":unsupported}
-
-
-def compile_queries(ir):
-    entities = {e["name"]: e for e in ir["entities"]}
-    queries, skipped = [], []
-    routes, operations = set(), set()
-    for feature in sorted(ir["features"], key=lambda f: f["id"]):
-        def reject(reason):
-            skipped.append({"featureId":feature["id"],"reason":reason})
-        entity = entities.get(feature.get("entityId"))
-        api = feature.get("api") or {}
-        output = feature.get("output") or []
-        if (not entity or feature.get("kind") != "query" or feature.get("implementation") != "generated"
-            or feature.get("steps") != ["authorize","query"] or feature.get("input")
-            or len(output) != 1 or output[0].get("typeRef") != entity["name"]
-            or not output[0].get("collection") or api.get("method") != "GET"):
-            reject("UNSUPPORTED_FEATURE")
-            continue
-        route, op = api.get("path"), api.get("operationId")
-        if not re.fullmatch(r"/api(?:/[A-Za-z0-9_-]+)+", route or "") or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", op or ""):
-            reject("UNSUPPORTED_ROUTE")
-            continue
-        workspace_roles, owner_roles = set(), set()
-        for matrix in ir["permissions"]:
-            for grant in matrix["grants"]:
-                if grant["featureId"] != feature["id"] or grant["action"] != "List":
-                    continue
-                if grant["scopeKind"] == "workspace":
-                    workspace_roles.add(matrix["roleId"])
-                elif grant["scopeKind"] == "owner":
-                    field = next((f for f in entity["fields"] if f["stableId"] == grant.get("scopeFieldId") and f["type"] == "uuid"), None)
-                    if field:
-                        owner_roles.add((matrix["roleId"], identifier(field["name"])))
-        if not workspace_roles and not owner_roles:
-            reject("NO_SUPPORTED_GRANT")
-            continue
-        if route.lower() in routes or op.lower() in operations:
-            raise ValueError("Duplicate generated route or operation ID")
-        routes.add(route.lower()); operations.add(op.lower())
-        queries.append({"featureId":feature["id"],"name":feature["name"],
-            "entity":identifier(entity["name"]),"primaryKey":identifier(entity["primaryKey"]),
-            "path":route,"operationId":op,"workspaceRoles":sorted(workspace_roles),
-            "ownerRoles":[{"role":r,"field":f} for r,f in sorted(owner_roles)],
-            "fields":[identifier(f["name"]) for f in entity["fields"]]})
-    return queries, skipped
-
-
-def compile_details(ir, queries=()):
-    """Compile only explicitly granted, single UUID-key GET queries."""
-    entities = {e["name"]: e for e in ir["entities"]}
-    details, skipped = [], []
-    operations = {q["operationId"].lower() for q in queries}
-    routes = set()
-    for feature in sorted(ir["features"], key=lambda f: f["id"]):
-        def reject(reason):
-            skipped.append({"featureId": feature["id"], "reason": reason})
-        output = feature.get("output") or []
-        inputs = feature.get("input") or []
-        api = feature.get("api") or {}
-        entity = entities.get(feature.get("entityId"))
-        if (not entity or feature.get("kind") != "query" or feature.get("implementation") != "generated"
-                or feature.get("steps") != ["authorize", "query"] or api.get("method") != "GET"
-                or len(output) != 1 or output[0].get("collection") or output[0].get("typeRef") != entity["name"]
-                or len(inputs) != 1):
-            continue
-        parameter = inputs[0]
-        key = next((f for f in entity["fields"] if f["name"] == entity["primaryKey"]), None)
-        name = parameter.get("name")
-        route, op = api.get("path"), api.get("operationId")
-        match = re.fullmatch(r"(/api(?:/[A-Za-z0-9_-]+)+)/\{([A-Za-z_][A-Za-z0-9_]*)\}", route or "")
-        if (not key or key["type"] != "uuid" or not key.get("required")
-                or parameter.get("typeRef") != "uuid" or not parameter.get("required") or parameter.get("collection")
-                or not match or match[2] != name or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", op or "")):
-            reject("UNSUPPORTED_DETAIL_CONTRACT")
-            continue
-        workspace_roles, owner_roles = set(), set()
-        for matrix in ir["permissions"]:
-            for grant in matrix["grants"]:
-                if grant["featureId"] != feature["id"] or grant["action"] != "Read":
-                    continue
-                if grant["scopeKind"] == "workspace":
-                    workspace_roles.add(matrix["roleId"])
-                elif grant["scopeKind"] == "owner":
-                    field = next((f for f in entity["fields"]
-                                  if f["stableId"] == grant.get("scopeFieldId") and f["type"] == "uuid"), None)
-                    if field:
-                        owner_roles.add((matrix["roleId"], identifier(field["name"])))
-        if not workspace_roles and not owner_roles:
-            reject("NO_SUPPORTED_READ_GRANT")
-            continue
-        route_key = match[1].lower()
-        if route_key in routes or op.lower() in operations:
-            raise ValueError("Duplicate generated detail route or operation ID")
-        routes.add(route_key)
-        operations.add(op.lower())
-        details.append({"featureId": feature["id"], "name": feature["name"],
-                        "entity": identifier(entity["name"]), "primaryKey": identifier(key["name"]),
-                        "path": route, "routeParameter": name, "routePattern": match[1] + "/{" + name + ":guid}",
-                        "operationId": op, "workspaceRoles": sorted(workspace_roles),
-                        "ownerRoles": [{"role": r, "field": f} for r, f in sorted(owner_roles)],
-                        "fields": [identifier(f["name"]) for f in entity["fields"]]})
-    return details, skipped
-
-
-def emit_detail_lines(prefix, details, updates=()):
-    lines = []
-    for detail in details:
-        entity = prefix + detail["entity"]
-        update = next((item for item in updates if item["readFeatureId"] == detail["featureId"]), None)
-        http = "HttpContext http, " if update else ""
-        roles = " || ".join(f"user.IsInRole({literal(role)})" for role in detail["workspaceRoles"]) or "false"
-        lines.extend([
-            f'        app.MapGet({literal(detail["routePattern"])}, async Task<IResult> (ClaimsPrincipal user, {http}{prefix}DbContext db, [Microsoft.AspNetCore.Mvc.FromRoute(Name = {literal(detail["routeParameter"])})] Guid businessKey, CancellationToken ct) =>',
-            "        {",
-            '            if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId) return Results.Forbid();',
-            f"            var query = db.Set<{entity}>().AsNoTracking();",
-            f"            if (!({roles}))", "            {"])
-        if detail["ownerRoles"]:
-            lines.append('                if (!Guid.TryParse(user.FindFirst("sub")?.Value, out var actorId) || actorId == Guid.Empty) return Results.Forbid();')
-            for i, owner in enumerate(detail["ownerRoles"]):
-                lines.append(f'                var ownerRole{i} = user.IsInRole({literal(owner["role"])});')
-            flags = " || ".join(f"ownerRole{i}" for i in range(len(detail["ownerRoles"])))
-            filters = " || ".join(f'(ownerRole{i} && e.{owner["field"]} == actorId)' for i, owner in enumerate(detail["ownerRoles"]))
-            lines.extend([f"                if (!({flags})) return Results.Forbid();",
-                          f"                query = query.Where(e => {filters});"])
-        else:
-            lines.append("                return Results.Forbid();")
-        lines.extend(["            }",
-                      f'            var item = await query.Where(e => e.{detail["primaryKey"]} == businessKey)',
-                      "                .Select(e => new { " + ", ".join("e." + f for f in detail["fields"]) + " }).SingleOrDefaultAsync(ct);",
-                      "            if (item is null) return Results.NotFound();"])
-        if update:
-            from validated_update import tag_values
-            lines.append(f"            http.Response.Headers.ETag = RecordTag({tag_values(update, 'item')});")
-        lines.extend(["            return Results.Ok(item);",
-                      f'        }}).WithName({literal(detail["operationId"])}).RequireAuthorization();'])
-    return lines
-
-
-
-def _wire_values(type_definition):
-    values = []
-    for value in type_definition.get("values", []):
-        if isinstance(value, dict):
-            if "wireValue" in value:
-                value = value["wireValue"]
-            elif "name" in value:
-                value = value["name"]
-            else:
-                raise ValueError("Unsupported generated type value")
-        values.append(value)
-    return values
-
-
-def openapi_schema(type_ref, ir):
-    primitive = {
-        "uuid":{"type":"string","format":"uuid"}, "string":{"type":"string"},
-        "bool":{"type":"boolean"}, "byte":{"type":"integer","format":"int32"},
-        "short":{"type":"integer","format":"int32"}, "int":{"type":"integer","format":"int32"},
-        "long":{"type":"integer","format":"int64"}, "float":{"type":"number","format":"float"},
-        "double":{"type":"number","format":"double"}, "decimal":{"type":"number"},
-        "date":{"type":"string","format":"date"}, "time":{"type":"string","format":"time"},
-        "datetime":{"type":"string","format":"date-time"}, "bytes":{"type":"string","format":"byte"}
-    }
-    if type_ref in primitive:
-        return primitive[type_ref]
-    entity_names = {item["name"] for item in ir.get("entities", [])}
-    if type_ref in entity_names:
-        return {"$ref":"#/components/schemas/" + pascal(ir["projectId"]) + identifier(type_ref)}
-    for item in ir.get("types", []):
-        if item["name"] != type_ref:
-            continue
-        kind = item.get("kind")
-        if kind in ("enum", "constants"):
-            values = _wire_values(item)
-            if not values or not all(isinstance(value, str) for value in values):
-                raise ValueError("Unsupported OpenAPI literal type: " + str(type_ref))
-            return {"type":"string","enum":values}
-        if kind in ("recordStruct", "class", "lookup"):
-            base_type = item.get("baseType")
-            if not isinstance(base_type, str):
-                raise ValueError("Unsupported OpenAPI backing type: " + str(type_ref))
-            return openapi_schema(base_type, ir)
-    raise ValueError("Unknown OpenAPI type: " + str(type_ref))
-
-
-def emit_openapi_spec(ir, queries, details=()):
-    prefix = pascal(ir["projectId"])
-    schemas = {}
-    for entity in sorted(ir.get("entities", []), key=lambda item:item["name"]):
-        properties, required = {}, []
-        for field in sorted(entity["fields"], key=lambda item:item["name"]):
-            name = field["name"]
-            schema = openapi_schema(field["type"], ir)
-            if field.get("collection"):
-                schema = {"type":"array","items":schema}
-            if not field.get("required"):
-                schema = {"anyOf":[schema,{"type":"null"}]}
-            properties[name[0].lower()+name[1:]] = schema
-            if field.get("required"):
-                required.append(name[0].lower()+name[1:])
-        schemas[prefix+identifier(entity["name"])] = {
-            "type":"object","additionalProperties":False,
-            "properties":properties,"required":required
-        }
-        schemas["Page"+prefix+identifier(entity["name"])] = {
-            "type":"object","additionalProperties":False,
-            "properties":{
-                "items":{"type":"array","items":{"$ref":"#/components/schemas/"+prefix+identifier(entity["name"])}},
-                "total":{"type":"integer","minimum":0},
-                "page":{"type":"integer","minimum":1},
-                "pageSize":{"type":"integer","minimum":1}
-            },"required":["items","total","page","pageSize"]
-        }
-    paths, operations = {}, set()
-    def add(path, method, operation):
-        key = operation["operationId"].lower()
-        if key in operations:
-            raise ValueError("Duplicate OpenAPI operation ID: " + operation["operationId"])
-        operations.add(key)
-        item = paths.setdefault(path,{})
-        if method in item:
-            raise ValueError("Duplicate OpenAPI route: " + method + " " + path)
-        item[method] = operation
-    for query in queries:
-        schema_name = "Page"+prefix+identifier(query["entity"])
-        add(query["path"],"get",{
-            "operationId":query["operationId"],"summary":query["name"],
-            "security":[{"bearerAuth":[]}],
-            "parameters":[
-                {"name":"page","in":"query","required":False,"schema":{"type":"integer","minimum":1,"default":1}},
-                {"name":"pageSize","in":"query","required":False,"schema":{"type":"integer","minimum":1,"maximum":100,"default":25}}
-            ],
-            "responses":{
-                "200":{"description":"Page of records","content":{"application/json":{"schema":{"$ref":"#/components/schemas/"+schema_name}}}},
-                "401":{"description":"Authentication required"},"403":{"description":"Permission denied"}
-            }
-        })
-    for detail in details:
-        schema_name = prefix+identifier(detail["entity"])
-        parameter = detail["routeParameter"]
-        add(detail["path"],"get",{
-            "operationId":detail["operationId"],"summary":detail["name"],
-            "security":[{"bearerAuth":[]}],
-            "parameters":[{"name":parameter,"in":"path","required":True,"schema":{"type":"string","format":"uuid"}}],
-            "responses":{
-                "200":{"description":"Record","content":{"application/json":{"schema":{"$ref":"#/components/schemas/"+schema_name}}}},
-                "401":{"description":"Authentication required"},"403":{"description":"Permission denied"},
-                "404":{"description":"Record not found"}
-            }
-        })
-    return {
-        "openapi":"3.1.0",
-        "info":{"title":prefix+" API","version":"1.0.0"},
-        "paths":{path:paths[path] for path in sorted(paths)},
-        "components":{
-            "securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}},
-            "schemas":schemas
-        }
-    }
-
-
-def ts_type(type_ref, ir):
-    primitive = {
-        "uuid":"string","string":"string","bool":"boolean","byte":"number",
-        "short":"number","int":"number","long":"number","float":"number",
-        "double":"number","decimal":"number","date":"string","time":"string",
-        "datetime":"string","bytes":"string"
-    }
-    if type_ref in primitive:
-        return primitive[type_ref]
-    for item in ir.get("types", []):
-        if item["name"] != type_ref:
-            continue
-        kind = item.get("kind")
-        if kind in ("enum", "constants"):
-            values = _wire_values(item)
-            if not all(isinstance(value, str) for value in values):
-                raise ValueError("Unsupported TypeScript literal type: " + str(type_ref))
-            return " | ".join(literal(value) for value in values) or "string"
-        if kind in ("recordStruct", "class", "lookup"):
-            base_type = item.get("baseType")
-            if base_type not in primitive:
-                raise ValueError("Unsupported TypeScript backing type: " + str(type_ref))
-            return primitive[base_type]
-    if any(item["name"] == type_ref for item in ir.get("entities", [])):
-        return prefix_type(ir, type_ref)
-    raise ValueError("Unknown TypeScript type: " + str(type_ref))
-
-
-def prefix_type(ir, name):
-    return pascal(ir["projectId"]) + identifier(name)
-
-
-def emit_typescript_client(ir, queries, details=(), creates=(), updates=()):
-    lines = [
-        "// <auto-generated> BusinessForge contract-derived TypeScript API client. </auto-generated>",
-        "export interface Page<T> { items: T[]; total: number; page: number; pageSize: number" + ("; canCreate?: boolean" if creates else "") + " }",
-        "export class ApiError extends Error {",
-        "  constructor(public readonly status: number, message: string, public readonly body: unknown) { super(message); this.name = 'ApiError'; }",
-        "}", ""
-    ]
-    for entity in sorted(ir.get("entities", []), key=lambda item:item["name"]):
-        lines.append("export interface " + prefix_type(ir,entity["name"]) + " {")
-        for field in sorted(entity["fields"], key=lambda item:item["name"]):
-            name = field["name"][0].lower()+field["name"][1:]
-            value_type = ts_type(field["type"],ir)
-            if field.get("collection"):
-                value_type += "[]"
-            required = bool(field.get("required"))
-            if not required:
-                value_type += " | null"
-            optional = "" if required else "?"
-            lines.append("  " + name + optional + ": " + value_type + ";")
-        lines.extend(["}",""])
-    lines.extend([
-        "export function createApiClient(baseUrl: string, getAccessToken: () => string | null | Promise<string | null>, fetchImpl: typeof fetch = fetch) {",
-        "  return {",
-        "    async request<T>(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<T> {",
-        "      const token = await getAccessToken();",
-        "      const headers = new Headers(init.headers);",
-        "      if (token) headers.set('Authorization', 'Bearer ' + token);",
-        "      const response = await fetchImpl(baseUrl + path, { ...init, headers, signal: signal ?? init.signal ?? undefined, cache: 'no-store', redirect: 'error' });",
-        "      if (!response.ok) {",
-        "        let body: unknown = undefined;",
-        "        try { body = await response.json(); } catch { /* response may be empty */ }",
-        "        const title = body && typeof body === 'object' && 'title' in body ? String((body as {title:unknown}).title) : 'HTTP ' + response.status;",
-        "        throw new ApiError(response.status, title, body);",
-        "      }",
-        "      return await response.json() as T;",
-        "    }",
-        "  };",
-        "}",
-        "",
-        "export const openApiOperationIds = " + json.dumps(
-            [item["operationId"] for item in list(queries)+list(details)+list(creates)+list(updates)], ensure_ascii=True) + " as const;",
-        ""
-    ])
-    return "\n".join(lines)
-
-
-def emit_query_endpoints(ir, queries, details=(), creates=(), updates=()):
-    prefix = identifier(ir["projectId"])
-    prefix = prefix[0].upper() + prefix[1:]
-    lines = ["// <auto-generated> BusinessForge </auto-generated>",
-        "using System.Security.Claims;", "using Microsoft.EntityFrameworkCore;",
-        "using BusinessForge.Generated.Models;", "using BusinessForge.Generated.Persistence;",
-        "namespace App.Web;", "internal static class BusinessQueryEndpoints", "{",
-        "    internal static void MapBusinessQueries(this WebApplication app, Guid workspaceId)", "    {"]
-    for q in queries:
-        entity = prefix + q["entity"]
-        roles = " || ".join(f"user.IsInRole({literal(role)})" for role in q["workspaceRoles"]) or "false"
-        lines.extend([
-            f'        app.MapGet({literal(q["path"])}, async Task<IResult> (ClaimsPrincipal user, {prefix}DbContext db, int? page, int? pageSize, CancellationToken ct) =>',
-            "        {",
-            '            if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId) return Results.Forbid();',
-            "            var pageNumber = page ?? 1;",
-            "            var size = pageSize ?? 25;",
-            '            if (pageNumber < 1 || pageNumber > 1000000 || size < 1 || size > 100) return Results.BadRequest(new { error = "Invalid pagination" });',
-            f"            var query = db.Set<{entity}>().AsNoTracking();",
-            f"            if (!({roles}))", "            {"])
-        if q["ownerRoles"]:
-            lines.append('                if (!Guid.TryParse(user.FindFirst("sub")?.Value, out var actorId) || actorId == Guid.Empty) return Results.Forbid();')
-            for i, owner in enumerate(q["ownerRoles"]):
-                lines.append(f'                var ownerRole{i} = user.IsInRole({literal(owner["role"])});')
-            flags = " || ".join(f"ownerRole{i}" for i in range(len(q["ownerRoles"])))
-            filters = " || ".join(f'(ownerRole{i} && e.{owner["field"]} == actorId)' for i,owner in enumerate(q["ownerRoles"]))
-            lines.extend([f"                if (!({flags})) return Results.Forbid();",f"                query = query.Where(e => {filters});"])
-        else:
-            lines.append("                return Results.Forbid();")
-        create = next((item for item in creates if item["path"] == q["path"]), None)
-        capability = ", canCreate = " + " || ".join(
-            f"user.IsInRole({literal(role)})" for role in create["workspaceRoles"]) if create else ""
-        lines.extend(["            }","            var total = await query.LongCountAsync(ct);",
-            f'            var items = await query.OrderBy(e => e.{q["primaryKey"]}).Skip((pageNumber - 1) * size).Take(size)',
-            "                .Select(e => new { " + ", ".join("e." + f for f in q["fields"]) + " }).ToListAsync(ct);",
-            "            return Results.Ok(new { items, total, page = pageNumber, pageSize = size" + capability + " });",
-            f'        }}).WithName({literal(q["operationId"])}).RequireAuthorization();'])
-    lines.extend(emit_detail_lines(prefix, details, updates))
-    if creates:
-        from validated_creation import emit_create_lines, emit_create_requests
-        lines[1:1] = ["using System.Text.Json;", "using System.Text.Json.Serialization;", "using App.Application.Validation;"]
-        lines.extend(emit_create_lines(ir, creates))
-        if updates:
-            from validated_update import emit_update_lines
-            lines.extend(emit_update_lines(ir, updates))
-        lines.append("    }")
-        if updates:
-            lines.extend([
-                "    private static string RecordTag(params object?[] values) =>",
-                '        "\\"" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values))) + "\\"";'
-            ])
-            lines.insert(1, "#nullable enable")
-        lines.extend(["}"] + emit_create_requests(creates))
-        return "\n".join(lines) + "\n"
-    return "\n".join(lines + ["    }","}"]) + "\n"
-
-def emit_program(project_id, has_queries, has_actions=False):
-    prefix = identifier(project_id)
-    prefix = prefix[0].upper() + prefix[1:]
-    lines = [
-        "using App.Web;",
-        "using App.Infrastructure.Seeding;",
-        "using BusinessForge.Generated.Persistence;",
-        "using Microsoft.EntityFrameworkCore;",
-        "using Microsoft.Extensions.DependencyInjection;",
-        "using System.Text.Json;",
-        "using System.Text.Json.Serialization;",
-        'var seedCommand = args.Length > 0 && args[0] == "--seed-profile";',
-        'if (seedCommand && (args.Length != 2 || args[1] is not ("reference" or "demo" or "test")))',
-        '    throw new ArgumentException("Usage: --seed-profile reference|demo|test");',
-        'var builder = WebApplication.CreateBuilder(seedCommand ? Array.Empty<string>() : args);',
-        "builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));",
-        f"builder.Services.AddDbContext<{prefix}DbContext>(options =>",
-        '    options.UseNpgsql(builder.Configuration.GetConnectionString("Application")',
-        '        ?? throw new InvalidOperationException("Configure ConnectionStrings__Application.")));',
-    ]
-
-    if has_actions:
-        lines = ["using App.Web.Generated;"] + lines
-    if has_queries:
-        lines = ["using Microsoft.AspNetCore.Authentication.JwtBearer;"] + lines
-        lines.extend([
-            "var workspaceId = Guid.Empty;",
-            "if (!seedCommand)",
-            "{",
-            '    var authority = builder.Configuration["Auth:Authority"];',
-            '    var audience = builder.Configuration["Auth:Audience"];',
-            '    if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != "https" || string.IsNullOrWhiteSpace(audience))',
-            '        throw new InvalidOperationException("Configure Auth__Authority (HTTPS) and Auth__Audience.");',
-            '    if (!Guid.TryParse(builder.Configuration["Auth:WorkspaceId"], out workspaceId) || workspaceId == Guid.Empty)',
-            '        throw new InvalidOperationException("Configure Auth__WorkspaceId for the dedicated application database.");',
-            '    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>',
-            '    {',
-            '        options.Authority = authority;',
-            '        options.Audience = audience;',
-            '        options.RequireHttpsMetadata = true;',
-            '        options.MapInboundClaims = false;',
-            '        options.TokenValidationParameters.RoleClaimType = "role";',
-            '        options.TokenValidationParameters.NameClaimType = "sub";',
-            '    });',
-            '    builder.Services.AddAuthorization();',
-            "}",
-        ])
-
-    if has_actions:
-        lines.append("builder.Services.AddBusinessActionHandlers();")
-    lines.append("var app = builder.Build();")
-    lines.extend([
-        "if (seedCommand)",
-        "{",
-        "    await using var scope = app.Services.CreateAsyncScope();",
-        f"    var db = scope.ServiceProvider.GetRequiredService<{prefix}DbContext>();",
-        "    var result = await SeedFixtureApplier.ApplyAsync(db, args[1], CancellationToken.None);",
-        "    Console.WriteLine(JsonSerializer.Serialize(result));",
-        "    return;",
-        "}",
-    ])
-    if has_queries:
-        lines.extend(["app.UseAuthentication();", "app.UseAuthorization();", "app.MapBusinessQueries(workspaceId);"])
-    lines.extend([
-        'app.MapGet("/health", () => Results.Ok(new { status = "ok", stage = "query-starter" }));',
-        "app.Run();",
-    ])
-    return "\n".join(lines) + "\n"

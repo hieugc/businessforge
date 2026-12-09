@@ -60,6 +60,33 @@ class ValidationContracts(unittest.TestCase):
         self.assertIn('HasDatabaseName("UX_Contact_Email")', unique["generatedFragment"])
         self.assertIn(".IsUnique()", unique["generatedFragment"])
 
+    def test_email_rule_emits_fluent_validation_for_canonical_string_field(self):
+        data = rule_manifest()
+        existing = data["rules"][1]
+        data["rules"].append({
+            "id": "CONTACT.EMAIL.FORMAT",
+            "entityId": "Contact",
+            "fieldId": existing["fieldId"],
+            "kind": "email",
+            "errorCode": "CONTACT_EMAIL_INVALID",
+            "message": "Enter a valid contact email",
+        })
+        code, output = self.invoke(data)
+        self.assertEqual(code, 0, output)
+        rule = preview_by_id(output)["CONTACT.EMAIL.FORMAT"]
+        self.assertEqual(rule["validatorTarget"], "fluentValidation")
+        self.assertIn(".EmailAddress()", rule["generatedFragment"])
+        self.assertIn("ApplyConditionTo.CurrentValidator", rule["generatedFragment"])
+        self.assertIn('WithErrorCode("CONTACT_EMAIL_INVALID")', rule["generatedFragment"])
+
+    def test_email_rule_rejects_non_string_field(self):
+        data = rule_manifest()
+        data["rules"][0]["kind"] = "email"
+        data["rules"][0].pop("operand")
+        code, output = self.invoke(data)
+        self.assertNotEqual(code, 0)
+        self.assertIn("email validation requires a string field", output)
+
     def test_async_custom_rule_requires_fixture_id(self):
         data = rule_manifest()
         data["rules"][1].pop("fixtureId")

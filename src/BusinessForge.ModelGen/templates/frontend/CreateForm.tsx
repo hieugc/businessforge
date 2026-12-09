@@ -11,7 +11,7 @@ function problemErrors(body: unknown): FieldErrors {
 }
 
 export function CreateForm({route, token, onCreated, onSessionExpired}: {
-  route: string; token: string; onCreated: () => void; onSessionExpired: () => void;
+  route: string; token: string; onCreated: () => void; onSessionExpired?: () => void;
 }) {
   const [values, setValues] = useState<Record<string,string>>({});
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -41,10 +41,14 @@ export function CreateForm({route, token, onCreated, onSessionExpired}: {
       await createApiClient('', () => token).request(operation.path, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(input),
       }, controller.signal);
-      if (!controller.signal.aborted) onCreated();
+      if (!controller.signal.aborted) {
+        setValues({});
+        setStatus('Created successfully.');
+        onCreated();
+      }
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (error instanceof ApiError && error.status === 401) {
+      if (error instanceof ApiError && error.status === 401 && onSessionExpired) {
         onSessionExpired();
       } else if (error instanceof ApiError && error.status === 400) {
         setErrors(problemErrors(error.body));

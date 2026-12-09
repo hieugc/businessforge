@@ -88,8 +88,8 @@ def verify(source, probe_code=UPDATE_PROBE):
     assert program.count(marker) == 1
     program = program.replace(marker, probe_code + "\n" + marker)
     with tempfile.TemporaryDirectory(prefix="bf-template-edit-smoke-") as directory:
-        root = Path(directory)
-        shutil.copytree(source, root / "app")
+        root = Path(directory).resolve()
+        shutil.copytree(source, root / "app", ignore=shutil.ignore_patterns("bin", "obj", "node_modules"))
         probe = root / "probe"
         probe.mkdir()
         ref = '    <ProjectReference Include="../app/src/App.Application/App.Application.csproj" />'

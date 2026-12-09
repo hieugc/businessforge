@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise generated React and C# create artifacts with disposable PostgreSQL."""
+"""Exercise generated React and C# create/edit artifacts with disposable PostgreSQL."""
 import argparse
 import os
 import shutil
@@ -33,13 +33,13 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<Forge_template_validationDbContext>();
     var count = await db.Database.SqlQuery<int>(
-        $"SELECT count(*)::int AS \\"Value\\" FROM \\"Template\\" WHERE \\"Name\\" = {"Browser authorized create"} AND \\"Version\\" = {"2.0.0"}"
+        $"SELECT count(*)::int AS \\"Value\\" FROM \\"Template\\" WHERE \\"Name\\" = {"Browser authorized edit"} AND \\"Version\\" = {"2.0.0"}"
     ).SingleAsync();
     var total = await db.Database.SqlQueryRaw<int>(
         "SELECT count(*)::int AS \\"Value\\" FROM \\"Template\\"").SingleAsync();
-    Check(count == 1 && total == 2, "Expected only demo row and one authorized browser insert");
+    Check(count == 1 && total == 2, "Expected only demo row and one authorized browser insert then update");
 }
-Console.WriteLine("PASS: disposable PostgreSQL contains demo plus exactly one authorized browser insert.");
+Console.WriteLine("PASS: disposable PostgreSQL contains demo plus exactly one authorized browser insert and its committed update.");
 """
 
 
