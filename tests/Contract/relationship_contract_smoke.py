@@ -39,7 +39,7 @@ class EntityRelationshipContracts(unittest.TestCase):
             source.mkdir()
             (source / "sales.json").write_text(json.dumps(data), encoding="utf-8")
             command = [
-                "dotnet", "run", "--no-build", "--project", str(GENERATOR), "--",
+                "dotnet", "run", "--configuration", "Release", "--no-build", "--project", str(GENERATOR), "--",
                 "--input", str(source), "--schema", str(SCHEMA)
             ]
             if generate:
