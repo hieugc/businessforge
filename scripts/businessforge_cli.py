@@ -16,8 +16,9 @@ from pathlib import Path
 from cli_project_tool import ProjectToolRunner as ProcessRunner
 from execution_graph import ProcessRunner as GenerationProcessRunner
 from generation_artifacts import inventory, verify_inventory
-from project_catalog_cli import (create_project_manifest, import_manifest, inspect_checkout,
-                                 list_projects, validate_slug)
+from contracts.git_cli import CheckoutImportRequest, MetadataSelection, ProjectCatalogCommands
+from project_catalog_cli import (LocalProjectCatalog, LoopbackProjectCatalog, create_project_manifest,
+                                 import_manifest, inspect_checkout, list_projects, validate_slug)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -273,9 +274,11 @@ def build_parser():
     projects = commands.add_parser("projects")
     project_commands = projects.add_subparsers(dest="project_command", required=True)
     listing = project_commands.add_parser("list")
-    listing.add_argument("--root", type=Path, default=ROOT/"business/projects")
     create = project_commands.add_parser("create")
-    create.add_argument("--root", type=Path, default=ROOT/"business/projects")
+    for catalog_command in (listing, create):
+        store = catalog_command.add_mutually_exclusive_group()
+        store.add_argument("--root", type=Path)
+        store.add_argument("--api-origin", help="Use an explicit trusted Control API at http://127.0.0.1:<port>")
     create.add_argument("--slug", required=True)
     create.add_argument("--name", required=True)
     create.add_argument("--description", default="")
@@ -324,21 +327,26 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
     if args.command == "projects":
+        catalog: ProjectCatalogCommands = LocalProjectCatalog()
+        if api_origin := getattr(args, "api_origin", None):
+            catalog = LoopbackProjectCatalog(api_origin, os.getenv("BF_CONTROL_API_TOKEN"))
+        root = args.root if args.root is not None else ROOT / "business/projects"
         if args.project_command == "list":
-            result = list_projects(args.root)
+            result = catalog.list_projects(root)
         elif args.project_command == "create":
-            result = {"path":str(create_project_manifest(args.root,args.slug,args.name,args.description))}
+            result = catalog.create_project(root, args.slug, args.name, args.description)
         else:
+            selected = next((MetadataSelection(kind, relative) for kind, relative in (
+                ("openapi", args.openapi_relative), ("typescript", args.typescript_relative),
+                ("ef-metadata", args.ef_metadata_relative)) if relative is not None), None)
+            request = CheckoutImportRequest(args.source, args.root, args.manifest_relative,
+                                            args.slug, selected, args.apply_sha256)
             if args.source.is_dir():
-                result = inspect_checkout(args.source, args.root, args.manifest_relative, args.apply_sha256,
-                                          metadata_slug=args.slug, openapi_relative=args.openapi_relative,
-                                          typescript_relative=args.typescript_relative,
-                                          ef_metadata_relative=args.ef_metadata_relative)
+                result = catalog.inspect_checkout(request)
             else:
-                if any(item is not None for item in (args.apply_sha256, args.slug, args.openapi_relative, args.typescript_relative,
-                                                         args.ef_metadata_relative)):
+                if any(item is not None for item in (request.reviewed_sha256, request.metadata_slug, selected)):
                     raise ValueError("Review and metadata options apply only to checkout imports")
-                result = {"path":str(import_manifest(args.source,args.root))}
+                result = catalog.import_manifest(args.source, args.root)
     elif args.command == "generate":
         result = run_generate(args.manifest, args.output, args.previous_source, args.verify,
                               seed_fixture=args.seed_fixture)
@@ -356,7 +364,7 @@ def main(argv=None):
         with args.report.open("x", encoding="utf-8") as report:
             report.write(receipt + "\n")
     print(receipt)
-    if args.command == "projects" and result.get("status") == "Conflict":
+    if args.command == "projects" and isinstance(result, dict) and result.get("status") == "Conflict":
         return 2
     return int(result.get("exitCode", 0)) if args.command in ("build", "test") else 0
 

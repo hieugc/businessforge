@@ -172,3 +172,26 @@ timeout is `TimedOut` (124), and an unavailable required tool is `Blocked`
 (127). A normal compiler/test failure retains its exit code. To keep these
 diagnostics, pass `--report` with a new filename. Unit/integration are generated
 .NET test filters; neither is a complete integration or production release gate.
+
+### Reuse a trusted local Control API catalog
+
+By default, `projects list/create/import` uses the local file catalog, and
+checkout imports keep the reviewed-hash flow described above. To list or create
+inside the workspace of an **existing** Control API session, pass
+`--api-origin http://127.0.0.1:<port>` instead of `--root`. Set
+`BF_CONTROL_API_TOKEN` in your environment to the existing session token
+(do not paste it as a command-line argument or into a report).
+
+```bash
+python3 scripts/businessforge_cli.py projects list --api-origin http://127.0.0.1:5070
+python3 scripts/businessforge_cli.py projects create --api-origin http://127.0.0.1:5070 \
+    --slug customer-demo --name "Customer Demo"
+```
+
+Use only a Control API instance you trust. This mode never follows redirects,
+uses no proxy or credential login, and does not fall back to a local write.
+The API authorizes the workspace and role from the token; the CLI reports the
+resource API path, not the server's storage path. Creation requires the API's
+slug format (lowercase letters/digits and internal hyphens). A lost response
+does not trigger a retry; list the projects before retrying a create. Import
+remains local-only and does not update Control API project manifests.

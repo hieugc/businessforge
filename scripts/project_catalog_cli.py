@@ -4,7 +4,11 @@ import hmac
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
+from typing import cast
+
+from contracts.git_cli import CheckoutImportRequest, ImportReview, ProjectPath, ProjectSummary
 
 from ef_metadata_import import analyze_ef_metadata
 from repository_import import analyze_openapi, detect_metadata
@@ -12,6 +16,7 @@ from typescript_import import analyze_typescript
 
 
 SLUG = re.compile(r"\A[a-z][a-z0-9_]{0,62}\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def validate_slug(value):
@@ -20,31 +25,27 @@ def validate_slug(value):
     return value
 
 
-def create_project_manifest(root, slug, name, description=""):
-    slug = validate_slug(slug)
-    name = (name or "").strip()
-    description = (description or "").strip()
-    if len(name) < 2 or len(name) > 80 or any(ord(c) < 32 for c in name):
+def validate_project_text(name: str, description: str) -> tuple[str, str]:
+    if not isinstance(name, str) or not isinstance(description, str):
+        raise ValueError("Project name and description must be strings")
+    name, description = name.strip(), description.strip()
+    if len(name) < 2 or len(name) > 80 or not name.isprintable():
         raise ValueError("Project name must contain 2–80 printable characters")
     if len(description) > 500:
         raise ValueError("Project description cannot exceed 500 characters")
-    root = Path(root).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    target = root / (slug + ".json")
-    if target.exists() or target.is_symlink():
-        raise FileExistsError("Project manifest already exists: " + str(target))
+    return name, description
+
+
+def create_project_manifest(root, slug, name, description=""):
+    slug = validate_slug(slug)
+    name, description = validate_project_text(name, description)
     manifest = {
         "schemaVersion": "1.0", "project": slug, "name": name, "description": description,
         "types": [], "entities": [], "relationships": [],
         "features": [], "workflows": [], "rules": [], "permissions": []
     }
     data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    descriptor = os.open(target, flags, 0o600)
-    with os.fdopen(descriptor, "wb") as stream:
-        stream.write(data)
-    return target
-
+    return save_import_bytes(root, slug, data)
 
 def read_manifest_for_import(source):
     source = Path(source)
@@ -56,7 +57,7 @@ def read_manifest_for_import(source):
         raise ValueError("Manifest exceeds the 4 MiB import limit")
     try:
         manifest = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         raise ValueError("Import source is not valid UTF-8 JSON") from error
     if not isinstance(manifest, dict) or manifest.get("schemaVersion") != "1.0":
         raise ValueError("Unsupported manifest schema version")
@@ -75,19 +76,38 @@ def import_manifest(source, root, *, expected_sha256=None):
 
 
 def save_import_bytes(root, slug, raw):
-    root = Path(root).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    target = root / (slug + ".json")
+    root = catalog_root(root, create=True)
+    target = root / (validate_slug(slug) + ".json")
     if target.exists() or target.is_symlink():
         raise FileExistsError("Project manifest already exists: " + str(target))
-    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    temporary = None
     try:
-        with os.fdopen(descriptor, "wb") as stream:
+        with tempfile.NamedTemporaryFile(dir=root, prefix=".manifest-", delete=False) as stream:
+            temporary = Path(stream.name)
             stream.write(raw)
-    except Exception:
-        target.unlink(missing_ok=True)
-        raise
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Publish complete bytes, atomically and exclusively. A competing writer may win;
+        # never remove or overwrite its output, and never leave a partial final manifest.
+        os.link(temporary, target)
+    except FileExistsError:
+        raise FileExistsError("Project manifest already exists: " + str(target)) from None
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return target
+
+
+def catalog_root(root, *, create=False):
+    root = Path(root)
+    if root.is_symlink():
+        raise ValueError("Project catalog root must not be a symbolic link")
+    root = root.resolve()
+    if create:
+        root.mkdir(parents=True, exist_ok=True)
+    if root.exists() and not root.is_dir():
+        raise ValueError("Project catalog root must be a directory")
+    return root
 
 
 def inspect_checkout(source, root, candidate, apply_sha256=None, *, metadata_slug=None, openapi_relative=None,
@@ -96,17 +116,18 @@ def inspect_checkout(source, root, candidate, apply_sha256=None, *, metadata_slu
     if source.is_symlink() or not source.is_dir():
         raise ValueError("Checkout source must be a real directory")
     source = source.resolve(strict=True)
-    if not (source / ".git").exists():
+    git_marker = source / ".git"
+    if git_marker.is_symlink() or not (git_marker.is_dir() or git_marker.is_file()):
         raise ValueError("Checkout source must have a local Git working tree")
     candidate = Path(candidate)
-    if candidate.is_absolute() or not candidate.parts or ".." in candidate.parts or candidate.suffix != ".json":
+    if candidate.is_absolute() or not candidate.parts or {"..", ".git"}.intersection(candidate.parts) or candidate.suffix != ".json":
         raise ValueError("Select a relative manifest JSON path within the checkout")
     manifest_path = source
     for part in candidate.parts:
         manifest_path /= part
         if manifest_path.is_symlink():
             raise ValueError("Symbolic links are not allowed in checkout manifest paths")
-    root = Path(root).resolve()
+    root = catalog_root(root)
     if root.is_relative_to(source):
         raise ValueError("Choose a separate project catalog; the source checkout stays read-only")
     explicit = (openapi_relative, typescript_relative, ef_metadata_relative)
@@ -121,9 +142,11 @@ def inspect_checkout(source, root, candidate, apply_sha256=None, *, metadata_slu
     digest = hashlib.sha256(raw).hexdigest()
     target = root / (slug + ".json")
     if apply_sha256 is not None:
-        if not re.fullmatch(r"[0-9a-f]{64}", apply_sha256):
+        if not isinstance(apply_sha256, str) or not SHA256.fullmatch(apply_sha256):
             raise ValueError("Expected manifest SHA-256 is invalid")
-        target = import_manifest(manifest_path, root, expected_sha256=apply_sha256)
+        if not hmac.compare_digest(digest, apply_sha256):
+            raise ValueError("Reviewed manifest changed before apply")
+        target = save_import_bytes(root, slug, raw)
         status = "Imported"
     else:
         status = "Conflict" if target.exists() or target.is_symlink() else "Preview"
@@ -156,7 +179,7 @@ def inspect_repository_metadata(source, root, slug, openapi_relative, apply_sha2
     if not review["manifest"]["entities"]:
         status = "NoSupportedEntities"
     if apply_sha256 is not None:
-        if not re.fullmatch(r"[0-9a-f]{64}", apply_sha256) or not hmac.compare_digest(digest, apply_sha256):
+        if not isinstance(apply_sha256, str) or not SHA256.fullmatch(apply_sha256) or not hmac.compare_digest(digest, apply_sha256):
             raise ValueError(f"Reviewed {kind} projection changed before apply")
         if not review["manifest"]["entities"]:
             raise ValueError("No supported entity can be imported")
@@ -168,17 +191,125 @@ def inspect_repository_metadata(source, root, slug, openapi_relative, apply_sha2
 
 
 def list_projects(root):
-    root = Path(root).resolve()
+    root = catalog_root(root)
     if not root.exists():
         return []
     results = []
     for path in sorted(root.glob("*.json"), key=lambda item: item.stem):
         if path.is_symlink() or not path.is_file():
             raise ValueError("Project catalog contains an unsafe file: " + path.name)
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        slug = validate_slug(manifest.get("project"))
+        _, slug, manifest = read_manifest_for_import(path)
         if slug != path.stem:
             raise ValueError("Manifest filename does not match project slug: " + path.name)
-        results.append({"project":slug,"description":manifest.get("description",""),
-                        "entityCount":len(manifest.get("entities",[])),"path":str(path)})
+        description = manifest.get("description", "")
+        if not isinstance(description, str):
+            raise ValueError("Manifest description must be a string: " + path.name)
+        results.append({"project": slug, "description": description,
+                        "entityCount": len(manifest["entities"]), "path": str(path)})
     return results
+
+
+class LocalProjectCatalog:
+    """Local implementation of ProjectCatalogCommands for the normal CLI."""
+
+    def list_projects(self, root: Path) -> list[ProjectSummary]:
+        return list_projects(root)
+
+    def create_project(self, root: Path, slug: str, name: str, description: str = "") -> ProjectPath:
+        return {"path": str(create_project_manifest(root, slug, name, description))}
+
+    def import_manifest(self, source: Path, root: Path) -> ProjectPath:
+        return {"path": str(import_manifest(source, root))}
+
+    def inspect_checkout(self, request: CheckoutImportRequest) -> ImportReview:
+        reviewed = request.reviewed_sha256
+        if reviewed is not None and (not isinstance(reviewed, str) or not SHA256.fullmatch(reviewed)):
+            raise ValueError("Reviewed SHA-256 must have 64 lowercase hexadecimal characters")
+        options = {}
+        if request.metadata is not None:
+            name = {"openapi": "openapi_relative", "typescript": "typescript_relative",
+                    "ef-metadata": "ef_metadata_relative"}.get(request.metadata.kind)
+            if name is None:
+                raise ValueError("Unsupported project metadata selection")
+            options[name] = request.metadata.relative_path
+        return cast(ImportReview, inspect_checkout(
+            request.source, request.catalog_root, request.manifest_relative, reviewed,
+            metadata_slug=request.metadata_slug, **options))
+
+
+class LoopbackProjectCatalog:
+    """Opt-in Control API list/create adapter; there is no local or remote fallback."""
+
+    _origin = re.compile(r"http://127\.0\.0\.1:([1-9][0-9]{0,4})/?")
+    _project_id = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+
+    def __init__(self, origin: str, session_token: str | None):
+        match = self._origin.fullmatch(origin)
+        if not match or int(match[1]) > 65535:
+            raise ValueError("Use a trusted http://127.0.0.1:<port> Control API")
+        if not session_token or not re.fullmatch(r"[A-Za-z0-9_.~+/=-]{1,8192}", session_token):
+            raise ValueError("Set BF_CONTROL_API_TOKEN to an existing valid Control API session token")
+        self.port = int(match[1])
+        self._session_token = session_token
+
+    def _request(self, method: str, payload: dict | None = None):
+        from http.client import HTTPConnection, HTTPException
+
+        headers = {"Accept": "application/json", "Authorization": "Bearer " + self._session_token}
+        body = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
+        expected = 201 if method == "POST" else 200
+        try:
+            connection.request(method, "/api/projects", body=body, headers=headers)
+            with connection.getresponse() as response:
+                if response.status == 409:
+                    raise FileExistsError("Project already exists in this Control API workspace")
+                if response.status != expected:
+                    raise ValueError(f"Control API catalog request rejected (HTTP {response.status}); no retry")
+                raw = response.read(4 * 1024 * 1024 + 1)
+                if len(raw) > 4 * 1024 * 1024:
+                    raise ValueError("Control API catalog response exceeds 4 MiB")
+                try:
+                    return json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+                    raise ValueError("Invalid Control API catalog response") from None
+        except FileExistsError:
+            raise
+        except (OSError, HTTPException):
+            detail = "; check projects list before retrying creation" if method == "POST" else ""
+            raise RuntimeError("Control API catalog request did not complete" + detail) from None
+        finally:
+            connection.close()
+
+    def _summary(self, value) -> ProjectSummary:
+        if (not isinstance(value, dict) or not isinstance(value.get("id"), str) or
+                not self._project_id.fullmatch(value["id"]) or not isinstance(value.get("description"), str) or
+                type(value.get("entityCount")) is not int or value["entityCount"] < 0):
+            raise ValueError("Invalid Control API project summary")
+        project_id = value["id"]
+        return {"project": project_id, "description": value["description"],
+                "entityCount": value["entityCount"], "path": "/api/projects/" + project_id}
+
+    def list_projects(self, root: Path) -> list[ProjectSummary]:
+        response = self._request("GET")
+        if not isinstance(response, list):
+            raise ValueError("Invalid Control API project catalog")
+        return [self._summary(value) for value in response]
+
+    def create_project(self, root: Path, slug: str, name: str, description: str = "") -> ProjectPath:
+        if not isinstance(slug, str) or not self._project_id.fullmatch(slug):
+            raise ValueError("Control API slug must use lowercase letters, digits and optional internal hyphens")
+        name, description = validate_project_text(name, description)
+        response = self._summary(self._request("POST", {"slug": slug, "name": name, "description": description}))
+        if response["project"] != slug:
+            raise ValueError("Unexpected Control API project response; check projects list before retrying creation")
+        return {"path": response["path"]}
+
+    def import_manifest(self, source: Path, root: Path) -> ProjectPath:
+        raise ValueError("Project import is local-only")
+
+    def inspect_checkout(self, request: CheckoutImportRequest) -> ImportReview:
+        raise ValueError("Checkout preview/apply is local-only")
