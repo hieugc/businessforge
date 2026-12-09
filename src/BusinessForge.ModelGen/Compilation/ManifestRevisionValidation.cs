@@ -7,6 +7,13 @@ namespace BusinessForge.ModelGen.Compilation;
 
 public sealed record ManifestRevisionDiagnostic(string Code, string Path, string Message);
 
+internal sealed record ManifestRevisionAnalysis(
+    IReadOnlyList<PermissionMatrix> Permissions, IReadOnlyList<ManifestRevisionDiagnostic> Diagnostics)
+{
+    internal static ManifestRevisionAnalysis Reject(params ManifestRevisionDiagnostic[] diagnostics) =>
+        new([], diagnostics);
+}
+
 /// <summary>
 /// Validates an existing project's draft using the canonical manifest compiler.
 /// This does not generate, normalize, hash or save a revision.
@@ -21,13 +28,17 @@ public static class ManifestRevisionValidation
     private static readonly Lazy<Task<JsonSchema>> EmbeddedSchema = new(LoadEmbeddedSchemaAsync);
 
     public static async Task<IReadOnlyList<ManifestRevisionDiagnostic>> ValidateAsync(
-        string projectId, string canonicalSnapshot, CancellationToken cancellationToken = default)
+        string projectId, string canonicalSnapshot, CancellationToken cancellationToken = default) =>
+        (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken)).Diagnostics;
+
+    internal static async Task<ManifestRevisionAnalysis> AnalyzeAsync(
+        string projectId, string canonicalSnapshot, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrEmpty(projectId) || !ProjectSlug.IsMatch(projectId))
-            return [new("MANIFEST_PROJECT_ID", "#/project", "The project ID is not a valid workspace slug.")];
+            return ManifestRevisionAnalysis.Reject(new ManifestRevisionDiagnostic("MANIFEST_PROJECT_ID", "#/project", "The project ID is not a valid workspace slug."));
         if (string.IsNullOrWhiteSpace(canonicalSnapshot) || canonicalSnapshot.Length > MaxSnapshotCharacters)
-            return [new("MANIFEST_SIZE", "#", "Provide a nonempty manifest within the 4 MiB snapshot limit.")];
+            return ManifestRevisionAnalysis.Reject(new ManifestRevisionDiagnostic("MANIFEST_SIZE", "#", "Provide a nonempty manifest within the 4 MiB snapshot limit."));
 
         JsonDocument parsed;
         try
@@ -36,17 +47,17 @@ public static class ManifestRevisionValidation
         }
         catch (JsonException)
         {
-            return [new("MANIFEST_JSON", "#", "The manifest must be valid JSON.")];
+            return ManifestRevisionAnalysis.Reject(new ManifestRevisionDiagnostic("MANIFEST_JSON", "#", "The manifest must be valid JSON."));
         }
 
         using var literal = parsed;
         var root = literal.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
-            return [new("MANIFEST_OBJECT", "#", "The manifest root must be a JSON object.")];
+            return ManifestRevisionAnalysis.Reject(new ManifestRevisionDiagnostic("MANIFEST_OBJECT", "#", "The manifest root must be a JSON object."));
         if (HasDuplicateProperty(root))
-            return [new("MANIFEST_DUPLICATE_PROPERTY", "#", "Manifest objects must not repeat property names.")];
+            return ManifestRevisionAnalysis.Reject(new ManifestRevisionDiagnostic("MANIFEST_DUPLICATE_PROPERTY", "#", "Manifest objects must not repeat property names."));
         if (!MatchesProject(root, projectId))
-            return [new("MANIFEST_PROJECT_MISMATCH", "#/project", "The manifest project must match the route project.")];
+            return ManifestRevisionAnalysis.Reject(new ManifestRevisionDiagnostic("MANIFEST_PROJECT_MISMATCH", "#/project", "The manifest project must match the route project."));
 
         // A workspace slug is a persisted identity, not necessarily a legal generated type name.
         // Project an incompatible slug into the compiler ONLY for validation. Neither the view
@@ -60,22 +71,23 @@ public static class ManifestRevisionValidation
         var shapeErrors = ManifestCompiler.ValidateSchema(compilerInput, schema);
         if (shapeErrors.Count != 0)
         {
-            return shapeErrors.OrderBy(error => error.Path, StringComparer.Ordinal)
+            return ManifestRevisionAnalysis.Reject(shapeErrors.OrderBy(error => error.Path, StringComparer.Ordinal)
                 .ThenBy(error => error.Kind)
                 .Take(50)
                 .Select(error => new ManifestRevisionDiagnostic(
                     "MANIFEST_SCHEMA_" + error.Kind, string.IsNullOrEmpty(error.Path) ? "#" : error.Path,
                     "Manifest schema violation: " + error.Kind + "."))
-                .ToArray();
+                .ToArray());
         }
 
+        BusinessIrSnapshot snapshot;
         try
         {
             using var projection = directCompilerIdentity ? null : JsonDocument.Parse(compilerInput);
             var compilerRoot = projection?.RootElement ?? root;
             var contracts = ManifestCompiler.Bind(compilerRoot, compilerProject + ".json",
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-            _ = BusinessIrCompiler.Compile(compilerRoot, contracts);
+            snapshot = BusinessIrCompiler.Compile(compilerRoot, contracts);
         }
         catch (InvalidOperationException error)
         {
@@ -84,11 +96,11 @@ public static class ManifestRevisionValidation
             if (!directCompilerIdentity && message.StartsWith(compilerProject, StringComparison.Ordinal) &&
                 message.Length > compilerProject.Length && message[compilerProject.Length] is '.' or ':')
                 message = projectId + message[compilerProject.Length..];
-            return [new("MANIFEST_SEMANTICS", "#", message)];
+            return ManifestRevisionAnalysis.Reject(new ManifestRevisionDiagnostic("MANIFEST_SEMANTICS", "#", message));
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return [];
+        return new ManifestRevisionAnalysis(snapshot.Ir.Permissions, []);
     }
 
     private static async Task<JsonSchema> LoadEmbeddedSchemaAsync()

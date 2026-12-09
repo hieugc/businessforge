@@ -80,6 +80,16 @@ async function main(){
     const reader=await openEditor();
     await reader.getByRole('button',{name:'Đổi tên Lead.'+winner.name,exact:true}).waitFor();
     assert.equal(await reader.getByRole('button',{name:'Đổi tên Lead.'+loser.name,exact:true}).count(),0);
+    await reader.getByRole('button',{name:'Features & rules',exact:true}).click();
+    const review=reader.getByRole('region',{name:'Quyền hiệu lực của revision',exact:true});
+    await review.getByRole('button',{name:'Tải quyền hiệu lực',exact:true}).click();
+    const approve=review.getByRole('button',{name:'Duyệt đúng revision này',exact:true});
+    await approve.waitFor();
+    const approval=reader.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/projects/crm/revision-approvals'));
+    await approve.click();
+    assert.equal((await approval).status(),200);
+    await review.getByText('Đã duyệt revision '+stored.id,{exact:true}).waitFor();
+    assert.equal(await approve.isDisabled(),true);
     console.log('PASS: two Studio contexts against real Control API, HTTP 422/201/409, stable ID and inverseName, loser draft retained and compared.');
   }finally{
     if(browser)await browser.close();

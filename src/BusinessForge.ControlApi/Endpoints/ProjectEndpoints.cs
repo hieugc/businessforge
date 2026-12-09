@@ -211,6 +211,55 @@ internal static class ProjectEndpoints
         })
         .RequireAuthorization(PolicyClaims.RequireEditor);
 
+        app.MapGet("/api/projects/{projectId}/revisions/{revisionId:guid}/permission-review", async (
+            string projectId,
+            Guid revisionId,
+            ProjectRegistry projects,
+            [FromServices] ProjectRevisionStore revisions,
+            [FromServices] IRevisionPermissionReader reader,
+            WorkspaceAccessor workspaceAccessor,
+            CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+                if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
+                    return Results.NotFound();
+                var revision = await revisions.GetAsync(workspaceId, projectId, revisionId, cancellationToken);
+                if (revision is null)
+                    return Results.NotFound();
+
+                var parent = revision.ParentRevisionId is { } parentId
+                    ? await revisions.GetAsync(workspaceId, projectId, parentId, cancellationToken)
+                    : null;
+                if (revision.ParentRevisionId.HasValue && parent is null)
+                    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+                var diff = await reader.CompareAsync(projectId, parent?.CanonicalSnapshot,
+                    revision.CanonicalSnapshot, cancellationToken);
+                if (diff.Status == ContractStatus.Rejected)
+                    return Results.UnprocessableEntity(new
+                    {
+                        error = "Saved permission definitions cannot be reviewed.",
+                        code = "PERMISSION_REVIEW_INVALID", diagnostics = diff.Diagnostics
+                    });
+                if (diff.Status != ContractStatus.Success)
+                    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+                var head = await revisions.GetHeadAsync(workspaceId, projectId, cancellationToken);
+                return Results.Ok(new
+                {
+                    projectId, revisionId, revision.ParentRevisionId, revision.Digest,
+                    headRevisionId = head?.Id, changes = diff.Value
+                });
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.BadRequest(new { error = exception.Message });
+            }
+        })
+        .RequireAuthorization(PolicyClaims.RequireEditor);
+
         app.MapPost("/api/projects/{projectId}/revision-approvals", async (
             string projectId,
             ApproveRevisionRequest request,

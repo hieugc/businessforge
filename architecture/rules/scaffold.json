@@ -171,6 +171,10 @@
       "/api/projects/{projectId}/revisions/{revisionId:guid}"
     ],
     [
+      "GET",
+      "/api/projects/{projectId}/revisions/{revisionId:guid}/permission-review"
+    ],
+    [
       "POST",
       "/api/projects/{projectId}/revisions"
     ],

@@ -1,3 +1,5 @@
+import type {ApprovalReceipt,ApprovalRequest,StoredPermissionReview} from './contracts/studio-authoring';
+
 export type Project = { id: string; name: string; description: string; entityCount: number; file: string };
 export type Session = { token: string; userId: string; workspaceId: string; role: string };
 export type ProjectDraft = { slug: string; name: string; description?: string };
@@ -58,6 +60,22 @@ export async function commitProjectRevision(
     body:JSON.stringify({baseRevisionId,canonicalSnapshot,digest})
   },token,fetcher);
 }
+export function loadStoredPermissionReview(token:string,projectId:string,revisionId:string,
+  signal:AbortSignal,fetcher:Fetcher=fetch):Promise<StoredPermissionReview> {
+  return request('/api/projects/'+projectSlug(projectId)+'/revisions/'+guid(revisionId)+'/permission-review',
+    {signal,redirect:'error'},token,fetcher);
+}
+
+export function approveProjectRevision(token:string,input:ApprovalRequest,
+  signal:AbortSignal,fetcher:Fetcher=fetch):Promise<ApprovalReceipt> {
+  const {projectId,revisionId,expectedHeadRevisionId,digest}=input;
+  if(!/^[a-f0-9]{64}$/i.test(digest))throw new Error('Invalid revision digest');
+  return request('/api/projects/'+projectSlug(projectId)+'/revision-approvals',{
+    method:'POST',signal,redirect:'error',
+    body:JSON.stringify({revisionId:guid(revisionId),expectedHeadRevisionId:guid(expectedHeadRevisionId),digest})
+  },token,fetcher);
+}
+
 export async function enqueueGeneration(
   token:string,projectId:string,manifestVersion:string,manifestSha256:string,idempotencyKey:string,
   signal?:AbortSignal,fetcher:Fetcher=fetch

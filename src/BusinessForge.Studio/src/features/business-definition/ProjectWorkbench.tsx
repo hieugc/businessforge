@@ -6,6 +6,7 @@ import {EntityDesigner} from '../entity-designer/EntityDesigner';
 import {useProjectDraft} from './useProjectDraft';
 import {RevisionComparison} from './RevisionComparison';
 import {PermissionDiff} from '../review/PermissionDiff';
+import {StoredRevisionReview} from '../review/StoredRevisionReview';
 import {compareDeclaredPermissions} from '../review/permission-diff';
 
 export function ProjectWorkbench({
@@ -48,6 +49,10 @@ export function ProjectWorkbench({
       </section>}
       {tab==='features'&&baseDraft&&parsed&&
         <PermissionDiff before={baseDraft} after={parsed} compare={compareDeclaredPermissions} />}
+      {tab==='features'&&manifest.revisionId&&!isDirty&&['editor','admin'].includes(session.role.toLowerCase())&&
+        <StoredRevisionReview key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
+          session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest}
+          onSignOut={onSignOut} />}
       {tab==='json'&&<section className="panel designer-panel">
         <label>Canonical Business Definition<textarea className="json-editor" spellCheck={false} value={draft} readOnly={!canEdit} onChange={e=>recordDraft(e.target.value)} /></label>
         <StatusMessage kind="error" message={parseError} />

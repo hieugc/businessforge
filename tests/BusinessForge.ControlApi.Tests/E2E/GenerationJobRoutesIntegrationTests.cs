@@ -328,6 +328,17 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         var head = await advanced.Content.ReadFromJsonAsync<ProjectRevision>();
         Assert.NotNull(head);
 
+        var reviewPath = $"{revisions}/{head.Id}/permission-review";
+        Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.GetAsync(reviewPath)).StatusCode);
+        using var reviewResponse = await _editor.GetAsync(reviewPath);
+        Assert.Equal(HttpStatusCode.OK, reviewResponse.StatusCode);
+        var review = await reviewResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal(head.Id, review.GetProperty("revisionId").GetGuid());
+        Assert.Equal(root.Id, review.GetProperty("parentRevisionId").GetGuid());
+        Assert.Equal(head.Id, review.GetProperty("headRevisionId").GetGuid());
+        Assert.Equal(head.Digest, review.GetProperty("digest").GetString());
+        Assert.Equal(0, review.GetProperty("changes").GetArrayLength());
+
         static object Approval(ProjectRevision item, string? digest=null) =>
             new { RevisionId=item.Id, ExpectedHeadRevisionId=item.Id, Digest=digest??item.Digest };
 

@@ -91,6 +91,23 @@ export interface ApprovalReceipt {
   readonly approvedAt: string;
   readonly approvedBy: string;
 }
+export type EffectiveScope = {readonly scopeKind: 'global'|'workspace'|'owner';readonly scopeFieldId: string|null};
+export interface EffectivePermissionChange {
+  readonly roleId:string;
+  readonly featureId:string;
+  readonly action:GrantAction;
+  readonly kind:'Added'|'Removed'|'ScopeChanged';
+  readonly before:EffectiveScope|null;
+  readonly after:EffectiveScope|null;
+}
+export interface StoredPermissionReview {
+  readonly projectId:string;
+  readonly revisionId:string;
+  readonly parentRevisionId:string|null;
+  readonly headRevisionId:string|null;
+  readonly digest:string;
+  readonly changes:readonly EffectivePermissionChange[];
+}
 export interface RevisionReview<TManifest extends object> {
   comparePermissions(before: TManifest, after: TManifest): ContractResult<readonly PermissionChange[]>;
   approveRevision(session: Session, request: ApprovalRequest, signal: AbortSignal): Promise<ApprovalReceipt>;

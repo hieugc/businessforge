@@ -171,6 +171,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddScoped<GenerationJobRegistry>();
     builder.Services.AddScoped<ProjectRevisionStore>();
     builder.Services.AddScoped<IRevisionApprovalWriter, ProjectRevisionApprovalStore>();
+    builder.Services.AddSingleton<IRevisionPermissionReader, ModelGenRevisionPermissionReader>();
     builder.Services.AddSingleton<IProjectRevisionValidator, ModelGenProjectRevisionValidator>();
     if (builder.Configuration.GetValue<bool>("Generation:EnableStarterExecutor"))
     {
