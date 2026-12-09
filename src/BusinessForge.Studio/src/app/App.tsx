@@ -1,15 +1,23 @@
-import {useCallback,useState} from 'react';
-import type {Session} from '../shared/api/session-api';
-import {SignIn} from '../features/auth/SignIn';
-import {WorkspaceDashboard} from './shell/WorkspaceDashboard';
+import { useCallback, useEffect, useState } from 'react';
+import type { Session } from '../shared/api/session-api';
+import { SignIn } from '../features/auth/SignIn';
+import { WorkspaceDashboard } from './shell/WorkspaceDashboard';
+import { applyTheme, getInitialTheme } from '../shared/ui/theme';
+import type { ThemeMode } from '../shared/ui/theme';
+
 export function App() {
-  // Keep bearer in memory only; refresh requires a fresh login.
+  // Keep the bearer in memory only; refresh requires a fresh login.
   const [session, setSession] = useState<Session | null>(null);
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const signOut = useCallback(() => setSession(null), []);
-  return <main><header><div className="brand">BF / BusinessForge</div>
-    <span className="subtitle">Business compiler · Studio</span>
-    {session && <button onClick={signOut}>Đăng xuất</button>}</header>
-    {session ? <WorkspaceDashboard session={session} onSignOut={signOut} /> : <SignIn onLogin={setSession} />}
-    <footer>BusinessForge · scoped workspace catalog</footer>
-  </main>;
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  return session ? (
+    <WorkspaceDashboard session={session} onSignOut={signOut} theme={theme} onThemeChange={setTheme} />
+  ) : (
+    <SignIn onLogin={setSession} theme={theme} onThemeChange={setTheme} />
+  );
 }
