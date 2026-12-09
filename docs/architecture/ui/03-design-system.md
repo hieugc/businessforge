@@ -1,6 +1,6 @@
 # 03. Design system and token contract
 
-**Proposed v1 light baseline.** Preserve the current Studio palette where accessible; no dark-mode promise, font CDN, UI framework or package change. Use CSS Custom Properties under the shell for live styles; use the versioned source as the authority. Names are semantic `--bf-color-text`, `--bf-space-3` and `--bf-radius-md`; avoid duplicate aliases unless they represent different roles.
+**Studio v1.0.0 implementation.** The light palette remains the default; Studio also supports explicit dark and system themes by overriding the same semantic CSS variables. The preference is local presentation state, not part of the API/session. No font CDN, UI framework or package change. Use CSS Custom Properties under the shell for live styles; `shared/design-system/tokens.css` is the Studio runtime source of truth. Names are semantic `--bf-color-text`, `--bf-space-3` and `--bf-radius-md`; avoid duplicate aliases unless they represent different roles.
 
 | Role / semantic CSS variable (prefix `--bf-`) | v1 value | Mapping / constraint |
 | --- | --- | --- |
@@ -25,7 +25,7 @@
 
 ## Source and theme ownership
 
-The local Studio implementation loads `src/BusinessForge.Studio/src/shared/styles/tokens.css` once before app CSS. Some app styles still use direct values. The versioned `business/presentation/tokens-v1.json` and deterministic Studio/starter projections remain proposed; a template CSS file alone is not generator integration or evidence of equivalent output. The spec table above defines the initial schema values; generation/export mechanics need ADR approval. Token metadata: `schemaVersion: "1"`, `id: "businessforge-light"`, `version: "1.0.0"`, sorted `tokens` of fixed key/type/unit/value. A proposed small TS contract is `type ThemeIdentity = Readonly<{ id: string; version: string; sha256: string }>`. Theme identity does not belong in request DTOs.
+The Studio implementation loads `src/BusinessForge.Studio/src/shared/design-system/tokens.css` once before app CSS. The new shell and shared primitives consume semantic variables; legacy feature selectors still contain some direct values and remain a follow-up. The versioned `business/presentation/tokens-v1.json` and deterministic Studio/starter projections remain proposed; a template CSS file alone is not generator integration or evidence of equivalent output. The spec table above defines the initial schema values; generation/export mechanics need ADR approval. Token metadata: `schemaVersion: "1"`, `id: "businessforge-light"`, `version: "1.0.0"`, sorted `tokens` of fixed key/type/unit/value. A proposed small TS contract is `type ThemeIdentity = Readonly<{ id: string; version: string; sha256: string }>`. Theme identity does not belong in request DTOs.
 
 - **Studio:** CSS loaded once by app; feature styles consume semantic variables. No inline arbitrary color/font/spacing. Allow graph coordinates/data-driven sizes only with an owner and justification.
 - **Generated app:** copy standalone token snapshot into each output from a versioned template; no import from Studio after export. At v1 there is one default light theme; scaffolder emits token revision/hash in its existing evidence extension only after contract review.
