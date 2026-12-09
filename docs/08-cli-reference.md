@@ -195,3 +195,23 @@ resource API path, not the server's storage path. Creation requires the API's
 slug format (lowercase letters/digits and internal hyphens). A lost response
 does not trigger a retry; list the projects before retrying a create. Import
 remains local-only and does not update Control API project manifests.
+
+Build can also record an opt-in, private MSBuild binary log:
+
+```bash
+python3 scripts/businessforge_cli.py build "/tmp/generated application" \
+    --report /tmp/businessforge-release-report.json \
+    --binlog /tmp/businessforge-backend.binlog
+```
+
+Use distinct new destinations in existing directories. The backend binlog is
+captured even for a normal MSBuild compile error, when MSBuild produces it.
+Its receipt records actual byte size and SHA-256. Missing tools, cancellation,
+or timeout cannot claim a binlog. Logs are written with private permissions
+and omit embedded project imports, but may still contain environment or path
+information; inspect them before sharing. The receipt's `sourceSha256`
+describes the pre-run build-context scope `build-context-files-v1`: input
+project/config files at the application root and regular files under
+`src`, `frontend`, and `tests`, excluding known build/cache directories.
+It does not attest to host dependencies, the entire runtime environment
+or a T-05 release gate.

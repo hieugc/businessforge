@@ -9,14 +9,13 @@ import re
 import shutil
 import sys
 import tempfile
-import time
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from build_test_commands import GeneratedAppBuildTestCommands
 from cli_project_tool import ProjectToolRunner as ProcessRunner
 from execution_graph import ProcessRunner as GenerationProcessRunner
 from generation_artifacts import inventory, verify_inventory
-from contracts.git_cli import CheckoutImportRequest, MetadataSelection, ProjectCatalogCommands
+from contracts.git_cli import BuildTestCommands, CheckoutImportRequest, MetadataSelection, ProjectCatalogCommands
 from project_catalog_cli import (LocalProjectCatalog, LoopbackProjectCatalog, create_project_manifest,
                                  import_manifest, inspect_checkout, list_projects, validate_slug)
 
@@ -166,106 +165,14 @@ def run_generate(manifest, output, previous=None, verify=False, *, seed_fixture=
     return {"status":"Generated","output":str(Path(output).absolute()),"stdout":result["stdout"]}
 
 
-def successful_test_counts(trx):
-    if trx.is_symlink() or not trx.is_file():
-        raise ValueError("Required suite produced no TRX result")
-    try:
-        root = ET.parse(trx).getroot()
-        counters = root.find("./{*}ResultSummary/{*}Counters")
-        total = int(counters.attrib["total"])
-        executed = int(counters.attrib["executed"])
-        passed = int(counters.attrib["passed"])
-    except (ET.ParseError, AttributeError, ValueError, KeyError) as error:
-        raise ValueError("Required suite produced an invalid TRX result") from error
-    if total < 1 or executed != total or passed != total:
-        raise ValueError(f"Required suite did not pass every test (total={total}, executed={executed}, passed={passed})")
-    return {"total": total, "executed": executed, "passed": passed}
-
-
 def run_project_tool(command, app, *, profile="all"):
-    app = generated_directory(app)
-    runner = ProcessRunner()
-    steps = []
-    started = time.monotonic()
-
-    def execute(step_name, executable, arguments, cwd=app):
-        beginning = time.monotonic()
-        result = runner.run(executable, arguments, cwd=cwd, workspace=app)
-        step = {
-            "name": step_name,
-            "command": [executable, *arguments],
-            "exitCode": result["exitCode"],
-            "status": result.get("status", "Passed" if result["exitCode"] == 0 else "Failed"),
-            "durationMs": round((time.monotonic() - beginning) * 1000),
-            "stdout": result["stdout"],
-            "stderr": result["stderr"],
-        }
-        steps.append(step)
-        return result
-
-    def receipt(result):
-        return {
-            "status": result.get("status", "Passed" if result["exitCode"] == 0 else "Failed"),
-            "command": command,
-            "configuration": "Release",
-            **({"profile": profile} if command == "test" else {}),
-            "durationMs": round((time.monotonic() - started) * 1000),
-            "exitCode": result["exitCode"],
-            "stdout": result["stdout"],
-            "stderr": result["stderr"],
-            "steps": steps,
-        }
-
+    """Backward-compatible programmatic entry point for generated-app tooling."""
+    tool: BuildTestCommands = GeneratedAppBuildTestCommands(ProcessRunner)
     if command == "build":
-        result = execute("backend-release-build", "dotnet",
-                         ["build", "App.slnx", "--configuration", "Release"])
-        if result["exitCode"] != 0:
-            return receipt(result)
-
-        frontend = app / "frontend"
-        if (frontend / "package.json").is_file():
-            result = execute("frontend-dependencies", "npm", ["ci"], cwd=frontend)
-            if result["exitCode"] != 0:
-                return receipt(result)
-            result = execute("frontend-release-build", "npm", ["run", "build"], cwd=frontend)
-            if result["exitCode"] != 0:
-                return receipt(result)
-    else:
-        if profile not in ("all", "unit", "integration"):
-            raise ValueError("Unsupported test profile")
-        test_root = app / "tests"
-        if test_root.is_symlink():
-            raise ValueError("Test directory must be inside the generated application")
-        tests = sorted(test_root.rglob("*.csproj")) if test_root.is_dir() else []
-        if not tests:
-            return receipt({
-                "exitCode": 2,
-                "stdout": "",
-                "stderr": "No generated test project is available; test gate cannot pass",
-            })
-        with tempfile.TemporaryDirectory(prefix="bf-cli-trx-") as logs:
-            for index, test in enumerate(tests):
-                if test.is_symlink() or not test.resolve(strict=True).is_relative_to(test_root):
-                    raise ValueError("A test project is outside the application")
-                item = test.relative_to(app).as_posix()
-                log_name = f"required-{index}.trx"
-                arguments = ["test", item, "--configuration", "Release",
-                             "--results-directory", logs, "--logger", f"trx;LogFileName={log_name}"]
-                if profile != "all":
-                    arguments.extend(["--filter", "Category=" + profile.capitalize()])
-                result = execute("release-tests:" + item, "dotnet", arguments)
-                if result["exitCode"] != 0:
-                    return receipt(result)
-                try:
-                    steps[-1]["tests"] = successful_test_counts(Path(logs) / log_name)
-                except ValueError as error:
-                    result = {"exitCode": 2, "stdout": result["stdout"], "stderr": str(error) + ": " + item}
-                    steps[-1].update(exitCode=2, status="Failed", stderr=result["stderr"])
-                    return receipt(result)
-
-    return receipt({
-        "exitCode": 0, "stdout": "\n".join(step["stdout"] for step in steps), "stderr": "",
-    })
+        return tool.build(app)
+    if command == "test":
+        return tool.test(app, profile=profile)
+    raise ValueError("Unknown generated-app tool command")
 
 
 def build_parser():
@@ -321,6 +228,8 @@ def build_parser():
         item.add_argument("--report", type=Path, help="Write JSON diagnostics to a new file (never overwrite)")
         if name == "test":
             item.add_argument("--profile", choices=("all", "unit", "integration"), default="all")
+        else:
+            item.add_argument("--binlog", type=Path, help="Save a new private MSBuild binary log with its SHA-256")
     return parser
 
 
@@ -358,12 +267,10 @@ def main(argv=None):
                                             previous=args.previous, review=args.review,
                                             review_sha256=args.expected_review_sha256))}
     else:
-        result = run_project_tool(args.command, args.application, profile=getattr(args, "profile", "all"))
-    receipt = json.dumps(result, ensure_ascii=False, indent=2)
-    if args.command in ("build", "test") and args.report:
-        with args.report.open("x", encoding="utf-8") as report:
-            report.write(receipt + "\n")
-    print(receipt)
+        tool: BuildTestCommands = GeneratedAppBuildTestCommands(ProcessRunner)
+        result = (tool.build(args.application, report=args.report, binlog=args.binlog)
+                  if args.command == "build" else tool.test(args.application, report=args.report, profile=args.profile))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     if args.command == "projects" and isinstance(result, dict) and result.get("status") == "Conflict":
         return 2
     return int(result.get("exitCode", 0)) if args.command in ("build", "test") else 0

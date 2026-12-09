@@ -124,6 +124,16 @@ class TestCounts(TypedDict):
     passed: int
 
 
+ToolStatus = Literal["Passed", "Failed", "Cancelled", "Blocked", "TimedOut"]
+
+
+class ToolArtifact(TypedDict):
+    kind: Literal["msbuild-binlog"]
+    path: str
+    sha256: str
+    sizeBytes: int
+
+
 class ToolStepResult(TypedDict, total=False):
     tests: TestCounts
 
@@ -131,14 +141,26 @@ class ToolStepResult(TypedDict, total=False):
 class ToolStep(ToolStepResult):
     name: str
     command: list[str]
+    status: ToolStatus
+    durationMs: int
     exitCode: int
     stdout: str
     stderr: str
 
 
-class ToolReport(TypedDict):
-    status: Literal["Passed", "Failed", "Cancelled", "Blocked"]
+class ToolReportOptions(TypedDict, total=False):
+    profile: TestProfile
+
+
+class ToolReport(ToolReportOptions):
+    status: ToolStatus
     command: Literal["build", "test"]
+    configuration: Literal["Release"]
+    startedUtc: str
+    durationMs: int
+    sourceSha256: str
+    sourceScope: Literal["build-context-files-v1"]
+    artifacts: list[ToolArtifact]
     exitCode: int
     stdout: str
     stderr: str
@@ -146,7 +168,8 @@ class ToolReport(TypedDict):
 
 
 class BuildTestCommands(Protocol):
-    def build(self, application: Path, *, report: Path | None = None) -> ToolReport: ...
+    def build(self, application: Path, *, report: Path | None = None,
+              binlog: Path | None = None) -> ToolReport: ...
     def test(self, application: Path, *, profile: TestProfile = "all",
              report: Path | None = None) -> ToolReport: ...
 
