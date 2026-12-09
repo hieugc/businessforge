@@ -40,7 +40,7 @@ Feature-specific components remain owned by their current features. Entity Desig
 
 \`shared/design-system/tokens.css\` remains the canonical Studio semantic token source. The default light values preserve the approved v1 palette. Dark mode overrides the same semantic roles; system mode follows \`prefers-color-scheme\`. The preference is stored as \`businessforge.theme\` and does not contain session or credential data.
 
-The generated application and MCP surfaces remain independent consumers. This Studio stylesheet is not imported by generated output.
+The new shell and shared primitives consume the semantic tokens; some legacy feature CSS still has direct values and is not yet fully migrated. The generated application and MCP surfaces remain independent consumers. This Studio stylesheet is not imported by generated output.
 
 ## Verification
 
