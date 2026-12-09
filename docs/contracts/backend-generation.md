@@ -1,0 +1,188 @@
+# Hợp đồng backend và thực thi bộ sinh
+
+Phạm vi: 9 phiếu BE/AR chưa DONE trong [registry](../../tasks/tasks.json). **Đang có**
+chỉ API hoặc điểm tích hợp đã tồn tại; **Đề xuất** là chữ ký để triển khai,
+không phải chức năng đã chạy. Căn cứ: [blueprint kiến trúc](../14-architecture-engine-blueprint.md)
+và [quy trình dependency-first](../13-dependency-first-code-generation.md).
+
+### Kiểu dùng chung
+
+Tái sử dụng `GenerationPlan` hiện hành, không thêm bản sao: bước có ID, adapter
+ID/version, dependencies và input/output refs; output do bước sở hữu phải nằm
+trong root của project. Ở các chữ ký đề xuất, `StagingWorkspace` chỉ chứa root
+của lần chạy, không phải đường dẫn người gọi tùy chọn; `Diagnostic` có
+`Code, Severity, Message, RelativePath?, BusinessId?`. SHA-256 bên dưới là 64
+ký tự hex thường và tính trên byte thực tế hoặc canonical JSON được xác định
+trong hợp đồng liên quan. Các operation bất đồng bộ nhận `CancellationToken ct`;
+lỗi/cancel không chuyển kết quả thành `Passed`.
+
+## BE-01
+
+[Đặc tả và ca nghiệm thu](../merlin/tasks/BE-01.md) · [preflight đang có](../../scripts/scaffold_preflight.py).
+**Đang có:** `new-generated-app.sh SLUG --preflight` kiểm archive chính thức,
+license và layout trong staging; khi policy chặn, không restore/build/publish.
+`--businessforge-starter` là nhánh riêng, không phải template upstream đã chuẩn hóa.
+
+**Đề xuất:** `ScaffoldAsync(ScaffoldRequest request, StagingWorkspace stage, CancellationToken ct) → ScaffoldReceipt`;
+`VerifyTemplateAsync(ScaffoldReceipt scaffold, StagingWorkspace stage, CancellationToken ct) → ScaffoldVerification`.
+Request gồm slug, profile, template ID/version/SHA và các output đã khai báo.
+Receipt gồm origin, template pin, layout digest, file generator sở hữu, và
+chẩn đoán. Verification tách locked restore, license graph trực tiếp/transitive,
+Release build và health smoke, mỗi kết quả có trạng thái riêng.
+
+Archive không khớp, đích đã tồn tại, package ngoài chính sách hoặc gate chưa
+chạy đều chặn publish. Chuẩn hóa AutoMapper/MediatR bị chặn theo chính sách
+sang Mapster/direct DI, không cấp phép ngầm. **Nghiệm thu:** hai lần chạy cùng
+fixture cho cùng layout; không đổi một byte custom trong root đã có; báo cáo
+dependency tree xác nhận không kéo package bị chặn.
+
+## BE-02
+
+[Đặc tả](../merlin/tasks/BE-02.md) · [runtime](../../scripts/runtime_generation.py) ·
+[POST](../../scripts/validated_creation.py) · [PUT](../../scripts/validated_update.py).
+**Đang có:** bộ sinh ASP.NET Core/EF cho các shape được hỗ trợ; PUT Catalog
+dùng `If-Match`, kiểm tra atomic và trả 412 khi ETag cũ. Không suy từ slice
+này rằng mọi entity đều có đủ CRUD.
+
+**Đề xuất:** `CrudEmission Emit(FeatureContract feature, BoundEntity entity, OutputPlan outputs)`
+→ DTO allow-list, handlers DI, minimal endpoints và OpenAPI operation ổn định.
+`ICrudHandler<TRequest,TResult>.HandleAsync(TRequest request, ActorScope actor, CancellationToken ct) → Task<CrudResult<TResult>>`.
+Binding tách DTO Create/Get/List/Update/Delete; request ghi chỉ nhận field
+được khai báo, URL là nguồn khóa; list có limit/order ổn định và cursor hoặc
+paging đã khai báo. Handler lọc workspace/quyền trước count và paging, không
+trả resource ngoài scope. Điều kiện phiên bản được kiểm ở EF write, không
+chỉ kiểm trong bộ nhớ. Duy trì 412 cho HTTP precondition ở Catalog; các
+phiên bản domain conflict nếu không dùng HTTP precondition theo contract
+endpoint. **Nghiệm thu:** tạo Lead, list ổn định, hai update dùng cùng version
+chỉ một thành công; workspace khác không fetch được Lead.
+
+## BE-03
+
+[Đặc tả](../merlin/tasks/BE-03.md) · [compile/emitter đang có](../../scripts/runtime_generation.py).
+**Đang có:** `compile_actions(ir)` và `emit_action_contracts(ir, actions)`,
+request records, `IBusinessActionHandler<TRequest,TResponse>` và các interface
+theo feature được sinh. Không coi declaration là endpoint đã hoạt động.
+
+**Đề xuất:** `ActionBinding Bind(CustomFeature feature, BoundIo inputOutput, HandlerKey handler)`;
+`Task<ActionResult<TResponse>> HandleAsync(TRequest input, BusinessActionContext context, CancellationToken ct)`
+là chữ ký đích tại boundary handler; nếu interface sinh hiện tại khác kiểu
+return, dùng adapter và không phá extension hiện có. Binding gồm feature ID,
+opId, route/method, kiểu request/response, permission và DI key. Resolver
+`VerifyBindings(bindings, services) → Diagnostic[]` chạy trước phát hành;
+thiếu/trùng implementation hoặc opId chặn phát hành. Handler kiểm quyền,
+validate, nạp resource trong scope, commit side effects theo transaction
+của use case; không sinh logic tùy tiện hoặc ghi đè lớp developer-owned.
+**Nghiệm thu:** hai feature dùng cùng service vẫn giữ hai opId chính xác;
+regenerate giữ nguyên custom handler; bỏ registration khiến verify thất bại.
+
+## BE-04
+
+[Đặc tả](../merlin/tasks/BE-04.md) · [FluentValidation emitter](../../scripts/fluent_validation_emitter.py) ·
+[HTTP/PostgreSQL smoke](../../tests/Integration/generated_unique_validation_smoke.py).
+**Đang có:** `emit_fluent_validator(entity_type, method, rules)`, kiểm tra
+required/email và ánh xạ vi phạm unique trong các write shape được hỗ trợ.
+
+**Đề xuất:** `ValidationEmission Emit(BoundRuleSet rules, FeatureContract target)` tạo
+`IValidator<TCommand>`, danh sách dependency và mã lỗi ổn định theo rule ID.
+`ICustomValidationRule<TCommand>.EvaluateAsync(TCommand command, ValidationContext context, CancellationToken ct) → Task<IReadOnlyList<RuleViolation>>`;
+violation gồm rule ID, field, code, message an toàn. Handler chạy FluentValidation
+`ValidateAsync` trước ghi, giữ domain invariants trong domain và kiểm lại
+trên aggregate trước commit; vi phạm unique do cạnh tranh ánh xạ cùng mã
+lỗi nghiệp vụ, không lộ lỗi DB. Thiếu custom binding hoặc mapping không hỗ
+trợ không được làm thành validator bỏ qua lỗi. **Nghiệm thu:** email sai
+và field required rỗng trả đúng hai lỗi, không có row; tranh chấp unique
+trả cùng business code đã công bố.
+
+## BE-05
+
+[Đặc tả](../merlin/tasks/BE-05.md) · [transition emitter đang có](../../scripts/runtime_generation.py).
+**Đang có:** `emit_workflow_code(ir)` sinh transition thuần cho workflow
+chưa có guard; không tự mutation, persist hay chạy action.
+
+**Đề xuất:** `WorkflowEmission Emit<TState,TTrigger>(BoundWorkflow workflow, GuardRegistry guards)`
+tạo Stateless config/graph với state, trigger, guard và entry/exit được bind.
+`Task<TransitionResult<TState>> FireAsync(TransitionCommand<TTrigger> command, ActorScope actor, CancellationToken ct)`
+nhận entity ID, trigger, expected version; trả state/version mới hoặc lỗi
+typed. Transition xử lý aggregate đã được authorize và load trong scope;
+thiếu guard, trigger sai state hoặc guard từ chối không ghi. State/event
+commit cùng transaction; stale version không phát event lần hai.
+**Nghiệm thu:** Qualify đổi New → Qualified, không hợp lệ ở Converted; hai
+request chạy đua chỉ có một lần đổi state.
+
+## BE-07
+
+[Đặc tả](../merlin/tasks/BE-07.md) · [inventory/carry-forward](../../scripts/generation_artifacts.py).
+**Đang có:** `inventory(root)`, `verify_inventory(root, record)`,
+`carry_custom_source(previous, stage, project_id)`; tạo revision ở đích mới
+và giữ original. Không đồng nghĩa có cập nhật in place an toàn.
+
+**Đề xuất:** `ChangeSet Plan(OwnershipManifest previous, ProposedOutputs next, ActualInventory actual)`;
+`Task<ApplyReceipt> ApplyAsync(ChangeSet changes, string expectedBaseDigest, CancellationToken ct)`.
+ChangeSet ghi relative path, owner, expected/current/proposed digest, loại
+Create/Update/Unchanged/Stale/Conflict. Apply lấy lock, kiểm lại baseline và
+conflict, stage toàn revision và chỉ publish khi hoàn chỉnh; không ghi file
+custom, không xóa stale ngoài ownership, không theo symlink. Receipt gồm
+revision digest, applied paths và lỗi/chẩn đoán. **Nghiệm thu:** lần sinh
+hai không có diff, file custom đã sửa giữ nguyên byte; lỗi giữa publish
+chỉ để lại revision cũ hoặc mới đầy đủ.
+
+## AR-03
+
+[Đặc tả](../merlin/tasks/AR-03.md) · [registry/runner](../../scripts/execution_graph.py) ·
+[async staging](../../scripts/async_execution_graph.py).
+**Đang có:** `AdapterRegistry`, `GenerationOrchestrator` và `ProcessRunner`;
+starter đã có adapter cho các bước triển khai, không có nghĩa toàn bộ
+adapter dưới đây đã hỗ trợ.
+
+**Đề xuất:** `IGenerationAdapter.ExecuteAsync(GenerationStepContext context, CancellationToken ct) → Task<GenerationStepResult>`;
+`Resolve(string adapterId, string version) → IGenerationAdapter`;
+`ExecuteAsync(GenerationPlan plan, StagingWorkspace stage, CancellationToken ct) → Task<GenerationResult>`.
+Context có pinned plan/step, staging root, input và output refs cho bước;
+result trả file đã xác minh (path, SHA, size), diagnostics và exit outcome.
+`RunAsync(CommandId id, IReadOnlyList<string> argv, RelativePath cwd, TimeSpan timeout, CancellationToken ct) → Task<ProcessResult>`
+chỉ nhận allowlist, argv literal, cwd trong staging, log capped; không nối
+shell. Resolve mọi adapter trước ghi, chạy DAG deterministic, cấm output
+ngoài khai báo, chuyển apply sang BE-07. Các adapter mục tiêu tái sử dụng
+dotnet templates, NJsonSchema, Scriban, EF/dotnet-ef, NSwag và toolchain đã
+audit. **Nghiệm thu:** bước phụ thuộc chạy đúng thứ tự; thiếu adapter hoặc
+lỗi/cancel không publish; metacharacter vẫn là argv literal.
+
+## AR-04
+
+[Đặc tả](../merlin/tasks/AR-04.md) · [layout checker đang có](../../scripts/generation_artifacts.py).
+**Đang có:** `check_layout(root, projects, references)` kiểm reference,
+source boundary, imports/dependency cấm và phát report; không phải biên dịch
+ngữ nghĩa MSBuild/Roslyn cho mọi rule.
+
+**Đề xuất:** `Task<BuildReport> BuildAsync(GenerationPlan plan, StagingWorkspace stage, CancellationToken ct)`;
+`Task<ArchitectureReport> ValidateAsync(GenerationPlan plan, StagingWorkspace stage, BuildReport build, CancellationToken ct)`.
+BuildReport ghi cấu hình Release, target statuses, toolchain/exit diagnostics;
+ArchitectureReport ghi profile/toolchain/plan digest, checked projects/rules
+và diagnostics tương đối có file/line/column khi có. MSBuild cung cấp graph
+thực; Roslyn kiểm namespace, source boundaries, bounded-context isolation,
+project cycles, forbidden packages/platform references, và cấm endpoint tạo
+DbContext trực tiếp. Nếu project/required analyzer không chạy, gate là
+Failed/NotRun, không Passed; report tách khỏi kết quả build/test.
+**Nghiệm thu:** fixture hợp lệ pass, thêm Domain → Infrastructure tạo
+diagnostic ổn định và block publish ngay cả khi fixture compile được.
+
+## AR-05
+
+[Đặc tả](../merlin/tasks/AR-05.md) · [worker/interface](../../src/BusinessForge.ControlApi/Workers/GenerationWorker.cs) ·
+[starter executor](../../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) ·
+[artifact store](../../src/BusinessForge.ControlApi/Persistence/GenerationArtifactStore.cs).
+**Đang có và phải giữ:** `Task<IReadOnlyCollection<GenerationArtifactInput>> IGenerationExecutor.GenerateAsync(GenerationJob job, CancellationToken cancellationToken)`.
+Worker giữ claim, lease, fencing, retry và terminal state; executor starter
+tùy chọn không tuyên bố production-ready khi generated tests NotRun.
+
+**Đề xuất:** hoàn thiện executor qua cùng interface, không tạo worker mới.
+`Task<IReadOnlyCollection<GenerationArtifactInput>> CollectAsync(GenerationResult result, StagingWorkspace stage, CancellationToken ct)`
+chỉ công bố source thành công sau khi các gate bắt buộc pass. Đầu vào là
+manifest/profile/toolchain/options snapshot đã pin trên job; stage tách theo
+workspace/job/attempt; không đọc settings có thể đổi hoặc chạm production DB/GitHub.
+Đầu ra gồm exact inputs, canonical plan, source ZIP, build/conformance/test
+reports và generation result, kèm SHA/size. Lease loss/cancel/fence không
+được Complete; store xác minh hash/size, không lộ secrets, workspace khác
+nhận 404. **Nghiệm thu:** job CRM tạo source Release build và báo cáo thật;
+artifact tải ra khớp SHA, khác workspace nhận 404; retry cùng key/input trả
+cùng job, đổi input conflict, lần chạy mất lease không publish.

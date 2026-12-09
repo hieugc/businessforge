@@ -30,6 +30,7 @@ This index is shared by developers and coding agents in the BusinessForge worktr
 ## Tasks and design history
 
 - [Task registry and status commands](../tasks/README.md)
+- [Interface và hợp đồng triển khai theo task](contracts/README.md)
 - [Spec Kit feature specifications](../specs/)
 - [Task briefs, shared contracts, and source references](merlin/README.md)
 - [Application Factory design history](superpowers/README.md)
