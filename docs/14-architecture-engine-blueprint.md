@@ -23,9 +23,9 @@ Publishing a verified revision to GitHub is a separate operation.
 | Business IR · B-08 | ModelGen validates the v1 manifest, binds semantic references and emits a canonical typed snapshot. Revision diffs use stable IDs. | [BusinessIrCompiler](../src/BusinessForge.ModelGen/IR/BusinessIrCompiler.cs) · [RevisionDiffer](../src/BusinessForge.ModelGen/IR/RevisionDiffer.cs) · [IR contract tests](../tests/Contract/business_ir_contract_smoke.py) |
 | Profile and input pinning · AR-01 | Enqueue records the manifest, exact profile, toolchain and generation options with digests. Reusing a workspace idempotency key with different inputs returns a conflict. | [Generation endpoints](../src/BusinessForge.ControlApi/Endpoints/GenerationEndpoints.cs) · [Job registry](../src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs) · [HTTP integration tests](../tests/BusinessForge.ControlApi.Tests/E2E/GenerationJobRoutesIntegrationTests.cs) |
 | Plan compiler · AR-02 | ModelGen emits a deterministic plan with project references, typed step inputs, owned outputs, Release targets and diagnostics. Digest fixtures cover CRM, HRM and Inventory. | [GenerationPlanCompiler](../src/BusinessForge.ModelGen/IR/GenerationPlanCompiler.cs) · [Plan contract tests](../tests/Contract/generation_plan_contract_smoke.py) |
-| Starter generation · BE-01, AR-03 | The SDK starter runs seven synchronous adapters. The opt-in normalized Clean Architecture 10.8.0 scaffold uses the same profile and plan with additional dependency and health checks. | [Starter script](../scripts/generate_application.py) · [Adapter registry](../scripts/execution_graph.py) · [Normalized scaffold receipt](contracts/backend-generation.md#opt-in-normalized-clean-architecture-starter) |
+| Starter generation · BE-01, AR-03 | The SDK starter runs seven synchronous adapters. The opt-in normalized Clean Architecture 10.8.0 scaffold uses the same profile and plan with additional dependency and health checks. | [Starter script](../scripts/generate_application.py) · [Adapter registry](../scripts/starter_adapter_registry.py) · [Normalized scaffold receipt](contracts/backend-generation.md#opt-in-normalized-clean-architecture-starter) |
 | Starter behavior · BE-02–BE-07 | The supported slice emits EF metadata and seed fixtures, scoped list/detail APIs and explicitly enabled writes, selected FluentValidation and Stateless bindings, OpenAPI and a React/Vite frontend. Runtime capability reports show supported operations and gaps. | [Backend contracts](contracts/backend-generation.md) · [Starter smoke](../tests/Integration/backend_generation_smoke.py) · [Frontend generation](../scripts/frontend_generation.py) |
-| Verification and worker · AR-04, AR-05 | The starter checks layout and references and can build .NET and React in Release. The default worker exports the manifest. Its opt-in starter executor builds and stores source and reports. The starter records generated tests as `NotRun` and `productionReady` as `false`. | [Conformance check](../scripts/generation_artifacts.py) · [Starter executor](../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) · [Worker smoke](../tests/E2E/starter_worker_smoke.py) |
+| Verification and worker · AR-04, AR-05 | The verified starter builds .NET and React in Release and checks layer references and symbols. Generated domain tests run when rule examples are available. The default worker exports the manifest. The opt-in starter executor requires passing test evidence before storing the source artifact. | [Conformance check](../scripts/generation_artifacts.py) · [Starter executor](../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) · [Worker smoke](../tests/E2E/starter_worker_smoke.py) |
 
 The registry records worker smoke evidence for CRM, HRM and Inventory,
 including idempotency, source ZIP hashes, Release builds and architecture
@@ -74,6 +74,20 @@ flowchart TD
 - The **publication plane** verifies an exact candidate revision against configured `main` and permits only a fast-forward update. The local adapter has bare-repository acceptance, and Control API contains services for installation connections, bindings, leases, snapshots, audit and publication. The starter worker stops at workspace artifacts. [GitHub publication](05-project-github-main.md) · [Control API publisher](../src/BusinessForge.ControlApi/GitHub/MainPublisher.cs) · [Local publication tests](../tests/Integration/test_main_publication.py)
 
 [Source map from Studio to artifacts](16-fullstack-workflow.md#local-code-map-generate--job--artifact)
+
+### Five runtime layers
+
+| Layer | BusinessForge platform | Generated application | Owns |
+| --- | --- | --- | --- |
+| UI | `BusinessForge.Studio` | `frontend/` | Screens, user input and the HTTP client |
+| API | `BusinessForge.ControlApi` | `App.Web` | Authentication, endpoint policies, transport and dependency injection |
+| Application | `BusinessForge.Application` | `App.Application` | Feature use cases and the interfaces they require |
+| Domain | `BusinessForge.Domain` | `App.Domain` | Domain types, invariants and entity lifecycle |
+| Infrastructure | `BusinessForge.Infrastructure` | `App.Infrastructure` | Storage and external adapters that implement application interfaces |
+
+Group code within each layer by implemented feature. The UI calls the API over HTTP. Application depends on Domain. Infrastructure implements the ports used by Application. The API composes them through dependency injection. Domain has no dependency on an outer layer. The platform guard records current project references and reviewed integration points. [Reference and Studio import rules](../architecture/rules/scaffold.json)
+
+The versioned definitions in `business/` feed ModelGen, which binds typed Business IR and compiles a GenerationPlan. GeneratedModels contains compiler-owned output. Feature requirements and acceptance scenarios belong in [contracts](contracts/README.md), and task status belongs in the [registry](../tasks/tasks.json).
 
 ## 5. First supported architecture profile
 
@@ -177,9 +191,9 @@ verifiable per-step output receipts and enforcement of all owned output paths.
 `reports/architecture-report.json` records starter layout, project reference
 and source-boundary checks. `reports/release-build.json` records the .NET and
 frontend builds when verification runs. `reports/test-report.json` separately
-records test execution. Expanding the architecture gate requires evaluated
-MSBuild references and Roslyn-backed semantic checks, with diagnostics that
-locate violations in source. [Layout checks](../scripts/generation_artifacts.py) · [AR-04 contract](contracts/backend-generation.md#ar-04)
+records test execution. Release verification evaluates MSBuild references and runs
+Roslyn layer checks over the four generated .NET projects. A forbidden edge or
+a disallowed symbol dependency blocks publication. [Layout checks](../scripts/generation_artifacts.py) · [AR-04 contract](contracts/backend-generation.md#ar-04)
 
 ### 8.5 Worker and artifacts · AR-05
 

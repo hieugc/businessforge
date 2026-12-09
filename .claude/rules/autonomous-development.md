@@ -1,8 +1,7 @@
 # Autonomous Development Workflow
 
 ## Source of Truth
-- Spec-Kit artifacts are the source of truth.
-- Read constitution, spec, plan and tasks before coding.
+- Read AGENTS.md, the task in tasks/tasks.json and its linked feature contract before coding.
 - Never duplicate existing features or tasks.
 - Resolve missing requirements using evidence and documented assumptions.
 
@@ -26,12 +25,12 @@
 
 ## Task Management
 - Implement tasks in dependency order.
-- Update tasks.md after verification.
+- Update tasks/tasks.json after verification.
 - Mark DONE only with test evidence.
 - Record TODO and BLOCKED with explicit reasons.
 - Continue to the next independent task after a blocker.
 
 ## Completion
-- Run Spec-Kit analyze and converge.
+- Check affected layer boundaries and trace acceptance cases to tests.
 - Report files changed, tests, build results and remaining tasks.
 - Never fabricate test results or commit SHAs.

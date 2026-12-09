@@ -9,7 +9,6 @@ import subprocess
 from ci_scope import classify as classify_studio
 
 SHA = re.compile(r"[a-f0-9]{40}")
-DOC_ROOTS = ("docs/", "specs/")
 
 CRM_SLICE = {
     "scripts/crm_lead_crud_binding.py",
@@ -26,7 +25,7 @@ QUALITY_SLICE = {
 
 def is_docs(path):
     return path in ("README.md", "AGENTS.md", "tasks/tasks.json") or (
-        path.startswith(DOC_ROOTS) and path.endswith((".md", ".json")))
+        path.startswith("docs/") and path.endswith((".md", ".json")))
 
 
 def classify(paths):

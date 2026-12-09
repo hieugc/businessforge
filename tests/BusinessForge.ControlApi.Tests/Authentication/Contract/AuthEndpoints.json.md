@@ -1,6 +1,6 @@
 # Authentication Endpoint Contracts
 
-Source contract: `specs/001-workspace-authentication-permissions/contracts/auth-api.json`.
+[Authentication API](../../../../docs/contracts/auth-api.json) · [User management](../../../../docs/contracts/user-management-api.json) · [F-04 acceptance scenarios](../../../../docs/contracts/workspace-authentication.md)
 
 ## POST `/api/auth/register`
 

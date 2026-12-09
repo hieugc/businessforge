@@ -7,6 +7,8 @@
 - `GenerationWorker` handles claims, leases, retries, cancellation, and stale-attempt fencing. The default executor publishes the pinned manifest. The opt-in starter executor uses pinned manifest, architecture profile, and toolchain snapshots to build and export starter source. [Worker setup](../README.md#optional-starter-exports-and-migration-review)
 - Starter generation emits a standalone .NET/React solution with EF source and supported read-only features. The export includes architecture and Release build evidence when verified. Generated business acceptance tests and production readiness remain open. [Starter CLI](08-cli-reference.md#application-factory-cli)
 
+Use the five runtime layers for platform features and generated applications. The blueprint maps each responsibility to its source project. [Five-layer source blueprint](14-architecture-engine-blueprint.md#five-runtime-layers)
+
 ## Platform separation
 
 - Control plane: workspace/project registry, authentication, metadata, job APIs and artifact APIs.

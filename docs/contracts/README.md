@@ -5,6 +5,8 @@ Mốc kiểm kê: backlog tại commit `3693f5e`, ngày 2026-12-09:
 có kiểu trong source; chưa triển khai API, lệnh, adapter hoặc bước sinh artifact
 được đề xuất. Trạng thái thực tế đọc từ [task registry](../../tasks/tasks.json).
 
+Hợp đồng nền tảng F-04 mô tả đăng nhập, phân quyền và cô lập workspace. [Workspace authentication and permissions](workspace-authentication.md)
+
 ## Cách đọc và triển khai
 
 - **Có sẵn / tái dùng**: đã kiểm tra điểm vào trong source. Hành vi đang chạy

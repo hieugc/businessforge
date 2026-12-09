@@ -142,8 +142,8 @@
         "entry": "src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs",
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
-        "acceptanceCase": "Kiểm JSON đăng nhập bằng allowlist thuộc tính, kết quả /me với token thật, quyền tạo user từng role, đổi vai trò/thu hồi membership với token cũ, đọc ngoài workspace 404. Rerun 53 mục đối chiếu ở AUTH-CHECKLIST.md.",
-        "contract": "docs/12-oss-first-architecture.md"
+        "acceptanceCase": "Kiểm JSON đăng nhập bằng allowlist thuộc tính, kết quả /me với token thật, quyền tạo user từng role, đổi vai trò/thu hồi membership với token cũ, đọc ngoài workspace 404. Đối chiếu checklist 53 mục từ lịch sử F-04 theo hướng dẫn trong hợp đồng.",
+        "contract": "docs/contracts/workspace-authentication.md"
       }
     },
     {

@@ -1,6 +1,6 @@
 # BusinessForge fullstack workflow
 
-Use the existing Spec Kit cycle: specify → plan → tasks → implement. Project overrides in [the templates directory](../.specify/templates/overrides/) activate the fullstack trace without changing the core templates or the integration. Codex can use the [BusinessForge fullstack skill](../.agents/skills/businessforge-fullstack/SKILL.md); the same workflow is available to other agents through this guide and the Spec Kit templates.
+Start with the task in the [registry](../tasks/tasks.json) and its [feature contract](contracts/README.md). Record observable behavior and acceptance cases in the contract, trace them to the versioned Business Definition when generation is involved, then implement and verify the affected layers. Record the result against the same task. [Five-layer source blueprint](14-architecture-engine-blueprint.md#five-runtime-layers) · [BusinessForge fullstack skill](../.agents/skills/businessforge-fullstack/SKILL.md)
 
 | Layer | Check before writing new code |
 | --- | --- |

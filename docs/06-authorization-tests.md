@@ -1,5 +1,7 @@
 # Permissions, validation and test profiles
 
+Workspace authentication in the Control API uses Viewer, Editor and Admin. [F-04 requirements and acceptance](contracts/workspace-authentication.md)
+
 ## Permission layers
 Studio roles: Owner, Architect, Analyst, Developer, Reviewer. Generated apps: RBAC + resource permission + tenant/legal-entity scope + optional field-level permissions. Client-side hiding is UX only; server-side policies enforce access.
 

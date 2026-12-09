@@ -48,7 +48,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "../../data-model.md#User",
+                "type": "object",
+                "required": ["id", "username", "workspaceId", "role"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "username": { "type": "string" },
+                  "workspaceId": { "type": "string", "format": "uuid" },
+                  "role": { "type": "string", "enum": ["Viewer", "Editor", "Admin"] }
+                },
                 "description": "Created User resource"
               }
             }

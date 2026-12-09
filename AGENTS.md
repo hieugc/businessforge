@@ -30,6 +30,8 @@ For a reusable template, specify its stable ID and version, pinned engine and de
 
 ## Architecture and source size
 
+Prefer five runtime layers for the platform and generated apps. Put UI in Studio/frontend, HTTP and composition in the API, use cases and ports in Application, business invariants in Domain, and external adapters in Infrastructure. Organize each layer by implemented feature. ModelGen is the compiler and GeneratedModels is compiler-owned output. [Five-layer source blueprint](docs/14-architecture-engine-blueprint.md#five-runtime-layers)
+
 - Before coding, review the relevant architecture boundary, dependency direction and existing interface. Record the affected source/adapter and contract, then run the architecture gate after changes.
 - When Hiếu asks for an “interface”, create or update the actual typed declaration in the owning source module (C# interface, TypeScript interface/type, or Python Protocol as appropriate), reuse existing types, and verify it with the relevant compiler or type checks. Documentation alone is only sufficient when explicitly requested. Keep implementations and runtime wiring out unless separately requested.
 - For a new cross-layer boundary, define the interface, expected outcomes, dependency direction and call sites before writing the implementation. For a backlog task, start from the [interface and contract index](docs/contracts/README.md). Do not register placeholder adapters or switch a live call site until its implementation and tests exist. See [the Catalog port example](docs/catalog-interfaces.md).
