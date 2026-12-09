@@ -838,13 +838,13 @@
       "id": "ST-05",
       "phase": "P5",
       "title": "Permissions and revision diff reviewer",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-06",
         "B-08"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Editor-only historical revision reads now scope project and revision by authenticated workspace. Disposable PostgreSQL test passes: current Editor reads original bytes, Viewer 403, foreign workspace and missing revision 404. Permission diff UI, digest-scoped approval and stale approval audit remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-05.md",
         "entry": "src/BusinessForge.Studio/src/features/review/PermissionDiff.tsx",

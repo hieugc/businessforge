@@ -33,6 +33,7 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
     private HttpClient _editor = null!;
     private HttpClient _viewer = null!;
     private HttpClient _otherWorkspaceViewer = null!;
+    private string? _otherEditorId;
 
     public async Task InitializeAsync()
     {
@@ -62,6 +63,9 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         Assert.True(editor.Result.Succeeded);
         Assert.True(viewer.Result.Succeeded);
         Assert.True(other.Result.Succeeded);
+        var otherEditor = await identity.CreateUserAsync("other-editor", "GenerationPass123!", _otherWorkspaceId, Role.Editor, default);
+        Assert.True(otherEditor.Result.Succeeded);
+        _otherEditorId = otherEditor.User!.Id;
         _editor = ClientFor(editor.User!.Id, _workspaceId, Role.Editor);
         _viewer = ClientFor(viewer.User!.Id, _workspaceId, Role.Viewer);
         _otherWorkspaceViewer = ClientFor(other.User!.Id, _otherWorkspaceId, Role.Viewer);
@@ -282,6 +286,16 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound,
             (await _otherWorkspaceViewer.GetAsync($"/api/projects/{project.Id}/revisions/head")).StatusCode);
+
+        var historyPath = $"/api/projects/{project.Id}/revisions/{root.Id}";
+        var original = await _editor.GetFromJsonAsync<ProjectRevision>(historyPath);
+        Assert.Equal(root.Id, original!.Id);
+        Assert.Equal(rootSnapshot, original.CanonicalSnapshot);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.GetAsync(historyPath)).StatusCode);
+        using var foreignEditor = ClientFor(_otherEditorId!, _otherWorkspaceId, Role.Editor);
+        Assert.Equal(HttpStatusCode.NotFound, (await foreignEditor.GetAsync(historyPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _editor.GetAsync($"/api/projects/{project.Id}/revisions/{Guid.NewGuid()}")).StatusCode);
     }
 
     private static string Digest(string content) =>

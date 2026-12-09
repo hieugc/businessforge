@@ -134,6 +134,32 @@ internal static class ProjectEndpoints
         })
         .RequireAuthorization(PolicyClaims.RequireViewer);
 
+        app.MapGet("/api/projects/{projectId}/revisions/{revisionId:guid}", async (
+            string projectId,
+            Guid revisionId,
+            ProjectRegistry projects,
+            [FromServices] ProjectRevisionStore revisions,
+            WorkspaceAccessor workspaceAccessor,
+            CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+                if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
+                    return Results.NotFound();
+
+                // History can expose data since removed from the current definition.
+                // Require an editor and scope both identifiers to the authenticated workspace.
+                var revision = await revisions.GetAsync(workspaceId, projectId, revisionId, cancellationToken);
+                return revision is null ? Results.NotFound() : Results.Ok(revision);
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.BadRequest(new { error = exception.Message });
+            }
+        })
+        .RequireAuthorization(PolicyClaims.RequireEditor);
+
         app.MapPost("/api/projects/{projectId}/revisions", async (
             string projectId,
             CommitProjectRevisionRequest request,

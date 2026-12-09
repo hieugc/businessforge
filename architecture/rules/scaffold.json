@@ -166,6 +166,10 @@
       "/api/projects/{projectId}/revisions/head"
     ],
     [
+      "GET",
+      "/api/projects/{projectId}/revisions/{revisionId:guid}"
+    ],
+    [
       "POST",
       "/api/projects/{projectId}/revisions"
     ],
