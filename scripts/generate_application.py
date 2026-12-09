@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
 from frontend_generation import frontend, write_frontend_extension_bindings
+from stateless_workflow_emitter import STATELESS_VERSION
 from generation_artifacts import (
     add_embedded_resource, add_package, carry_custom_source, check_layout,
     create_solution_file, inventory, planned_output, reference_seeds,
@@ -225,6 +226,8 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                 add_package(projects["Application"], "FluentValidation", FLUENTVALIDATION_VERSION)
             if validation["source"]:
                 write(stage, "src/App.Application/Validation/BusinessValidation.g.cs", validation["source"])
+            if workflows["sources"]:
+                add_package(projects["Domain"], "Stateless", STATELESS_VERSION)
             for workflow, source in zip(workflows["workflows"], workflows["sources"]):
                 write(stage, "src/App.Domain/Workflows/" + workflow["className"] + ".g.cs", source)
 

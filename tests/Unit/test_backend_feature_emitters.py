@@ -105,6 +105,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(result["workflows"][0]["id"], "LEAD_LIFECYCLE")
         source = result["sources"][0]
         self.assertIn("TryFire", source)
+        self.assertIn("StateMachine<", source)
+        self.assertIn("UmlDotGraph.Format", source)
         self.assertIn("Qualify", source)
         self.assertIn("CONVERTED", source)
         self.assertIn("WORKFLOW_TRANSITION_INVALID", source)
