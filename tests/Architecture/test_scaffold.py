@@ -80,6 +80,9 @@ class ScaffoldArchitectureTests(unittest.TestCase):
                     destination = target.relative_to(src).parts
                     if parts[0] == "shared":
                         self.assertIn(destination[0], ("shared", "generated"))
+                    if parts[:2] == ("features", "entity-designer") and destination[0] == "shared":
+                        self.assertEqual(destination[:2], ("shared", "ui"),
+                                         "Entity designer may use shared UI, not transport")
                     if parts[0] == "features":
                         self.assertNotEqual(destination[0], "app", "Feature must not import the app shell")
                         if destination[0] == "features" and parts[1] != destination[1]:

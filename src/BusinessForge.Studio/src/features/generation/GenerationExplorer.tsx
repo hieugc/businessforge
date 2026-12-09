@@ -1,3 +1,4 @@
+import {StatusMessage} from '../../shared/ui/StatusMessage';
 import React,{useEffect,useRef,useState} from 'react';
 import {ApiError,getGenerationJob,getArtifactJson,artifactDownload} from '../../shared/session-api';
 import type {Session,GenerationJob,ArtifactRef} from '../../shared/session-api';
@@ -68,8 +69,8 @@ export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Ses
     <p>Tra cứu job và artifact thuộc workspace hiện tại.</p>
     <form onSubmit={load}><label>Job ID<input value={id} onChange={e=>setId(e.target.value)} required /></label>
       <button disabled={busy}>Tải job</button></form>
-    {error&&<p role="alert" className="error">{error}</p>}
-    {busy&&<p role="status">Đang tải…</p>}
+    <StatusMessage kind="error" message={error} />
+    <StatusMessage kind="status" message={busy?'Đang tải…':''} />
     {job&&<div><h3>{job.projectId} · {job.status}</h3><p>Manifest: {job.manifestVersion}</p>
       <p style={{overflowWrap:'anywhere'}}>SHA-256: {job.manifestSha256}</p>
       {job.artifactRefs.length===0&&<p>Chưa có artifact.</p>}

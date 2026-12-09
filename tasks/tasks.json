@@ -788,11 +788,11 @@
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "First increment exists in src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx: immutable manifest load, entity/field creation, relationship creation, JSON editor, SHA-256 revision commit with base-revision CAS and dirty-state generation guard. Remaining: visual rename/delete, dependent-FK diagnostics, undo/history, graph canvas, inverseName round-trip, concurrency/component tests and runtime verification. See docs/merlin/tasks/ST-02.md. Not DONE. 2026-12-09: field rename stabilizes existing IDs; delete guards, undo/redo, relation preview and conflict-draft preservation tested. Graph dragging, semantic save validation and full real API browser coverage remain.",
+      "notes": "ProjectWorkbench composes a reusable EntityDesigner and typed immutable model commands; useProjectDraft manages history, revision CAS and generation through ProjectRevisionGateway. Verified frontend lint/Release build, 14 Studio tests, and Chromium fixture tests for draft recovery, stale saves and denied permissions. Real Chromium + loopback Control API + disposable PostgreSQL: two independent editors from the same base returned exactly HTTP 201/409; loser retained its draft; winner kept stable field ID and inverseName; one CRM revision in PostgreSQL. See docs/merlin/tasks/ST-02.md. Keep IN_PROGRESS: drag-to-connect/layout editing and full semantic compiler validation on server revision saves are still open.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-02.md",
-        "entry": "src/BusinessForge.Studio/src/features/designer/EntityEditor.tsx",
-        "entryInSnapshot": false,
+        "entry": "src/BusinessForge.Studio/src/features/entity-designer/EntityDesigner.tsx",
+        "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
         "acceptanceCase": "Đổi Lead.Name giữ nguyên ID; xóa FK còn dùng phải hiện diagnostic; hai tab save trên cùng base không ghi đè. Export/import không mất inverseName."
       }

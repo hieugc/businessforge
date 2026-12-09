@@ -1,0 +1,76 @@
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {mkdtemp,rm}=require('node:fs/promises');
+const {tmpdir}=require('node:os');
+
+async function main(){
+  const api=new URL(process.env.BF_SMOKE_URL);
+  assert.equal(api.origin,'http://127.0.0.1:'+api.port,'Use only the disposable loopback Control API');
+  assert.ok(api.port&&!api.username&&!api.password&&!api.search&&!api.hash&&api.pathname==='/');
+  assert.ok(process.env.BF_SMOKE_USERNAME&&process.env.BF_SMOKE_PASSWORD);
+  const root=path.resolve(__dirname,'../../src/BusinessForge.Studio');
+  const {createServer}=await import(pathToFileURL(path.join(root,'node_modules/vite/dist/node/index.js')));
+  const {chromium}=require(process.env.BF_SMOKE_PLAYWRIGHT_MODULE||'playwright');
+  const cacheDir=await mkdtemp(path.join(tmpdir(),'bf-studio-revision-vite-'));
+  let vite,browser;
+  try{
+    vite=await createServer({root,configFile:false,cacheDir,logLevel:'error',
+      server:{host:'127.0.0.1',port:0,proxy:{'/api':api.origin,'/health':api.origin}}});
+    await vite.listen();
+    browser=await chromium.launch({headless:true});
+    async function openEditor(){
+      // browser.newPage creates an isolated context for each editor.
+      const page=await browser.newPage();
+      page.setDefaultTimeout(10000);
+      await page.goto(vite.resolvedUrls.local[0]);
+      await page.getByLabel('Tên đăng nhập').fill(process.env.BF_SMOKE_USERNAME);
+      await page.getByLabel('Mật khẩu').fill(process.env.BF_SMOKE_PASSWORD);
+      await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+      await page.locator('article').filter({has:page.locator('code').filter({hasText:/^crm$/})})
+        .getByRole('button',{name:'Open Studio'}).click();
+      await page.getByRole('heading',{name:'Entities',exact:true}).waitFor();
+      return page;
+    }
+    const a=await openEditor(),b=await openEditor();
+    const drafts=[{page:a,name:'BuyerName'},{page:b,name:'CustomerName'}];
+    for(const {page,name} of drafts){
+      await page.getByRole('button',{name:'Đổi tên Lead.Name',exact:true}).click();
+      await page.getByLabel('Tên field mới').fill(name);
+      await page.getByRole('button',{name:'Lưu tên',exact:true}).click();
+    }
+    async function save({page,name}){
+      const waiting=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/projects/crm/revisions'));
+      await page.getByRole('button',{name:'Save revision',exact:true}).click();
+      const response=await waiting;
+      // Both editor requests were constructed from the same original head.
+      assert.equal(response.request().postDataJSON().baseRevisionId,null);
+      return {page,name,response};
+    }
+    const results=await Promise.all(drafts.map(save));
+    assert.deepEqual(results.map(({response})=>response.status()).sort(),[201,409]);
+    const winner=results.find(({response})=>response.status()===201);
+    const loser=results.find(({response})=>response.status()===409);
+    const stored=await winner.response.json();
+    const manifest=JSON.parse(stored.canonicalSnapshot);
+    const field=manifest.entities.find(entity=>entity.name==='Lead').fields.find(item=>item.name===winner.name);
+    const fixture=require('../../business/projects/crm.json');
+    const original=fixture.entities.find(entity=>entity.name==='Lead').fields.find(item=>item.name==='Name');
+    assert.equal(field.id,original.id??'Lead.Name');
+    assert.equal(manifest.relationships[0].inverseName,fixture.relationships[0].inverseName);
+    await loser.page.getByRole('alert').filter({hasText:'Revision đã thay đổi'}).waitFor();
+    await loser.page.getByRole('button',{name:'Đổi tên Lead.'+loser.name,exact:true}).waitFor();
+    const reader=await openEditor();
+    await reader.getByRole('button',{name:'Đổi tên Lead.'+winner.name,exact:true}).waitFor();
+    assert.equal(await reader.getByRole('button',{name:'Đổi tên Lead.'+loser.name,exact:true}).count(),0);
+    console.log('PASS: two Studio contexts against real Control API, HTTP 201/409, stable ID and inverseName, loser draft retained.');
+  }finally{
+    if(browser)await browser.close();
+    if(vite)await vite.close();
+    await rm(cacheDir,{recursive:true,force:true});
+  }
+}
+main().catch(error=>{
+  console.error(String(error).replaceAll(process.env.BF_SMOKE_PASSWORD||'__NO_PASSWORD_SET__','[redacted]'));
+  process.exitCode=1;
+});

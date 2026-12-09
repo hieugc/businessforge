@@ -15,6 +15,8 @@ const fixture = require('../../business/projects/crm.json');
     browser=await chromium.launch({headless:true});
     let head={revisionId:null,canonicalSnapshot:JSON.stringify(fixture),projectId:'crm',schemaVersion:'1.0',digest:'0'.repeat(64)};
     let commits=0,attempts=0,denyWrites=false;
+    let queuedJob;
+    const jobId='00000000-0000-4000-8000-000000000777';
     async function editor(role) {
       const page=await browser.newPage();
       await page.route('**/api/**',async route=>{
@@ -23,6 +25,16 @@ const fixture = require('../../business/projects/crm.json');
         if(url.pathname==='/api/auth/me')return route.fulfill({json:{userId:'fixture-user',workspaceId:'fixture-workspace',role}});
         if(url.pathname==='/api/projects')return route.fulfill({json:[{id:'crm',name:'CRM fixture',entityCount:fixture.entities.length}]});
         if(url.pathname.endsWith('/manifest'))return route.fulfill({json:head});
+        if(url.pathname==='/api/projects/crm/generation-jobs') {
+          const body=route.request().postDataJSON();
+          assert.equal(body.manifestSha256,head.digest);
+          assert.equal(body.manifestVersion,head.schemaVersion);
+          assert.ok(route.request().headers()['idempotency-key']);
+          queuedJob={id:jobId,status:'Queued',projectId:'crm',artifactRefs:[],...body};
+          return route.fulfill({status:201,json:queuedJob});
+        }
+        if(url.pathname==='/api/generation-jobs/'+jobId)
+          return route.fulfill({json:queuedJob});
         if(url.pathname.endsWith('/revisions')) {
           attempts++;
           const data=route.request().postDataJSON();
@@ -50,6 +62,13 @@ const fixture = require('../../business/projects/crm.json');
     }
     const a=await editor('Editor'), b=await editor('Editor');
     await a.getByText('Relationship graph · 1 links',{exact:true}).waitFor();
+    await a.getByLabel('New entity').fill('Invoice');
+    await a.getByRole('button',{name:'JSON source'}).click();
+    await a.getByRole('button',{name:'Data model'}).click();
+    assert.equal(await a.getByLabel('New entity').inputValue(),'Invoice');
+    await a.getByRole('button',{name:'Add entity',exact:true}).click();
+    await a.getByText('Invoice',{exact:true}).first().waitFor();
+    await a.getByRole('button',{name:'Generate application',exact:true}).isDisabled().then(value=>assert.equal(value,true));
     const original=fixture.entities.find(e=>e.name==='Lead').fields.find(f=>f.name==='Name');
     assert.ok(original);
     await rename(a,'Lead.Name','FullName');
@@ -70,6 +89,9 @@ const fixture = require('../../business/projects/crm.json');
     const saved=JSON.parse(head.canonicalSnapshot);
     assert.equal(saved.entities.find(e=>e.name==='Lead').fields.find(f=>f.name==='FullName').id,original.id??'Lead.Name');
     assert.equal(saved.relationships[0].inverseName,fixture.relationships[0].inverseName);
+    assert.ok(saved.entities.some(entity=>entity.name==='Invoice'));
+    await a.getByRole('button',{name:'Generate application',exact:true}).click();
+    await a.getByRole('heading',{name:'crm · Queued',exact:true}).waitFor();
 
     await rename(b,'Lead.Name','AlternativeName');
     await b.getByRole('button',{name:'Save revision',exact:true}).click();
@@ -86,7 +108,7 @@ const fixture = require('../../business/projects/crm.json');
     await viewer.getByRole('button',{name:'JSON source'}).click();
     assert.equal(await viewer.getByRole('textbox',{name:'Canonical Business Definition'}).isEditable(),false);
     assert.equal(attempts,3);
-    console.log('PASS: Studio visual rename, FK guard, undo/redo, JSON recovery, inverseName, concurrent-draft 409 and live role denial.');
+    console.log('PASS: Studio reusable designer, tab form preservation, visual rename, FK guard, undo/redo, JSON recovery, inverseName, concurrent-draft 409 and live role denial.');
   } finally {
     if(browser)await browser.close();
     await vite.close();

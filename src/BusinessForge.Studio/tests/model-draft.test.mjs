@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dependentEntity,editField,parseDraft} from '../src/features/business-definition/model-draft.ts';
+import {applyModelEdit,dependentEntity,editField,parseDraft} from '../src/features/entity-designer/model-draft.ts';
 
 const manifest = () => ({
   schemaVersion:'1.0',project:'crm',
@@ -51,4 +51,35 @@ test('unreferenced removal, duplicate prevention, malformed draft, and inverseNa
   assert.equal(parseDraft('{'),null);
   assert.equal(parseDraft('{"entities":[null]}'),null);
   assert.equal(parseDraft(JSON.stringify(source)).relationships[0].inverseName,'Lead');
+});
+
+test('model commands build immutable drafts and allocate IDs only for valid additions',() => {
+  const source=manifest();
+  let next=0;
+  const id=()=>String(++next);
+  const duplicate=applyModelEdit(source,{kind:'addEntity',name:'Lead'},id);
+  assert.equal(duplicate.ok,false);
+  assert.equal(next,0);
+  const added=applyModelEdit(source,{kind:'addEntity',name:' Invoice '},id);
+  assert.deepEqual(added.value.entities.at(-1),{name:'Invoice',primaryKey:'Id',
+    fields:[{id:'1',name:'Id',type:'uuid',required:true}]});
+  const field=applyModelEdit(added.value,{kind:'addField',entity:'Invoice',name:'Memo',type:'string',required:false},id);
+  assert.deepEqual(field.value.entities.at(-1).fields.at(-1),{id:'2',name:'Memo',type:'string',required:false});
+  assert.equal(source.entities.length,2);
+  assert.equal(added.value.entities.at(-1).fields.length,1);
+});
+
+test('relationship commands enforce dependent FK and normalize the generated contract',() => {
+  const source=manifest();
+  const never=()=>{throw new Error('Relationship must not allocate an ID');};
+  const relation={name:'AssignedContact',from:'Contact',to:'Lead',cardinality:'manyToOne',inverseName:'AssignedContacts'};
+  const invalid=applyModelEdit(source,{kind:'addRelationship',relationship:{...relation,foreignKey:'Missing'}},never);
+  assert.match(invalid.error,/field có sẵn của Contact/);
+  const valid=applyModelEdit(source,{kind:'addRelationship',relationship:{...relation,foreignKey:' LeadId '}},never);
+  assert.deepEqual(valid.value.relationships.at(-1),{...relation,foreignKey:'LeadId',onDelete:'restrict'});
+  const join=applyModelEdit(source,{kind:'addRelationship',relationship:{
+    name:'Reviewers',from:'Contact',to:'Lead',cardinality:'manyToMany',joinTable:'Reviewers',
+  }},never);
+  assert.equal(join.value.relationships.at(-1).joinTable,'Reviewers');
+  assert.equal(source.relationships.length,1);
 });

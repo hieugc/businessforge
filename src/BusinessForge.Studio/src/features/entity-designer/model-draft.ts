@@ -38,11 +38,11 @@ export function dependentEntity(item:Relationship):string|null {
   return item.cardinality==='manyToOne'?item.from:item.to;
 }
 
-type FieldCommand = {kind:'rename';name:string}|{kind:'remove'};
-type FieldResult = {ok:true;value:ManifestDraft}|{ok:false;error:string};
+export type FieldCommand = {kind:'rename';name:string}|{kind:'remove'};
+type DraftEditResult = {ok:true;value:ManifestDraft}|{ok:false;error:string};
 
 // This is a draft operation only. The server still owns scoped revision saves.
-export function editField(manifest:ManifestDraft, entityName:string, fieldName:string, command:FieldCommand):FieldResult {
+export function editField(manifest:ManifestDraft, entityName:string, fieldName:string, command:FieldCommand):DraftEditResult {
   const value=structuredClone(manifest);
   const entity=value.entities.find(item=>item.name===entityName);
   const field=entity?.fields.find(item=>item.name===fieldName);
@@ -80,6 +80,61 @@ export function editField(manifest:ManifestDraft, entityName:string, fieldName:s
       if(lookup.labelField===fieldName)lookup.labelField=name;
     }
     field.name=name;
+  }
+  return {ok:true,value};
+}
+
+export type ModelEdit =
+  | {kind:'addEntity';name:string}
+  | {kind:'addField';entity:string;name:string;type:string;required:boolean}
+  | {kind:'addRelationship';relationship:Relationship}
+  | {kind:'changeField';entity:string;field:string;command:FieldCommand};
+
+// New IDs are supplied at the application boundary so commands are deterministic in tests.
+export function applyModelEdit(manifest:ManifestDraft, command:ModelEdit, newId:()=>string):DraftEditResult {
+  if(command.kind==='changeField')return editField(manifest,command.entity,command.field,command.command);
+  const value=structuredClone(manifest);
+  const {entities}=value;
+  const reject=(error:string):DraftEditResult=>({ok:false,error});
+  if(command.kind==='addEntity') {
+    const name=command.name.trim();
+    if(!modelName.test(name))return reject('Tên entity phải là PascalCase.');
+    if(entities.some(entity=>entity.name.toLowerCase()===name.toLowerCase()))return reject('Entity đã tồn tại.');
+    entities.push({name,primaryKey:'Id',fields:[{id:newId(),name:'Id',type:'uuid',required:true}]});
+  } else if(command.kind==='addField') {
+    const entity=entities.find(item=>item.name===command.entity);
+    const name=command.name.trim();
+    if(!entity)return reject('Chọn entity trước khi thêm field.');
+    if(!modelName.test(name))return reject('Tên field phải là PascalCase.');
+    if(entity.fields.some(item=>item.name.toLowerCase()===name.toLowerCase()))
+      return reject('Field đã tồn tại trong entity.');
+    entity.fields.push({id:newId(),name,type:command.type,required:command.required});
+  } else {
+    const input=command.relationship;
+    const name=input.name.trim();
+    if(entities.length<2)return reject('Cần ít nhất hai entity để tạo relationship.');
+    if(!modelName.test(name))return reject('Tên relationship phải là PascalCase.');
+    if(value.relationships?.some(item=>item.name.toLowerCase()===name.toLowerCase()))
+      return reject('Relationship đã tồn tại.');
+    const {from,to,cardinality}=input;
+    if(!from||!to||from===to||![from,to].every(endpoint=>entities.some(item=>item.name===endpoint)))
+      return reject('Relationship phải nối hai entity khác nhau.');
+    const foreignKey=input.foreignKey?.trim()??'';
+    const joinTable=input.joinTable?.trim()??'';
+    if(cardinality==='manyToMany'&&!/^[A-Za-z_][A-Za-z0-9_]*$/.test(joinTable))
+      return reject('Tên join table không hợp lệ.');
+    const inverseName=input.inverseName?.trim()??'';
+    if(inverseName&&!modelName.test(inverseName))return reject('Inverse name phải là PascalCase.');
+    const relationship:Relationship={name,from,to,cardinality,onDelete:'restrict'};
+    if(cardinality==='manyToMany')relationship.joinTable=joinTable;
+    else {
+      const dependent=dependentEntity(relationship);
+      if(!entities.find(item=>item.name===dependent)?.fields.some(field=>field.name===foreignKey))
+        return reject('Foreign key phải là field có sẵn của '+dependent+'.');
+      relationship.foreignKey=foreignKey;
+    }
+    if(inverseName)relationship.inverseName=inverseName;
+    value.relationships=[...(value.relationships??[]),relationship];
   }
   return {ok:true,value};
 }

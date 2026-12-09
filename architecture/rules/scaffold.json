@@ -103,6 +103,8 @@
     "src/BusinessForge.ModelGen/Emitters/EfModelEmitter.cs",
     "src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs",
     "src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx",
+    "src/BusinessForge.Studio/src/features/business-definition/project-revision-gateway.ts",
+    "src/BusinessForge.Studio/src/features/entity-designer/EntityDesigner.tsx",
     "src/BusinessForge.Studio/src/features/generation/GenerationExplorer.tsx",
     "src/BusinessForge.Studio/src/features/factory-views/FactoryViewsInventory.tsx",
     "src/BusinessForge.Studio/src/shared/session-api.ts"
@@ -113,6 +115,7 @@
   ],
   "allowedStudioFeatureImports": {
     "business-definition": [
+      "entity-designer",
       "generation"
     ]
   },
