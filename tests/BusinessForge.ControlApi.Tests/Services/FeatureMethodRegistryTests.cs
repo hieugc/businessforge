@@ -139,6 +139,39 @@ public sealed class FeatureMethodRegistryTests
         Assert.Same(first, second);
     }
 
+    [Theory]
+    [InlineData("0.0.0")]
+    [InlineData("1.2.3")]
+    [InlineData("10.20.300")]
+    [InlineData("1.0.0-alpha")]
+    [InlineData("1.0.0-alpha.1")]
+    [InlineData("1.0.0+build.5")]
+    [InlineData("1.0.0-alpha.1+build.5")]
+    public void Registry_accepts_valid_semver_versions(string version)
+    {
+        var feature = Feature("crm.leads.versioned", version: version);
+        var registry = FeatureMethodRegistry.Build(new[] { feature }, Array.Empty<CallableDescriptor>());
+
+        Assert.Equal(version, registry.Resolve(
+            feature.Id, version, feature.Input, feature.Output, feature.Scope, requireAsync: true).Version);
+    }
+
+    [Theory]
+    [InlineData("latest")]
+    [InlineData("1.0")]
+    [InlineData("01.0.0")]
+    [InlineData("1.0.0-")]
+    [InlineData("1.0.0-01")]
+    [InlineData("1.0.0-alpha..1")]
+    [InlineData("1.0.0+build..5")]
+    public void Registry_rejects_invalid_semver_versions(string version)
+    {
+        var feature = Feature("crm.leads.invalid-version", version: version);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            FeatureMethodRegistry.Build(new[] { feature }, Array.Empty<CallableDescriptor>()));
+    }
+
     [Fact]
     public void Invalid_descriptors_and_duplicate_parameter_names_fail_closed()
     {
