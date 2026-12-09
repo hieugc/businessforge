@@ -30,13 +30,30 @@ wire a running process, commit, or push.
 
 ## Run with the dev database
 
-Supply both `ConnectionStrings__TemplateCatalog` (a dedicated database such as
-`businessforge_template_dev`) and `TemplateCatalog__WorkspaceId` (the existing
-workspace that owns it) in the Control API's local environment. Do not put
-credentials in Git or reuse the metadata DB. With both settings absent, routes
-stay disabled. The configured route uses the existing JWT and membership
-validation; requests from other workspaces are denied. Start the normal local
-Studio and open **Danh mục Template** after signing in.
+For local development, use one database: set `ConnectionStrings__Metadata`
+and `TemplateCatalog__WorkspaceId` for the existing workspace, and leave
+`ConnectionStrings__TemplateCatalog` unset. The catalog uses its own
+workspace-specific PostgreSQL schema (`bf_templates_<workspace-id>`).
+Metadata keeps its existing tables and migration history.
+
+Apply setup explicitly to the reviewed dev database before starting the API:
+
+```bash
+dotnet run -c Release --project src/BusinessForge.ControlApi -- --migrate-metadata
+dotnet run -c Release --project src/BusinessForge.ControlApi -- --migrate-template-catalog
+```
+
+The catalog command creates only the new schema and its initial generated
+tables when absent. Repeating it does not alter existing catalog data.
+It does not seed or import records from a legacy dedicated database.
+Applications already using a dedicated catalog may keep supplying
+`ConnectionStrings__TemplateCatalog` and their existing workspace ID.
+Without a workspace ID and without a dedicated connection, the catalog
+remains disabled. Both modes require the existing workspace permissions.
+
+`python3 tests/E2E/shared_template_database_smoke.py` verifies the shared mode
+on one disposable PostgreSQL database, including catalog creation, setup replay,
+metadata tables, and isolation between two workspace schemas.
 
 For a no-write smoke against the already seeded database, set
 `BF_TEMPLATE_SMOKE_CONNECTION` privately and run:

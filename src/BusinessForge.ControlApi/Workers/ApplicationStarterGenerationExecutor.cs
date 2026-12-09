@@ -1,5 +1,6 @@
 using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Application.Features.Projects;
+using BusinessForge.Engine.Generation;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -17,10 +18,18 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
 {
     private readonly GenerationArtifactStore _artifacts;
     private readonly string _root;
-    private readonly string _python;
+    private readonly string? _python;
     private const long MaxSourceBytes = 128L * 1024 * 1024;
     private const int MaxFiles = 10000;
     private const string InventoryEntry = "reports/source-inventory.json";
+
+    public ApplicationStarterGenerationExecutor(GenerationArtifactStore artifacts, string trustedRepositoryRoot)
+    {
+        _artifacts = artifacts;
+        _root = Path.GetFullPath(trustedRepositoryRoot);
+        if (!File.Exists(Path.Combine(_root, "BusinessForge.slnx")))
+            throw new ArgumentException("Trusted generator repository not found.", nameof(trustedRepositoryRoot));
+    }
 
     public ApplicationStarterGenerationExecutor(GenerationArtifactStore artifacts, string trustedRepositoryRoot, string pythonExecutable)
     {
@@ -204,6 +213,11 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
 
     private async Task RunGeneratorAsync(string input, string profile, string target, CancellationToken cancellationToken)
     {
+        if (_python is null)
+        {
+            await Task.Run(() => ApplicationGenerator.Generate(_root, input, target, verify: true, profilePath: profile), cancellationToken);
+            return;
+        }
         var info = new ProcessStartInfo(_python)
         {
             WorkingDirectory = _root, UseShellExecute = false,

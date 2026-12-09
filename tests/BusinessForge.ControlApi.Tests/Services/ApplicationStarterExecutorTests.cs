@@ -178,13 +178,8 @@ public sealed class ApplicationStarterExecutorTests
         var artifactsDir = Directory.CreateTempSubdirectory("bf-ar05-real-");
         try
         {
-            var pythonPath = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-                .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-                .Select(dir => Path.Combine(dir, OperatingSystem.IsWindows() ? "python3.exe" : "python3"))
-                .FirstOrDefault(File.Exists) ?? "/usr/bin/python3";
             var store = new GenerationArtifactStore(artifactsDir.FullName);
-            IGenerationExecutor executor = new ApplicationStarterGenerationExecutor(
-                store, repoRoot, pythonPath);
+            IGenerationExecutor executor = new ApplicationStarterGenerationExecutor(store, repoRoot);
             var outputs = await executor.GenerateAsync(job, default);
             var zipArtifact = Assert.Single(outputs, o => o.Kind == "starter-source");
             var testArtifact = Assert.Single(outputs, o => o.Kind == "test-report");

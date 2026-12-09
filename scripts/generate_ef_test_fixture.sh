@@ -30,7 +30,7 @@ dotnet run \
 
 echo "===== GENERATE TEST DBCONTEXT ====="
 
-python3 "$ROOT/scripts/export_ef_contexts.py" \
+dotnet run --no-build --configuration Release --project "$ROOT/src/BusinessForge.Engine/BusinessForge.Engine.csproj" -- export-ef-contexts \
   --input "$INPUT" \
   --schema "$SCHEMA" \
   --output "$OUTPUT/Persistence"

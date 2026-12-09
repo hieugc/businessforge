@@ -18,6 +18,8 @@
     <Compile Remove="templates/**/*.cs" />
 
     <InternalsVisibleTo Include="BusinessForge.ControlApi.Tests" />
+    <InternalsVisibleTo Include="BusinessForge.Engine" />
+    <InternalsVisibleTo Include="BusinessForge.Engine.Tests" />
     <PackageReference Include="NJsonSchema" />
     <PackageReference Include="NSwag.CodeGeneration.CSharp" />
   </ItemGroup>

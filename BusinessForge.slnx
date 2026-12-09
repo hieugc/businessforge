@@ -3,6 +3,7 @@
     <Project Path="src/BusinessForge.Application/BusinessForge.Application.csproj" />
     <Project Path="src/BusinessForge.ControlApi/BusinessForge.ControlApi.csproj" />
     <Project Path="src/BusinessForge.Domain/BusinessForge.Domain.csproj" />
+    <Project Path="src/BusinessForge.Engine/BusinessForge.Engine.csproj" />
     <Project Path="src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
     <Project Path="src/BusinessForge.Infrastructure/BusinessForge.Infrastructure.csproj" />
     <Project Path="src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" />

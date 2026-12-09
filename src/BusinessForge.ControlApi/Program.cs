@@ -183,11 +183,9 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     {
         var generatorRoot = builder.Configuration["Generation:TrustedRepositoryRoot"]
             ?? throw new InvalidOperationException("Generation:TrustedRepositoryRoot is required.");
-        var pythonExecutable = builder.Configuration["Generation:PythonExecutable"]
-            ?? throw new InvalidOperationException("Generation:PythonExecutable is required.");
         builder.Services.AddSingleton<IGenerationExecutor>(services =>
             new ApplicationStarterGenerationExecutor(
-                services.GetRequiredService<GenerationArtifactStore>(), generatorRoot, pythonExecutable));
+                services.GetRequiredService<GenerationArtifactStore>(), generatorRoot));
     }
     else
     {
@@ -206,6 +204,12 @@ var app = builder.Build();
 if (migrateDomainJobs)
 {
     await app.MigrateDomainJobRuntimeAsync();
+    return;
+}
+
+if (args.Contains(TemplateCatalogModule.MigrationArgument, StringComparer.Ordinal))
+{
+    await app.MigrateSharedTemplateCatalogAsync();
     return;
 }
 

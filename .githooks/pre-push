@@ -2,9 +2,9 @@
 set -euo pipefail
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
-# Git exports repository-local variables to hooks; none belongs in the checkout-free snapshot.
 git_vars="$(git rev-parse --local-env-vars)"
 seen=":"
+dotnet build src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release --verbosity quiet
 while read -r local_ref local_oid remote_ref remote_oid; do
   case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
   if [[ "$remote_ref" == refs/heads/main ]]; then
@@ -21,10 +21,9 @@ while read -r local_ref local_oid remote_ref remote_oid; do
   case "$seen" in *":$remote_oid-$local_oid:"*) continue ;; esac
   seen="$seen$remote_oid-$local_oid:"
   printf 'BusinessForge pre-push: verifying %s (%s)\n' "$remote_ref" "$local_oid"
-  python3 scripts/quality/fast.py --tree "$local_oid" </dev/null
-  # Historical commits predate the source-size policy; verify their existing gates.
+  dotnet run --no-build --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- fast --tree "$local_oid" </dev/null
   if git cat-file -e "$local_oid:architecture/rules/source-size.json" 2>/dev/null; then
-    python3 scripts/quality/source_size.py --tree "$local_oid" </dev/null
+    dotnet run --no-build --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- source-size --tree "$local_oid" </dev/null
   fi
   if ! (
     set -euo pipefail
@@ -34,13 +33,11 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     git archive --format=tar "$local_oid" | tar -xf - -C "$snapshot" || exit 1
     scope=full
     features=-
-    if [[ -f "$snapshot/scripts/quality/local_scope.py" && -f "$snapshot/scripts/quality/run-scoped-push.sh" ]]; then
-      # Plan from exact committed code while Git still points at the original repository.
-      python3 "$snapshot/scripts/quality/local_scope.py" --base "$remote_oid" --head "$local_oid" </dev/null
-      read -r scope features <<< "$(python3 "$snapshot/scripts/quality/local_scope.py"         --base "$remote_oid" --head "$local_oid" --shell </dev/null)"
+    if [[ -f "$snapshot/scripts/quality/run-scoped-push.sh" ]]; then
+      dotnet run --no-build --project "$repo/src/BusinessForge.Engine/BusinessForge.Engine.csproj" --configuration Release -- local-scope --base "$remote_oid" --head "$local_oid" </dev/null
+      read -r scope features <<< "$(dotnet run --no-build --project "$repo/src/BusinessForge.Engine/BusinessForge.Engine.csproj" --configuration Release -- local-scope --base "$remote_oid" --head "$local_oid" --shell </dev/null)"
     fi
     cd -P "$snapshot" || exit 1
-    # Git supplies the whitespace-separated variable names, never their values.
     for var in $git_vars; do unset "$var"; done
     if [[ -f scripts/quality/run-scoped-push.sh ]]; then
       bash scripts/quality/run-scoped-push.sh "$scope" "$features" </dev/null

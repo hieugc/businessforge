@@ -34,4 +34,4 @@ export function createApiClient(baseUrl: string, getAccessToken: () => string | 
   };
 }
 
-export const openApiOperationIds = ["businessforge_resource_capabilities", "forge_templates_list", "forge_templates_read", "forge_templates_create", "forge_templates_update"] as const;
+export const openApiOperationIds = ["businessforge_resource_capabilities","forge_templates_list","forge_templates_read","forge_templates_create","forge_templates_update"] as const;

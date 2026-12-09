@@ -2,5 +2,6 @@
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
-python3 scripts/quality/fast.py --staged
-exec python3 scripts/quality/source_size.py --staged
+dotnet build src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release --verbosity quiet
+dotnet run --no-build --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- fast --staged
+exec dotnet run --no-build --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- source-size --staged

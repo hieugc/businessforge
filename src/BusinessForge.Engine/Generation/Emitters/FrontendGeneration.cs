@@ -1,0 +1,242 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace BusinessForge.Engine.Generation.Emitters;
+
+/// <summary>
+/// Renders the pinned React frontend and binds verified custom extensions.
+/// Replaces scripts/frontend_generation.py.
+/// </summary>
+public static class FrontendGeneration
+{
+    public static void EmitFrontend(
+        string stageDir,
+        JsonObject ir,
+        string projectRoot,
+        string repoRoot,
+        IReadOnlyList<JsonObject> queries,
+        IReadOnlyList<JsonObject>? details = null,
+        IReadOnlyList<JsonObject>? creates = null,
+        IReadOnlyList<JsonObject>? updates = null,
+        IReadOnlyList<JsonObject>? deletes = null,
+        string? leadCrudManifest = null,
+        IReadOnlyList<JsonObject>? actionRoutes = null)
+    {
+        details ??= [];
+        creates ??= [];
+        updates ??= [];
+        deletes ??= [];
+        actionRoutes ??= [];
+
+        var folder = GenerationArtifacts.SafePath(stageDir, projectRoot);
+        Directory.CreateDirectory(folder);
+
+        var pkg = JsonNode.Parse(File.ReadAllText(Path.Combine(repoRoot, "src/BusinessForge.Studio/package.json")))!.AsObject();
+        var lockObj = JsonNode.Parse(File.ReadAllText(Path.Combine(repoRoot, "src/BusinessForge.Studio/package-lock.json")))!.AsObject();
+        var pkgName = "generated-" + ir["projectId"]!.GetValue<string>();
+        pkg["name"] = pkgName;
+        lockObj["name"] = pkgName;
+        lockObj["packages"]![""]!["name"] = pkgName;
+
+        var indented = new JsonSerializerOptions { WriteIndented = true };
+        GenerationArtifacts.Write(stageDir, projectRoot + "/package.json", pkg.ToJsonString(indented) + "\n");
+        GenerationArtifacts.Write(stageDir, projectRoot + "/package-lock.json", lockObj.ToJsonString(indented) + "\n");
+        File.Copy(Path.Combine(repoRoot, "src/BusinessForge.Studio/tsconfig.json"), Path.Combine(folder, "tsconfig.json"), overwrite: true);
+        GenerationArtifacts.Write(stageDir, projectRoot + "/vite.config.ts",
+            "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({plugins:[react()],server:{proxy:{'/api':'http://127.0.0.1:5071'}}});\n");
+        GenerationArtifacts.Write(stageDir, projectRoot + "/index.html",
+            "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Generated application</title><div id=\"root\"></div><script type=\"module\" src=\"/src/main.tsx\"></script></html>\n");
+
+        var resources = new JsonArray((ir["entities"] as JsonArray ?? []).OfType<JsonObject>().Select(e => new JsonObject
+        {
+            ["id"] = e["stableId"]!.GetValue<string>(),
+            ["name"] = e["name"]!.GetValue<string>(),
+            ["fields"] = new JsonArray((e["fields"] as JsonArray ?? []).Select(f => JsonValue.Create(f!["name"]!.GetValue<string>())).ToArray())
+        }).ToArray());
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/resources.json", resources.ToJsonString(indented) + "\n");
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/resources.ts",
+            "export const resources: readonly {id:string; name:string; fields:readonly string[]}[] = " + resources.ToJsonString() + ";\n");
+
+        var pubQueries = new JsonArray(queries.Select(q => new JsonObject
+        {
+            ["featureId"] = q["featureId"]!.GetValue<string>(),
+            ["name"] = q["name"]!.GetValue<string>(),
+            ["path"] = q["path"]!.GetValue<string>(),
+            ["fields"] = q["fields"]!.DeepClone(),
+            ["entity"] = q["entity"]!.GetValue<string>(),
+            ["primaryKey"] = q["primaryKey"]!.GetValue<string>()
+        }).ToArray());
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/queries.ts",
+            "export const queries: readonly {featureId:string;name:string;path:string;fields:readonly string[];entity:string;primaryKey:string}[] = " + pubQueries.ToJsonString() + ";\n");
+
+        var pubDetails = new JsonArray(details.Select(d => new JsonObject
+        {
+            ["featureId"] = d["featureId"]!.GetValue<string>(),
+            ["name"] = d["name"]!.GetValue<string>(),
+            ["entity"] = d["entity"]!.GetValue<string>(),
+            ["path"] = d["path"]!.GetValue<string>(),
+            ["routeParameter"] = d["routeParameter"]!.GetValue<string>(),
+            ["primaryKey"] = d["primaryKey"]!.GetValue<string>(),
+            ["fields"] = d["fields"]!.DeepClone()
+        }).ToArray());
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/details.ts",
+            "export const details: readonly {featureId:string;name:string;entity:string;path:string;routeParameter:string;primaryKey:string;fields:readonly string[]}[] = " + pubDetails.ToJsonString() + ";\n");
+
+        var spec = RuntimeApiContracts.EmitOpenApiSpec(ir, queries, details);
+        ValidatedCreateEmitter.AddCreateOpenApi(spec, ir, creates);
+        ValidatedUpdateDeleteEmitter.AddUpdateOpenApi(spec, ir, updates);
+        ValidatedUpdateDeleteEmitter.AddDeleteOpenApi(spec, deletes);
+
+        var uiCreates = creates.Select(c => c.DeepClone().AsObject()).ToList();
+        if (leadCrudManifest is not null)
+        {
+            var leadSpec = CrmLeadCrudContract.Document(leadCrudManifest);
+            var leadCreate = CrmLeadCreateSurface(leadSpec, queries);
+            if (uiCreates.Any(i => i["path"]!.GetValue<string>() == leadCreate["path"]!.GetValue<string>()))
+                throw new InvalidOperationException("Duplicate CRM Lead create UI path");
+            uiCreates.Add(leadCreate);
+
+            var pathsObj = spec["paths"]!.AsObject();
+            foreach (var kv in leadSpec["paths"]!.AsObject())
+            {
+                if (!pathsObj.ContainsKey(kv.Key)) pathsObj[kv.Key] = new JsonObject();
+                var routeObj = pathsObj[kv.Key]!.AsObject();
+                foreach (var m in kv.Value!.AsObject())
+                {
+                    var cloned = m.Value!.DeepClone().AsObject();
+                    cloned.Remove("x-businessforge-draft-workspace-roles");
+                    routeObj[m.Key] = cloned;
+                }
+            }
+            var comp = spec["components"]!.AsObject();
+            foreach (var grp in leadSpec["components"]!.AsObject())
+            {
+                if (!comp.ContainsKey(grp.Key)) comp[grp.Key] = new JsonObject();
+                var existing = comp[grp.Key]!.AsObject();
+                foreach (var def in grp.Value!.AsObject())
+                {
+                    if (existing.ContainsKey(def.Key) && !JsonNode.DeepEquals(existing[def.Key], def.Value))
+                        throw new InvalidOperationException($"CRM Lead CRUD OpenAPI component conflicts: {def.Key}");
+                    existing[def.Key] = def.Value!.DeepClone();
+                }
+            }
+        }
+
+        ActionHttpBindings.AddWorkspaceAssignmentOpenApi(spec, actionRoutes);
+        GenerationArtifacts.Write(stageDir, "reports/openapi.json", spec.ToJsonString(indented) + "\n");
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/api-client.ts",
+            RuntimeApiContracts.EmitTypeScriptClient(ir, queries, details, uiCreates, updates));
+
+        var templates = Path.Combine(repoRoot, "src/BusinessForge.ModelGen/templates/frontend");
+        foreach (var tmpl in new[] { "extensionRegistry.tsx", "extension-contracts.ts" })
+            GenerationArtifacts.Write(stageDir, projectRoot + "/src/" + tmpl, File.ReadAllText(Path.Combine(templates, tmpl)));
+
+        var slots = new JsonObject();
+        foreach (var q in queries) slots[q["featureId"]!.GetValue<string>() + ".list"] = "list";
+        foreach (var d in details) slots[d["featureId"]!.GetValue<string>() + ".detail"] = "detail";
+        if (slots.Count != queries.Count + details.Count)
+            throw new InvalidOperationException("Duplicate generated frontend extension slots");
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/extension-slots.ts",
+            $"export const extensionSlotKinds = {slots.ToJsonString()} as const;\n");
+
+        var shell = File.ReadAllText(Path.Combine(templates, "QueryShell.tsx"));
+        if (uiCreates.Count > 0)
+        {
+            var createsPayload = new JsonArray(uiCreates.Select(c => new JsonObject
+            {
+                ["path"] = c["path"]!.GetValue<string>(),
+                ["entity"] = c["entity"]!.GetValue<string>(),
+                ["fields"] = c["fields"]!.DeepClone()
+            }).ToArray());
+            GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/creates.ts",
+                "export type CreateOperation = {path:string;entity:string;fields:readonly {name:string;wireName:string;required:boolean;inputKind?:'string'|'number';choices?:readonly string[]}[]};\n"
+                + $"export const creates: readonly CreateOperation[] = {createsPayload.ToJsonString()};\n");
+            GenerationArtifacts.Write(stageDir, projectRoot + "/src/CreateForm.tsx", File.ReadAllText(Path.Combine(templates, "CreateForm.tsx")));
+            var createPathsJson = new JsonArray(uiCreates.Select(c => JsonValue.Create(c["path"]!.GetValue<string>())).ToArray()).ToJsonString();
+            shell = shell.Replace("const createPaths: readonly string[] = [];", $"const createPaths: readonly string[] = {createPathsJson};", StringComparison.Ordinal)
+                .Replace("type Page =", "const CreateForm = React.lazy(async () => ({default: (await import('./CreateForm')).CreateForm}));\n\ntype Page =", StringComparison.Ordinal)
+                .Replace("  const [page,setPage] = useState(1);", "  const [page,setPage] = useState(1);\n  const [reload, setReload] = useState(0);\n  const [createdFor, setCreatedFor] = useState('');", StringComparison.Ordinal)
+                .Replace("},[token,query,page,id,listBlocked]);", "},[token,query,page,id,listBlocked,reload,creating]);", StringComparison.Ordinal)
+                .Replace("{/* generated creation surface */}",
+                    "{token && !listBlocked && query && supportsCreate && id === undefined && (creating ?\n        <section aria-label=\"Create record\">\n          <a href={resourceUrl(query.featureId)}>Back to results</a>\n          {data && (data.canCreate === true ?\n            <React.Suspense fallback={<p role=\"status\">Loading form…</p>}>\n              <CreateForm key={query.featureId} route={query.path} token={token} onSessionExpired={()=>setToken('')}\n                onCreated={()=>{\n                  setCreatedFor(query.featureId);\n                  setListResult(null);\n                  setPage(1);\n                  setReload(n=>n+1);\n                  window.location.replace(resourceUrl(query.featureId));\n                }} />\n            </React.Suspense> : <p role=\"alert\">You do not have permission to create this record.</p>)}\n        </section> :\n        <>\n          {createdFor === query.featureId && <p role=\"status\">Created successfully.</p>}\n          {data?.canCreate === true && <a href={resourceUrl(query.featureId, 'new')} onClick={()=>setCreatedFor('')}>New record</a>}\n        </>)}\n      ", StringComparison.Ordinal)
+                .Replace("restoreReturnRoute();setToken(draft.trim());", "restoreReturnRoute();setCreatedFor('');setToken(draft.trim());", StringComparison.Ordinal)
+                .Replace("setToken('');setListResult(null);", "setToken('');setListResult(null);setCreatedFor('');", StringComparison.Ordinal)
+                .Replace("Read-only business query starter. Mutations are not enabled.", "Business starter with explicitly granted creation.", StringComparison.Ordinal);
+        }
+
+        if (updates.Count > 0)
+        {
+            GenerationArtifacts.Write(stageDir, projectRoot + "/src/EditForm.tsx", File.ReadAllText(Path.Combine(templates, "EditForm.tsx")));
+            shell = WireGeneratedEdit(shell, updates);
+        }
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/main.tsx", shell);
+    }
+
+    private static JsonObject CrmLeadCreateSurface(JsonObject leadSpec, IReadOnlyList<JsonObject> queries)
+    {
+        const string path = "/api/leads";
+        var create = leadSpec["paths"]![path]!["post"]!.AsObject();
+        if (!queries.Any(q => q["path"]!.GetValue<string>() == path && q["entity"]!.GetValue<string>() == "Lead" && q["featureId"]!.GetValue<string>() == "CRM.LEADS.LIST"))
+            throw new InvalidOperationException("CRM Lead create UI requires the reviewed request and companion list");
+        var schema = leadSpec["components"]!["schemas"]!["LeadWrite"]!.AsObject();
+        var reqSet = (schema["required"] as JsonArray ?? []).Select(r => r!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var fields = new JsonArray();
+        foreach (var kv in schema["properties"]!.AsObject())
+        {
+            var prop = kv.Value!.AsObject();
+            var t = prop["type"]!.GetValue<string>();
+            var f = new JsonObject
+            {
+                ["name"] = char.ToUpperInvariant(kv.Key[0]) + kv.Key[1..],
+                ["wireName"] = kv.Key,
+                ["required"] = reqSet.Contains(kv.Key),
+                ["inputKind"] = t
+            };
+            if (prop["enum"] is JsonArray en) f["choices"] = en.DeepClone();
+            fields.Add(f);
+        }
+        return new JsonObject
+        {
+            ["path"] = path,
+            ["entity"] = "Lead",
+            ["operationId"] = create["operationId"]!.GetValue<string>(),
+            ["fields"] = fields
+        };
+    }
+
+    private static string WireGeneratedEdit(string shell, IReadOnlyList<JsonObject> updates)
+    {
+        var desc = new JsonArray(updates.Select(u => new JsonObject
+        {
+            ["readFeatureId"] = u["readFeatureId"]!.GetValue<string>(),
+            ["fields"] = u["fields"]!.DeepClone()
+        }).ToArray());
+        return shell
+            .Replace("const editOperations: readonly EditOperation[] = [];", $"const editOperations: readonly EditOperation[] = {desc.ToJsonString()};", StringComparison.Ordinal)
+            .Replace("type Page =", "const EditForm = React.lazy(async () => ({default: (await import('./EditForm')).EditForm}));\n\ntype Page =", StringComparison.Ordinal)
+            .Replace("  const [detailBusy,setDetailBusy] = useState(false);", "  const [detailBusy,setDetailBusy] = useState(false);\n  const [detailReload,setDetailReload] = useState(0);\n  const [updatedRecord,setUpdatedRecord] = useState('');", StringComparison.Ordinal)
+            .Replace("},[token,id,detail,detailBlocked]);", "},[token,id,detail,detailBlocked,detailReload]);", StringComparison.Ordinal)
+            .Replace("{/* generated edit surface */}",
+                "{editOperation && activeDetail && (() => {\n          const {etag, canUpdate, data:row} = activeDetail;\n          const editable = canUpdate && etag && /^\"[a-f0-9]{64}\"$/i.test(etag);\n          const recordKey = detail.featureId+':'+id;\n          if (!editing) return <>\n            {updatedRecord === recordKey && <p role=\"status\">Updated successfully.</p>}\n            {editable && <a href={resourceUrl(query.featureId,id,true)} onClick={()=>setUpdatedRecord('')}>Edit record</a>}\n          </>;\n          return <>\n            <a href={resourceUrl(query.featureId,id)}>Back to detail</a>\n            {editable && etag ? <React.Suspense fallback={<p role=\"status\">Loading editor…</p>}>\n              <EditForm key={recordKey} fields={editOperation.fields} row={row} etag={etag} token={token}\n                path={detail.path.replace('{'+detail.routeParameter+'}',encodeURIComponent(id))}\n                onSessionExpired={()=>{setUpdatedRecord('');setToken('');}}\n                onReload={()=>{setDetailResult(null);setDetailReload(n=>n+1);}}\n                onUpdated={()=>{\n                  setUpdatedRecord(recordKey);\n                  setDetailResult(null);\n                  setDetailReload(n=>n+1);\n                  window.location.replace(resourceUrl(query.featureId,id));\n                }} />\n            </React.Suspense> : <p role=\"alert\">Editing is not available for this record.</p>}\n          </>;\n        })()}", StringComparison.Ordinal)
+            .Replace("setToken(draft.trim());", "setUpdatedRecord('');setToken(draft.trim());", StringComparison.Ordinal);
+    }
+
+    public static void WriteFrontendExtensionBindings(string stageDir, string frontendRoot, bool verify)
+    {
+        var dir = GenerationArtifacts.SafePath(stageDir, frontendRoot + "/src/Custom");
+        var matches = Directory.Exists(dir)
+            ? Directory.EnumerateFiles(dir).Select(Path.GetFileName)
+                .Where(n => n!.Equals("extensions.ts", StringComparison.OrdinalIgnoreCase) || n.Equals("extensions.tsx", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(n => n, StringComparer.Ordinal).ToList()
+            : [];
+        if (matches.Count > 1 || matches.Any(m => m is not ("extensions.ts" or "extensions.tsx")))
+            throw new InvalidOperationException("Custom UI extension entrypoint must be exactly extensions.ts or extensions.tsx");
+        if (matches.Count > 0 && !verify)
+            throw new InvalidOperationException("Custom UI extension bindings require generation with --verify");
+
+        var source = matches.Count > 0
+            ? "import { extensions } from '../Custom/extensions';\nimport { defineExtensions } from '../extension-contracts';\nexport const extensionBindings = defineExtensions(extensions);\n"
+            : "import type { ExtensionRegistry } from '../extension-contracts';\nexport const extensionBindings: ExtensionRegistry = {};\n";
+        GenerationArtifacts.Write(stageDir, frontendRoot + "/src/generated/extension-bindings.ts", source);
+    }
+}

@@ -18,7 +18,7 @@ internal static class TemplateCatalogEndpoints
             if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId) return Results.Forbid();
             var entries = new List<object>();
             if (user.HasClaim("role", "Admin") || user.HasClaim("role", "Editor") || user.HasClaim("role", "Viewer")) entries.Add(new { featureId = "FORGE.TEMPLATES.LIST", action = "List", allowed = true });
-            return Results.Ok(new { workspaceId, revision = "50df518cc9c6f41f075ae6a399022443a32d02d7bf0973a59c4a8459eec034d1", entries });
+            return Results.Ok(new { workspaceId, revision = "b93ff1cb12fc634584628cd36e8926f4a34365cccea44ebc67d11c383bfaa162", entries });
         }).WithName("businessforge_resource_capabilities").RequireAuthorization();
         app.MapGet("/api/templates", async Task<IResult> (ClaimsPrincipal user, Forge_template_validationDbContext db, int? page, int? pageSize, CancellationToken ct) =>
         {

@@ -8,6 +8,7 @@
     <ProjectReference Include="../BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
     <ProjectReference Include="../BusinessForge.Application/BusinessForge.Application.csproj" />
     <ProjectReference Include="../BusinessForge.Domain/BusinessForge.Domain.csproj" />
+    <ProjectReference Include="../BusinessForge.Engine/BusinessForge.Engine.csproj" />
     <ProjectReference Include="../BusinessForge.Infrastructure/BusinessForge.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
