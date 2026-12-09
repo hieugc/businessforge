@@ -46,6 +46,7 @@ For a reusable template, specify its stable ID and version, pinned engine and de
 
 ## Dependency and release discipline
 
+- Keep Studio and frontend quality tooling on `npm ci` and their checked-in `package-lock.json` until an explicit pnpm migration is approved. Use pnpm’s shared local package store if migrating; pin pnpm, import and review lockfile resolutions, and update bootstrap, hooks, and CI together. Verify a clean install, lint, build, and tests before switching. Keep generated applications on npm unless their generator and standalone checks are migrated separately. Use NuGet’s shared global package cache for .NET, not pnpm.
 - Follow `docs/12-oss-first-architecture.md` for permitted licenses and template-license exceptions. Audit transitive dependencies and record pinned versions.
 - Prefer exact package versions and lockfiles; add dependencies only to projects that use them. Do not copy or compile sources in `.references/` into BusinessForge as dependencies; that directory is for reference clones only.
 - Separate build-time tools from runtime dependencies; deploy published Release artifacts rather than repository clones or build caches.
