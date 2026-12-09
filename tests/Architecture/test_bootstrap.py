@@ -120,15 +120,29 @@ class TaskRegistryTests(unittest.TestCase):
         ids = [x['id'] for x in data['tasks']]
         self.assertEqual(len(ids), len(set(ids)))
 
+    @staticmethod
+    def dependency_fixture():
+        return {'tasks': [
+            {'id': 'fixture-base', 'status': 'TODO', 'depends_on': []},
+            {'id': 'fixture-child', 'status': 'TODO', 'depends_on': ['fixture-base']},
+        ]}
+
     def test_blocks_completion_without_dependencies(self):
-        data = taskctl.load()
-        with self.assertRaisesRegex(ValueError, 'Dependencies not DONE'):
-            taskctl.set_status(data, 'D-03', 'DONE')
+        data = self.dependency_fixture()
+        with self.assertRaisesRegex(ValueError, 'Dependencies not DONE: fixture-base'):
+            taskctl.set_status(data, 'fixture-child', 'DONE')
+        self.assertEqual(taskctl.find_task(data, 'fixture-child')['status'], 'TODO')
 
     def test_accepts_in_progress(self):
-        data = taskctl.load()
-        taskctl.set_status(data, 'D-03', 'IN_PROGRESS')
-        self.assertEqual(taskctl.find_task(data, 'D-03')['status'], 'IN_PROGRESS')
+        data = self.dependency_fixture()
+        taskctl.set_status(data, 'fixture-child', 'IN_PROGRESS')
+        self.assertEqual(taskctl.find_task(data, 'fixture-child')['status'], 'IN_PROGRESS')
+
+    def test_allows_completion_after_dependencies_are_done(self):
+        data = self.dependency_fixture()
+        taskctl.set_status(data, 'fixture-base', 'DONE')
+        taskctl.set_status(data, 'fixture-child', 'DONE')
+        self.assertEqual(taskctl.find_task(data, 'fixture-child')['status'], 'DONE')
 
 
 class ProjectSchemaTests(unittest.TestCase):
