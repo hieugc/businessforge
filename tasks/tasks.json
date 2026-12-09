@@ -414,7 +414,7 @@
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Fixed malformed Python assertion; aligned SeedProbe EF Core 10.0.4 with Npgsql 10.0.3 minimum; explicitly pinned SSH.NET 2026.0.1 to avoid older vulnerable transitive dependency. PostgreSQL Testcontainers smoke verifies reference profile isolation, idempotent repeat seeding, and transaction rollback after FK failure. These fixes are committed; latest self-hosted CI remains queued, so keep IN_PROGRESS.",
+      "notes": "Fixed malformed Python assertion; aligned SeedProbe EF Core 10.0.4 with Npgsql 10.0.3 minimum; explicitly pinned SSH.NET 2026.0.1 to avoid older vulnerable transitive dependency. PostgreSQL Testcontainers smoke verifies reference profile isolation, idempotent repeat seeding, and transaction rollback after FK failure. These fixes are committed; latest self-hosted CI remains queued, so keep IN_PROGRESS. Mac PostgreSQL probe passed after splitting the pristine starter before the two SeedProbe runs. Reference/demo isolation, idempotence and FK-failure rollback verified. Keep IN_PROGRESS until D-01 and complete acceptance gates are DONE.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-04.md",
         "entry": "tools/BusinessForge.ModelGen/SeedFixtureEmitter.cs",
@@ -660,7 +660,7 @@
         "F-06"
       ],
       "acceptance": "Replace manifest-only executor with a real IGenerationExecutor implementation; generate, Release-build, conformance-check and store immutable application/report artifacts while preserving leases, fencing, idempotency and workspace isolation.",
-      "notes": "Opt-in ApplicationStarterGenerationExecutor, manifest hash check, attempt-specific artifact prefixes, subprocess cancellation, ZIP export and Release/conformance receipts (ab2ffa3, fb79040). Default executor remains manifest-only. Profile/toolchain snapshot pinning and real worker integration acceptance pending.",
+      "notes": "Opt-in ApplicationStarterGenerationExecutor, manifest hash check, attempt-specific artifact prefixes, subprocess cancellation, ZIP export and Release/conformance receipts (ab2ffa3, fb79040). Default executor remains manifest-only. Profile/toolchain snapshot pinning and real worker integration acceptance pending. Local Mac acceptance on 6185517: isolated PostgreSQL + actual Control API/worker completed CRM, HRM and Inventory jobs. Identical idempotency requests reused their job, and source ZIP hashes, Release builds and architecture conformance passed. Reproduce with tests/starter_worker_smoke.py. Generated application tests are still NotRun and productionReady is false; full acceptance remains open.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/AR-05.md",
         "entry": "src/BusinessForge.ControlApi/Workers/BusinessApplicationGenerationExecutor.cs",
