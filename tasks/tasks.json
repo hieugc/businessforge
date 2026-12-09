@@ -1404,16 +1404,16 @@
       "id": "EX-06",
       "phase": "EX",
       "title": "Custom handler/validator registry",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Generated IBusinessActionHandler<TRequest,TResponse>, feature-specific typed interfaces, descriptor metadata, duplicate-safe BusinessActionHandlerRegistry, and explicit DI registration extensions per custom action. Program registers the registry but no action route is exposed until the developer supplies and registers a handler. Remaining: async validator registry, handler execution tests, transaction/outbox/idempotency and runtime trace.",
+      "notes": "Verified implementation d6090165411b6d0213db64c42ffa4061a16a9069: exact typed scoped extension binding and invocation. Three Release resolver tests and actual CRM regeneration pass: duplicate binding fails, missing/out-of-scope/invalid guards cause no handler effects, carried custom source remains byte-identical and runs through generated scoped DI. Flow wiring and durable dispatch are EX-03/EX-07.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-06.md",
-        "entry": "src/BusinessForge.ModelGen/ExtensionBindingValidator.cs",
-        "entryInSnapshot": false,
+        "entry": "src/BusinessForge.Application/Features/Execution/ExtensionBindingValidator.cs",
+        "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "Đăng ký hai implementations cho slot độc quyền → fail; custom source giữ nguyên khi regen; validator fail khiến side effect count bằng 0."
       }
