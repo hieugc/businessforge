@@ -55,6 +55,12 @@ For a reusable template, specify its stable ID and version, pinned engine and de
 - Use the staged and outgoing-commit checks described in the [quality gate guide](docs/15-quality-gates.md). Record the verified revision, commands, results, and any skipped checks.
 - Confirm generator and quality-check capabilities against the repository before relying on or reporting them.
 
+## Process and toolchain discipline
+
+- Agents may run **only** explicit, bounded commands required for the verified task scope (for example: `dotnet restore --locked-mode`, `dotnet build`, `dotnet test --configuration Release --no-restore`, `dotnet run -- --verify`, Studio `npm run build` / Node 22 tests, `python3 -m unittest`, `bash scripts/quality/frontend-lint.sh`, and `bash scripts/verify.sh`).
+- Do **not** spawn new long-lived background servers, second `ControlApi` / `AppHost` / `vite` / MCP daemons, extra watchers, or new host services/plugins unless explicitly requested by Hiếu. Reuse existing repository scripts instead of launching ad-hoc parallel processes.
+- Prefer `-nodeReuse:false` (or run `dotnet build-server shutdown` after finishing heavy .NET build/test batches when no CI job is active) so idle `MSBuild.dll` / `VBCSCompiler` workers do not accumulate in RAM. Never kill active CI runners (`actions-runner`) or active editor language servers (`Microsoft.CodeAnalysis.LanguageServer`, `CSDevKit`).
+
 ## Reference
 
 Use the shared BusinessForge worktree for project documentation. Start from the [documentation index](docs/README.md) and link to the same guides from agent-specific notes. When agents share the checkout, coordinate edits to the same file and stage only the changes for your task.
