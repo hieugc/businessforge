@@ -47,6 +47,9 @@ jobs:
           node --version
           npm --version
 
+      - name: Run callable registry unit tests before model generation
+        run: dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --configuration Release --filter FullyQualifiedName~FeatureMethodRegistryTests
+
       - name: Bootstrap dependencies and solution
         run: bash scripts/init.sh
 
