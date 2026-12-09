@@ -1,0 +1,73 @@
+
+// An authorized caller binds this store to one dedicated workspace database.
+public interface I${name}TransitionAuthorization
+{
+    ValueTask<bool> AllowsAsync(Guid workspaceId, Guid actorId, Guid entityId, string trigger, CancellationToken ct);
+}
+
+public enum ${name}StoreStatus { Applied, NotFound, Forbidden, Conflict, Rejected, Unavailable }
+public sealed record ${name}StoreReceipt(
+    ${name}StoreStatus Status, ${status}? State, uint? Version, Guid? EventId, string? ErrorCode);
+
+public sealed class ${name}PostgresStore(
+    Guid databaseWorkspaceId,
+    IDbContextFactory<${context}> contexts,
+    I${name}TransitionAuthorization authorization${guard_parameter})
+{
+    private const string VersionProperty = ${version_literal};
+
+    public async Task<${name}StoreReceipt> TryApplyAsync(Guid workspaceId, Guid actorId,
+        Guid entityId, string trigger, uint expectedVersion, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (databaseWorkspaceId == Guid.Empty || workspaceId != databaseWorkspaceId || actorId == Guid.Empty ||
+            !await authorization.AllowsAsync(workspaceId, actorId, entityId, trigger, ct))
+            return Reject(${name}StoreStatus.Forbidden, "WORKFLOW_FORBIDDEN");
+        if (entityId == Guid.Empty || string.IsNullOrWhiteSpace(trigger) || trigger.Length > 128)
+            return Reject(${name}StoreStatus.Rejected, "WORKFLOW_REQUEST_INVALID");
+
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        if (db.Database.ProviderName != "Npgsql.EntityFrameworkCore.PostgreSQL")
+            return Reject(${name}StoreStatus.Unavailable, "WORKFLOW_STORE_PROVIDER_UNSUPPORTED");
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var row = await db.Set<${entity}>().SingleOrDefaultAsync(item => item.${key} == entityId, ct);
+        if (row is null)
+            return Reject(${name}StoreStatus.NotFound, "WORKFLOW_ENTITY_NOT_FOUND");
+        var entry = db.Entry(row);
+        var version = entry.Property<uint>(VersionProperty);
+        if (version.OriginalValue != expectedVersion)
+            return Reject(${name}StoreStatus.Conflict, "WORKFLOW_VERSION_CONFLICT");
+
+        var before = row.${state};
+        var transition = ${evaluate};
+        if (!transition.Allowed)
+            return new(${name}StoreStatus.Rejected, before, expectedVersion, null, transition.ErrorCode);
+
+        // EF checks original xmin in the write predicate; forcing a write also versions re-entry.
+        row.${state} = transition.NextState;
+        entry.Property(item => item.${state}).IsModified = true;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Reject(${name}StoreStatus.Conflict, "WORKFLOW_VERSION_CONFLICT");
+        }
+
+        var record = new ${prefix}WorkflowTransitionRecord
+        {
+            Id = Guid.NewGuid(), WorkspaceId = workspaceId, ActorId = actorId, EntityId = entityId,
+            WorkflowId = ${workflow_literal}, Trigger = trigger, PreviousState = before.ToString(),
+            CurrentState = transition.NextState.ToString(), PreviousVersion = expectedVersion,
+            CurrentVersion = version.CurrentValue, RecordedAt = DateTimeOffset.UtcNow,
+        };
+        db.Add(record);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return new(${name}StoreStatus.Applied, transition.NextState, record.CurrentVersion, record.Id, null);
+    }
+
+    private static ${name}StoreReceipt Reject(${name}StoreStatus status, string code) =>
+        new(status, null, null, null, code);
+}

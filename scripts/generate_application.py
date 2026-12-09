@@ -16,6 +16,7 @@ from pathlib import Path
 from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
 from frontend_generation import frontend, write_frontend_extension_bindings
 from stateless_workflow_emitter import STATELESS_VERSION
+from workflow_postgres_store_emitter import append_workflow_stores
 from generation_artifacts import (
     add_embedded_resource, add_package, carry_custom_source, check_layout,
     create_solution_file, inventory, planned_output, reference_seeds,
@@ -106,7 +107,9 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
         ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
         if ir.get("businessFlows"):
             raise ValueError("Executable Business Flow emission is not supported; use ModelGen Flow simulation for preview.")
-        ef = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true"))[0]["source"]
+        ef_args = ("--workflow-store", "true") if ir.get("workflows") else ()
+        ef_preview = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true", *ef_args))[0]
+        ef = append_workflow_stores(ef_preview)
         inspection = json.loads(generator(inputs, "--validate-only", "true", "--inspection-preview", "true"))[0]
         seed_previews = json.loads(generator(inputs, "--validate-only", "true", "--seed-preview", fixtures))
         if len(seed_previews) != 1 or seed_previews[0]["projectId"] != project_id:
@@ -253,6 +256,9 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                     "implementedRuleIds", "unresolvedRuleIds", "databaseConstraintRuleIds"
                 )},
                 "workflows": workflows["workflows"], "unsupportedWorkflows": workflows["unsupported"],
+                **({"workflowPersistence": {"mode": "postgres-xmin", "stores": ef_preview["workflowStores"],
+                                                "automaticMigrations": False, "httpRoutesGenerated": False}}
+                   if ef_preview.get("workflowStores") else {}),
                 **({"creates": creates} if creates else {}),
                 **({"updates": updates} if updates else {}),
                 "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates),

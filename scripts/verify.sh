@@ -49,6 +49,7 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-
   python3 tests/Integration/incremental_migration_smoke.py
   python3 tests/Integration/backend_generation_smoke.py
   python3 tests/Integration/generated_stateless_workflow_smoke.py
+  python3 tests/Integration/generated_workflow_postgres_smoke.py
   python3 tests/Integration/generated_resource_policy_smoke.py
   python3 tests/Integration/template_update_smoke.py
   python3 tests/Integration/generated_unique_validation_smoke.py

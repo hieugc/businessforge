@@ -129,7 +129,8 @@ internal sealed class PreviewCommand(IManifestCompiler compiler)
         }
         else if (argsMap.ContainsKey("ef-preview"))
         {
-            WriteJson(batch.Snapshots.Select(snapshot => EfModelEmitter.Emit(snapshot.Ir)),
+            WriteJson(batch.Snapshots.Select(snapshot => EfModelEmitter.Emit(snapshot.Ir,
+                    argsMap.TryGetValue("workflow-store", out var workflowStore) && workflowStore == "true")),
                 CamelCase);
         }
         else if (argsMap.ContainsKey("ir-preview"))

@@ -96,7 +96,7 @@ trả cùng business code đã công bố.
 ## BE-05
 
 [Đặc tả](../merlin/tasks/BE-05.md) · [transition emitter đang có](../../scripts/stateless_workflow_emitter.py).
-**Đang có:** ModelGen sinh cấu hình Stateless và DOT. Guard async dùng adapter có kiểu do caller đăng ký theo stable ID; không tự mutation, persist hay chạy action.
+**Đang có:** ModelGen sinh cấu hình Stateless và DOT. Guard async dùng adapter có kiểu do caller đăng ký theo stable ID. Store PostgreSQL sinh sẵn chỉ chạy khi host gọi rõ và cung cấp policy, workspace database và expected xmin; lưu state + audit trong cùng transaction.
 
 **Đề xuất:** `WorkflowEmission Emit<TState,TTrigger>(BoundWorkflow workflow, GuardRegistry guards)`
 tạo Stateless config/graph với state, trigger, guard và entry/exit được bind.
