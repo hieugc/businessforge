@@ -262,6 +262,62 @@ class FlowTests(unittest.TestCase):
         next(edge for edge in flow["edges"] if edge["from"] == "channel" and edge["branch"] == "case")["to"] = "eligible"
         self.run_flow(error="eligible -> channel -> eligible")
 
+    def parallel_fixture(self):
+        flow = self.manifest["businessFlows"][0]
+        flow.update(version="1.1", inputs=[{"id": "lead", "type": "uuid"}, {"id": "owner", "type": "uuid"}])
+        self.request["inputs"] = {
+            "lead": "11111111-1111-4111-8111-111111111111",
+            "owner": "22222222-2222-4222-8222-222222222222",
+        }
+        def call(node):
+            return {"id": node, "operator": "executeMethod",
+                    "callable": {"id": "EnsureLeadAssignable", "version": "1.0.0"},
+                    "bindings": [{"input": "lead-id", "port": "lead"}, {"input": "owner-id", "port": "owner"}]}
+        def edge(edge_id, source, target, branch="next"):
+            return {"id": edge_id, "from": source, "to": target, "branch": branch}
+        flow["nodes"] = [
+            {"id": "entry", "operator": "start"}, {"id": "fork", "operator": "parallel", "join": "merge"},
+            call("left"), call("right"), {"id": "merge", "operator": "join"}, {"id": "end", "operator": "end"},
+        ]
+        flow["edges"] = [edge("a", "entry", "fork"), edge("b", "fork", "left", "parallel"),
+                         edge("c", "fork", "right", "parallel"), edge("d", "left", "merge"),
+                         edge("e", "right", "merge"), edge("f", "merge", "end")]
+        return flow
+
+    def test_parallel_graph_binds_repeatably_but_does_not_execute(self):
+        flow = self.parallel_fixture()
+        first = self.run_flow()
+        flow["nodes"].reverse()
+        flow["edges"].reverse()
+        self.assertEqual(first, self.run_flow())
+        trace = self.scenario()
+        self.assertEqual(trace["status"], "ParallelExecutionNotSupported")
+        self.assertEqual([step["nodeId"] for step in trace["trace"]], ["entry", "fork"])
+        flow["version"] = "1.0"
+        self.run_flow(error="Parallel groups require Flow 1.1")
+
+    def test_parallel_branches_with_two_writes_fail_closed(self):
+        self.parallel_fixture()
+        target = next(method for method in self.manifest["methods"] if method["id"] == "EnsureLeadAssignable")
+        target["sideEffect"] = "write"
+        self.run_flow(error="Parallel write conflict in fork: left and right")
+
+    def test_parallel_graph_cannot_bypass_declared_join(self):
+        flow = self.parallel_fixture()
+        flow["edges"][4]["to"] = "end"
+        self.run_flow(error="Branch right can end at end without reaching merge")
+
+    def test_parallel_graph_cannot_enter_branch_before_fork(self):
+        flow = self.parallel_fixture()
+        flow["inputs"].append({"id": "eligible", "type": "bool"})
+        flow["nodes"].append({"id": "bypass", "operator": "if", "input": "eligible"})
+        flow["edges"][0]["to"] = "bypass"
+        flow["edges"].extend([
+            {"id": "g", "from": "bypass", "to": "fork", "branch": "true"},
+            {"id": "h", "from": "bypass", "to": "left", "branch": "false"},
+        ])
+        self.run_flow(error="incoming path outside the branch at left")
+
     def test_ir_diff_reports_flow_addition(self):
         old = copy.deepcopy(self.manifest)
         old.pop("businessFlows")

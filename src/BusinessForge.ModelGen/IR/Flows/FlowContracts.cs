@@ -12,5 +12,6 @@ internal sealed record FlowBinding(string Input, string Port,
 internal sealed record FlowNode(string Id, string Operator, string? Input, FlowCallable? Callable,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<FlowBinding>? Bindings,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? InputNode,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LegacyStep = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LegacyStep = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? JoinNodeId = null);
 internal sealed record FlowEdge(string Id, string From, string To, string Branch, string? Value);

@@ -74,6 +74,19 @@ dotnet run --configuration Release --project src/BusinessForge.ModelGen -- \
 python3 tests/Contract/business_flow_contract_smoke.py
 ```
 
+## Flow 1.1: validation-only parallel groups
+
+An explicit Flow can opt into version 1.1 and use a parallel node
+with a join node ID. The fork must have at least two distinct
+outgoing parallel edges; all paths must reach its unique join. Cycles,
+branches with outside ingress, overlapping branches and nested groups
+are rejected before generation. Without trustworthy resource keys, the
+binder rejects an effectful branch alongside another that may read or write
+the same unknown resource. Read-only and pure branches can validate.
+The sequential simulator reports ParallelExecutionNotSupported before
+entering any branch. This adds no runtime execution and does not change
+legacy Flow 1.0 manifests.
+
 ## Model/view inventory and generation
 
 The same JSON manifest format drives

@@ -16,7 +16,9 @@ internal static class FlowContractBinder
             var id = Read(definition, "id");
             if (!ids.Add(id)) throw Error(id, "Duplicate Flow id.");
             var version = Read(definition, "version");
-            var normalized = definition.TryGetProperty("legacyFeature", out var sourceFeature)
+            var usesLegacy = definition.TryGetProperty("legacyFeature", out var sourceFeature);
+            if (usesLegacy && version != "1.0") throw Error(id, "Legacy preview requires Flow 1.0.");
+            var normalized = usesLegacy
                 ? LegacyFlowNormalizer.Normalize(manifest, definition, sourceFeature, id, version, registry) : null;
             var inputs = normalized?.Inputs.ToArray() ?? definition.GetProperty("inputs").EnumerateArray()
                 .Select(item => new FlowInput(Read(item, "id"), Read(item, "type")))
@@ -63,7 +65,7 @@ internal static class FlowContractBinder
                         target.Input.Any(port => port.Required && !bindingIndex.ContainsKey(port.Id)))
                         throw Error(id, $"Node {nodeId} has unknown bindings or missing required callable inputs.");
                 }
-                return new FlowNode(nodeId, op, input, target, bindings, inputNode);
+                return new FlowNode(nodeId, op, input, target, bindings, inputNode, JoinNodeId: Optional(item, "join"));
             }).OrderBy(item => item.Id, StringComparer.Ordinal).ToArray();
             var edges = normalized?.Edges.ToArray() ?? definition.GetProperty("edges").EnumerateArray()
                 .Select(item => new FlowEdge(Read(item, "id"), Read(item, "from"), Read(item, "to"),

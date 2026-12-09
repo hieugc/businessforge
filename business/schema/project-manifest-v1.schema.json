@@ -41,7 +41,8 @@
           },
           "version": {
             "enum": [
-              "1.0"
+              "1.0",
+              "1.1"
             ]
           },
           "legacyFeature": {
@@ -124,10 +125,16 @@
                     "if",
                     "switch",
                     "executeFeature",
-                    "executeMethod"
+                    "executeMethod",
+                    "parallel",
+                    "join"
                   ]
                 },
                 "input": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$"
+                },
+                "join": {
                   "type": "string",
                   "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$"
                 },
@@ -215,7 +222,8 @@
                     "true",
                     "false",
                     "case",
-                    "default"
+                    "default",
+                    "parallel"
                   ]
                 },
                 "value": {

@@ -19,6 +19,13 @@ internal sealed class ExecutionGraphValidator(FeatureMethodRegistry registry) : 
             edges.Select(edge => edge.Id).Distinct(StringComparer.Ordinal).Count() != edges.Length ||
             flow.Inputs.Select(input => input.Id).Distinct(StringComparer.Ordinal).Count() != flow.Inputs.Count)
             return Failure("FLOW_DUPLICATE_IDS", flow.Id, "Duplicate graph IDs.");
+        if (flow.Version is not ("1.0" or "1.1"))
+            return Failure("FLOW_VERSION", flow.Id, "Unsupported Flow version.");
+        if (flow.Version != "1.1" && (nodes.Any(node => node.Operator is "parallel" or "join" || node.JoinNodeId is not null) ||
+            edges.Any(edge => edge.Branch == "parallel")))
+            return Failure("FLOW_PARALLEL_VERSION", flow.Id, "Parallel groups require Flow 1.1.");
+        if (nodes.Any(node => (node.Operator == "parallel") != (node.JoinNodeId is not null)))
+            return Failure("FLOW_JOIN_DECLARATION", flow.Id, "Each parallel node must name its join; other nodes must not.");
         var nodeIndex = nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var inputs = flow.Inputs.ToDictionary(input => input.Id, StringComparer.Ordinal);
         foreach (var edge in edges)
@@ -41,6 +48,8 @@ internal sealed class ExecutionGraphValidator(FeatureMethodRegistry registry) : 
             var valid = node.Operator switch
             {
                 "end" => routes.Length == 0,
+                "parallel" => routes.Length >= 2 && routes.All(edge => edge.Branch == "parallel") &&
+                    routes.Select(edge => edge.To).Distinct(StringComparer.Ordinal).Count() == routes.Length,
                 "if" => labels.SequenceEqual(new[] { "false", "true" }),
                 "switch" => routes.Count(e => e.Branch == "default") == 1 && routes.Length > 1 &&
                     routes.Count(e => e.Branch == "case") == routes.Length - 1 &&
@@ -71,6 +80,7 @@ internal sealed class ExecutionGraphValidator(FeatureMethodRegistry registry) : 
             node => (IReadOnlyList<string>)edges.Where(edge => edge.To == node.Id).Select(edge => edge.From)
                 .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
         var effects = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+        var accesses = new HashSet<string>(StringComparer.Ordinal);
         foreach (var node in nodes)
         {
             var set = new HashSet<string>(StringComparer.Ordinal);
@@ -80,10 +90,14 @@ internal sealed class ExecutionGraphValidator(FeatureMethodRegistry registry) : 
                     item.Version == call.Version && item.Kind == call.Kind);
                 if (descriptor is null)
                     return Failure("FLOW_UNKNOWN_CALLABLE", node.Id, $"Unknown callable {call.Id}@{call.Version}.");
+                if (descriptor.SideEffect != "pure") accesses.Add(node.Id);
                 if (descriptor.SideEffect is not ("pure" or "read")) set.Add(OpaqueResource);
             }
             effects.Add(node.Id, set);
         }
+        var parallel = ParallelFlowValidation.Check(nodes, nodeIndex, outgoing, dependencies, effects, accesses);
+        if (parallel is not null)
+            return new(null, [parallel]);
         return new(new ValidatedGraph(flow, Order(dependencies, outgoing), dependencies, ports, effects), []);
     }
 

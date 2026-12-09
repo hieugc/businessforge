@@ -35,6 +35,12 @@ internal static class FlowSimulator
         while (trace.Count < maxSteps)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (current.Operator == "parallel")
+            {
+                // The sequential simulator cannot assert that any parallel branch ran.
+                trace.Add(new(current.Id, current.Operator, null));
+                return new(flow.Id, "ParallelExecutionNotSupported", trace);
+            }
             if (current.Operator == "end")
             {
                 trace.Add(new(current.Id, current.Operator, null));
