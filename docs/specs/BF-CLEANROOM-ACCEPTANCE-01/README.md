@@ -1,0 +1,6 @@
+# BF-CLEANROOM-ACCEPTANCE-01 · Standalone Application Acceptance
+
+**DRAFT.** Operationalizes [factory-acceptance.md](../factory-acceptance.md) into an automated clean-room harness with strictly separated readiness states (`Generated` → `BuildPassed` → `UnitPassed` → `IntegrationPassed` → `E2EPassed` → `ZIPVerified` → `CleanRoomPassed` → `ProductionReady`).
+
+- [task-contract.md](task-contract.md)
+- [test-spec.md](test-spec.md)

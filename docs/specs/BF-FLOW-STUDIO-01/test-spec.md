@@ -23,3 +23,9 @@ NotRun. Existing focused groups `bash scripts/quality/studio-tests.sh workbench,
 
 ## Regression and independence
 Read-only smoke at baseline: auth without bearer 401 ProblemDetails; login/me/list/manifest 200 JSON; validate of one existing snapshot 200, manifest digest recomputed and matched; head before/after 204 (no revision). No live commit/start job executed. A06 and current canvas behaviors are unverified by this smoke. Attach fixture SHA, stage endpoints, browser trace, and persisted-state comparison to candidate.
+
+### Case chi tiết theo phụ lục
+- Canvas: [D01–D05](canvas-diagrams.md) bổ sung expected focus, keyboard và no-write để kiểm F-03/F-04.
+- Vòng lặp và toán tử: [OP-01–OP-09](operators-and-loops.md), tách Flow 1.2 đề xuất, NotRun.
+- Đóng gói: [PK-T01–PK-T07](packaging-journey.md), phải thử đúng gói độc lập, NotRun.
+- Kho component: [CK-T01–CK-T06](component-kit.md), yêu cầu contract và clean-room, NotRun.

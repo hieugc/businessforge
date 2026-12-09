@@ -54,6 +54,7 @@
     {"ecosystem":"nuget","name":"FluentAssertions","version":"6.12.1","license":"Apache-2.0","scope":"test","decision":"approved","rationale":"Readable assertions for test-only code."},
     {"ecosystem":"npm","name":"react","version":"19.3.1","license":"MIT","scope":"runtime","decision":"approved","rationale":"Studio UI component runtime."},
     {"ecosystem":"npm","name":"three","version":"0.187.0","license":"MIT","scope":"runtime","decision":"approved","rationale":"3D interactive user guide scenes in Studio."},
+    {"ecosystem":"npm","name":"@xyflow/react","version":"13.0.3","license":"MIT","scope":"runtime","decision":"approved","rationale":"Visual Business Flow and Graph canvas in Studio."},
     {"ecosystem":"npm","name":"@types/three","version":"0.187.0","license":"MIT","scope":"development","decision":"approved","rationale":"TypeScript declarations for Three.js."},
     {"ecosystem":"npm","name":"@tailwindcss/postcss","version":"4.3.5","license":"MIT","scope":"development","decision":"approved","rationale":"Tailwind CSS v4 PostCSS plugin for Studio bootstrap."},
     {"ecosystem":"npm","name":"@tailwindcss/vite","version":"4.3.5","license":"MIT","scope":"development","decision":"approved","rationale":"Tailwind CSS v4 Vite plugin for Studio bootstrap."},

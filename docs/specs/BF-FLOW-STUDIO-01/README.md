@@ -9,3 +9,11 @@
 - [Backend and API matrix](backend-spec.md)
 - [Frontend and canvas interaction](frontend-spec.md)
 - [Tests and evidence](test-spec.md)
+
+## Phụ lục kỹ thuật
+- [Sơ đồ khối: canvas, If/Else, Switch và luồng API](canvas-diagrams.md)
+- [While/Do While và toán tử có kiểu](operators-and-loops.md)
+- [Từ tạo project đến tải gói độc lập](packaging-journey.md)
+- [Kho component và hợp đồng frontend ↔ backend](component-kit.md)
+
+Pha B giữ phạm vi Start/End/If/Switch hiện có. Pha C ghi rõ yêu cầu toán tử/vòng lặp nhưng không khai báo đã chạy. Quy trình đóng gói và kho component cần phê duyệt từng phạm vi trước khi implement.

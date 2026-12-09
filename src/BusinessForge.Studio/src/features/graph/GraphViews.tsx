@@ -8,6 +8,7 @@ import {
   type VisualGraph,
 } from './graph-views';
 import {ImpactPanel} from './ImpactPanel';
+import {FlowCanvas} from './FlowCanvas';
 import type {PinnedSourceLocation} from './impact-analysis';
 
 export interface GraphViewsProps {
@@ -138,55 +139,7 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
             )
           ) : (
             <>
-              <div style={{overflowX: 'auto', background: '#f5f7fb', border: '1px solid #dfe5ee', borderRadius: '8px', padding: '12px'}}>
-                <svg
-                  role="img"
-                  aria-label={`${view.toUpperCase()} graph canvas`}
-                  width={Math.max(520, (visual?.nodes.reduce((m, n) => Math.max(m, n.x + n.width), 0) ?? 480) + 40)}
-                  height={Math.max(240, (visual?.nodes.reduce((m, n) => Math.max(m, n.y + n.height), 0) ?? 200) + 40)}
-                  style={{transform: `scale(${zoom})`, transformOrigin: 'top left'}}
-                >
-                  {(visual?.edges ?? []).map((edge) => {
-                    const src = visual?.nodes.find((n) => n.id === edge.source);
-                    const dst = visual?.nodes.find((n) => n.id === edge.target);
-                    if (!src || !dst) return null;
-                    const x1 = src.x + src.width;
-                    const y1 = src.y + src.height / 2;
-                    const x2 = dst.x;
-                    const y2 = dst.y + dst.height / 2;
-                    return (
-                      <g key={edge.id}>
-                        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#9daac0" strokeWidth={1.5} />
-                        {edge.cardinality && (
-                          <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 4} fontSize={11} fill="#3157a7">
-                            {edge.cardinality}
-                          </text>
-                        )}
-                      </g>
-                    );
-                  })}
-                  {(visual?.nodes ?? []).map((node) => {
-                    const selected = node.id === activeSelectedId;
-                    return (
-                      <g key={node.id} style={{cursor: 'pointer'}} onClick={() => setSelectedId(node.id)}>
-                        <rect
-                          x={node.x}
-                          y={node.y}
-                          width={node.width}
-                          height={node.height}
-                          rx={8}
-                          fill="#ffffff"
-                          stroke={selected ? '#3157a7' : '#dfe5ee'}
-                          strokeWidth={selected ? 2.5 : 1}
-                        />
-                        <text x={node.x + 12} y={node.y + 36} fontSize={13} fill="#162239">
-                          {node.label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
+              <FlowCanvas visual={visual} selectedId={activeSelectedId} onSelectNode={setSelectedId} />
               <div
                 className="field-list"
                 role="listbox"

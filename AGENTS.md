@@ -88,6 +88,8 @@ Prefer five runtime layers for the platform and generated apps. Put UI in Studio
 - Separate build-time tools from runtime dependencies; deploy published Release artifacts rather than repository clones or build caches.
 - Run focused tests (unit/integration/E2E as appropriate) and `bash scripts/verify.sh` before committing. Review the staged changes and include the task ID in the commit. Verify the revision intended for publication, obtain maintainer review, and use a fast-forward update to `main`.
 - Use the staged and outgoing-commit checks described in the [quality gate guide](docs/operations/quality-gates.md). Record the verified revision, commands, results, and any skipped checks.
+- Handle variants cleanly without hiding missing state behind silent defaults or mock fallbacks.
+- **No silent fallback rule**: Fail fast with explicit diagnostics (`RevisionRequired`, `Blocked`, HTTP `4xx`/`5xx`) when database revisions, pinned inputs, capabilities, or external checks are missing; never silently fall back to sample manifests, loose files, or permissive defaults that mask the root cause.
 - Confirm generator and quality-check capabilities against the repository before relying on or reporting them.
 
 ## Process and toolchain discipline

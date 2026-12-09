@@ -53,6 +53,8 @@ internal static class GenerationEndpoints
                 ManifestSnapshot? snapshot;
                 if (head is null)
                 {
+                    if (configuration.GetValue<bool>("Generation:RequireDatabaseRevision"))
+                        return Results.UnprocessableEntity(new { code = "RevisionRequired", error = "Save a database Business Definition revision before enqueueing generation." });
                     snapshot = await projects.GetManifestSnapshotAsync(workspaceId, projectId, cancellationToken);
                 }
                 else

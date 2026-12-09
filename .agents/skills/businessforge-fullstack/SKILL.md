@@ -48,6 +48,8 @@ A dependency not covered by the agreed scope needs policy approval; when already
 
 Handwritten files stay under 400 code lines. Split a file when you touch it if it's over the limit.
 
+**No silent fallback:** fail fast with explicit errors (`RevisionRequired`, `401`/`403`/`409`/`422`, structured diagnostics) instead of falling back to loose files, mock data, or silent defaults.
+
 ## 5. Prove the behavior
 
 | Change | Command |

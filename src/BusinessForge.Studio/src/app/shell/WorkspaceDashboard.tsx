@@ -8,6 +8,7 @@ import { UserGuideWorkbench } from '../../features/guide/UserGuideWorkbench';
 import { describeRepositoryBinding } from '../../features/projects/project-catalog';
 import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { ProjectCreateForm } from '../../features/projects/ProjectCreateForm';
+import { OnboardingWizard } from '../../features/onboarding/OnboardingWizard';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
 import type { StudioSection } from '../../shared/ui/AppShell';
@@ -169,13 +170,20 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
             onCreate={canCreate ? () => slugInputRef.current?.focus() : undefined}
           />
           {canCreate && (
-            <ProjectCreateForm
-              token={session.token}
-              workspaceId={session.workspaceId}
-              slugInputRef={slugInputRef}
-              onCreated={signal => reload(signal)}
-              onSignOut={onSignOut}
-            />
+            <>
+              <OnboardingWizard
+                token={session.token}
+                onCreated={signal => reload(signal)}
+                onSignOut={onSignOut}
+              />
+              <ProjectCreateForm
+                token={session.token}
+                workspaceId={session.workspaceId}
+                slugInputRef={slugInputRef}
+                onCreated={signal => reload(signal)}
+                onSignOut={onSignOut}
+              />
+            </>
           )}
         </>
       )}

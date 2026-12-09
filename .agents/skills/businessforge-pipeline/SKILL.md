@@ -113,6 +113,7 @@ Report `READY_FOR_IMPLEMENTATION` only when `ready` passes **and** the reviewer 
 - Use `discover` or `git grep -n` on the owning subtree. Open only the relevant range.
 - For changes, start with `git diff --stat`. Never dump lockfiles, generated output, or the full `tasks/tasks.json`.
 - Read only the failing lines from logs. Keep the full logs as artifacts.
+- **No silent fallback**: Never hide missing DB revisions, missing files, or failed checks behind mock defaults or manifest-file fallbacks; fail fast with exact diagnostics so root causes stay visible.
 
 ## Known failure modes (seen in practice)
 

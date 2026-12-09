@@ -20,3 +20,5 @@ Versioned specifications by task ID. Start from the [seven templates](../../conf
 See the [Studio reference review](studio-reference-review.md) and [shared factory evidence protocol](factory-acceptance.md) for all three packages.
 
 Find a bundle with `bash scripts/bf-pipeline.sh triage --spec SPEC-ID`. Lookup checks template structure only.
+
+Đối chiếu inventory tính năng và baseline: [BusinessForge capability reconciliation](businessforge-capability-reconciliation.md).
