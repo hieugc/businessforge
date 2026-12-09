@@ -76,15 +76,21 @@ public static partial class ScopePlanner
     public static int RunCiScope(string[] args)
     {
         string evt = "", r = "", b = "", h = "";
+        var githubOutput = false;
         for (var i = 0; i < args.Length; i++)
         {
             if (args[i] == "--event" && i + 1 < args.Length) evt = args[++i];
             else if (args[i] == "--ref" && i + 1 < args.Length) r = args[++i];
             else if (args[i] == "--base" && i + 1 < args.Length) b = args[++i];
             else if (args[i] == "--head" && i + 1 < args.Length) h = args[++i];
+            else if (args[i] == "--github-output") githubOutput = true;
         }
         var root = TaskRegistryCli.FindRepositoryRoot(Directory.GetCurrentDirectory());
         var (mode, tags, reason) = ChooseCi(root, evt, r, b, h);
+        if (githubOutput && Environment.GetEnvironmentVariable("GITHUB_OUTPUT") is { Length: > 0 } ghOut)
+        {
+            File.AppendAllText(ghOut, $"mode={mode}\nfeatures={string.Join(',', tags)}\nreason={reason}\n");
+        }
         Console.WriteLine(JsonSerializer.Serialize(new { mode, features = tags, reason }, new JsonSerializerOptions { WriteIndented = true }));
         return 0;
     }
