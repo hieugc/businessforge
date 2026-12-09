@@ -33,4 +33,5 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-
   python3 tests/incremental_migration_smoke.py
   python3 tests/backend_generation_smoke.py
   python3 tests/seed_fixture_apply_smoke.py
+  python3 tests/self_generation_profile_catalog_smoke.py
 fi

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.0",
+  "project": "forge_profile_catalog",
+  "description": "Read-only architecture profile catalog for BusinessForge; separate dogfooding target.",
+  "types": [],
+  "entities": [
+    {
+      "name": "ArchitectureProfile",
+      "fields": [
+        {
+          "id": "profile-row-id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "profile-key",
+          "name": "ProfileKey",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "profile-version",
+          "name": "Version",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "profile-topology",
+          "name": "DeploymentTopology",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "profile-architecture",
+          "name": "ApplicationArchitecture",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "profile-organization",
+          "name": "CodeOrganization",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "profile-persistence",
+          "name": "PersistenceProvider",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "FORGE.PROFILES.LIST",
+      "name": "ListArchitectureProfiles",
+      "entityId": "ArchitectureProfile",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "architecture-profile-list",
+        "name": "ArchitectureProfiles",
+        "typeRef": "ArchitectureProfile",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/architecture-profiles",
+        "operationId": "forge_architecture_profiles_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "Viewer",
+      "parents": []
+    }
+  ],
+  "grants": [
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.PROFILES.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    }
+  ]
+}

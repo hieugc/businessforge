@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0",
+  "project": "forge_profile_catalog",
+  "fixtures": [
+    {
+      "entityId": "ArchitectureProfile",
+      "stableKey": "forge-demo-profile-001",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000004001",
+        "ProfileKey": "modular-monolith-clean-ddd-vslice",
+        "Version": "1.0.0",
+        "DeploymentTopology": "ModularMonolith",
+        "ApplicationArchitecture": "CleanArchitecture",
+        "CodeOrganization": "VerticalSlice",
+        "PersistenceProvider": "EFCorePostgreSQL"
+      }
+    }
+  ]
+}

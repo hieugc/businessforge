@@ -228,8 +228,10 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
                 project = safe_path(stage, project_plan["relativeRoot"])
                 template = "web" if project_plan["projectKind"] == "Web" else "classlib"
                 name = project_plan["namespaceRoot"]
+                # The SDK Web template otherwise writes randomly selected local ports.
+                template_args = ["--exclude-launch-settings"] if template == "web" else []
                 run("dotnet", "new", template, "--name", name, "--framework", "net10.0",
-                    "--no-restore", "--output", project, cwd=stage, workspace=stage)
+                    "--no-restore", "--output", project, *template_args, cwd=stage, workspace=stage)
                 csproj = project / (name + ".csproj")
                 projects[project_plan["projectId"]] = csproj
                 run("dotnet", "sln", solution, "add", csproj, cwd=stage, workspace=stage)
