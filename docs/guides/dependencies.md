@@ -61,7 +61,7 @@ BusinessForge projects under `src/BusinessForge.*` and `tests/BusinessForge.*`
 use `Directory.Packages.props` for version pins and each project checks in its
 `packages.lock.json`. Restore is locked by default and the quality gate
 explicitly restores the complete test project graph before auditing licenses.
-Standalone generated applications and npm lockfiles are not affected.
+Generated applications use the same pinned manager and receive their own standalone pnpm lockfile.
 
 To review an intentional update, change the central pin and its matching policy
 decision in `config/dependencies/dependency-policy.json`, then regenerate and review the
@@ -86,7 +86,7 @@ Run the Release quality gate before publishing the changed pins and lockfiles.
 
 - Keep upstream reference clones under ignored `.references/`; do not vendor full repositories into BusinessForge source.
 - Prefer official NuGet/npm packages over copying upstream implementation.
-- Pin direct and transitive versions; keep `Directory.Packages.props` and npm lockfiles in sync.
+- Pin direct and transitive versions; keep `Directory.Packages.props` and pnpm lockfiles in sync.
 - Record package name, repository, license, version, purpose and runtime/build-time scope.
 - Recheck actual package metadata and transitive licenses whenever upgrading a template or package.
 - Do not add every candidate at bootstrap. Install a dependency only when the corresponding task is implemented and tested.

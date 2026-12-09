@@ -1,0 +1,13 @@
+{
+  "name": "businessforge-frontend-performance",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "web-vitals": "6.2.3"
+  },
+  "packageManager": "pnpm@12.4.2"
+}

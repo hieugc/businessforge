@@ -183,33 +183,42 @@ public static class DependencyAuditor
 
     private static Dictionary<(string Name, string Version), string?> CollectResolvedNpm(string root)
     {
-        var found = new Dictionary<(string, string), string?>();
+        var found = new Dictionary<(string Name, string Version), string?>();
         foreach (var ws in NpmWorkspaces)
         {
             var wsRoot = Path.Combine(root, ws);
-            using var lockDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(wsRoot, "package-lock.json")));
-            if (!lockDoc.RootElement.TryGetProperty("packages", out var pkgs)) continue;
-            foreach (var prop in pkgs.EnumerateObject())
+            if (!File.Exists(Path.Combine(wsRoot, "pnpm-lock.yaml")) ||
+                !File.Exists(Path.Combine(wsRoot, "node_modules", ".modules.yaml")))
+                throw new InvalidDataException($"Run a frozen pnpm install before auditing {ws}.");
+
+            // pnpm reports the actual installed tree, including compatible optional packages.
+            var result = LocalToolProcess.Run("pnpm", ["licenses", "list", "--json"], wsRoot);
+            if (result.ExitCode != 0)
+                throw new InvalidDataException($"pnpm license inventory failed: {ws}");
+            using var report = JsonDocument.Parse(result.Stdout);
+            var reviewed = new HashSet<(string Name, string Version)>();
+            foreach (var group in report.RootElement.EnumerateObject())
+            foreach (var package in group.Value.EnumerateArray())
             {
-                if (!prop.Name.StartsWith("node_modules/", StringComparison.Ordinal)) continue;
-                if (!prop.Value.TryGetProperty("version", out var verEl) || verEl.GetString() is not { } ver || ver.Length == 0)
-                    continue;
-                var pkgJsonPath = Path.Combine(wsRoot, prop.Name, "package.json");
-                if (!File.Exists(pkgJsonPath))
+                var name = package.GetProperty("name").GetString()!;
+                var license = package.TryGetProperty("license", out var value) ? value.GetString() : null;
+                foreach (var version in package.GetProperty("versions").EnumerateArray())
                 {
-                    if (prop.Value.TryGetProperty("optional", out _) || prop.Value.TryGetProperty("os", out _) || prop.Value.TryGetProperty("cpu", out _))
-                        continue;
-                    throw new InvalidDataException($"Installed lock entry has no metadata: {ws}/{prop.Name}");
+                    var key = (Name: name, Version: version.GetString()!);
+                    if (found.TryGetValue(key, out var previous) && previous != license)
+                        throw new InvalidDataException($"Conflicting resolved npm-registry licenses for {key.Name}@{key.Version}");
+                    found[key] = license;
+                    reviewed.Add(key);
                 }
-                using var manifest = JsonDocument.Parse(File.ReadAllText(pkgJsonPath));
-                var idx = prop.Name.LastIndexOf("node_modules/", StringComparison.Ordinal);
-                var pkgName = prop.Name[(idx + "node_modules/".Length)..];
-                var license = manifest.RootElement.TryGetProperty("license", out var l) ? l.GetString() : null;
-                var key = (pkgName, ver);
-                if (found.TryGetValue(key, out var prev) && prev != license)
-                    throw new InvalidDataException($"Conflicting resolved npm licenses for {pkgName}@{ver}");
-                found[key] = license;
             }
+
+            // An empty or partial report is not evidence for the pinned direct packages.
+            using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(wsRoot, "package.json")));
+            foreach (var scope in new[] { "dependencies", "devDependencies" })
+                if (manifest.RootElement.TryGetProperty(scope, out var declared))
+                    foreach (var entry in declared.EnumerateObject())
+                        if (!reviewed.Contains((entry.Name, entry.Value.GetString()!)))
+                            throw new InvalidDataException($"Missing installed license evidence for {ws}: {entry.Name}");
         }
         return found;
     }

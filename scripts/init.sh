@@ -5,7 +5,7 @@ ROOT="$(bf_repo_root)"
 cd "$ROOT"
 source scripts/quality/node22.sh
 bf_select_node22
-for cmd in dotnet node npm git; do
+for cmd in dotnet node pnpm git; do
   command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }
 done
 if ! dotnet --list-sdks | grep -q '^10\.'; then
@@ -25,8 +25,8 @@ for project in \
     dotnet sln BusinessForge.slnx add "$project"
   fi
 done
-npm --prefix src/BusinessForge.Studio ci
-npm --prefix quality/frontend ci
+pnpm --dir src/BusinessForge.Studio install --frozen-lockfile --ignore-scripts
+pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
 # Install the pinned official application template (not used for the Studio control plane itself).
 dotnet new install Clean.Architecture.Solution.Template@10.8.0 --force
 # Generate backend and frontend models from the same source-of-truth manifests.

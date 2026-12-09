@@ -57,7 +57,7 @@ Prefer five runtime layers for the platform and generated apps. Put UI in Studio
 
 ## Dependency and release discipline
 
-- Keep Studio and frontend quality tooling on `npm ci` and their checked-in `package-lock.json` until an explicit pnpm migration is approved. Use pnpm’s shared local package store if migrating; pin pnpm, import and review lockfile resolutions, and update bootstrap, hooks, and CI together. Verify a clean install, lint, build, and tests before switching. Keep generated applications on npm unless their generator and standalone checks are migrated separately. Use NuGet’s shared global package cache for .NET, not pnpm.
+- Use the pinned pnpm version and checked-in pnpm locks for Studio, quality tools and generated apps. Install with the frozen lockfile and keep lifecycle scripts disabled; use the shared pnpm store. .NET uses its own NuGet cache.
 - Follow `docs/architecture/oss-first-adr.md` for permitted licenses and template-license exceptions. Audit transitive dependencies and record pinned versions.
 - Prefer exact package versions and lockfiles; add dependencies only to projects that use them. Do not copy or compile sources in `.references/` into BusinessForge as dependencies; that directory is for reference clones only.
 - Separate build-time tools from runtime dependencies; deploy published Release artifacts rather than repository clones or build caches.
@@ -70,7 +70,7 @@ Prefer five runtime layers for the platform and generated apps. Put UI in Studio
 - Use .NET for repository tooling logic and Bash (or the existing PowerShell adapter) for orchestration. Do not add Python source to the repository or rely on a Python interpreter in tests, hooks, or CI.
 
 - Use the [canonical script map](scripts/README.md): one Bash implementation per operation. Update callers to the canonical path instead of adding a forwarding wrapper. Keep the PowerShell MSBuild adapter separate.
-- Agents may run **only** explicit, bounded commands required for the verified task scope (for example: `dotnet restore --locked-mode`, `dotnet build`, `dotnet test --configuration Release --no-restore`, `dotnet run -- --verify`, Studio `npm run build` / Node 22 tests, `bash scripts/quality/architecture-check.sh all`, `bash scripts/quality/frontend-lint.sh`, and `bash scripts/verify.sh`).
+- Agents may run **only** explicit, bounded commands required for the verified task scope (for example: `dotnet restore --locked-mode`, `dotnet build`, `dotnet test --configuration Release --no-restore`, `dotnet run -- --verify`, Studio `pnpm run build` / Node 22 tests, `bash scripts/quality/architecture-check.sh all`, `bash scripts/quality/frontend-lint.sh`, and `bash scripts/verify.sh`).
 - Do **not** spawn new long-lived background servers, second `ControlApi` / `AppHost` / `vite` / MCP daemons, extra watchers, or new host services/plugins unless explicitly requested by Hiếu. Reuse existing repository scripts instead of launching ad-hoc parallel processes.
 - Prefer `-nodeReuse:false` (or run `dotnet build-server shutdown` after finishing heavy .NET build/test batches when no CI job is active) so idle `MSBuild.dll` / `VBCSCompiler` workers do not accumulate in RAM. Never kill active CI runners (`actions-runner`) or active editor language servers (`Microsoft.CodeAnalysis.LanguageServer`, `CSDevKit`).
 

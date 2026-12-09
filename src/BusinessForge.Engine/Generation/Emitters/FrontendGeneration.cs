@@ -32,15 +32,12 @@ public static class FrontendGeneration
         Directory.CreateDirectory(folder);
 
         var pkg = JsonNode.Parse(File.ReadAllText(Path.Combine(repoRoot, "src/BusinessForge.Studio/package.json")))!.AsObject();
-        var lockObj = JsonNode.Parse(File.ReadAllText(Path.Combine(repoRoot, "src/BusinessForge.Studio/package-lock.json")))!.AsObject();
         var pkgName = "generated-" + ir["projectId"]!.GetValue<string>();
         pkg["name"] = pkgName;
-        lockObj["name"] = pkgName;
-        lockObj["packages"]![""]!["name"] = pkgName;
 
         var indented = new JsonSerializerOptions { WriteIndented = true };
         GenerationArtifacts.Write(stageDir, projectRoot + "/package.json", pkg.ToJsonString(indented) + "\n");
-        GenerationArtifacts.Write(stageDir, projectRoot + "/package-lock.json", lockObj.ToJsonString(indented) + "\n");
+        GenerationArtifacts.Write(stageDir, projectRoot + "/pnpm-lock.yaml", File.ReadAllText(Path.Combine(repoRoot, "src/BusinessForge.Studio/pnpm-lock.yaml")));
         File.Copy(Path.Combine(repoRoot, "src/BusinessForge.Studio/tsconfig.json"), Path.Combine(folder, "tsconfig.json"), overwrite: true);
         GenerationArtifacts.Write(stageDir, projectRoot + "/vite.config.ts",
             "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({plugins:[react()],server:{proxy:{'/api':'http://127.0.0.1:5071'}}});\n");

@@ -16,7 +16,7 @@ has a canonical path.
 | --- | --- |
 | `bootstrap/` | Checkout reference repositories and opt in to Git hooks. |
 | `generation/` | Starter scaffolding and generation of Studio views and catalogs. |
-| `quality/` | Focused checks, Node 22, fixtures, and the MSBuild task dispatcher. |
+| `quality/` | Focused checks, optional performance tools, Node 22, fixtures, and the MSBuild task dispatcher. |
 | `operations/` | Task registry, linked projects, and explicit GitHub operations. |
 | `lib/` | Shared repo resolution and .NET Engine dispatch; not entrypoints. |
 

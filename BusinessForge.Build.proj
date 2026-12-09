@@ -20,7 +20,7 @@
   </Target>
 
   <Target Name="BuildFrontend" DependsOnTargets="GenerateModels">
-    <Exec Command='npm --prefix &quot;$(RepoRoot)src/BusinessForge.Studio&quot; run build' />
+    <Exec Command='pnpm --dir &quot;$(RepoRoot)src/BusinessForge.Studio&quot; run build' />
   </Target>
 
   <Target Name="FullBuild" DependsOnTargets="BuildBackend;BuildFrontend" />

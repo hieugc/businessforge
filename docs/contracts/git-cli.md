@@ -80,7 +80,7 @@ Giữ hợp đồng và kết quả mong đợi bên dưới; xem [CLI .NET](../
 
 Giữ hợp đồng và kết quả mong đợi bên dưới; xem [CLI .NET](../guides/cli.md) để chạy phần hiện có.
 
-- `build APPLICATION [--report NEW_JSON]` → `{status, command, exitCode, stdout, stderr, steps[]}`; lệnh hiện có chạy `dotnet build App.slnx --configuration Release`, có frontend thì `npm ci` + `npm run build`. `test APPLICATION [--profile all|unit|integration] [--report NEW_JSON]` trả cùng cấu trúc, step có `tests:{total,executed,passed}` khi có TRX. Exit code tiến trình được giữ; thiếu test/TRX hợp lệ, zero tests, required skip hoặc không pass tất cả → thất bại.
+- `build APPLICATION [--report NEW_JSON]` → `{status, command, exitCode, stdout, stderr, steps[]}`; lệnh hiện có chạy `dotnet build App.slnx --configuration Release`, có frontend thì `pnpm install --frozen-lockfile --ignore-scripts` + `pnpm run build`. `test APPLICATION [--profile all|unit|integration] [--report NEW_JSON]` trả cùng cấu trúc, step có `tests:{total,executed,passed}` khi có TRX. Exit code tiến trình được giữ; thiếu test/TRX hợp lệ, zero tests, required skip hoặc không pass tất cả → thất bại.
 - **Đề xuất:** `RunAsync(app: VerifiedSnapshot, profile: TestProfile, policy: ExecutionPolicy, ct) → Result<BuildReceipt | GateReport>`; timeout/hủy process tree, log redacted, artifact/binlog có hash, report tách required suite với suite không cấu hình; không nâng report lên Passed khi test không chạy.
 - Nghiệm thu: compile lỗi → exit khác 0/report thật, required skip fail, đường dẫn có space truyền nguyên argv, cancellation không để tiến trình con sống.
 

@@ -74,7 +74,7 @@ Before `BE-01` uses the template to generate a customer project:
 - Replace AutoMapper with Mapster (MIT) or explicit mapping.
 - Replace MediatR with direct typed application handlers registered by Microsoft DI; do not pin old MediatR solely to avoid licensing.
 - Inspect the exact template output and all transitive dependencies.
-- Store direct package versions centrally and preserve npm lockfiles.
+- Store direct package versions centrally and preserve pnpm lockfiles.
 
 LGPL-3.0 is no-cost open source, but is not the same as a permissive MIT/Apache license. The default approved license family is MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and PostgreSQL License. LGPL requires an explicit review; commercial-key, RPL, GPL/AGPL and non-commercial dependencies are excluded by default.
 
@@ -96,7 +96,7 @@ ValidateBusiness
   → VerifyAll
 ```
 
-React build/test targets invoke npm scripts. Database migration generation and application require explicit dry-run/approval gates. No target may overwrite custom-owned files.
+React build/test targets invoke pnpm scripts. Database migration generation and application require explicit dry-run/approval gates. No target may overwrite custom-owned files.
 
 ## Migration plan — preserve existing code
 

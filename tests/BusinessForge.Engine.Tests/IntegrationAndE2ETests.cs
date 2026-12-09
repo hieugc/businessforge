@@ -23,6 +23,14 @@ public sealed class IntegrationAndE2ETests
             var manifest = Path.Combine(RepoRoot, $"business/projects/{project}.json");
             var outDir = ApplicationGenerator.Generate(RepoRoot, manifest, Path.Combine(tmp.FullName, project), verify: project == "crm");
 
+            var frontend = Path.Combine(outDir, "frontend");
+            var generatedLock = Path.Combine(frontend, "pnpm-lock.yaml");
+            File.ReadAllText(generatedLock).Should().Be(File.ReadAllText(Path.Combine(RepoRoot, "src/BusinessForge.Studio/pnpm-lock.yaml")));
+            File.Exists(Path.Combine(frontend, "package-lock.json")).Should().BeFalse();
+            var toolchain = File.ReadAllText(Path.Combine(outDir, "toolchain.lock")).Trim();
+            var pnpm = toolchain.Split(';').Single(value => value.StartsWith("pnpm:", StringComparison.Ordinal))[5..];
+            var package = JsonNode.Parse(File.ReadAllText(Path.Combine(frontend, "package.json")))!;
+            package["packageManager"]!.GetValue<string>().Should().Be("pnpm@" + pnpm);
             var inv = JsonNode.Parse(File.ReadAllText(Path.Combine(outDir, GenerationArtifacts.InventoryPath)))!.AsObject();
             GenerationArtifacts.VerifyInventory(outDir, inv).Should().BeEmpty();
 

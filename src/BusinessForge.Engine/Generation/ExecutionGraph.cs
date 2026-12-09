@@ -192,7 +192,7 @@ public sealed record BoundedProcessResult(int ExitCode, string Stdout, string St
 
 public sealed class BoundedProcessRunner(int maxOutputBytes = 2_000_000)
 {
-    private static readonly HashSet<string> Allowlisted = new(["dotnet", "npm", "node", "git"], StringComparer.Ordinal);
+    private static readonly HashSet<string> Allowlisted = new(["dotnet", "pnpm", "node", "git"], StringComparer.Ordinal);
 
     public BoundedProcessResult Run(string commandId, IReadOnlyList<string> arguments, string cwd, string workspace, int timeoutSeconds = 600)
     {

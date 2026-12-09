@@ -24,16 +24,8 @@ case "${1:-}" in
       source scripts/quality/node22.sh
       bf_select_node22
     fi
-    if [[ -f src/BusinessForge.Studio/package-lock.json ]]; then
-      npm --prefix src/BusinessForge.Studio ci --no-audit --no-fund
-    elif [[ -f src/BusinessForge.Studio/package.json ]]; then
-      npm --prefix src/BusinessForge.Studio install --no-audit --no-fund
-    fi
-    if [[ -f quality/frontend/package-lock.json ]]; then
-      npm --prefix quality/frontend ci --no-audit --no-fund
-    elif [[ -f quality/frontend/package.json ]]; then
-      npm --prefix quality/frontend install --no-audit --no-fund
-    fi
+    pnpm --dir src/BusinessForge.Studio install --frozen-lockfile --ignore-scripts
+    pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
     if [[ -f scripts/verify.sh ]]; then
       bash scripts/verify.sh
     else

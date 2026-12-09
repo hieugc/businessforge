@@ -1,7 +1,7 @@
 # BusinessForge Studio
 
 React 19 + TypeScript + Vite single-page UI. Styling uses plain CSS. Run
-`npm ci` and `npm run dev` from this folder; the dev server proxies `/api`
+`pnpm install --frozen-lockfile --ignore-scripts` and `pnpm run dev` from this folder; the dev server proxies `/api`
 to ControlApi on port 5070.
 
 - `src/app/` mounts and composes routes/screens. The app owns the in-memory session.

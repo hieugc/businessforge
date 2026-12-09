@@ -24,8 +24,9 @@ For repeatable Codex/Antigravity tasks, use the [shared agent pipeline](docs/gui
 ## Requirements (macOS)
 
 - Bash, Git, .NET SDK **10.0.404** (latest patch in the pinned feature band),
-  and Node.js **22.13+ within major 22**, with npm. Use the versions and
+  and Node.js **22.13+ within major 22**, with pnpm **12.4.2**. Use the versions and
   lockfiles in the repository rather than upgrading dependencies locally.
+  If pnpm is not on PATH, see the [official pnpm installation instructions](https://pnpm.io/installation) and select the pinned version.
 - Ruby/Psych for the existing workflow YAML parser; Docker with a running
   daemon for tests that provision PostgreSQL. The agent and DevOps gates run in .NET. Neither PostgreSQL test data nor
   credentials should come from a live workspace.
@@ -40,7 +41,7 @@ For repeatable Codex/Antigravity tasks, use the [shared agent pipeline](docs/gui
 From the repository root:
 
 ```bash
-bash scripts/init.sh                   # Restore locked npm dependencies and bootstrap
+bash scripts/init.sh                   # Restore locked pnpm dependencies and bootstrap
 bash scripts/bootstrap/install-git-hooks.sh      # Opt-in per checkout; do not replace personal hooks
 bash scripts/quality/frontend-lint.sh  # Quick Studio check
 bash scripts/operations/task-status.sh summary    # Read the live registry
@@ -58,7 +59,15 @@ Studio: [localhost:5173](http://127.0.0.1:5173/). API:
 [Swagger UI](http://127.0.0.1:5070/swagger) in Development.
 Use your workspace's configured account; never commit `.env.local`.
 
+Frontend dependency installs use `pnpm install --frozen-lockfile --ignore-scripts`.
+Studio and lint have independent lockfiles with a shared local pnpm store;
+generated frontend packages have their own reproducible lockfile.
+JavaScript registry references still use the term “npm registry.”
+
+Optional: [Studio and API performance measurements](quality/performance/README.md).
+
 ## Tool readiness
+
 
 | Step | Tool to use now | What it proves |
 | --- | --- | --- |
@@ -70,7 +79,7 @@ Use your workspace's configured account; never commit `.env.local`.
 
 Where the optional local pilot launcher is installed, `businessforge-pilot doctor`, `lint` and
 `contracts` are local conveniences, not repository dependencies. The Mac
-preflight confirmed .NET, Node 22/npm, Docker and Chromium; lint and the
+preflight confirmed .NET, Node 22/pnpm, Docker and Chromium; lint and the
 focused contract suite passed. The launcher is outside this repository.
 
 ## Model → .NET + TypeScript using MSBuild

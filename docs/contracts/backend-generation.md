@@ -50,7 +50,7 @@ explicit DI registrations. Generated read DTOs use pinned Mapster 10.0.14
 (MIT) with explicit field maps; navigation properties cannot leak into them.
 
 A starter can leave staging only after locked NuGet restore, dependency
-license checks for NuGet and installed npm packages, backend and frontend
+license checks for NuGet and installed npm-registry packages, backend and frontend
 Release builds, and a bounded loopback health probe. Architecture report
 records source digests, removed references, audit counts and verification.
 The original upstream preflight and separate SDK starter remain unchanged.

@@ -5,7 +5,7 @@ cd "$root"
 source scripts/quality/node22.sh
 bf_select_node22
 [[ -x quality/frontend/node_modules/.bin/eslint ]] || {
-  echo 'Install quality tooling with: npm --prefix quality/frontend ci' >&2
+  echo 'Install quality tooling with: pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts' >&2
   exit 1
 }
 exec quality/frontend/node_modules/.bin/eslint --max-warnings 0 \

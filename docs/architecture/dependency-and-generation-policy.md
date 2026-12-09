@@ -62,7 +62,7 @@ This matrix maps capabilities to intended tooling. Confirm implementation and co
 | C# symbols/dependency graph | Compiled C# source | Roslyn semantic APIs | Symbol IDs, call/source map, diagnostic metadata | Analysis at build/index time, graph mapping custom | V-01, V-03, V-05 |
 | Interactive graph | Graph nodes/edges | @xyflow/react / React Flow | Rendered, interactive graph | Runtime UI, not code generation | V-04 |
 | Build trace/metrics/logging | Instrumented services | OpenTelemetry | Telemetry | Runtime, not code generation | F-06 |
-| Release output | Verified app source + dependencies | dotnet publish; npm build/Vite | Published .NET directory, static `dist/` | Direct build output | C-04, C-06 |
+| Release output | Verified app source + dependencies | dotnet publish; pnpm build/Vite | Published .NET directory, static `dist/` | Direct build output | C-04, C-06 |
 
 ### Important caveats
 
@@ -149,7 +149,7 @@ ValidateBusiness
 
 - Review the reuse decision, generated output and ownership, and focused verification against the [decision record](#principle).
 - Prefer official framework scaffolding/maintained OSS to ad-hoc string concatenation.
-- Pin versions in NuGet central package management, dotnet tool manifest, and npm lockfile as appropriate. Validate exact license and transitive dependency set before enabling each package.
+- Pin versions in NuGet central package management, dotnet tool manifest, and pnpm lockfile as appropriate. Validate exact license and transitive dependency set before enabling each package.
 - Preserve custom extension files; generated output must be deterministic/idempotent (generate twice without diff).
 - Add tests validating business scenarios independently from generated implementation, plus authorization, multi-workspace isolation, migration safety and rollback when relevant.
 - Never apply database migrations to production as an automatic consequence of build or publish.

@@ -70,6 +70,9 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
     {
         ValidateManifest(job);
         ValidatePinnedInputs(job);
+        // A previously queued starter cannot silently regenerate from a different toolchain.
+        if (job.ToolchainSnapshot != ArchitectureProfileCatalog.ToolchainSnapshot)
+            throw new InvalidDataException("Starter toolchain has changed; enqueue a new generation job.");
         var prefix = ArtifactPrefix(job);
         var staging = Directory.CreateTempSubdirectory("bf-starter-").FullName;
         try

@@ -83,6 +83,34 @@ public sealed class ApplicationStarterExecutorTests
     }
 
     [Fact]
+    public async Task Worker_rejects_a_job_pinned_before_the_toolchain_changed()
+    {
+        var profile = new ArchitectureProfileCatalog().Resolve(
+            ArchitectureProfileCatalog.SupportedProfileId, ArchitectureProfileCatalog.SupportedProfileVersion);
+        var job = Job("{\"project\":\"crm\"}");
+        job.ArchitectureProfileId = profile.Id;
+        job.ArchitectureProfileVersion = profile.Version;
+        job.ArchitectureProfileSnapshot = profile.Snapshot;
+        job.ArchitectureProfileSha256 = profile.Sha256;
+        job.ToolchainSnapshot = profile.ToolchainSnapshot.Split(";pnpm:", StringSplitOptions.None)[0];
+        job.ToolchainSha256 = Digest(job.ToolchainSnapshot);
+        var options = PinnedGenerationOptions.From(new ProjectSettings(), starterEnabled: true);
+        job.GenerationOptionsSnapshot = options.Snapshot;
+        job.GenerationOptionsSha256 = options.Sha256;
+
+        var sandbox = Directory.CreateTempSubdirectory("bf-old-toolchain-");
+        try
+        {
+            var executor = new ApplicationStarterGenerationExecutor(
+                new GenerationArtifactStore(sandbox.FullName), new FixtureStarterSourceGenerator("must-not-run"));
+            var error = await Assert.ThrowsAsync<InvalidDataException>(() => executor.GenerateAsync(job, default));
+            Assert.Contains("enqueue a new generation job", error.Message);
+            Assert.Empty(sandbox.EnumerateFileSystemInfos());
+        }
+        finally { sandbox.Delete(recursive: true); }
+    }
+
+    [Fact]
     public void Only_supported_provider_and_generation_components_can_be_pinned()
     {
         Assert.Throws<UnsupportedGenerationOptionsException>(() =>

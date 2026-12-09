@@ -23,8 +23,8 @@ for feature in "${features[@]}"; do
   esac
 done
 if [[ "$model" == true ]]; then tests+=("$studio/tests/model-draft.test.mjs" "$studio/tests/permission-diff.test.mjs"); fi
-npm --prefix "$studio" ci --no-audit --no-fund
-npm --prefix "$studio" run build
+pnpm --dir "$studio" install --frozen-lockfile --ignore-scripts
+pnpm --dir "$studio" run build
 node --experimental-strip-types --test "${tests[@]}"
 if [[ "$model" == true && -n "${BF_SMOKE_PLAYWRIGHT_MODULE:-}" ]]; then
   node tests/E2E/studio-model-draft-browser-smoke.cjs

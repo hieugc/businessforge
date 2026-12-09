@@ -26,12 +26,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/BusinessForge.Studio/package.json
       - name: Fast checks on the checked-out revision
         run: dotnet run --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- fast --tree HEAD
       - name: Enforce handwritten source size
         run: dotnet run --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- source-size --tree HEAD
       - name: Install locked lint tools
-        run: npm --prefix quality/frontend ci --no-audit --no-fund
+        run: pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
       - name: Lint Studio source
         run: bash scripts/quality/frontend-lint.sh
 
@@ -128,6 +132,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/BusinessForge.Studio/package.json
 
       - name: Verify runner environment
         if: needs.scope.outputs.mode == 'full'
@@ -136,7 +144,7 @@ jobs:
           uname -m
           dotnet --info
           node --version
-          npm --version
+          pnpm --version
 
       - name: Bootstrap dependencies and solution
         if: needs.scope.outputs.mode == 'full'

@@ -25,6 +25,6 @@ We split runtime verification out of the automated-check tier so local acceptanc
    Passing a build is not approval to deploy or push.
 
 The old ModelGen and Studio project paths are intentionally not aliases.
-After updating, run npm ci in src/BusinessForge.Studio (or bootstrap via
+After updating, run pnpm install --frozen-lockfile --ignore-scripts in src/BusinessForge.Studio (or bootstrap via
 scripts/init.sh). Restart a running development Studio from the new path.
 This change does not add CRUD, migrate operational data or duplicate apps.

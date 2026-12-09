@@ -30,7 +30,7 @@ Run checks manually:
     bash scripts/verify.sh
 
 Prerequisites: the pinned .NET SDK and template (scripts/init.sh), Node 22
-(version 22.13 or later for ESLint 10), npm, Bash and Ruby/Psych
+(version 22.13 or later for ESLint 10), pnpm, Bash and Ruby/Psych
 for the YAML parser. The full pre-push gate also uses Docker for the
 disposable PostgreSQL tests. Existing macOS nvm or Homebrew Node 22 can be
 detected without changing the machine-wide Node version.
@@ -45,7 +45,7 @@ detected without changing the machine-wide Node version.
 - Tooling is locked in quality/frontend instead of Studio's app lockfile.
   The generator does not ship ESLint, @typescript-eslint/parser or the React
   Hooks plugin in generated applications. The Engine's `audit-dependencies` command
-  audits both npm workspaces. See the
+  audits both always-on frontend workspaces installed by pnpm. See the
   [dependency decisions](../../config/dependencies/dependency-policy.json) for exact versions
   and development-only, package/version-specific license exceptions.
 - Bash delegates orchestration to the .NET Engine; they do not replace the compiler,
@@ -146,3 +146,5 @@ for full or hook/selector changes. The full verifier already runs the
 Backend test/build; the focused CRM profile explicitly runs the Backend
 gate. CI runs both gates in full mode. Known Studio-only scopes still run
 Studio checks only; shared or unknown changes keep full verification.
+
+Use the separate [performance harness](../../quality/performance/README.md) for manual baseline measurements. It is not a required hook or CI job.

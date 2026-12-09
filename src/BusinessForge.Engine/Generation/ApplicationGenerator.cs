@@ -12,7 +12,6 @@ namespace BusinessForge.Engine.Generation;
 /// </summary>
 public static partial class ApplicationGenerator
 {
-    public const string ToolchainSnapshot = "dotnet-sdk:10.0.201;npgsql-ef:10.0.1;react:19.1.1;vite:6.4.6;node:22.22.2";
     private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
 
     [GeneratedRegex(@"\A[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant)]
@@ -291,8 +290,14 @@ public static partial class ApplicationGenerator
                         arch["semanticAnalysis"] = StarterReleaseConformance.BuildWithConformance(
                             runner, ["dotnet", "build", "App.slnx", "--configuration", "Release", "--disable-build-servers"], stage, tempDir, projects, repoRoot);
                         var fePath = GenerationArtifacts.SafePath(stage, feRoot);
-                        RequireFrontendSuccess(runner.Run("npm", ["ci"], fePath, stage), "npm ci");
-                        RequireFrontendSuccess(runner.Run("npm", ["run", "build"], fePath, stage), "npm run build");
+                        var pnpmVersion = toolchainSnapshot.Split(';').Single(input => input.StartsWith("pnpm:", StringComparison.Ordinal))[5..];
+                        var manager = JsonNode.Parse(File.ReadAllText(Path.Combine(fePath, "package.json")))!["packageManager"]?.GetValue<string>();
+                        var resolved = runner.Run("pnpm", ["--version"], fePath, stage);
+                        RequireFrontendSuccess(resolved, "pnpm --version");
+                        if (manager != "pnpm@" + pnpmVersion || resolved.Stdout.Trim() != pnpmVersion)
+                            throw new InvalidOperationException($"Generated frontend requires pnpm {pnpmVersion}.");
+                        RequireFrontendSuccess(runner.Run("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"], fePath, stage), "pnpm install --frozen-lockfile");
+                        RequireFrontendSuccess(runner.Run("pnpm", ["run", "build"], fePath, stage), "pnpm run build");
                         GenerationArtifacts.Write(stage, "reports/release-build.json",
                             new JsonObject { ["configuration"] = "Release", ["backend"] = "passed", ["frontend"] = "passed", ["scope"] = "starter" }.ToJsonString(IndentedJson) + "\n");
                         Directory.Delete(Path.Combine(fePath, "node_modules"), true);

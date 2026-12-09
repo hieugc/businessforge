@@ -153,7 +153,7 @@ internal static class GenerationPlanCompiler
             Output("src/App.Application/Validation/BusinessValidation.g.cs", "Generated", "backend", "CSharp", false),
 
             Output("frontend/package.json", "Generated", "frontend", "Json", true),
-            Output("frontend/package-lock.json", "Generated", "frontend", "Json", true),
+            Output("frontend/pnpm-lock.yaml", "Generated", "frontend", "Text", true),
             Output("frontend/tsconfig.json", "Generated", "frontend", "Json", true),
             Output("frontend/vite.config.ts", "Generated", "frontend", "TypeScript", true),
             Output("frontend/index.html", "Generated", "frontend", "Html", true),
@@ -223,13 +223,13 @@ internal static class GenerationPlanCompiler
                 Artifact("reports/runtime-capabilities.json")),
             Step("inspection", "business-inspection-emitter", "1.0.0", ["models"], manifest),
             Step("verify", "release-verifier", "1.0.0", ["frontend", "inspection"], tooling,
-                Artifact("App.slnx"), Artifact("frontend/package-lock.json"), Artifact("reports/business-inspection.json"))
+                Artifact("App.slnx"), Artifact("frontend/pnpm-lock.yaml"), Artifact("reports/business-inspection.json"))
         };
         var targets = new[]
         {
             new PlanCompilerTarget("backendBuild", "dotnet.build-solution", ".", "Release", [], "Verify"),
-            new PlanCompilerTarget("frontendRestore", "npm.ci", "frontend", "Release", ["backendBuild"], "Verify"),
-            new PlanCompilerTarget("frontendBuild", "npm.run-build", "frontend", "Release", ["frontendRestore"], "Verify")
+            new PlanCompilerTarget("frontendRestore", "pnpm.install-frozen", "frontend", "Release", ["backendBuild"], "Verify"),
+            new PlanCompilerTarget("frontendBuild", "pnpm.run-build", "frontend", "Release", ["frontendRestore"], "Verify")
         };
         var diagnostics = new[]
         {
@@ -315,7 +315,7 @@ internal static class GenerationPlanCompiler
         foreach (var target in plan.CompilerTargets)
             if (target.Configuration != "Release" || target.EnabledWhen != "Verify" ||
                 (target.CommandId, target.WorkingDirectory) is not (("dotnet.build-solution", ".") or
-                    ("npm.ci", "frontend") or ("npm.run-build", "frontend")))
+                    ("pnpm.install-frozen", "frontend") or ("pnpm.run-build", "frontend")))
                 throw Error("PLAN_COMPILER_TARGET", $"Target {target.TargetId} is not a supported Release operation.",
                     "Select an allowlisted command ID and working directory.");
     }

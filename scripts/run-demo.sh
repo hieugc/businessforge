@@ -18,4 +18,4 @@ api_pid=$!
 cleanup() { kill "$api_pid" 2>/dev/null || :; }
 trap cleanup EXIT INT TERM
 echo 'Studio: http://127.0.0.1:5173  |  API: http://127.0.0.1:5070/health'
-npm --prefix src/BusinessForge.Studio run dev
+pnpm --dir src/BusinessForge.Studio run dev

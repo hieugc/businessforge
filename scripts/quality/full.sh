@@ -4,6 +4,6 @@ root="$(cd -P "$(dirname "$0")/../.." && pwd -P)"
 cd "$root"
 source scripts/quality/node22.sh
 bf_select_node22
-npm --prefix src/BusinessForge.Studio ci --no-audit --no-fund
-npm --prefix quality/frontend ci --no-audit --no-fund
+pnpm --dir src/BusinessForge.Studio install --frozen-lockfile --ignore-scripts
+pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
 BUSINESSFORGE_VERIFY_EF_MIGRATIONS=1 bash scripts/verify.sh

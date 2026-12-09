@@ -1,1 +1,1 @@
-dotnet-sdk:10.0.404;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22
+dotnet-sdk:10.0.404;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22;pnpm:12.4.2

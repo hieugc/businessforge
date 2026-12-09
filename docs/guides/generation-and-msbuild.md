@@ -26,7 +26,7 @@ Use the application factory CLI for separate generation of a starter .NET/React 
 
 ## Reproducible toolchain and dependency pins
 
-Use the .NET SDK pinned in `global.json` and the Node 22 toolchain from the quality guide. Bootstrap installs from the Studio and lint npm lockfiles and pins the Clean Architecture template to `10.8.0`. Review the template's transitive package licenses separately before using it for generation. [Bootstrap script](../../scripts/init.sh) · [Dependency policy](../architecture/oss-first-adr.md)
+Use the .NET SDK pinned in `global.json` and the Node 22 toolchain from the quality guide. Bootstrap installs from the Studio and lint pnpm lockfiles and pins the Clean Architecture template to `10.8.0`. Review the template's transitive package licenses separately before using it for generation. [Bootstrap script](../../scripts/init.sh) · [Dependency policy](../architecture/oss-first-adr.md)
 
 ## v2 upgrade status
 
@@ -40,7 +40,7 @@ Factory view metadata and standalone previews use a separate script over the exi
 | `CheckTemplateCatalog` | Compare a fresh catalog projection without editing repo files. |
 | `CatalogPipeline` | Generate the catalog, then verify the workspace. |
 | `VerifyWorkspace` | Run workspace verification without regenerating native files. |
-| `VerifyWorkspaceFull` | Install locked npm dependencies and run extended generation checks. |
+| `VerifyWorkspaceFull` | Install locked pnpm dependencies and run extended generation checks. |
 
 Run any target with `dotnet msbuild BusinessForge.Build.proj -t:<target>`.
 macOS/Linux use Bash; Windows uses PowerShell 7 delegating to Git for Windows
