@@ -25,7 +25,7 @@ internal interface IBusinessActionBindingVerifier
 internal sealed record CustomActionBinding(
     string FeatureId, string OperationId, string HandlerKey, string RequestType, string ResponseType);
 
-// Tasks: BE-04
+// Tasks: BE-04, BE-08
 /// <summary>Emits field and asynchronous-rule bindings for the declared feature without moving domain invariants.</summary>
 internal interface IGeneratedValidatorEmitter
 {
