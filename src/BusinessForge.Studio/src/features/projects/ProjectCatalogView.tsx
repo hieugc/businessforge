@@ -1,4 +1,5 @@
 import type { Project } from '../../shared/api/session-api';
+import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Icon } from '../../shared/ui/Icon';
@@ -40,7 +41,7 @@ export function ProjectCatalogView({
           <article className="bf-project-card" key={project.id}>
             <div className="bf-project-card__top">
               <span className="bf-project-card__icon"><Icon name="folder" size={20} /></span>
-              <span className="bf-badge bf-badge--neutral">Project</span>
+              <Badge tone="neutral">Project</Badge>
             </div>
             <h2>{project.name || project.id}</h2>
             <p className="bf-project-card__description">{project.description || 'Business Definition project'}</p>
