@@ -51,5 +51,10 @@
     <Exec Command="$(PipelineCommand) VerifyWorkspaceFull" WorkingDirectory="$(RepoRoot)" />
   </Target>
 
+  <!-- Profile inputs are environment variables, never shell command fragments. -->
+  <Target Name="VerifyTestProfile">
+    <Exec Command="bash scripts/quality/run-profile.sh" WorkingDirectory="$(RepoRoot)" />
+  </Target>
+
   <Target Name="CatalogPipeline" DependsOnTargets="GenerateTemplateCatalog;VerifyWorkspace" />
 </Project>
