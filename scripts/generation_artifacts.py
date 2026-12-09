@@ -4,7 +4,7 @@ import json
 import re
 import uuid
 import xml.etree.ElementTree as ET
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 def reference_seeds(ir):
     entities = {e["name"]: e for e in ir["entities"]}
@@ -208,3 +208,95 @@ def carry_custom_source(previous, stage, project_id):
         with destination.open("xb") as stream:
             stream.write(data)
     return paths
+
+
+def safe_path(root, relative):
+    if not isinstance(relative, str) or "\\" in relative:
+        raise ValueError("Invalid output path")
+    parts = PurePosixPath(relative)
+    if parts.is_absolute() or not parts.parts or ".." in parts.parts:
+        raise ValueError("Output path must remain inside staging")
+    result = root
+    for part in parts.parts:
+        result = result / part
+        if result.is_symlink():
+            raise ValueError("Symlink in output path")
+    return result
+
+def create_solution_file(stage):
+    """Create a minimal SDK-supported .slnx document without version-specific template options."""
+    solution = stage / "App.slnx"
+    if solution.exists() or solution.is_symlink():
+        raise FileExistsError("Refusing to overwrite generated solution: " + str(solution))
+    ET.ElementTree(ET.Element("Solution")).write(
+        solution, encoding="utf-8", xml_declaration=True, short_empty_elements=True)
+    return solution
+
+
+def validate_target(target):
+    if target.exists() or target.is_symlink():
+        raise FileExistsError("Refusing to overwrite: " + str(target))
+
+def validate_graph(projects, refs):
+    ids = [p["projectId"] for p in projects]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Duplicate project")
+    allowed = {("Application", "Domain"), ("Infrastructure", "Domain"),
+               ("Infrastructure", "Application"), ("Web", "Application"),
+               ("Web", "Infrastructure")}
+    pairs = [(r["fromProject"], r["toProject"]) for r in refs]
+    if len(set(pairs)) != len(pairs) or any(a not in ids or b not in ids or (a, b) not in allowed for a, b in pairs):
+        raise ValueError("Invalid architecture project reference")
+    if set(pairs) != allowed:
+        raise ValueError("Missing mandatory architecture project reference")
+
+def write(root, path, content):
+    target = safe_path(root, path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    return target
+
+def planned_output(plan, generator_id, path_suffix):
+    """Resolve one required output owned by a generator step from the compiled plan."""
+    if not isinstance(path_suffix, str) or not path_suffix or "\\" in path_suffix:
+        raise ValueError("Invalid planned output suffix")
+    suffix = PurePosixPath(path_suffix)
+    if suffix.is_absolute() or ".." in suffix.parts:
+        raise ValueError("Invalid planned output suffix")
+    matches = []
+    for output in plan.get("outputs", []):
+        if output.get("generatorId") != generator_id or output.get("required") is not True:
+            continue
+        relative = output.get("relativePath")
+        if not isinstance(relative, str) or "\\" in relative:
+            raise ValueError("Invalid planned output path")
+        parts = PurePosixPath(relative)
+        if parts.is_absolute() or not parts.parts or ".." in parts.parts:
+            raise ValueError("Unsafe planned output path")
+        if len(parts.parts) >= len(suffix.parts) and parts.parts[-len(suffix.parts):] == suffix.parts:
+            matches.append(relative)
+    if not matches:
+        raise ValueError("Missing planned output: " + generator_id + "/" + path_suffix)
+    if len(matches) != 1:
+        raise ValueError("Ambiguous planned output: " + generator_id + "/" + path_suffix)
+    return matches[0]
+
+
+
+def add_package(project, name, version):
+    tree = ET.parse(project)
+    group = ET.SubElement(tree.getroot(), "ItemGroup")
+    ET.SubElement(group, "PackageReference", Include=name, Version=version)
+    ET.indent(tree, space="  ")
+    tree.write(project, encoding="utf-8", xml_declaration=False)
+
+def add_embedded_resource(project, include, logical_name):
+    tree = ET.parse(project)
+    root = tree.getroot()
+    existing = [item for item in root.findall(".//EmbeddedResource") if item.get("Include") == include]
+    if existing:
+        raise ValueError("Embedded seed resource already declared: " + include)
+    group = ET.SubElement(root, "ItemGroup")
+    ET.SubElement(group, "EmbeddedResource", Include=include, LogicalName=logical_name)
+    ET.indent(tree, space="  ")
+    tree.write(project, encoding="utf-8", xml_declaration=False)

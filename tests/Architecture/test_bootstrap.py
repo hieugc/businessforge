@@ -271,7 +271,11 @@ class DependencyPinningTests(unittest.TestCase):
     def test_dotnet_sdk_is_pinned(self):
         config = json.loads((ROOT / 'global.json').read_text())
 
-        self.assertEqual(config['sdk']['version'], '10.0.100')
+        self.assertRegex(config['sdk']['version'], r'^10\.0\.4\d\d$')
+        lock = (ROOT / 'business' / 'architecture' / 'toolchain.lock').read_text()
+        self.assertEqual(lock.split(';')[0], 'dotnet-sdk:' + config['sdk']['version'])
+        workflow = (ROOT / '.github' / 'workflows' / 'verify.yml').read_text()
+        self.assertEqual(workflow.count('global-json-file: global.json'), 2)
         self.assertEqual(config['sdk']['rollForward'], 'latestPatch')
 
 

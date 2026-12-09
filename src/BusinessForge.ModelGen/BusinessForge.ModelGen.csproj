@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../../business/architecture/toolchain.lock" LogicalName="BusinessForge.Generation.Toolchain" />
     <!-- Backend templates are emitted into generated applications,
          not compiled by the ModelGen project. -->
     <Compile Remove="templates/**/*.cs" />

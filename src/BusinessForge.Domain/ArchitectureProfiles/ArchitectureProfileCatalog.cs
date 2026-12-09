@@ -20,8 +20,7 @@ public sealed class ArchitectureProfileCatalog
 {
     public const string SupportedProfileId = "modular-monolith-clean-ddd-vslice";
     public const string SupportedProfileVersion = "1.0.0";
-    public const string ToolchainSnapshot =
-        "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22";
+    public static string ToolchainSnapshot { get; } = ReadToolchainSnapshot();
     private const string ResourceName =
         "BusinessForge.Domain.ArchitectureProfiles.modular-monolith-clean-ddd-vslice-1.0.0.json";
 
@@ -106,6 +105,15 @@ public sealed class ArchitectureProfileCatalog
             IntegrationStyles = definition.IntegrationStyles.OrderBy(value => value, StringComparer.Ordinal).ToArray(),
             EnabledCapabilities = definition.EnabledCapabilities.OrderBy(value => value, StringComparer.Ordinal).ToArray()
         };
+
+
+    private static string ReadToolchainSnapshot()
+    {
+        using var stream = typeof(ArchitectureProfileCatalog).Assembly.GetManifestResourceStream("BusinessForge.Generation.Toolchain")
+            ?? throw new InvalidOperationException("Pinned generation toolchain is missing.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().TrimEnd('\r', '\n');
+    }
 
     private static string Digest(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();

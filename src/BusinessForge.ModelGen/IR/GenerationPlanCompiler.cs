@@ -82,6 +82,16 @@ internal static class ArchitectureProfileCatalog
 /// <summary>Deterministic generation DAG. Every listed step has a versioned executable adapter.</summary>
 internal static class GenerationPlanCompiler
 {
+    private static readonly string ToolchainSnapshot = ReadToolchainSnapshot();
+
+    private static string ReadToolchainSnapshot()
+    {
+        using var stream = typeof(GenerationPlanCompiler).Assembly.GetManifestResourceStream("BusinessForge.Generation.Toolchain")
+            ?? throw new InvalidOperationException("Pinned generation toolchain is missing.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().TrimEnd('\r', '\n');
+    }
+
     private static string Digest(string input) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input))).ToLowerInvariant();
 
@@ -92,15 +102,17 @@ internal static class GenerationPlanCompiler
         ValidateProjectId(ir.ProjectId);
         var profileDigest = Digest(JsonSerializer.Serialize(profile, options));
         // Repository-pinned inputs. Node 22 denotes the supported major, not an exact runtime patch.
-        var toolchain = "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22";
-        var toolchainDigest = Digest(toolchain);
+        const string sdkPrefix = "dotnet-sdk:";
+        var sdk = ToolchainSnapshot.Split(';').Single(input => input.StartsWith(sdkPrefix, StringComparison.Ordinal));
+        var sdkVersion = sdk[sdkPrefix.Length..];
+        var toolchainDigest = Digest(ToolchainSnapshot);
         var prefix = char.ToUpperInvariant(ir.ProjectId[0]) + ir.ProjectId[1..];
         var projects = new[]
         {
-            new ProjectPlan("Domain", "src/App.Domain", "App.Domain", "Library", "classlib", "10.0.100"),
-            new ProjectPlan("Application", "src/App.Application", "App.Application", "Library", "classlib", "10.0.100"),
-            new ProjectPlan("Infrastructure", "src/App.Infrastructure", "App.Infrastructure", "Library", "classlib", "10.0.100"),
-            new ProjectPlan("Web", "src/App.Web", "App.Web", "Web", "web", "10.0.100"),
+            new ProjectPlan("Domain", "src/App.Domain", "App.Domain", "Library", "classlib", sdkVersion),
+            new ProjectPlan("Application", "src/App.Application", "App.Application", "Library", "classlib", sdkVersion),
+            new ProjectPlan("Infrastructure", "src/App.Infrastructure", "App.Infrastructure", "Library", "classlib", sdkVersion),
+            new ProjectPlan("Web", "src/App.Web", "App.Web", "Web", "web", sdkVersion),
             new ProjectPlan("Frontend", "frontend", "frontend", "ReactSPA", "react", "1.0.0"),
             new ProjectPlan("Tests", "tests", "App.Tests", "Tests", null, null)
         };
@@ -181,7 +193,7 @@ internal static class GenerationPlanCompiler
                 Digest($"{snapshot.Digest}:{profileDigest}:{toolchainDigest}:{id}:{adapter}:{version}"), true, inputs);
         var steps = new[]
         {
-            Step("scaffold", "dotnet-sdk-template", "10.0.100", [], architecture, tooling),
+            Step("scaffold", "dotnet-sdk-template", sdkVersion, [], architecture, tooling),
             Step("models", "modelgen", "1.0.0", ["scaffold"], manifest, tooling, Artifact("App.slnx")),
             Step("database", "ef-model-emitter", "1.0.0", ["models"], manifest,
                 new PlanInputRef("SeedFixture", ir.ProjectId, false), Artifact($"src/App.Domain/Generated/{prefix}.g.cs")),

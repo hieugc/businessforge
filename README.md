@@ -11,7 +11,7 @@ This is **not** the complete universal business-to-application compiler.
 
 ## Requirements (macOS)
 
-- .NET SDK pinned by `global.json` (10.0.100, latest-patch roll-forward), Node.js 22 + npm, Python 3, Git, GitHub CLI (`gh`)
+- .NET SDK pinned by `global.json` (10.0.404, latest-patch roll-forward), Node.js 22 + npm, Python 3, Git, GitHub CLI (`gh`)
 - Docker Desktop/Podman when running generated PostgreSQL projects
 - A GitHub account authenticated using `gh auth login`
 

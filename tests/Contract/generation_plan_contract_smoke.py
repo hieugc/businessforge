@@ -37,8 +37,14 @@ class GenerationPlanContracts(unittest.TestCase):
         self.assertEqual({item["plan"]["projectId"]: item["digest"] for item in plans},
                          json.loads(fixture.read_text(encoding="utf-8")))
         self.assertEqual({p["plan"]["projectId"] for p in plans}, {"crm", "hrm", "inventory"})
+        lock = (ROOT / "business/architecture/toolchain.lock").read_text().strip()
+        sdk = json.loads((ROOT / "global.json").read_text())["sdk"]["version"]
         for preview in plans:
             plan = preview["plan"]
+            self.assertEqual(plan["toolchainDigest"], hashlib.sha256(lock.encode()).hexdigest())
+            self.assertEqual(plan["steps"][0]["adapterVersion"], sdk)
+            self.assertEqual({project["templateVersion"] for project in plan["projects"]
+                              if project["projectKind"] in ("Library", "Web")}, {sdk})
             self.assertEqual(plan["profileVersion"], "1.0.0")
             self.assertTrue(all(step["implemented"] for step in plan["steps"]))
             self.assertEqual([step["id"] for step in plan["steps"]],
@@ -148,12 +154,16 @@ class GenerationPlanContracts(unittest.TestCase):
             cwd = Path(tmp)
             shutil.copyfile(ROOT / "src/BusinessForge.ModelGen/IR/GenerationPlanCompiler.cs",
                             cwd / "GenerationPlanCompiler.cs")
+            shutil.copyfile(ROOT / "business/architecture/toolchain.lock", cwd / "toolchain.lock")
             (cwd / "Check.csproj").write_text("""
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="toolchain.lock" LogicalName="BusinessForge.Generation.Toolchain" />
+  </ItemGroup>
 </Project>
 """, encoding="utf-8")
             shutil.copyfile(ROOT / "global.json", cwd / "global.json")

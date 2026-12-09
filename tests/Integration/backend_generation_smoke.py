@@ -32,8 +32,9 @@ def main():
             ROOT / "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
         ).read_bytes()
         assert (initial / "toolchain.lock").read_text() == (
-            "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22"
-        )
+            ROOT / "business/architecture/toolchain.lock"
+        ).read_text(encoding="utf-8").rstrip("\r\n")
+        assert (initial / "global.json").read_bytes() == (ROOT / "global.json").read_bytes()
         custom = initial / "src/App.Application/Custom/LeadPolicy.cs"
         custom.parent.mkdir(parents=True)
         custom.write_bytes(b"namespace App.Application.Custom;\npublic static class LeadPolicy { public const int Version = 1; }\n")

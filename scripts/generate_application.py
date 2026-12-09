@@ -12,15 +12,20 @@ import re
 import shutil
 import subprocess
 import tempfile
-import xml.etree.ElementTree as ET
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
+from generation_artifacts import (
+    add_embedded_resource, add_package, carry_custom_source, check_layout,
+    create_solution_file, inventory, planned_output, reference_seeds,
+    safe_path, validate_graph, validate_target, write
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
 SCHEMA = ROOT / "business/schema/project-manifest-v1.schema.json"
 PROFILE = ROOT / "business/architecture/profiles/modular-monolith-clean-ddd-vslice-1.0.0.json"
-TOOLCHAIN_SNAPSHOT = "dotnet-sdk:10.0.100;sdk-starter:1.1.0;njsonschema:11.6.1;npgsql-ef:10.0.3;jwt-bearer:10.0.0;node-major:22"
+TOOLCHAIN_SNAPSHOT = (ROOT / "business/architecture/toolchain.lock").read_text(encoding="utf-8").strip()
+SDK_CONFIG = ROOT / "global.json"
 
 PROCESS_RUNNER = ProcessRunner()
 
@@ -38,98 +43,6 @@ def run(*args, cwd=ROOT, workspace=None):
             output=result["stdout"], stderr=result["stderr"]
         )
     return result["stdout"]
-
-def safe_path(root, relative):
-    if not isinstance(relative, str) or "\\" in relative:
-        raise ValueError("Invalid output path")
-    parts = PurePosixPath(relative)
-    if parts.is_absolute() or not parts.parts or ".." in parts.parts:
-        raise ValueError("Output path must remain inside staging")
-    result = root
-    for part in parts.parts:
-        result = result / part
-        if result.is_symlink():
-            raise ValueError("Symlink in output path")
-    return result
-
-def create_solution_file(stage):
-    """Create a minimal SDK-supported .slnx document without version-specific template options."""
-    solution = stage / "App.slnx"
-    if solution.exists() or solution.is_symlink():
-        raise FileExistsError("Refusing to overwrite generated solution: " + str(solution))
-    ET.ElementTree(ET.Element("Solution")).write(
-        solution, encoding="utf-8", xml_declaration=True, short_empty_elements=True)
-    return solution
-
-
-def validate_target(target):
-    if target.exists() or target.is_symlink():
-        raise FileExistsError("Refusing to overwrite: " + str(target))
-
-def validate_graph(projects, refs):
-    ids = [p["projectId"] for p in projects]
-    if len(set(ids)) != len(ids):
-        raise ValueError("Duplicate project")
-    allowed = {("Application", "Domain"), ("Infrastructure", "Domain"),
-               ("Infrastructure", "Application"), ("Web", "Application"),
-               ("Web", "Infrastructure")}
-    pairs = [(r["fromProject"], r["toProject"]) for r in refs]
-    if len(set(pairs)) != len(pairs) or any(a not in ids or b not in ids or (a, b) not in allowed for a, b in pairs):
-        raise ValueError("Invalid architecture project reference")
-    if set(pairs) != allowed:
-        raise ValueError("Missing mandatory architecture project reference")
-
-def write(root, path, content):
-    target = safe_path(root, path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
-    return target
-
-def planned_output(plan, generator_id, path_suffix):
-    """Resolve one required output owned by a generator step from the compiled plan."""
-    if not isinstance(path_suffix, str) or not path_suffix or "\\" in path_suffix:
-        raise ValueError("Invalid planned output suffix")
-    suffix = PurePosixPath(path_suffix)
-    if suffix.is_absolute() or ".." in suffix.parts:
-        raise ValueError("Invalid planned output suffix")
-    matches = []
-    for output in plan.get("outputs", []):
-        if output.get("generatorId") != generator_id or output.get("required") is not True:
-            continue
-        relative = output.get("relativePath")
-        if not isinstance(relative, str) or "\\" in relative:
-            raise ValueError("Invalid planned output path")
-        parts = PurePosixPath(relative)
-        if parts.is_absolute() or not parts.parts or ".." in parts.parts:
-            raise ValueError("Unsafe planned output path")
-        if len(parts.parts) >= len(suffix.parts) and parts.parts[-len(suffix.parts):] == suffix.parts:
-            matches.append(relative)
-    if not matches:
-        raise ValueError("Missing planned output: " + generator_id + "/" + path_suffix)
-    if len(matches) != 1:
-        raise ValueError("Ambiguous planned output: " + generator_id + "/" + path_suffix)
-    return matches[0]
-
-
-
-def add_package(project, name, version):
-    tree = ET.parse(project)
-    group = ET.SubElement(tree.getroot(), "ItemGroup")
-    ET.SubElement(group, "PackageReference", Include=name, Version=version)
-    ET.indent(tree, space="  ")
-    tree.write(project, encoding="utf-8", xml_declaration=False)
-
-def add_embedded_resource(project, include, logical_name):
-    tree = ET.parse(project)
-    root = tree.getroot()
-    existing = [item for item in root.findall(".//EmbeddedResource") if item.get("Include") == include]
-    if existing:
-        raise ValueError("Embedded seed resource already declared: " + include)
-    group = ET.SubElement(root, "ItemGroup")
-    ET.SubElement(group, "EmbeddedResource", Include=include, LogicalName=logical_name)
-    ET.indent(tree, space="  ")
-    tree.write(project, encoding="utf-8", xml_declaration=False)
-
 
 def generator(input_dir, *options):
     return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
@@ -239,8 +152,11 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
         compile_actions, emit_action_contracts, emit_action_registration,
         emit_validation_code, emit_workflow_code
     )
-    from generation_artifacts import reference_seeds, inventory, check_layout, carry_custom_source
 
+    sdk_config = SDK_CONFIG.read_text(encoding="utf-8")
+    sdk_version = json.loads(sdk_config)["sdk"]["version"]
+    if TOOLCHAIN_SNAPSHOT.split(";")[0] != f"dotnet-sdk:{sdk_version}":
+        raise ValueError("global.json SDK does not match the generation toolchain")
     validate_target(target)
     if previous is not None and (target.resolve() == previous.resolve() or target.resolve().is_relative_to(previous.resolve())):
         raise ValueError("Output must be outside previous source")
@@ -285,7 +201,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
         write(stage, "reports/execution-graph.json", json.dumps({
             "stepOrder": execution_order, "steps": plan["steps"]
         }, indent=2) + "\n")
-        write(stage, "global.json", (ROOT / "global.json").read_text(encoding="utf-8"))
+        write(stage, "global.json", sdk_config)
 
         state = {}
 
@@ -494,7 +410,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
             return {"architecture": architecture["status"], "releaseBuild": bool(verify)}
 
         registry = AdapterRegistry()
-        registry.register("dotnet-sdk-template", "10.0.100", scaffold_adapter)
+        registry.register("dotnet-sdk-template", sdk_version, scaffold_adapter)
         registry.register("modelgen", "1.0.0", models_adapter)
         registry.register("ef-model-emitter", "1.0.0", database_adapter)
         registry.register("minimal-api", "1.0.0", backend_adapter)
