@@ -218,6 +218,12 @@ dotnet templates, NJsonSchema, Scriban, EF/dotnet-ef, NSwag và toolchain đã
 audit. **Nghiệm thu:** bước phụ thuộc chạy đúng thứ tự; thiếu adapter hoặc
 lỗi/cancel không publish; metacharacter vẫn là argv literal.
 
+### Registry theo profile và toolchain
+
+`starter_adapter_registry.execute_starter_plan` nhận callbacks đã có, đối chiếu profile ID/version và digest của toolchain, rồi dùng `AdapterRegistry` và `GenerationOrchestrator` để thực thi đúng DAG. Mỗi step kiểm quyền sở hữu các output khai báo và trả SHA-256 cùng kích thước sau khi chạy. Không thêm dependency hay đăng ký capability thiếu emitter.
+
+Điểm ghép trong `scripts/generate_application.py` thuộc Dot. Gọi `execute_starter_plan(plan, stage, profile=json.loads(profile_snapshot), toolchain=TOOLCHAIN_SNAPSHOT, adapters=StarterAdapters(...))` với bảy callbacks đang có. Phần kiểm toàn bộ file ngoài khai báo còn cần đồng bộ GenerationPlan và ownership với BE-07. `test_starter_adapter_registry`, `test_execution_graph` và `test_async_execution_graph` đạt 21/21. Smoke trên manifest thư viện qua điểm gọi tạm trong process chạy đủ bảy callback starter thật, so khớp SHA-256 của cây source và biên nhận giữa hai lần chạy.
+
 ## AR-04
 
 [layout checker đang có](../../scripts/generation_artifacts.py).

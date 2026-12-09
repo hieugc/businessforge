@@ -18,8 +18,8 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     fi
   fi
   [[ "$local_ref" != '(delete)' ]] || continue
-  case "$seen" in *":$local_oid:"*) continue ;; esac
-  seen="$seen$local_oid:"
+  case "$seen" in *":$remote_oid-$local_oid:"*) continue ;; esac
+  seen="$seen$remote_oid-$local_oid:"
   printf 'BusinessForge pre-push: verifying %s (%s)\n' "$remote_ref" "$local_oid"
   python3 scripts/quality/fast.py --tree "$local_oid" </dev/null
   # Historical commits predate the source-size policy; verify their existing gates.
@@ -32,10 +32,21 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     snapshot="$(mktemp -d "${TMPDIR:-/tmp}/bf-prepush.XXXXXXXX")"
     trap 'rm -rf -- "$snapshot"' EXIT
     git archive --format=tar "$local_oid" | tar -xf - -C "$snapshot" || exit 1
+    scope=full
+    features=-
+    if [[ -f "$snapshot/scripts/quality/local_scope.py" && -f "$snapshot/scripts/quality/run-scoped-push.sh" ]]; then
+      # Plan from exact committed code while Git still points at the original repository.
+      python3 "$snapshot/scripts/quality/local_scope.py" --base "$remote_oid" --head "$local_oid" </dev/null
+      read -r scope features <<< "$(python3 "$snapshot/scripts/quality/local_scope.py"         --base "$remote_oid" --head "$local_oid" --shell </dev/null)"
+    fi
     cd -P "$snapshot" || exit 1
     # Git supplies the whitespace-separated variable names, never their values.
     for var in $git_vars; do unset "$var"; done
-    bash scripts/quality/full.sh </dev/null
+    if [[ -f scripts/quality/run-scoped-push.sh ]]; then
+      bash scripts/quality/run-scoped-push.sh "$scope" "$features" </dev/null
+    else
+      bash scripts/quality/full.sh </dev/null
+    fi
   ); then
     printf 'BusinessForge pre-push: verification failed for %s. Nothing was pushed.\n' "$local_oid" >&2
     exit 1

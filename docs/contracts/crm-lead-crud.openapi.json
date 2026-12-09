@@ -1,0 +1,588 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BusinessForge CRM Lead CRUD (BE-02 draft)",
+    "version": "0.1.0-draft",
+    "description": "Mock/contract only. New routes and grants are not enabled by this document."
+  },
+  "x-businessforge-status": "draft-not-implemented",
+  "paths": {
+    "/api/leads": {
+      "get": {
+        "operationId": "crm_leads_list",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-businessforge-draft-workspace-roles": [
+          "Viewer",
+          "Editor"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lead page ordered by UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000201",
+                      "name": "An Nguyen",
+                      "source": "Website",
+                      "amount": 1250.5,
+                      "status": "New",
+                      "ownerId": null
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 25,
+                  "canCreate": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "crm_leads_create",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-businessforge-draft-workspace-roles": [
+          "Editor"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadWrite"
+              },
+              "example": {
+                "name": "An Nguyen",
+                "source": "Website",
+                "amount": 1250.5
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lead"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000201",
+                  "name": "An Nguyen",
+                  "source": "Website",
+                  "amount": 1250.5,
+                  "status": "New",
+                  "ownerId": null
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/RecordVersion"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/leads/00000000-0000-4000-8000-000000000201"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/leads/{leadId}": {
+      "get": {
+        "operationId": "crm_leads_detail",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-businessforge-draft-workspace-roles": [
+          "Viewer",
+          "Editor"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LeadId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current Lead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lead"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000201",
+                  "name": "An Nguyen",
+                  "source": "Website",
+                  "amount": 1250.5,
+                  "status": "New",
+                  "ownerId": null
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/RecordVersion"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "put": {
+        "operationId": "crm_leads_update",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-businessforge-draft-workspace-roles": [
+          "Editor"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LeadId"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadWrite"
+              },
+              "example": {
+                "name": "An Nguyen",
+                "source": "Website",
+                "amount": 1250.5
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated Lead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lead"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000201",
+                  "name": "An Nguyen – updated",
+                  "source": "Website",
+                  "amount": 1250.5,
+                  "status": "New",
+                  "ownerId": null
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/RecordVersion"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "412": {
+            "$ref": "#/components/responses/StaleVersion"
+          },
+          "428": {
+            "$ref": "#/components/responses/VersionRequired"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "crm_leads_delete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-businessforge-draft-workspace-roles": [
+          "Editor"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LeadId"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted; no body."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/HasContacts"
+          },
+          "412": {
+            "$ref": "#/components/responses/StaleVersion"
+          },
+          "428": {
+            "$ref": "#/components/responses/VersionRequired"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "LeadId": {
+        "name": "leadId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "00000000-0000-4000-8000-000000000201"
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "description": "Exact opaque strong ETag from GET/POST/PUT. Wildcard/weak tags are rejected.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "\"lead-v1-example\""
+      }
+    },
+    "headers": {
+      "RecordVersion": {
+        "description": "Opaque strong version; send unchanged in If-Match.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "\"lead-v1-example\""
+      }
+    },
+    "schemas": {
+      "Lead": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "source",
+          "amount",
+          "id",
+          "status",
+          "ownerId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Trimmed; whitespace-only is invalid."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Website",
+              "Referral",
+              "Campaign"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "multipleOf": 0.01,
+            "description": "Decimal(18,2); no implicit rounding."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "Qualified",
+              "Converted"
+            ],
+            "readOnly": true
+          },
+          "ownerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "readOnly": true
+          }
+        }
+      },
+      "LeadWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "source",
+          "amount"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Trimmed; whitespace-only is invalid."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Website",
+              "Referral",
+              "Campaign"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "multipleOf": 0.01,
+            "description": "Decimal(18,2); no implicit rounding."
+          }
+        }
+      },
+      "LeadPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "canCreate"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lead"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "canCreate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "errorCodes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Bearer token missing or invalid.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Actor lacks the required grant or belongs to another workspace.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "Missing": {
+        "description": "Lead does not exist in the authorized workspace.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "BadInput": {
+        "description": "Payload or pagination is invalid.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "StaleVersion": {
+        "description": "If-Match is not the current strong ETag.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "VersionRequired": {
+        "description": "If-Match is required.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "HasContacts": {
+        "description": "Lead has contacts; no cascade delete.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "status": 409,
+              "code": "LEAD_HAS_CONTACTS"
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-businessforge-manifest-sha256": "d70796bef11a11f3a9a443140102a493f2acb339c1211b79e8236c70e251b866"
+}

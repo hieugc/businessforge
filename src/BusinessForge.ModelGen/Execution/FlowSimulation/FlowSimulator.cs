@@ -15,7 +15,7 @@ internal static class FlowSimulator
             throw new InvalidOperationException("Fixture inputs must match the Flow input contract.");
         foreach (var input in flow.Inputs)
         {
-            if (!supplied.TryGetValue(input.Id, out var value) || !Matches(value, input.Type))
+            if (!supplied.TryGetValue(input.Id, out var value) || FlowScalarValue.Matches(value, input.Type) != true)
                 throw new InvalidOperationException($"Missing or invalid fixture input: {input.Id}");
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -114,19 +114,9 @@ internal static class FlowSimulator
             }
             else if (!(value.ValueKind == JsonValueKind.Null && !port.Required) &&
                 !(port.Collection ? value.ValueKind == JsonValueKind.Array &&
-                    value.EnumerateArray().All(item => Matches(item, port.TypeRef))
-                    : Matches(value, port.TypeRef)))
+                    value.EnumerateArray().All(item => FlowScalarValue.Matches(item, port.TypeRef) == true)
+                    : FlowScalarValue.Matches(value, port.TypeRef) == true))
                 throw new InvalidOperationException($"{context} contain an invalid or unsupported value for port {port.Id}.");
         }
     }
-
-    private static bool Matches(JsonElement value, string type) => type switch
-    {
-        "bool" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
-        "string" => value.ValueKind == JsonValueKind.String,
-        "uuid" => value.ValueKind == JsonValueKind.String && value.TryGetGuid(out _),
-        "int" => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
-        _ => false
-    };
-
 }

@@ -42,6 +42,8 @@
     {"ecosystem":"nuget","name":"OpenTelemetry.Extensions.Hosting","version":"1.15.3","license":"Apache-2.0","scope":"runtime","decision":"approved","rationale":"OpenTelemetry service registration for the .NET host."},
     {"ecosystem":"nuget","name":"System.IdentityModel.Tokens.Jwt","version":"8.3.0","license":"MIT","scope":"runtime","decision":"approved","rationale":"JWT token creation and validation primitives."},
     {"ecosystem":"nuget","name":"NJsonSchema","version":"11.6.1","license":"MIT","scope":"build-tool","decision":"approved","rationale":"Validates Business Definition manifests against the versioned JSON Schema."},
+    {"ecosystem":"nuget","name":"NSwag.CodeGeneration.CSharp","version":"14.7.1","license":"MIT","scope":"build-tool","decision":"approved","rationale":"EX-05 emits typed clients and DTOs from a digest-pinned OpenAPI operation using the existing NJsonSchema version."},
+    {"ecosystem":"nuget","name":"Microsoft.Extensions.Http.Resilience","version":"10.4.0","license":"MIT","scope":"runtime","decision":"approved","rationale":"EX-05 uses the HttpClientFactory resilience handler for bounded retry, timeout and circuit breaking."},
     {"ecosystem":"nuget","name":"Microsoft.NET.Test.Sdk","version":"17.12.0","license":"MIT","scope":"test","decision":"approved","rationale":"Required .NET test discovery and execution."},
     {"ecosystem":"nuget","name":"SSH.NET","version":"2026.0.1","license":"MIT","scope":"test","decision":"approved","rationale":"Existing SSH/SFTP adapter test coverage; test-only dependency."},
     {"ecosystem":"nuget","name":"Testcontainers.PostgreSql","version":"4.10.0","license":"MIT","scope":"test","decision":"approved","rationale":"Disposable PostgreSQL integration fixtures; test-only dependency."},

@@ -464,19 +464,19 @@
       "id": "BE-02",
       "phase": "P3",
       "title": "CRUD commands/queries/DTOs/endpoints",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "BE-01",
         "D-01"
       ],
       "acceptance": "Generate CRUD contracts/handlers/endpoints using ASP.NET Core + EF Core + DI; no MediatR dependency required. Reuse NSwag/OpenAPI for downstream client generation.",
-      "notes": "Declared generated collection GET query compiler and EF paginated endpoint emitter in scripts/runtime_generation.py (edeae142d02ed24456df6a5c6f77a72c82a042a2). CRM ListLeads eligible; unsupported mutations/actions not exposed. Full CRUD/DTO/versioned updates and PostgreSQL verification pending. Added explicit single UUID-key detail GET compiler and endpoint, independent Read grant, owner/workspace filter before entity lookup, duplicate route/operation checks and capability metadata. Collection frontend unchanged. No mutations or optimistic concurrency yet. Python contracts and generated CRM Release compile smoke added to CI; execution pending. 2026-12-09: gated generated catalog detail GET and PUT reuse the validator and strong If-Match with atomic EF compare-and-update. PostgreSQL/HTTP probes verified exactly one concurrent winner; broader CRUD, delete, and additional entity shapes remain open.",
+      "notes": "Opt-in CRM Lead CRUD derives typed DTO, named OpenAPI operations and workspace role checks from explicit feature contracts. Disposable PostgreSQL and ASP.NET TestServer verify create/read/list/update/delete, stable UUID paging, foreign workspace denial, same-xmin update race, no owner overposting and no Contact cascade; no live CRM grant was added. OpenAPI mock and examples are in docs/contracts/crm-lead-crud.md.",
       "implementation": {
-        "entry": "src/BusinessForge.ModelGen/CrudEndpointEmitter.cs",
-        "entryInSnapshot": false,
+        "entry": "scripts/crm_lead_crud_binding.py",
+        "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
         "acceptanceCase": "Tạo Lead, list phân trang có order ổn định, sửa cùng version 2 lần → lần hai conflict; fetch khác workspace không trả entity.",
-        "contract": "docs/contracts/backend-generation.md#be-02"
+        "contract": "docs/contracts/crm-lead-crud.md"
       }
     },
     {
@@ -875,12 +875,12 @@
       "id": "V-01",
       "phase": "P6",
       "title": "MSBuild/Roslyn C# symbol index",
-      "status": "DONE",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "BE-01"
       ],
       "acceptance": "Use Roslyn syntax/semantic APIs and MSBuild project evaluation for symbol/source spans; custom code maps symbols to stable business feature IDs.",
-      "notes": "Normalized .slnx separators, added arity-based overload disambiguation in CSharpIndexer.cs, and verified BusinessForge.SymbolIndex --verify and index against BusinessForge.slnx. Keep IN_PROGRESS while BE-01 template parity and full Roslyn MSBuildWorkspace compilation remain open.",
+      "notes": "Normalized .slnx separators, added arity-based overload disambiguation in CSharpIndexer.cs, and verified BusinessForge.SymbolIndex --verify and index against BusinessForge.slnx. Keep IN_PROGRESS while BE-01 template parity and full Roslyn MSBuildWorkspace compilation remain open. Cross-check before publication: Full Roslyn/MSBuildWorkspace semantics remain; current regex index is only a slice.",
       "implementation": {
         "entry": "tools/BusinessForge.SymbolIndex/CSharpIndexer.cs",
         "entryInSnapshot": false,
@@ -911,13 +911,13 @@
       "id": "V-03",
       "phase": "P6",
       "title": "Unified business-to-code graph",
-      "status": "DONE",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-04",
         "V-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Declared graph and scenario report now included in exported starter and worker artifacts (fb79040). Static code index, runtime graph and visual editor remain pending. 2026-12-09 increment: Scoped \"validate\" rule edges and added \"call-feature:\" edges in BusinessGraphBuilder.cs plus graph CLI subcommand in BusinessForge.SymbolIndex/Program.cs (crm.json CRM.LEADS.ASSIGN, hrm.json). Keep IN_PROGRESS while V-01/BE-01 and runtime trace wiring remain open.",
+      "notes": "Declared graph and scenario report now included in exported starter and worker artifacts (fb79040). Static code index, runtime graph and visual editor remain pending. 2026-12-09 increment: Scoped \"validate\" rule edges and added \"call-feature:\" edges in BusinessGraphBuilder.cs plus graph CLI subcommand in BusinessForge.SymbolIndex/Program.cs (crm.json CRM.LEADS.ASSIGN, hrm.json). Keep IN_PROGRESS while V-01/BE-01 and runtime trace wiring remain open. Cross-check before publication: V-01 remains open; the integrated graph still needs full source-analysis acceptance.",
       "implementation": {
         "entry": "tools/BusinessForge.SymbolIndex/BusinessGraphBuilder.cs",
         "entryInSnapshot": false,
@@ -930,12 +930,12 @@
       "id": "V-04",
       "phase": "P6",
       "title": "React Flow, ERD, Mermaid sequence views",
-      "status": "DONE",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "V-03"
       ],
       "acceptance": "Use @xyflow/react (React Flow, MIT) for canvas interaction; custom code supplies business nodes, call edges, sequence data and source navigation.",
-      "notes": "A generated 14-model/view inventory is mounted in React Studio. This is read-only schema metadata, not a Flow canvas or runtime UI; V-04 remains TODO. See docs/17-businessfore-v2-upgrade.md. 2026-12-09 increment: Added manifest-to-graph.ts, Studio Graph & impact tab in ProjectWorkbench.tsx, 2-hop renderSequence projection in graph-views.ts, keyboard listbox navigation in GraphViews.tsx, and v04-v05-ui.test.mjs checks across CRM/HRM/Inventory. Keep IN_PROGRESS while V-03/BE-01 and @xyflow/react canvas remain open.",
+      "notes": "A generated 14-model/view inventory is mounted in React Studio. This is read-only schema metadata, not a Flow canvas or runtime UI; V-04 remains TODO. See docs/17-businessfore-v2-upgrade.md. 2026-12-09 increment: Added manifest-to-graph.ts, Studio Graph & impact tab in ProjectWorkbench.tsx, 2-hop renderSequence projection in graph-views.ts, keyboard listbox navigation in GraphViews.tsx, and v04-v05-ui.test.mjs checks across CRM/HRM/Inventory. Keep IN_PROGRESS while V-03/BE-01 and @xyflow/react canvas remain open. Cross-check before publication: Mermaid projection text exists but the actual renderer remains pending.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/graph/GraphViews.tsx",
         "entryInSnapshot": false,
@@ -948,12 +948,12 @@
       "id": "V-05",
       "phase": "P6",
       "title": "Click to source and impact analysis",
-      "status": "DONE",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "V-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Verified ImpactPanel.tsx / impact-analysis.ts cycle-safe reverse impact and pinned source span checks wired with manifest-to-graph.ts in v04-v05-ui.test.mjs. Keep IN_PROGRESS while V-03/BE-01 and ControlApi pinned Git blob endpoint wiring remain open.",
+      "notes": "Verified ImpactPanel.tsx / impact-analysis.ts cycle-safe reverse impact and pinned source span checks wired with manifest-to-graph.ts in v04-v05-ui.test.mjs. Keep IN_PROGRESS while V-03/BE-01 and ControlApi pinned Git blob endpoint wiring remain open. Cross-check before publication: The authorized immutable Git blob API is not connected to the source preview.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/graph/ImpactPanel.tsx",
         "entryInSnapshot": false,

@@ -36,15 +36,15 @@ internal interface IExternalClientBinder
     ExternalClientBindingResult Bind(ExternalOperationRef operation, ApiSpecSnapshot spec);
 }
 
-internal sealed record ExternalOperationRef(
+public sealed record ExternalOperationRef(
     string OperationId,
     string CredentialRef,
     TimeSpan Timeout,
     int MaxAttempts,
     ExternalRetrySafety RetrySafety);
-internal enum ExternalRetrySafety { NoRetry, IdempotentOperation, RequiresIdempotencyKey }
-internal sealed record ApiSpecSnapshot(string Digest, JsonElement Specification);
-internal sealed record ExternalClientBinding(
+public enum ExternalRetrySafety { NoRetry, IdempotentOperation, RequiresIdempotencyKey }
+public sealed record ApiSpecSnapshot(string Digest, JsonElement Specification);
+public sealed record ExternalClientBinding(
     string OperationId,
     string SpecDigest,
     string RequestType,

@@ -248,14 +248,20 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             for workflow, source in zip(workflows["workflows"], workflows["sources"]):
                 write(stage, "src/App.Domain/Workflows/" + workflow["className"] + ".g.cs", source)
 
-            queries, skipped = compile_queries(ir)
-            details, detail_skipped = compile_details(ir, queries)
+            from crm_lead_crud_binding import SPECS as LEAD_CRUD_SPECS, bind as bind_lead_crud, emit as emit_lead_crud
+            lead_crud = bind_lead_crud(ir, ef_preview.get("workflowStores") or [])
+            if lead_crud:
+                write(stage, "src/App.Web/CrmLeadCrudEndpoints.g.cs", emit_lead_crud(lead_crud))
+            standard_ir = ({**ir, "features": [f for f in ir["features"] if f["id"] not in LEAD_CRUD_SPECS]}
+                           if lead_crud else ir)
+            queries, skipped = compile_queries(standard_ir)
+            details, detail_skipped = compile_details(standard_ir, queries)
             from validated_creation import compile_creates
-            creates = compile_creates(ir, queries, details)
+            creates = compile_creates(standard_ir, queries, details)
             from validated_update import compile_updates
-            updates = compile_updates(ir, queries, details, creates)
+            updates = compile_updates(standard_ir, queries, details, creates)
             from validated_deletion import compile_deletes
-            deletes = compile_deletes(ir, queries, details, creates, updates)
+            deletes = compile_deletes(standard_ir, queries, details, creates, updates)
             detail_ids = {detail["featureId"] for detail in details + detail_skipped}
             supported_ids = detail_ids | {item["featureId"] for item in [*creates, *updates, *deletes]}
             skipped = [feature for feature in skipped if feature["featureId"] not in supported_ids] + detail_skipped
@@ -271,7 +277,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
                     scaffold_evidence["readDtoMapper"] = {"name": "Mapster", "version": MAPSTER_VERSION}
             write(stage, "src/App.Web/BusinessQueryEndpoints.g.cs",
                   emit_query_endpoints(ir, queries, details, creates, updates, deletes,
-                                       normalized_projections=bool(mapping_source)))
+                                       normalized_projections=bool(mapping_source), crm_lead_crud=bool(lead_crud)))
             write(stage, "src/App.Web/Program.cs",
                   emit_program(project_id, bool(queries or details), bool(actions)))
             write(stage, "reports/runtime-capabilities.json", json.dumps({
@@ -288,7 +294,9 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
                 **({"creates": creates} if creates else {}),
                 **({"updates": updates} if updates else {}),
                 **({"deletes": deletes} if deletes else {}),
-                "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates),
+                **({"crmLeadCrud": {"featureIds": sorted(LEAD_CRUD_SPECS), "rowVersion": "xmin"}}
+                   if lead_crud else {}),
+                "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates or lead_crud),
                 "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]
             }, indent=2) + "\n")
             state["queries"] = queries
@@ -296,11 +304,13 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             state["creates"] = creates
             state["updates"] = updates
             state["deletes"] = deletes
+            state["leadCrud"] = lead_crud
             return {"queryCount": len(queries), "detailCount": len(details), "actionCount": len(actions)}
 
         def frontend_adapter(context):
             frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
-            frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"], state["updates"], state["deletes"])
+            frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"], state["updates"], state["deletes"],
+                     lead_crud_manifest=manifest.read_bytes() if state["leadCrud"] else None)
             return {"frontendRoot": frontend_root}
 
         def inspection_adapter(context):

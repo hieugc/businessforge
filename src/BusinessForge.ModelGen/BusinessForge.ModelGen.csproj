@@ -16,5 +16,6 @@
 
     <InternalsVisibleTo Include="BusinessForge.ControlApi.Tests" />
     <PackageReference Include="NJsonSchema" />
+    <PackageReference Include="NSwag.CodeGeneration.CSharp" />
   </ItemGroup>
 </Project>

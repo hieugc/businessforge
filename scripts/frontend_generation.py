@@ -8,7 +8,7 @@ from generation_artifacts import safe_path, write
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(), deletes=()):
+def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(), deletes=(), *, lead_crud_manifest=None):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
@@ -41,6 +41,20 @@ def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(
     spec = add_update_openapi(add_create_openapi(emit_openapi_spec(ir, queries, details), ir, creates), ir, updates)
     from validated_deletion import add_delete_openapi
     add_delete_openapi(spec, deletes)
+    if lead_crud_manifest is not None:
+        from crm_lead_crud_contract import document
+        lead_spec = document(lead_crud_manifest)
+        for path, methods in lead_spec["paths"].items():
+            routes = spec["paths"].setdefault(path, {})
+            routes.update(methods)
+            for method in routes.values():
+                method.pop("x-businessforge-draft-workspace-roles", None)
+        for group, definitions in lead_spec["components"].items():
+            existing = spec["components"].setdefault(group, {})
+            for key, value in definitions.items():
+                if key in existing and existing[key] != value:
+                    raise ValueError("CRM Lead CRUD OpenAPI component conflicts: " + key)
+                existing[key] = value
     write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
     write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates, updates))
     templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"

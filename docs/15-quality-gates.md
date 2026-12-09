@@ -17,7 +17,7 @@ disable these repo hooks, if they are still the configured path:
 | When | Checks |
 |---|---|
 | Before commit | Staged whitespace (Git), Python, JSON, YAML, shell and XML syntax. The gate reads staged Git blobs, so fixing only an unstaged buffer does not pass. |
-| Before push | For each distinct outgoing branch commit, parse that tree and run Release verification from a throwaway archive of that **commit**, not from the editor or an uncommitted checkout. The archive installs both lockfiles; the verifier runs ESLint, build/architecture/contract checks and the extended EF/generator/PostgreSQL smoke tests. The hook rejects deleting or rewinding main. Tag-only pushes and deletion of other branches do not run the Release suite. |
+| Before push | Check the exact outgoing commit tree, print a test-case plan from its diff against the exact remote SHA, then verify only the known relevant profile from a fresh archive. Mixed, shared or unknown changes use full verification. Rewinding or deleting main is rejected. |
 | GitHub Actions | Reruns fast checks and ESLint from the event revision, then continues the existing .NET and Mac Release verification. Git has already accepted the push by then; this is not branch protection. |
 
 Run checks manually:
@@ -110,6 +110,20 @@ bash scripts/quality/verify-studio-scope.sh studio-model
 # Or: bash scripts/quality/verify-studio-scope.sh studio-generation
 ```
 
-This does not change the Git pre-push hook: it still runs full verification on
-the exact outgoing snapshot. It does not change deployment, branch rules, or
-the main-branch regression schedule.
+## Local pre-push test cases
+
+Preview before pushing: `python3 scripts/quality/local_scope.py --base <remote-sha> --head <local-sha>`.
+The report says which checks run and why. It never consumes commands supplied
+by a manifest. The push still verifies the committed archive, not local
+edits. Diffs are cumulative over the outgoing push, and renames count as
+removal plus addition.
+
+| Files changed | Cases checked before push | Expected |
+|---|---|---|
+| Docs, specs, task registry only | Architecture and task contracts | Required task contracts remain present; no app or PostgreSQL build |
+| CRM Lead contract/template only | OpenAPI parity, typed request fields, HTTP CRUD, workspace isolation, same-ETag race, linked Contacts | Only one edit commits; wrong workspace is rejected; DELETE never detaches Contact |
+| Known Studio scope | Build, session and related feature tests | Typecheck and applicable UI/model/API tests pass |
+| Local selector or hook only | Changed-path decisions and pre-push fixture tests | Mixed or unknown changes cannot bypass full; failing scope stops push |
+| Shared, unknown, new branch, or incomplete diff | Existing complete Release suite | No guessing about coverage |
+
+The GitHub main-branch regression remains full and runs after push.

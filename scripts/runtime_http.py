@@ -179,7 +179,7 @@ def emit_resource_capabilities(queries):
     return lines
 
 
-def emit_query_endpoints(ir, queries, details=(), creates=(), updates=(), deletes=(), *, normalized_projections=False):
+def emit_query_endpoints(ir, queries, details=(), creates=(), updates=(), deletes=(), *, normalized_projections=False, crm_lead_crud=False):
     if queries and any(item["path"].rstrip("/").lower() == RESOURCE_CAPABILITIES_PATH or
                        item["operationId"].lower() == RESOURCE_CAPABILITIES_OPERATION
                        for item in (*queries, *details, *creates, *updates, *deletes)):
@@ -193,6 +193,9 @@ def emit_query_endpoints(ir, queries, details=(), creates=(), updates=(), delete
         "    internal static void MapBusinessQueries(this WebApplication app, Guid workspaceId)", "    {"]
     if normalized_projections:
         lines.insert(1, "using App.Application.Projections;")
+    if crm_lead_crud:
+        lines.insert(1, "using App.Web.Generated;")
+        lines.append("        app.MapCrmLeadMutations(workspaceId);")
     lines.extend(emit_resource_capabilities(queries))
     for q in queries:
         entity = prefix + q["entity"]
@@ -218,6 +221,8 @@ def emit_query_endpoints(ir, queries, details=(), creates=(), updates=(), delete
         create = next((item for item in creates if item["path"] == q["path"]), None)
         capability = ", canCreate = " + " || ".join(
             f"user.IsInRole({literal(role)})" for role in create["workspaceRoles"]) if create else ""
+        if crm_lead_crud and q["featureId"] == "CRM.LEADS.LIST":
+            capability = ", canCreate = CrmLeadCrudEndpoints.CanCreate(user)"
         lines.extend(["            }", "            var total = await query.LongCountAsync(ct);"])
         page_slice = f'query.OrderBy(e => e.{q["primaryKey"]}).Skip((pageNumber - 1) * size).Take(size)'
         if normalized_projections:

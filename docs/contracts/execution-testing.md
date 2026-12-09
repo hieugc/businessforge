@@ -14,6 +14,12 @@ Các chữ ký **đề xuất** là biên giữa các module, không phải API 
 - **Đề xuất:** `AsyncFlowMapper.Map(ValidatedGraph graph, PipelineLimits limits) → Result<AsyncPipelineNode[], Diagnostic[]>`; limits gồm số tác vụ đồng thời và ngân sách node/kết quả. Chỉ stage song song cho node độc lập; không chia sẻ DbContext giữa nhánh; gom kết quả theo node ID; propagate CancellationToken và chặn stage ghi sau lỗi/hủy. Node không có mapper trả `UNSUPPORTED_NODE`, không sinh mã placeholder.
 - **Nghiệm thu:** build mã sinh Release; chạy tuần tự/parallel từ Flow IR, đo concurrency, kiểm kết quả không đổi khi thứ tự hoàn thành đảo, không ghi sau lỗi/hủy.
 
+### Kiểm chứng runtime từ Business IR
+
+`AsyncFlowCompiler` lấy snapshot từ `ManifestCompiler`, dùng lại `ExecutionGraphValidator`, `IAsyncFlowMapper` và `AsyncPipelineExecutor`. `CompiledAsyncFlow` bind callable theo ID, version và contract trong scope do consumer cung cấp. Giữ phụ thuộc dữ liệu qua các điểm fork/join. Hàm `pure` độc lập được chạy song song, các read có thể dùng cùng DbContext chạy tuần tự. Runtime hỗ trợ Flow tuyến tính và fork/join, báo lỗi với `if`, `switch` và legacy preview.
+
+Không thêm package hay sửa generated output. Test `CompiledAsyncFlowTests` dùng manifest thư viện qua compiler thật, kiểm giới hạn song song, kết quả theo node ID, lỗi/hủy chặn ghi, callable thiếu và ngân sách kết quả. Bộ Release EX-02/03 đạt 16/16. Còn ghép vào đường sinh handler cho ứng dụng standalone.
+
 ## EX-04
 
 - **Đã triển khai:** `EnqueueAsync(JobScheduleRef schedule, DateTimeOffset fireTimeUtc, ScheduledJobPayload payload, CancellationToken ct) → Task<ContractResult<ScheduledJobId>>`; `ClaimAsync(WorkerId worker, TimeSpan lease, CancellationToken ct) → Task<JobClaim?>`; `RunAsync(JobClaim claim, CancellationToken ct) → Task<JobOutcome>`. Payload chứa workspace/project, handler ID/version và revision; claim mang `jobId, attempt, fence, leaseUntilUtc`; outcome `Completed | RetryScheduled(nextAtUtc) | DeadLetter(code)`.
@@ -71,6 +77,12 @@ missing handler. It does not apply migrations to the development database.
 - Dùng transport/generated client có kiểu; lấy credential theo scope lúc chạy, không lưu vào source/trace/fixture. Retry có giới hạn, chỉ khi idempotent hoặc operation hỗ trợ khóa chống trùng; ct hủy ngay, không chuyển thành lỗi retry. Dùng fixture hoặc fake HTTP khi kiểm thử, không gọi dịch vụ thật.
 - **Nghiệm thu:** operation/schema không khớp fail khi bind; kiểm timeout, 429, 5xx, circuit, credential vắng và thao tác không idempotent không retry.
 
+### Kiểm chứng client và resilience
+
+`ExternalClientEmitter` kiểm SHA-256 của JSON canonical, resolve đúng `operationId` trong OpenAPI 3.0 và dùng NSwag 14.7.1 sinh client C# và DTO. Slice hiện nhận schema JSON và một mã thành công cụ thể. Ownership phần sinh thuộc NSwag. Infrastructure dùng `HttpClientFactory` và `Microsoft.Extensions.Http.Resilience` 10.4.0. Logic BusinessForge giới hạn việc replay ghi qua giao kèo `x-businessforge-idempotency-key` và lấy credential theo invocation scope. Registry host cấu hình URL HTTPS và provider credential.
+
+`ExternalHttpOperationTests` đạt Release 6/6 với HTTP giả. Một client NSwag sinh trong thư mục tạm đã compile Release và trả DTO có kiểu sau một lần 503 và một lần thành công. Audit dependency đạt. Còn ghép binding vào đường sinh app và map lỗi giải mã của adapter cụ thể.
+
 ## EX-06
 
 - **Tái sử dụng:** [callable registry](../../src/BusinessForge.ModelGen/Binding/FeatureMethodRegistry.cs) và [rule binder](../../src/BusinessForge.ModelGen/Binding/RuleBinder.cs) làm nguồn signature và validation metadata; không đồng nhất chúng với DI runtime.
@@ -83,6 +95,12 @@ missing handler. It does not apply migrations to the development database.
 - **Đề xuất:** `IOutboxWriter.AppendAsync(OutboxEnvelope message, CancellationToken ct) → Task<AppendOutcome>` trong transaction nghiệp vụ của caller; `IOutboxDispatcher.DispatchAsync(OutboxClaim claim, CancellationToken ct) → Task<DispatchOutcome>`; `IInbox.TryRecordAsync(MessageId id, ConsumerId consumer, CancellationToken ct) → Task<bool>` dùng cùng transaction với hiệu ứng consumer.
 - Envelope gồm message ID ổn định, workspace/project, command key, event type/version, payload, trace/correlation IDs. Unique key tenant + command; cùng key khác payload là conflict. Dispatcher chỉ ghi sent sau ACK và fence hợp lệ; chấp nhận gửi lại, consumer dedup; log transition/attempt không lưu payload nhạy cảm.
 - **Nghiệm thu:** rollback không sinh outbox; request trùng không sinh event thứ hai; crash sau publish trước ACK dẫn tới redelivery nhưng chỉ một hiệu ứng consumer; assert trace và dead-letter.
+
+### Kiểm chứng outbox/inbox trên PostgreSQL
+
+`PostgresOutboxTransaction` dùng `DbTransaction` hiện có của producer hoặc consumer. PostgreSQL xử lý khóa unique theo scope và command, cùng inbox dedup theo scope, consumer và message ID. `PostgresOutboxDispatcher` claim bằng `FOR UPDATE SKIP LOCKED`, kiểm fence khi cập nhật và giữ nguyên message ID qua các lần giao. Trace activity mang message ID, trace/correlation ID và attempt. Dùng ADO.NET và Testcontainers PostgreSQL 4.10.0 đã có, vì cơ chế này cần dùng chung transaction nghiệp vụ và không yêu cầu thêm broker.
+
+`OutboxDeliveryTests` đạt Release 3/3 với PostgreSQL 17 tạm. Ca kiểm gồm rollback producer và inbox, ghi lặp đồng thời, hai worker tranh claim, mất ACK, trace và dead-letter. Migration SQL additive được tách riêng và chỉ áp dụng trong fixture. Còn ghép publisher và dispatcher vào host đã chọn.
 
 ## T-01
 
