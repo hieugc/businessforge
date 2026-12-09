@@ -56,6 +56,23 @@ internal sealed class ArchitectureConformanceValidator : IArchitectureConformanc
         return new("Passed", ReleaseProjects, SemanticRules);
     }
 
+    internal static Task<ArchitectureEvidence> ValidateStageAsync(string stageRoot, string planDigest)
+    {
+        var planPreview = new GenerationPlanPreview(
+            new GenerationPlan("1.0", "", "", "", "", "", "", [], [], [], [], [], []),
+            "{}",
+            planDigest);
+        var buildEvidence = new ReleaseBuildEvidence(
+            GateOutcome.Passed,
+            new Dictionary<string, GateOutcome> { ["App.slnx"] = GateOutcome.Passed },
+            []);
+        return new ArchitectureConformanceValidator().ValidateAsync(
+            planPreview,
+            new GenerationStaging(stageRoot),
+            buildEvidence,
+            CancellationToken.None);
+    }
+
     public Task<ArchitectureEvidence> ValidateAsync(
         GenerationPlanPreview plan,
         GenerationStaging stage,

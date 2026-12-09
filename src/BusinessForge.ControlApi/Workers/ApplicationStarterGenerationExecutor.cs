@@ -165,13 +165,13 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
         using var result = JsonDocument.Parse(await File.ReadAllTextAsync(resultPath, cancellationToken));
         var receipt = result.RootElement;
         var testStatus = tests.RootElement.GetProperty("status").GetString();
-        // The opt-in worker exports development starters, never production releases.
-        // A known test failure is not a verified starter, and NotRun is not a pass.
-        if (testStatus is not ("NotRun" or "Passed")
-            || (testStatus == "Passed" && (!tests.RootElement.GetProperty("executed").GetBoolean()
-                || tests.RootElement.GetProperty("passed").GetInt32() <= 0
-                || tests.RootElement.GetProperty("failed").GetInt32() != 0))
-            || receipt.GetProperty("tests").GetString() != testStatus
+        // The opt-in worker exports verified starters with executed passing tests.
+        // A known test failure or NotRun fails closed.
+        if (testStatus != "Passed"
+            || !tests.RootElement.GetProperty("executed").GetBoolean()
+            || tests.RootElement.GetProperty("passed").GetInt32() <= 0
+            || tests.RootElement.GetProperty("failed").GetInt32() != 0
+            || receipt.GetProperty("tests").GetString() != "Passed"
             || receipt.GetProperty("productionReady").GetBoolean()
             || receipt.GetProperty("status").GetString() != "StarterVerified"
             || receipt.GetProperty("releaseBuild").GetString() != "Passed"

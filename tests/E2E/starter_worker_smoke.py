@@ -68,7 +68,7 @@ def verify_archive(data, declared_digest, project, job):
             and result["profileId"] == job["architectureProfileId"]
             and result["profileVersion"] == job["architectureProfileVersion"]
             and result["toolchainDigest"] == job["toolchainSha256"], "Starter pin mismatch")
-    require(test_report["status"] == result["tests"] and result["tests"] in ("Passed", "NotRun")
+    require(test_report["status"] == result["tests"] and result["tests"] == "Passed"
             and result["productionReady"] is False, "Starter artifact incorrectly claims release readiness")
     return result
 

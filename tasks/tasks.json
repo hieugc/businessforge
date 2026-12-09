@@ -574,7 +574,7 @@
       "id": "BE-08",
       "phase": "P3",
       "title": "Migrate validator code generation to ModelGen C#",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BE-04"
       ],
@@ -649,7 +649,7 @@
       "id": "AR-04",
       "phase": "AR",
       "title": "Architecture conformance and generated-project validation",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "AR-02",
         "AR-03",
@@ -669,7 +669,7 @@
       "id": "AR-05",
       "phase": "AR",
       "title": "Connect application-generation pipeline to GenerationWorker",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "AR-03",
         "AR-04",
@@ -837,7 +837,7 @@
       "id": "ST-04",
       "phase": "P5",
       "title": "API and validation designer",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-07",
         "BE-03"
@@ -1313,7 +1313,7 @@
       "id": "C-06",
       "phase": "P9",
       "title": "Acceptance tests across CRM, Inventory, HRM and release",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "C-02",
         "T-06"

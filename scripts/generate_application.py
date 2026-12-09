@@ -15,7 +15,10 @@ import tempfile
 from pathlib import Path
 from execution_graph import ProcessRunner, validate_generation_plan
 from starter_adapter_registry import StarterAdapters, execute_starter_plan, verify_starter_ownership
-from starter_release_conformance import build_with_conformance
+from starter_release_conformance import (
+    build_with_conformance, emit_csharp_validation,
+    run_generated_domain_tests, validate_csharp_architecture
+)
 from frontend_generation import frontend, write_frontend_extension_bindings
 from stateless_workflow_emitter import STATELESS_VERSION
 from action_http_bindings import emit_action_web
@@ -79,7 +82,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
     from runtime_generation import (
         compile_queries, compile_details, emit_query_endpoints,
         compile_actions, emit_action_contracts,
-        emit_validation_code, emit_workflow_code
+        emit_workflow_code
     )
 
     sdk_config = SDK_CONFIG.read_text(encoding="utf-8")
@@ -237,7 +240,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
         def backend_adapter(context):
             projects = state["projects"]
             actions, action_skipped = compile_actions(ir)
-            validation = emit_validation_code(ir)
+            validation = emit_csharp_validation(run, GEN, temp, ir)
             workflows = emit_workflow_code(ir)
             if actions:
                 write(stage, "src/App.Application/Features/Actions/BusinessActionContracts.g.cs",
@@ -337,6 +340,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             })
             if architecture["status"] != "Passed":
                 raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))
+            validate_csharp_architecture(ROOT, GEN, stage, preview["digest"])
 
             architecture.update(status="Passed" if verify else "NotRun", structuralStatus="Passed", semanticAnalysis={"status": "NotRun"})
             write(stage, "README.md", "# Generated starter: " + project_id +
@@ -368,25 +372,20 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
                 }, indent=2) + "\n")
                 shutil.rmtree(frontend_path / "node_modules")
                 shutil.rmtree(frontend_path / "dist")
+            test_report = run_generated_domain_tests(run, ROOT, manifest, stage, temp, ir, verify=verify)
+            if verify:
                 for project in state["projects"].values():
                     for name in ("bin", "obj"):
                         path = project.parent / name
                         if path.is_dir():
                             shutil.rmtree(path)
             write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")
-            # No generated test project exists yet; report this gap explicitly instead of claiming tests passed.
-            write(stage, "reports/test-report.json", json.dumps({
-                "status": "NotRun",
-                "reason": "Generated test project and executable test adapter are not implemented.",
-                "executed": False,
-                "passed": 0,
-                "failed": 0
-            }, indent=2) + "\n")
+            write(stage, "reports/test-report.json", json.dumps(test_report, indent=2) + "\n")
             write(stage, "reports/generation-result.json", json.dumps({
                 "status": "StarterVerified" if verify else "GeneratedUnverified",
                 "releaseBuild": "Passed" if verify else "NotRun",
                 "architectureConformance": architecture["status"] if verify else "NotRun",
-                "tests": "NotRun",
+                "tests": test_report["status"],
                 "productionReady": False,
                 "projectId": project_id,
                 "planDigest": preview["digest"],

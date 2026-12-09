@@ -110,6 +110,7 @@ public sealed class ApplicationStarterExecutorTests
     [InlineData("plan", "Architecture report does not match")]
     [InlineData("release", "Starter development evidence")]
     [InlineData("failed-tests", "Starter development evidence")]
+    [InlineData("not-run", "Starter development evidence")]
     [InlineData("inconsistent-tests", "Starter development evidence")]
     [InlineData("unexecuted-tests", "Starter development evidence")]
     public async Task Worker_publishes_only_source_matching_its_plan_and_inventory(string? tamper, string? expectedError)
@@ -155,6 +156,60 @@ public sealed class ApplicationStarterExecutorTests
         finally { sandbox.Delete(recursive: true); }
     }
 
+    [Fact]
+    public async Task Real_crm_starter_execution_runs_generated_business_tests_and_produces_verified_zip()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var manifestPath = Path.Combine(repoRoot, "business", "projects", "crm.json");
+        var manifest = await File.ReadAllTextAsync(manifestPath);
+        var job = Job(manifest);
+        var profile = new ArchitectureProfileCatalog().Resolve(
+            ArchitectureProfileCatalog.SupportedProfileId, ArchitectureProfileCatalog.SupportedProfileVersion);
+        job.ArchitectureProfileId = profile.Id;
+        job.ArchitectureProfileVersion = profile.Version;
+        job.ArchitectureProfileSnapshot = profile.Snapshot;
+        job.ArchitectureProfileSha256 = profile.Sha256;
+        job.ToolchainSnapshot = profile.ToolchainSnapshot;
+        job.ToolchainSha256 = profile.ToolchainSha256;
+        var options = PinnedGenerationOptions.From(new ProjectSettings(), starterEnabled: true);
+        job.GenerationOptionsSnapshot = options.Snapshot;
+        job.GenerationOptionsSha256 = options.Sha256;
+
+        var artifactsDir = Directory.CreateTempSubdirectory("bf-ar05-real-");
+        try
+        {
+            var pythonPath = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+                .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+                .Select(dir => Path.Combine(dir, OperatingSystem.IsWindows() ? "python3.exe" : "python3"))
+                .FirstOrDefault(File.Exists) ?? "/usr/bin/python3";
+            var store = new GenerationArtifactStore(artifactsDir.FullName);
+            IGenerationExecutor executor = new ApplicationStarterGenerationExecutor(
+                store, repoRoot, pythonPath);
+            var outputs = await executor.GenerateAsync(job, default);
+            var zipArtifact = Assert.Single(outputs, o => o.Kind == "starter-source");
+            var testArtifact = Assert.Single(outputs, o => o.Kind == "test-report");
+            var testVerified = await store.OpenVerifiedReadAsync(job.WorkspaceId, new GenerationArtifact
+            {
+                JobId = job.Id, Kind = testArtifact.Kind, RelativePath = testArtifact.RelativePath,
+                Sha256 = testArtifact.Sha256, SizeBytes = testArtifact.SizeBytes
+            }, default);
+            await using var testStream = testVerified.Content;
+            using var testDoc = await JsonDocument.ParseAsync(testStream);
+            Assert.Equal("Passed", testDoc.RootElement.GetProperty("status").GetString());
+            Assert.True(testDoc.RootElement.GetProperty("executed").GetBoolean());
+            Assert.True(testDoc.RootElement.GetProperty("passed").GetInt32() > 0);
+            Assert.Equal(0, testDoc.RootElement.GetProperty("failed").GetInt32());
+            var zipVerified = await store.OpenVerifiedReadAsync(job.WorkspaceId, new GenerationArtifact
+            {
+                JobId = job.Id, Kind = zipArtifact.Kind, RelativePath = zipArtifact.RelativePath,
+                Sha256 = zipArtifact.Sha256, SizeBytes = zipArtifact.SizeBytes
+            }, default);
+            await using var zipStream = zipVerified.Content;
+            Assert.True(zipStream.Length > 0);
+        }
+        finally { artifactsDir.Delete(recursive: true); }
+    }
+
     private static void CreateStarterFixture(string root, GenerationJob job, string? tamper)
     {
         Directory.CreateDirectory(Path.Combine(root, "scripts"));
@@ -191,15 +246,16 @@ public sealed class ApplicationStarterExecutorTests
             ["reports/test-report.json"] = tamper switch
             {
                 "failed-tests" => """{"status":"Failed"}""",
+                "not-run" => """{"status":"NotRun","executed":false,"passed":0,"failed":0}""",
                 "unexecuted-tests" => """{"status":"Passed","executed":false,"passed":0,"failed":0}""",
-                _ => """{"status":"NotRun"}"""
+                _ => """{"status":"Passed","executed":true,"passed":2,"failed":0}"""
             },
             ["reports/generation-result.json"] = JsonSerializer.Serialize(new
             {
                 status = "StarterVerified",
                 releaseBuild = "Passed",
                 architectureConformance = "Passed",
-                tests = tamper is "inconsistent-tests" or "unexecuted-tests" ? "Passed" : "NotRun",
+                tests = tamper is "not-run" or "inconsistent-tests" ? "NotRun" : "Passed",
                 productionReady = tamper == "release",
                 projectId = job.ProjectId,
                 planDigest = digest,
