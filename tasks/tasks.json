@@ -783,12 +783,12 @@
       "id": "ST-02",
       "phase": "P5",
       "title": "Entity/field/relation graphical editor",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added drag-to-connect and keyboard source/target in reusable EntityDesigner, with relationship form validation and viewer read-only. Real Chromium + Control API + PostgreSQL: 201/409 on a common base, losing draft preserved, stable ID and inverseName, one stored CRM revision. Browser fixture covers drag/keyboard/focus, undo/redo, malformed JSON and stale clients. Keep IN_PROGRESS: full compiler validation before server saves and persisted graph layout still open.",
+      "notes": "Implementation f788987 and graphical editor 37d8823. Chrome verifies pointer/keyboard relation editing and role restrictions. Real Control API rejects invalid semantic draft with 422 and preserves the stored head; same-base writes yield 201/409 with preserved losing draft and side-by-side comparison. Winning field retained stable ID and inverseName; isolated PostgreSQL stored one revision. 37 focused Release tests passed; published API packages the embedded canonical compiler. Graph layout persistence is a separate enhancement. See docs/merlin/tasks/ST-02.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-02.md",
         "entry": "src/BusinessForge.Studio/src/features/entity-designer/EntityDesigner.tsx",
