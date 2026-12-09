@@ -273,7 +273,7 @@ request chạy đua chỉ có một lần đổi state.
 
 [inventory/carry-forward](../../scripts/generation_artifacts.py).
 Sinh revision vào thư mục mới bằng generator chính thức. Nếu đã có bản
-đang dùng, truyền `--previous <output-root>/<project>` để generator mang
+đang dùng, truyền `--previous-source <output-root>/<project>` để generator mang
 theo mã `Custom/` và ghi SHA-256 của các byte đó vào biên nhận nguồn.
 
 1. `BusinessForge.Cli diff-starter <project> <generated-root> <output-root> <plan-root>`
@@ -337,8 +337,12 @@ lỗi/cancel không publish; metacharacter vẫn là argv literal.
 `scripts/generate_application.py` gọi registry trực tiếp với bảy adapter.
 `python3 tests/Integration/starter_adapter_registry_smoke.py` chạy hai lần
 Inventory Release qua đường chính thức, đối chiếu thứ tự, SHA-256 cây
-source và output khai báo. Chưa bao phủ kiểm toàn cây theo ownership cho
-mọi biến thể starter; không báo AR-03 đã nghiệm thu đủ.
+source và output khai báo. Trước khi công bố, toàn bộ cây staging phải
+khớp các output đã khai báo (kể cả output tùy chọn theo biến thể) hoặc
+danh sách file Custom đã mang qua từ bản trước. File lạ hoặc đường dẫn
+trùng khi không phân biệt hoa thường chặn publish; không đổi cây đang dùng.
+Biên nhận của các bước đại diện cho thời điểm adapter hoàn thành; source
+inventory là SHA-256 cuối sau khi các bước đã bổ sung project references.
 
 ## AR-04
 

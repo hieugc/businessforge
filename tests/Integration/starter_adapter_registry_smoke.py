@@ -7,11 +7,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from generate_application import generate
+from generate_application import frontend, generate
 from generation_artifacts import INVENTORY_PATH, verify_inventory
 
 
@@ -28,7 +29,6 @@ class StarterAdapterRegistrySmoke(unittest.TestCase):
             first_inventory = self.read_json(first / INVENTORY_PATH)
             self.assertEqual(self.read_json(second / INVENTORY_PATH), first_inventory)
             for path in (first, second):
-                # The inventory verifies the final tree. It is not an adapter ownership classifier.
                 self.assertEqual(verify_inventory(path, first_inventory), [])
                 architecture = self.read_json(path / "reports/architecture-report.json")
                 self.assertEqual(architecture["status"], "Passed")
@@ -48,6 +48,7 @@ class StarterAdapterRegistrySmoke(unittest.TestCase):
             self.assertEqual(first_steps, second_steps)
             plan = self.read_json(first / "generation-plan.json")["plan"]
             outputs = {output["relativePath"]: output for output in plan["outputs"]}
+            self.assertLessEqual(set(first_inventory["files"]), outputs.keys())
             for receipt in first_steps:
                 step_id = receipt["stepId"]
                 verified = receipt["result"]["verifiedOutputs"]
@@ -67,6 +68,22 @@ class StarterAdapterRegistrySmoke(unittest.TestCase):
                 payload = (first / file["relativePath"]).read_bytes()
                 self.assertEqual(file["sha256"], hashlib.sha256(payload).hexdigest())
                 self.assertEqual(file["sizeBytes"], len(payload))
+
+    def test_undeclared_adapter_output_stops_official_publication(self):
+        manifest = ROOT / "business/projects/inventory.json"
+
+        def emit_extra(stage, *args, **kwargs):
+            frontend(stage, *args, **kwargs)
+            (stage / "reports/unplanned.json").write_text("{}", encoding="utf-8")
+
+        with tempfile.TemporaryDirectory(prefix="bf-undeclared-starter-") as directory:
+            target = Path(directory).resolve() / "blocked"
+            receipts = []
+            with patch("generate_application.frontend", side_effect=emit_extra):
+                with self.assertRaisesRegex(ValueError, r"Undeclared starter output: reports/unplanned.json"):
+                    generate(manifest, target, step_receipts=receipts)
+            self.assertFalse(target.exists())
+            self.assertEqual(receipts, [])
 
     @staticmethod
     def read_json(path):

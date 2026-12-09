@@ -6,7 +6,7 @@ from pathlib import Path
 from threading import Event
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from starter_adapter_registry import StarterAdapters, execute_starter_plan
+from starter_adapter_registry import StarterAdapters, execute_starter_plan, verify_starter_ownership
 
 
 class StarterAdapterRegistryTests(unittest.TestCase):
@@ -94,6 +94,19 @@ class StarterAdapterRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Symlink"):
             self.execute(scaffold=link)
         self.assertEqual(self.calls, ["scaffold"])
+
+    def test_publish_rejects_unclaimed_outputs_and_does_not_infer_custom(self):
+        self.execute()
+        path = "src/App.Application/Custom/Team.cs"
+        custom = self.root / path
+        custom.parent.mkdir(parents=True)
+        custom.write_text("developer source", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Undeclared starter output"):
+            verify_starter_ownership(self.plan, self.root)
+        verify_starter_ownership(self.plan, self.root, [path])
+        self.plan["outputs"].append({"relativePath": path, "generatorId": "models", "owner": "Generated"})
+        with self.assertRaisesRegex(ValueError, "Carried custom source"):
+            verify_starter_ownership(self.plan, self.root, [path])
 
     def execute(self, *, profile=None, toolchain=None, scaffold=None):
         return execute_starter_plan(self.plan, self.root, profile=profile or self.PROFILE,

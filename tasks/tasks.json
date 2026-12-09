@@ -629,7 +629,7 @@
       "id": "AR-03",
       "phase": "AR",
       "title": "OSS-first generator adapter registry and orchestration",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "AR-02",
         "BE-01",

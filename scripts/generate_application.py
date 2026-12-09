@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from execution_graph import ProcessRunner, validate_generation_plan
-from starter_adapter_registry import StarterAdapters, execute_starter_plan
+from starter_adapter_registry import StarterAdapters, execute_starter_plan, verify_starter_ownership
 from starter_release_conformance import build_with_conformance
 from frontend_generation import frontend, write_frontend_extension_bindings
 from stateless_workflow_emitter import STATELESS_VERSION
@@ -324,8 +324,8 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             return {"projectId": project_id}
 
         def verify_adapter(context):
-            if previous is not None:
-                carry_custom_source(previous, stage, project_id)
+            carried = carry_custom_source(previous, stage, project_id) if previous is not None else ()
+            state["carriedCustom"] = carried
             frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
             write_frontend_extension_bindings(stage, frontend_root, verify)
             architecture = check_layout(stage, state["projects"], plan["projectReferences"])
@@ -401,6 +401,8 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
         receipts = execute_starter_plan(plan, stage, profile=json.loads(profile_snapshot), toolchain=TOOLCHAIN_SNAPSHOT,
             adapters=StarterAdapters(scaffold_adapter, models_adapter, database_adapter, backend_adapter,
                                      frontend_adapter, inspection_adapter, verify_adapter))
+
+        verify_starter_ownership(plan, stage, state["carriedCustom"])
 
         # Claim an absent destination before publication; never replace pre-existing files.
         target.mkdir()

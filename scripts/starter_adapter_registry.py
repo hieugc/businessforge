@@ -106,3 +106,24 @@ def _verified_adapter(adapter, outputs, cancelled):
 def _check_cancelled(cancelled):
     if cancelled is not None and cancelled.is_set():
         raise InterruptedError("Generation cancelled before publication")
+
+
+def verify_starter_ownership(plan, workspace, carried_custom=()):
+    """Partition the published tree into predeclared output and proven carry-forward."""
+    from generation_artifacts import INVENTORY_PATH, inventory, is_custom_source
+
+    files = set(inventory(workspace)["files"])
+    if (workspace / INVENTORY_PATH).is_file():
+        files.add(INVENTORY_PATH)
+    declared = {entry["relativePath"] for entry in plan["outputs"] if entry["owner"] == "Generated"}
+    carried = set(carried_custom)
+    # A generated path cannot also be carried as developer-owned, even on a
+    # case-insensitive filesystem. Reject ambiguous spellings on all platforms.
+    if len({path.casefold() for path in files}) != len(files):
+        raise ValueError("Starter output ownership is ambiguous across path casing")
+    if (not carried <= files or any(not is_custom_source(path) for path in carried)
+            or {path.casefold() for path in carried} & {path.casefold() for path in declared}):
+        raise ValueError("Carried custom source does not agree with the generation plan")
+    unknown = files - declared - carried
+    if unknown:
+        raise ValueError("Undeclared starter output: " + ", ".join(sorted(unknown)))

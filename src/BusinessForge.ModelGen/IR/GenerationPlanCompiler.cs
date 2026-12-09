@@ -185,6 +185,21 @@ internal static class GenerationPlanCompiler
             Output("architecture-profile.json", "Generated", "bootstrap", "Json", true),
             Output("toolchain.lock", "Generated", "bootstrap", "Text", true)
         };
+        // Optional scaffold and feature outputs are declared before any adapter runs.
+        outputs = outputs.Concat(new[]
+        {
+            Output("src/App.Web/appsettings.json", "Generated", "scaffold", "Json", false),
+            Output("src/App.Web/appsettings.Development.json", "Generated", "scaffold", "Json", false),
+            Output("src/App.Web/CrmLeadCrudEndpoints.g.cs", "Generated", "backend", "CSharp", false),
+            Output("src/App.Application/Projections/NormalizedReadProjection.g.cs", "Generated", "backend", "CSharp", false),
+            Output("frontend/src/generated/creates.ts", "Generated", "frontend", "TypeScript", false),
+            Output("frontend/src/CreateForm.tsx", "Generated", "frontend", "TypeScript", false),
+            Output("frontend/src/EditForm.tsx", "Generated", "frontend", "TypeScript", false),
+        }).Concat(projects.Where(project => project.ProjectKind is "Library" or "Web")
+            .Select(project => Output(project.RelativeRoot + "/packages.lock.json", "Generated", "verify", "Json", false)))
+          .Concat(ir.Workflows.Select(workflow => Output(
+              $"src/App.Domain/Workflows/{char.ToUpperInvariant(workflow.Name[0])}{workflow.Name[1..]}.g.cs",
+              "Generated", "backend", "CSharp", false))).ToArray();
         if (ir.BusinessFlows is { Count: > 0 })
             outputs = outputs.Concat(StandaloneAsyncFlowEmitter.OutputFiles.Select(file =>
                 Output(file.Path, "Generated", "backend", file.Kind, true))).ToArray();
