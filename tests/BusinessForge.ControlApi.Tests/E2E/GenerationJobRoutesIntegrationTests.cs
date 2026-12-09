@@ -19,7 +19,7 @@ using Testcontainers.PostgreSql;
 
 namespace BusinessForge.ControlApi.Tests.E2E;
 
-public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
+public sealed partial class GenerationJobRoutesIntegrationTests : IAsyncLifetime
 {
     private const string Secret = "generation-route-test-secret-key-at-least-32-chars";
     private readonly string? _previousJwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET");

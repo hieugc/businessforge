@@ -90,6 +90,28 @@ async function main(){
     assert.equal((await approval).status(),200);
     await review.getByText('Đã duyệt revision '+stored.id,{exact:true}).waitFor();
     assert.equal(await approve.isDisabled(),true);
+    await reader.getByRole('button',{name:'Rule tests',exact:true}).click();
+    const designer=reader.getByRole('region',{name:'Rule test cases',exact:true});
+    await designer.getByLabel('Mã test case').fill('converted-assignment-browser');
+    const saveCase=designer.getByRole('button',{name:'Lưu test case',exact:true});
+    const runCase=designer.getByRole('button',{name:'Chạy case đã lưu',exact:true});
+    assert.equal(await runCase.isDisabled(),true);
+    await designer.getByLabel('Case JSON').fill('{');
+    await saveCase.click();
+    await designer.getByRole('alert').waitFor();
+    assert.equal(await designer.getByRole('alert').evaluate(el=>el===document.activeElement),true);
+    await designer.getByLabel('Case JSON').fill(JSON.stringify({
+      featureId:'CRM.LEADS.ASSIGN',workflowId:'CRM.LEADS.LIFECYCLE',ruleIds:[],fixtureRefs:[],
+      given:'Converted',input:{'lead-id':'11111111-1111-4111-8111-111111111111','owner-id':'22222222-2222-4222-8222-222222222222'},
+      expected:{state:'Converted',errorCode:'LEAD_TERMINAL'},
+    }));
+    await saveCase.click();
+    await designer.getByText(/Đã nạp case converted-assignment-browser/).waitFor();
+    assert.equal(await designer.getByText('Kết quả: passed',{exact:true}).count(),0);
+    await designer.getByLabel('Case JSON').fill('{}'); // Running never uses unsaved edits.
+    await runCase.click();
+    await designer.getByText('Kết quả: passed',{exact:true}).waitFor();
+    assert.match(await designer.locator('pre').innerText(),/LEAD_TERMINAL/);
     console.log('PASS: two Studio contexts against real Control API, HTTP 422/201/409, stable ID and inverseName, loser draft retained and compared.');
   }finally{
     if(browser)await browser.close();

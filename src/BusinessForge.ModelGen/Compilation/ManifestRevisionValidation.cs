@@ -9,7 +9,7 @@ public sealed record ManifestRevisionDiagnostic(string Code, string Path, string
 
 internal sealed record ManifestRevisionAnalysis(
     IReadOnlyList<PermissionMatrix> Permissions, IReadOnlyList<ManifestRevisionDiagnostic> Diagnostics,
-    string? ExecutableIrDigest = null)
+    BusinessIrSnapshot? ExecutableSnapshot = null)
 {
     internal static ManifestRevisionAnalysis Reject(params ManifestRevisionDiagnostic[] diagnostics) =>
         new([], diagnostics);
@@ -38,7 +38,7 @@ public static class ManifestRevisionValidation
     /// </summary>
     public static async Task<string?> ReadExecutableDigestAsync(
         string projectId, string canonicalSnapshot, CancellationToken cancellationToken = default) =>
-        (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken)).ExecutableIrDigest;
+        (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken)).ExecutableSnapshot?.Digest;
 
     internal static async Task<ManifestRevisionAnalysis> AnalyzeAsync(
         string projectId, string canonicalSnapshot, CancellationToken cancellationToken)
@@ -109,7 +109,7 @@ public static class ManifestRevisionValidation
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return new ManifestRevisionAnalysis(snapshot.Ir.Permissions, [], directCompilerIdentity ? snapshot.Digest : null);
+        return new ManifestRevisionAnalysis(snapshot.Ir.Permissions, [], directCompilerIdentity ? snapshot : null);
     }
 
     private static async Task<JsonSchema> LoadEmbeddedSchemaAsync()

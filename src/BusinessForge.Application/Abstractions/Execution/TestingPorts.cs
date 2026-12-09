@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace BusinessForge.Application.Abstractions.Execution;
 
@@ -17,10 +18,17 @@ public sealed record ScenarioDraft(
     JsonElement Input,
     JsonElement Expected,
     IReadOnlyList<string> FixtureRefs,
-    string Profile);
+    string Profile,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorkflowId = null);
 
 public sealed record VersionedAcceptanceCase(
     ScenarioDraft Draft, RevisionIdentity Revision, long Version, string IrDigest);
+
+public interface IAcceptanceCaseReader
+{
+    Task<ContractResult<VersionedAcceptanceCase>> FindAsync(
+        WorkspaceProject project, Guid revisionId, string caseId, CancellationToken cancellationToken);
+}
 
 // Tasks: T-04
 public interface IJourneyFixture

@@ -11,6 +11,7 @@ using System.Text.Json;
 using BusinessForge.ControlApi.Auth.Authorization;
 using BusinessForge.ControlApi.Auth.Configuration;
 using BusinessForge.ControlApi.Auth.Endpoints;
+using BusinessForge.ControlApi.Endpoints;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.Infrastructure.Persistence.Projects;
@@ -172,6 +173,8 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddScoped<GenerationJobRegistry>();
     builder.Services.AddScoped<ProjectRevisionStore>();
     builder.Services.AddScoped<IAcceptanceRevisionResolver, StoredAcceptanceRevisionResolver>();
+    builder.Services.AddScoped<AcceptanceCaseService>();
+    builder.Services.AddSingleton(new AcceptanceCaseDirectory(Path.Combine(workspaceRoot, ".businessforge", "acceptance-cases")));
     builder.Services.AddScoped<IRevisionApprovalWriter, ProjectRevisionApprovalStore>();
     builder.Services.AddSingleton<IRevisionPermissionReader, ModelGenRevisionPermissionReader>();
     builder.Services.AddSingleton<IProjectRevisionValidator, ModelGenProjectRevisionValidator>();

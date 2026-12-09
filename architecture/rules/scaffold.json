@@ -118,7 +118,8 @@
     "business-definition": [
       "entity-designer",
       "generation",
-      "review"
+      "review",
+      "testing"
     ]
   },
   "httpRoutes": [
@@ -173,6 +174,18 @@
     [
       "GET",
       "/api/projects/{projectId}/revisions/{revisionId:guid}/permission-review"
+    ],
+    [
+      "PUT",
+      "/api/projects/{projectId}/revisions/{revisionId:guid}/acceptance-cases/{caseId}"
+    ],
+    [
+      "GET",
+      "/api/projects/{projectId}/revisions/{revisionId:guid}/acceptance-cases/{caseId}"
+    ],
+    [
+      "POST",
+      "/api/projects/{projectId}/revisions/{revisionId:guid}/acceptance-cases/{caseId}/run"
     ],
     [
       "POST",

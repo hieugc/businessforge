@@ -21,7 +21,7 @@ public interface IAcceptanceRevisionResolver
 public sealed partial class FileAcceptanceCaseStore(
     string rootDirectory,
     Guid authorizedWorkspaceId,
-    IAcceptanceRevisionResolver revisions) : IAcceptanceCaseStore
+    IAcceptanceRevisionResolver revisions) : IAcceptanceCaseStore, IAcceptanceCaseReader
 {
     private const int MaxBytes = 64 * 1024;
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -39,9 +39,10 @@ public sealed partial class FileAcceptanceCaseStore(
         if (authorizedWorkspaceId == Guid.Empty || project.WorkspaceId != authorizedWorkspaceId)
             return Failure(ContractStatus.Forbidden, "CASE_WORKSPACE_FORBIDDEN", "Workspace does not match the authorized scope.");
         if (expectedRevision.RevisionId == Guid.Empty || !IsDigest(expectedRevision.ManifestSha256) ||
-            !SafeProjectId().IsMatch(project.ProjectId) || project.ProjectId.EndsWith('-') || !SafeCaseId().IsMatch(draft.CaseId) ||
+            !SafeIdentity(project, draft.CaseId) ||
             !IsToken(draft.FeatureId) || !IsToken(draft.Profile) ||
-            !IsUniqueList(draft.RuleIds) || !IsUniqueList(draft.FixtureRefs))
+            !IsUniqueList(draft.RuleIds) || !IsUniqueList(draft.FixtureRefs) ||
+            (draft.WorkflowId is not null && !IsToken(draft.WorkflowId)))
             return Failure(ContractStatus.Rejected, "INVALID_CASE_IDENTITY", "Case, revision or reference is invalid.");
 
         ScenarioDraft normalized;
@@ -80,10 +81,9 @@ public sealed partial class FileAcceptanceCaseStore(
                 return Failure(ContractStatus.Rejected, "CASE_TOO_LARGE", "The stored case exceeds 64 KiB.");
 
             cancellationToken.ThrowIfCancellationRequested();
-            var directory = Path.Combine(_root, project.WorkspaceId.ToString("N"), project.ProjectId,
-                pin.Revision.RevisionId.ToString("N"));
-            Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, draft.CaseId + ".json");
+            var path = CasePath(project, pin.Revision.RevisionId, draft.CaseId);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var directory = Path.GetDirectoryName(path)!;
             var gatePath = path + ".lock";
             await using var gate = await AcquireAsync(gatePath, cancellationToken);
             if (gate is null)
@@ -120,6 +120,43 @@ public sealed partial class FileAcceptanceCaseStore(
             return Failure(ContractStatus.Unavailable, "CASE_STORE_UNAVAILABLE", "The case storage operation failed.");
         }
     }
+
+    public async Task<ContractResult<VersionedAcceptanceCase>> FindAsync(
+        WorkspaceProject project, Guid revisionId, string caseId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (authorizedWorkspaceId == Guid.Empty || project.WorkspaceId != authorizedWorkspaceId)
+            return Failure(ContractStatus.Forbidden, "CASE_WORKSPACE_FORBIDDEN", "Workspace does not match the authorized scope.");
+        if (revisionId == Guid.Empty || !SafeIdentity(project, caseId))
+            return Failure(ContractStatus.Rejected, "INVALID_CASE_IDENTITY", "Case or revision identity is invalid.");
+
+        var path = CasePath(project, revisionId, caseId);
+        try
+        {
+            var bytes = await ReadBoundedAsync(path, cancellationToken);
+            var saved = JsonSerializer.Deserialize<VersionedAcceptanceCase>(bytes, JsonOptions);
+            if (saved?.Draft is not null && saved.Draft.CaseId == caseId && saved.Revision?.Project == project &&
+                saved.Revision.RevisionId == revisionId && saved.Version == 1 &&
+                IsDigest(saved.Revision.ManifestSha256) && IsDigest(saved.IrDigest))
+                return Success(saved);
+            return Failure(ContractStatus.Unavailable, "CASE_STORE_INVALID", "Stored case failed its identity check.");
+        }
+        catch (IOException exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return Failure(ContractStatus.NotFound, "CASE_NOT_FOUND", "The scoped case was not found.");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return Failure(ContractStatus.Unavailable, "CASE_STORE_UNAVAILABLE", "The stored case could not be read.");
+        }
+    }
+
+    private string CasePath(WorkspaceProject project, Guid revisionId, string caseId) =>
+        Path.Combine(_root, project.WorkspaceId.ToString("N"), project.ProjectId, revisionId.ToString("N"), caseId + ".json");
+
+    private static bool SafeIdentity(WorkspaceProject project, string? caseId) =>
+        project.ProjectId is { } projectId && caseId is not null &&
+        SafeProjectId().IsMatch(projectId) && !projectId.EndsWith('-') && SafeCaseId().IsMatch(caseId);
 
     private static async Task<FileStream?> AcquireAsync(string path, CancellationToken cancellationToken)
     {
@@ -193,10 +230,10 @@ public sealed partial class FileAcceptanceCaseStore(
         }
     }
 
-    private static bool IsDigest(string digest) => digest.Length == 64 && digest.All(Uri.IsHexDigit);
-    private static bool IsToken(string token) => token.Length is > 0 and <= 128 && !string.IsNullOrWhiteSpace(token);
-    private static bool IsUniqueList(IReadOnlyList<string> values) =>
-        values.Count <= 256 && values.All(IsToken) && values.Distinct(StringComparer.Ordinal).Count() == values.Count;
+    private static bool IsDigest(string? digest) => digest is { Length: 64 } && digest.All(Uri.IsHexDigit);
+    private static bool IsToken(string? token) => token is { Length: > 0 and <= 128 } && !string.IsNullOrWhiteSpace(token);
+    private static bool IsUniqueList(IReadOnlyList<string>? values) =>
+        values is { Count: <= 256 } && values.All(IsToken) && values.Distinct(StringComparer.Ordinal).Count() == values.Count;
 
     private static ContractResult<VersionedAcceptanceCase> Success(VersionedAcceptanceCase saved) =>
         new(ContractStatus.Success, saved, []);

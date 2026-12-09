@@ -7,12 +7,13 @@ import {useProjectDraft} from './useProjectDraft';
 import {RevisionComparison} from './RevisionComparison';
 import {PermissionDiff} from '../review/PermissionDiff';
 import {StoredRevisionReview} from '../review/StoredRevisionReview';
+import {ScenarioDesigner} from '../testing/ScenarioDesigner';
 import {compareDeclaredPermissions} from '../review/permission-diff';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut
 }:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void}) {
-  const [tab,setTab]=useState<'model'|'json'|'features'>('model');
+  const [tab,setTab]=useState<'model'|'json'|'features'|'testing'>('model');
   const {
     manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
@@ -31,6 +32,7 @@ export function ProjectWorkbench({
         <div className="tabs" role="tablist" aria-label="Project designer">
           <button className={tab==='model'?'tab active':'tab'} onClick={()=>setTab('model')}>Data model</button>
           <button className={tab==='features'?'tab active':'tab'} onClick={()=>setTab('features')}>Features & rules</button>
+          {canEdit&&<button className={tab==='testing'?'tab active':'tab'} onClick={()=>setTab('testing')}>Rule tests</button>}
           <button className={tab==='json'?'tab active':'tab'} onClick={()=>setTab('json')}>JSON source</button>
         </div>
         <div className="revision-meta"><span>Revision: {manifest.revisionId??'Uncommitted'}</span><span>SHA: {manifest.digest.slice(0,12)}…</span></div>
@@ -53,6 +55,10 @@ export function ProjectWorkbench({
         <StoredRevisionReview key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
           session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest}
           onSignOut={onSignOut} />}
+      {tab==='testing'&&canEdit&&(manifest.revisionId&&!isDirty?
+        <ScenarioDesigner key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
+          session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest} onSignOut={onSignOut} />:
+        <p>Lưu Business Definition trước khi tạo test case.</p>)}
       {tab==='json'&&<section className="panel designer-panel">
         <label>Canonical Business Definition<textarea className="json-editor" spellCheck={false} value={draft} readOnly={!canEdit} onChange={e=>recordDraft(e.target.value)} /></label>
         <StatusMessage kind="error" message={parseError} />

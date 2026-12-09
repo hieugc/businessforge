@@ -1,3 +1,4 @@
+import type {CaseDraft,CaseRun,SavedCase} from './contracts/acceptance-cases';
 import type {ApprovalReceipt,ApprovalRequest,StoredPermissionReview} from './contracts/studio-authoring';
 
 export type Project = { id: string; name: string; description: string; entityCount: number; file: string };
@@ -109,4 +110,22 @@ export async function artifactDownload(token:string,jobId:string,artifactId:stri
   const response=await fetcher(artifactPath(jobId,artifactId),{signal,redirect:'error',cache:'no-store',headers:{authorization:'Bearer '+token}});
   if(!response.ok) throw new ApiError(response.status,'HTTP '+response.status);
   return response.blob();
+}
+
+function casePath(projectId:string,revisionId:string,caseId:string){
+  if(!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(caseId))throw new Error('Mã case không hợp lệ.');
+  return '/api/projects/'+projectSlug(projectId)+'/revisions/'+guid(revisionId)+'/acceptance-cases/'+caseId;
+}
+export function loadCase(token:string,projectId:string,revisionId:string,caseId:string,signal:AbortSignal):Promise<SavedCase>{
+  return request(casePath(projectId,revisionId,caseId),{signal,redirect:'error'},token,fetch);
+}
+export function saveCase(token:string,projectId:string,revisionId:string,manifestSha256:string,draft:CaseDraft,signal:AbortSignal):Promise<SavedCase>{
+  return request(casePath(projectId,revisionId,draft.caseId),{
+    method:'PUT',signal,redirect:'error',body:JSON.stringify({manifestSha256,draft}),
+  },token,fetch);
+}
+export function runCase(token:string,projectId:string,revisionId:string,caseId:string,fixtures:Record<string,unknown>,signal:AbortSignal):Promise<CaseRun>{
+  return request(casePath(projectId,revisionId,caseId)+'/run',{
+    method:'POST',signal,redirect:'error',body:JSON.stringify({fixtures}),
+  },token,fetch);
 }
