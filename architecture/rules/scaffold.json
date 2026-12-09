@@ -68,7 +68,8 @@
       "Unit",
       "Integration",
       "Contract",
-      "Architecture",
+      "BusinessForge.Engine.Tests",
+      "BusinessForge.ControlApi.Tests",
       "E2E"
     ],
     "architecture": [
