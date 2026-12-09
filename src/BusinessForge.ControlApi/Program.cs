@@ -14,6 +14,7 @@ using BusinessForge.ControlApi.Auth.Endpoints;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.Infrastructure.Persistence.Projects;
+using BusinessForge.Infrastructure.Persistence.Testing;
 using BusinessForge.Infrastructure.Persistence.Projects.Migrations;
 using BusinessForge.ControlApi.Persistence;
 using BusinessForge.ControlApi.Workers;
@@ -170,6 +171,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
     builder.Services.AddScoped<GenerationJobRegistry>();
     builder.Services.AddScoped<ProjectRevisionStore>();
+    builder.Services.AddScoped<IAcceptanceRevisionResolver, StoredAcceptanceRevisionResolver>();
     builder.Services.AddScoped<IRevisionApprovalWriter, ProjectRevisionApprovalStore>();
     builder.Services.AddSingleton<IRevisionPermissionReader, ModelGenRevisionPermissionReader>();
     builder.Services.AddSingleton<IProjectRevisionValidator, ModelGenProjectRevisionValidator>();

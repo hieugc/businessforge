@@ -6,7 +6,7 @@ using BusinessForge.Application.Abstractions.Execution;
 namespace BusinessForge.Infrastructure.Persistence.Testing;
 
 /// <summary>Identity and IR digest read from a trusted, exact stored project revision.</summary>
-public sealed record AcceptanceRevisionPin(RevisionIdentity Revision, string IrDigest);
+public sealed record AcceptanceRevisionPin(RevisionIdentity Revision, string? IrDigest);
 
 public interface IAcceptanceRevisionResolver
 {
@@ -67,14 +67,14 @@ public sealed partial class FileAcceptanceCaseStore(
             if (pin is null)
                 return Failure(ContractStatus.NotFound, "CASE_REVISION_NOT_FOUND", "The scoped project revision was not found.");
             if (pin.Revision.Project != project || pin.Revision.RevisionId != expectedRevision.RevisionId ||
-                !IsDigest(pin.Revision.ManifestSha256) || !IsDigest(pin.IrDigest))
+                !IsDigest(pin.Revision.ManifestSha256) || pin.IrDigest is not { } irDigest || !IsDigest(irDigest))
                 return Failure(ContractStatus.Unavailable, "CASE_REVISION_UNVERIFIED", "The exact stored revision could not be verified.");
             if (!string.Equals(pin.Revision.ManifestSha256, expectedRevision.ManifestSha256, StringComparison.OrdinalIgnoreCase))
                 return Failure(ContractStatus.Conflict, "CASE_REVISION_DIGEST_CONFLICT", "The stored manifest digest differs.");
 
             var saved = new VersionedAcceptanceCase(normalized,
                 pin.Revision with { ManifestSha256 = pin.Revision.ManifestSha256.ToLowerInvariant() },
-                1, pin.IrDigest.ToLowerInvariant());
+                1, irDigest.ToLowerInvariant());
             var bytes = JsonSerializer.SerializeToUtf8Bytes(saved, JsonOptions);
             if (bytes.Length > MaxBytes)
                 return Failure(ContractStatus.Rejected, "CASE_TOO_LARGE", "The stored case exceeds 64 KiB.");

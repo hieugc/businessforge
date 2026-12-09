@@ -8,7 +8,8 @@ namespace BusinessForge.ModelGen.Compilation;
 public sealed record ManifestRevisionDiagnostic(string Code, string Path, string Message);
 
 internal sealed record ManifestRevisionAnalysis(
-    IReadOnlyList<PermissionMatrix> Permissions, IReadOnlyList<ManifestRevisionDiagnostic> Diagnostics)
+    IReadOnlyList<PermissionMatrix> Permissions, IReadOnlyList<ManifestRevisionDiagnostic> Diagnostics,
+    string? ExecutableIrDigest = null)
 {
     internal static ManifestRevisionAnalysis Reject(params ManifestRevisionDiagnostic[] diagnostics) =>
         new([], diagnostics);
@@ -30,6 +31,14 @@ public static class ManifestRevisionValidation
     public static async Task<IReadOnlyList<ManifestRevisionDiagnostic>> ValidateAsync(
         string projectId, string canonicalSnapshot, CancellationToken cancellationToken = default) =>
         (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken)).Diagnostics;
+
+    /// <summary>
+    /// Resolves an exact, executable digest using the canonical compiler. Validation-only
+    /// aliases are intentionally excluded because their IR does not carry the original identity.
+    /// </summary>
+    public static async Task<string?> ReadExecutableDigestAsync(
+        string projectId, string canonicalSnapshot, CancellationToken cancellationToken = default) =>
+        (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken)).ExecutableIrDigest;
 
     internal static async Task<ManifestRevisionAnalysis> AnalyzeAsync(
         string projectId, string canonicalSnapshot, CancellationToken cancellationToken)
@@ -100,7 +109,7 @@ public static class ManifestRevisionValidation
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return new ManifestRevisionAnalysis(snapshot.Ir.Permissions, []);
+        return new ManifestRevisionAnalysis(snapshot.Ir.Permissions, [], directCompilerIdentity ? snapshot.Digest : null);
     }
 
     private static async Task<JsonSchema> LoadEmbeddedSchemaAsync()

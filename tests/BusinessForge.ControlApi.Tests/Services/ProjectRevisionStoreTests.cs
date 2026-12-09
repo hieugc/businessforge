@@ -1,5 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using BusinessForge.Application.Abstractions;
+using BusinessForge.Application.Abstractions.Execution;
+using BusinessForge.Infrastructure.Persistence.Testing;
 using BusinessForge.ControlApi.Persistence;
 using BusinessForge.ControlApi.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +61,54 @@ public sealed class ProjectRevisionStoreTests : IAsyncLifetime
             var head = await new ProjectRevisionStore(read).GetHeadAsync(workspaceId, projectId);
             Assert.NotNull(head);
             Assert.Contains(attempts, item => item.Revision?.Id == head.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Case_pins_exact_scoped_revision_and_rejects_validation_only_or_invalid_snapshots()
+    {
+        var workspace = Guid.NewGuid();
+        var project = new WorkspaceProject(workspace, "crm");
+        const string first = """{"schemaVersion":"1.0","project":"crm","entities":[]}""";
+        const string second = """{ "schemaVersion":"1.0", "project":"crm", "entities":[] }""";
+        const string invalid = """{"schemaVersion":"1.0","project":"crm","entities":42}""";
+        const string alias = """{"schemaVersion":"1.0","project":"crm-alias","entities":[]}""";
+        await using var db = CreateDbContext();
+        var revisions = new ProjectRevisionStore(db);
+        var root = await revisions.CommitAsync(workspace, "crm", null, first, Digest(first));
+        var child = await revisions.CommitAsync(workspace, "crm", root.Id, second, Digest(second));
+        var rejected = await revisions.CommitAsync(workspace, "crm", child.Id, invalid, Digest(invalid));
+        var aliasRevision = await revisions.CommitAsync(workspace, "crm-alias", null, alias, Digest(alias));
+        IAcceptanceRevisionResolver resolver = new StoredAcceptanceRevisionResolver(revisions);
+        var rootPin = await resolver.FindAsync(project, root.Id, default);
+        var childPin = await resolver.FindAsync(project, child.Id, default);
+        Assert.NotNull(rootPin);
+        Assert.NotNull(childPin);
+        Assert.NotEqual(rootPin.Revision.ManifestSha256, childPin.Revision.ManifestSha256);
+        Assert.Matches("^[a-f0-9]{64}$", Assert.IsType<string>(rootPin.IrDigest));
+        Assert.Equal(rootPin.IrDigest, childPin.IrDigest);
+        Assert.Null(await resolver.FindAsync(project with { WorkspaceId = Guid.NewGuid() }, root.Id, default));
+        Assert.Null(await resolver.FindAsync(project with { ProjectId = "other" }, root.Id, default));
+        Assert.Null((await resolver.FindAsync(project with { ProjectId = "crm-alias" }, aliasRevision.Id, default))!.IrDigest);
+
+        var folder = Path.Combine(Path.GetTempPath(), "bf-revision-cases-" + Guid.NewGuid().ToString("N"));
+        using var json = JsonDocument.Parse("{}");
+        var draft = new ScenarioDraft("case", "CRM.EXAMPLE", [], json.RootElement, json.RootElement, json.RootElement, [], "fixture-only");
+        try
+        {
+            IAcceptanceCaseStore cases = new FileAcceptanceCaseStore(folder, workspace, resolver);
+            var failure = await cases.SaveAsync(draft, new(project, rejected.Id, rejected.Digest), default);
+            Assert.Equal(ContractStatus.Unavailable, failure.Status);
+            Assert.False(Directory.Exists(folder));
+            var saved = await cases.SaveAsync(draft, rootPin.Revision, default);
+            Assert.Equal(ContractStatus.Success, saved.Status);
+            Assert.Equal(root.Id, saved.Value!.Revision.RevisionId); // The later head is not substituted.
+            Assert.Equal(rootPin.IrDigest, saved.Value.IrDigest);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
         }
     }
 
