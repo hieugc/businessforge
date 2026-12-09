@@ -218,7 +218,7 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
             title="Template Catalog"
             description="Tra cứu template được bật cho workspace. Trạng thái rỗng chỉ hiển thị sau khi API tải thành công."
           />
-          <TemplateCatalogPanel token={session.token} defaultOpen />
+          <TemplateCatalogPanel token={session.token} />
         </>
       )}
 
