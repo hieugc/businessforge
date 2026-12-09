@@ -115,8 +115,9 @@ class WorkflowTests(unittest.TestCase):
         ir = base_ir()
         ir["workflows"][0]["transitions"][0]["guardIds"] = ["CAN_QUALIFY"]
         result = emit_workflow_code(ir)
-        self.assertEqual(result["sources"], [])
-        self.assertEqual(result["unsupported"][0]["reason"], "UNSUPPORTED_WORKFLOW_GUARD")
+        self.assertIn("PermitIf", result["sources"][0])
+        self.assertIn("WORKFLOW_GUARD_REQUIRED", result["sources"][0])
+        self.assertEqual(result["unsupported"][0]["reason"], "WORKFLOW_GUARD_REGISTRY_NOT_WIRED")
 
 
 if __name__ == "__main__":

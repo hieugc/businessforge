@@ -1,0 +1,36 @@
+    private sealed record GuardPlan(string TransitionId, string[] Ids, string RejectionCode);
+
+    private static GuardPlan? RequiredGuards(${status} state, string trigger) => (state, trigger) switch
+    {
+${guard_plans}
+        _ => null
+    };
+
+    /// <summary>Evaluates explicitly registered guards without firing an action or persisting state.</summary>
+    public static async Task<${name}TransitionResult> TryFireAsync(
+        ${status} currentState, string triggerId, IReadOnlyDictionary<string, I${name}Guard> guards,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+${terminal_checks}
+        var plan = RequiredGuards(currentState, triggerId);
+        if (plan is null) return FireConfigured(currentState, triggerId);
+
+        // Resolve every guard before invoking any of them. A partial registry cannot perform checks.
+        var resolved = new List<I${name}Guard>(plan.Ids.Length);
+        foreach (var id in plan.Ids)
+        {
+            if (!guards.TryGetValue(id, out var guard) || guard is null)
+                return new(false, currentState, "WORKFLOW_GUARD_NOT_REGISTERED");
+            resolved.Add(guard);
+        }
+        foreach (var guard in resolved)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!await guard.AllowsAsync(currentState, triggerId, cancellationToken))
+                return new(false, currentState, plan.RejectionCode);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        // Stateless only sees the checked transition, so CanFire/Fire do not call an async guard twice.
+        return FireConfigured(currentState, triggerId, plan.TransitionId);
+    }
