@@ -272,19 +272,24 @@ request chạy đua chỉ có một lần đổi state.
 ## BE-07
 
 [inventory/carry-forward](../../scripts/generation_artifacts.py).
-**Đang có:** `inventory(root)`, `verify_inventory(root, record)`,
-`carry_custom_source(previous, stage, project_id)`; tạo revision ở đích mới
-và giữ original. Không đồng nghĩa có cập nhật in place an toàn.
+Sinh revision vào thư mục mới bằng generator chính thức. Nếu đã có bản
+đang dùng, truyền `--previous <output-root>/<project>` để generator mang
+theo mã `Custom/` và ghi SHA-256 của các byte đó vào biên nhận nguồn.
 
-**Đề xuất:** `ChangeSet Plan(OwnershipManifest previous, ProposedOutputs next, ActualInventory actual)`;
-`Task<ApplyReceipt> ApplyAsync(ChangeSet changes, string expectedBaseDigest, CancellationToken ct)`.
-ChangeSet ghi relative path, owner, expected/current/proposed digest, loại
-Create/Update/Unchanged/Stale/Conflict. Apply lấy lock, kiểm lại baseline và
-conflict, stage toàn revision và chỉ publish khi hoàn chỉnh; không ghi file
-custom, không xóa stale ngoài ownership, không theo symlink. Receipt gồm
-revision digest, applied paths và lỗi/chẩn đoán. **Nghiệm thu:** lần sinh
-hai không có diff, file custom đã sửa giữ nguyên byte; lỗi giữa publish
-chỉ để lại revision cũ hoặc mới đầy đủ.
+1. `BusinessForge.Cli diff-starter <project> <generated-root> <output-root> <plan-root>`
+   đối chiếu ownership, SHA-256 và revision đang dùng; in changeSetId và baseDigest.
+2. Sau khi duyệt, chạy `BusinessForge.Cli apply <plan-root> <changeSetId> <baseDigest> <key>`.
+   Apply khóa theo project, kiểm lại baseline và staging rồi hoán đổi nguyên
+   thư mục. Cùng key và change set trả `AlreadyApplied`; baseline sai hoặc
+   staged file hỏng không thay bản đang dùng.
+
+Không tự xóa file cũ, đổi quyền sở hữu file Custom hay sửa biên nhận
+kiến trúc. Hoán đổi chạy trên macOS/Linux với filesystem hỗ trợ; nơi
+không hỗ trợ thì từ chối thay vì cập nhật từng file.
+
+`python3 tests/Integration/generated_application_regeneration_smoke.py`
+sinh CRM thật, kiểm từ chối candidate thiếu Custom, apply và retry theo
+biên nhận; `BusinessForge.Cli --verify` kiểm staging thiếu hoặc bị đổi.
 
 ## BE-08
 
@@ -329,7 +334,11 @@ lỗi/cancel không publish; metacharacter vẫn là argv literal.
 
 `starter_adapter_registry.execute_starter_plan` nhận callbacks đã có, đối chiếu profile ID/version và digest của toolchain, rồi dùng `AdapterRegistry` và `GenerationOrchestrator` để thực thi đúng DAG. Mỗi step kiểm quyền sở hữu các output khai báo và trả SHA-256 cùng kích thước sau khi chạy. Không thêm dependency hay đăng ký capability thiếu emitter.
 
-Điểm ghép trong `scripts/generate_application.py` thuộc Dot. Gọi `execute_starter_plan(plan, stage, profile=json.loads(profile_snapshot), toolchain=TOOLCHAIN_SNAPSHOT, adapters=StarterAdapters(...))` với bảy callbacks đang có. Phần kiểm toàn bộ file ngoài khai báo còn cần đồng bộ GenerationPlan và ownership với BE-07. `test_starter_adapter_registry`, `test_execution_graph` và `test_async_execution_graph` đạt 21/21. Smoke trên manifest thư viện qua điểm gọi tạm trong process chạy đủ bảy callback starter thật, so khớp SHA-256 của cây source và biên nhận giữa hai lần chạy.
+`scripts/generate_application.py` gọi registry trực tiếp với bảy adapter.
+`python3 tests/Integration/starter_adapter_registry_smoke.py` chạy hai lần
+Inventory Release qua đường chính thức, đối chiếu thứ tự, SHA-256 cây
+source và output khai báo. Chưa bao phủ kiểm toàn cây theo ownership cho
+mọi biến thể starter; không báo AR-03 đã nghiệm thu đủ.
 
 ## AR-04
 

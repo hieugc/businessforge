@@ -132,6 +132,37 @@ class OwnershipTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 carry_custom_source(previous, stage, "crm")
 
+    def test_declared_generated_file_in_custom_root_cannot_be_carried_forward(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            previous, stage = Path(tmp) / "previous", Path(tmp) / "stage"
+            custom = self.create_previous(previous)
+            relative = custom.relative_to(previous).as_posix()
+            (previous / "generation-plan.json").write_text(json.dumps({
+                "plan": {"projectId": "crm", "outputs": [{"relativePath": relative, "owner": "Generated"}]},
+            }))
+            (previous / "reports/source-inventory.json").write_text(json.dumps(inventory(previous)))
+            stage.mkdir()
+            self.assertEqual(carry_custom_source(previous, stage, "crm"), [])
+            custom.write_text("unsigned change")
+            with self.assertRaisesRegex(ValueError, "generated source differs"):
+                carry_custom_source(previous, stage, "crm")
+
+    def test_nested_custom_path_collision_is_rejected_before_copying_any_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            previous, stage = Path(tmp) / "previous", Path(tmp) / "stage"
+            custom = self.create_previous(previous)
+            nested = custom.parent / "Templates" / "Formatter.cs"
+            nested.parent.mkdir()
+            nested.write_text("custom")
+            blocker = stage / nested.parent.relative_to(previous)
+            blocker.parent.mkdir(parents=True)
+            blocker.write_text("generated")
+
+            with self.assertRaisesRegex(ValueError, "collision"):
+                carry_custom_source(previous, stage, "crm")
+            self.assertFalse((stage / custom.relative_to(previous)).exists())
+            self.assertEqual(blocker.read_text(), "generated")
+
 
 if __name__ == "__main__":
     unittest.main()

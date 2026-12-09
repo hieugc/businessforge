@@ -6,7 +6,7 @@ from pathlib import Path
 from threading import Event
 from typing import Any, Mapping, Protocol, TypedDict
 
-from execution_graph import AdapterRegistry, GenerationOrchestrator, _safe_workspace_path
+from execution_graph import AdapterRegistry, GenerationOrchestrator, _safe_workspace_path, validate_generation_plan
 
 
 class StarterStepContext(TypedDict):
@@ -41,6 +41,8 @@ def execute_starter_plan(plan, workspace, *, profile, toolchain, adapters: Start
     if len(sdk) != 1 or not sdk[0]:
         raise ValueError("The pinned toolchain must select exactly one .NET SDK")
 
+    selected_steps = set(validate_generation_plan(plan))
+    root = Path(workspace).resolve(strict=True)
     registrations = {
         "scaffold": ("dotnet-sdk-template", sdk[0], adapters.scaffold),
         "models": ("modelgen", "1.0.0", adapters.models),
@@ -53,6 +55,13 @@ def execute_starter_plan(plan, workspace, *, profile, toolchain, adapters: Start
     outputs = {item["relativePath"]: item for item in plan["outputs"]}
     if any(item.get("owner") != "Generated" for item in outputs.values()):
         raise ValueError("A starter adapter may only claim generator-owned outputs")
+    for relative, output in outputs.items():
+        owner = output.get("generatorId")
+        if owner == "bootstrap":
+            if output.get("required") and not _safe_workspace_path(root, relative).is_file():
+                raise ValueError(f"Required bootstrap output is missing: {relative}")
+        elif owner not in selected_steps:
+            raise ValueError(f"Declared output {relative} has no selected step")
     for step in plan["steps"]:
         identity = (step.get("adapterId"), step.get("adapterVersion"))
         registration = registrations.get(step["id"])
@@ -65,7 +74,7 @@ def execute_starter_plan(plan, workspace, *, profile, toolchain, adapters: Start
     registry = AdapterRegistry()
     for adapter_id, version, adapter in registrations.values():
         registry.register(adapter_id, version, _verified_adapter(adapter, outputs, cancelled))
-    return GenerationOrchestrator(registry).execute(plan, workspace)
+    return GenerationOrchestrator(registry).execute(plan, root)
 
 
 def _verified_adapter(adapter, outputs, cancelled):

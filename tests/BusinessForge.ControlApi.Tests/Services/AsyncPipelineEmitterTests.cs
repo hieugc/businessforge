@@ -44,7 +44,7 @@ public sealed class AsyncPipelineEmitterTests
     }
 
     [Fact]
-    public void Emitted_handler_awaits_all_reads_before_write_and_maps_results_by_node_id()
+    public void Emitted_handler_uses_the_shared_executor_and_has_deterministic_dependencies()
     {
         var graph = new[]
         {
@@ -55,14 +55,9 @@ public sealed class AsyncPipelineEmitterTests
 
         var code = AsyncPipelineEmitter.EmitAwaitedHandler("AssignLead", graph);
 
-        Assert.Contains("Task.WhenAll(stage0Tasks)", code);
-        Assert.Contains("results[\"read-a\"] = stage0Results[0];", code);
-        Assert.Contains("results[\"read-b\"] = stage0Results[1];", code);
-        Assert.Contains("results[\"save\"] = await _executor.ExecuteAsync", code);
-        Assert.True(
-            code.IndexOf("Task.WhenAll(stage0Tasks)") <
-            code.IndexOf("results[\"save\"] = await"));
-        Assert.Contains("cancellationToken", code);
+        Assert.Contains("AsyncPipelineExecutor.ExecuteAsync(nodes, _executor, 4, cancellationToken)", code);
+        Assert.Contains("new(\"save\", global::AsyncPipelineOperationKind.Write, new string[] { \"read-a\", \"read-b\" }, null)", code);
+        Assert.Equal(code, AsyncPipelineEmitter.EmitAwaitedHandler("AssignLead", graph.Reverse().ToArray()));
     }
 
     [Fact]

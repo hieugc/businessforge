@@ -327,6 +327,14 @@ function normalizeServerDiagnostics(payload: unknown): ContractDiagnostic[] {
   }));
 }
 
+export async function buildDraftValidationInput(
+  projectId: string, baseRevisionId: string | null, canonicalSnapshot: string,
+): Promise<RevisionValidationInput> {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalSnapshot));
+  const digest = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+  return {projectId, baseRevisionId, canonicalSnapshot, digest};
+}
+
 export function createApiValidationDesigner(deps: DesignerDependencies = {}): ApiValidationDesigner<ManifestDraft> {
   const fetcher = deps.fetcher ?? fetch;
   const saveRevision: typeof commitProjectRevision =
@@ -381,18 +389,20 @@ export function createApiValidationDesigner(deps: DesignerDependencies = {}): Ap
             digest: input.digest,
           }),
         });
+        const body = await response.json().catch(() => null);
+        const code = isRecord(body) ? str(body.code) : '';
         if (response.status === 404 || response.status === 501 || response.status === 503) {
           return {
             status: 'unavailable',
-            diagnostics: [{code: 'VALIDATION_UNAVAILABLE', path: 'revision', message: `Validation endpoint unavailable (HTTP ${response.status}).`}],
+            diagnostics: [{code: code || 'VALIDATION_UNAVAILABLE', path: 'revision', message: `Validation endpoint unavailable (HTTP ${response.status}).`}],
           };
         }
-        const body = await response.json().catch(() => null);
         if (response.status === 400 || response.status === 422 || response.status === 409) {
           const diags = normalizeServerDiagnostics(body);
           return {
             status: 'rejected',
-            diagnostics: diags.length > 0 ? diags : [{code: `HTTP_${response.status}`, path: 'revision', message: 'Validation rejected by server.'}],
+            diagnostics: diags.length > 0 ? diags : [{code: code || `HTTP_${response.status}`, path: 'revision',
+              message: code === 'REVISION_CONFLICT' ? 'The revision changed. Compare or reload before trying again.' : 'Validation rejected by server.' }],
           };
         }
         if (!response.ok) {
@@ -401,14 +411,11 @@ export function createApiValidationDesigner(deps: DesignerDependencies = {}): Ap
             diagnostics: [{code: `HTTP_${response.status}`, path: 'revision', message: `Validation request failed with HTTP ${response.status}.`}],
           };
         }
-        if (!isRecord(body)) {
+        if (!isRecord(body) || body.status !== 'accepted' || !Array.isArray(body.diagnostics)) {
           return {
             status: 'unavailable',
             diagnostics: [{code: 'INVALID_VALIDATION_RESPONSE', path: 'revision', message: 'Validation service returned an invalid response.'}],
           };
-        }
-        if (body.status === 'rejected') {
-          return {status: 'rejected', diagnostics: normalizeServerDiagnostics(body)};
         }
         return {status: 'accepted', diagnostics: normalizeServerDiagnostics(body)};
       } catch (err) {

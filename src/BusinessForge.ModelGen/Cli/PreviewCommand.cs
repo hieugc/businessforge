@@ -37,6 +37,10 @@ internal sealed class PreviewCommand(IManifestCompiler compiler)
                 Console.CancelKeyPress -= onCancel;
             }
         }
+        else if (argsMap.ContainsKey("async-flow-preview"))
+        {
+            WriteJson(batch.Snapshots.Select(StandaloneAsyncFlowEmitter.Emit), CamelCase);
+        }
         else if (argsMap.TryGetValue("rule-scenario", out var ruleScenarioPath))
         {
             var request = WorkflowScenarioFile.ReadCase<RuleScenarioRequest>(ruleScenarioPath);

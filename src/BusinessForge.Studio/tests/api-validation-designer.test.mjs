@@ -1,7 +1,9 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {
+  buildDraftValidationInput,
   buildOperationPreview,
   createApiValidationDesigner,
   validateSamplePayload,
@@ -165,4 +167,38 @@ test('ST-04 missing required amount parameter does not misreport minimum rule LE
   assert.equal(issues[0].parameterPath, 'sample.amount');
   assert.equal(issues[0].errorCode, 'REQUIRED_PARAMETER');
   assert.equal(issues[0].ruleId, undefined);
+});
+
+test('ST-04 exact UTF-8 draft digest is sent to the read-only route, never to commit',async()=>{
+  const draft = JSON.stringify({...crmModel,description:'Bản nháp API'});
+  const baseRevisionId = '00000000-0000-0000-0000-000000000001';
+  const input = await buildDraftValidationInput('crm',baseRevisionId,draft);
+  const digest = createHash('sha256').update(draft,'utf8').digest('hex');
+  const signal = new AbortController().signal;
+  const designer = createApiValidationDesigner({
+    fetcher:async(path,init)=>{
+      assert.equal(path,'/api/projects/crm/revisions/validate');
+      assert.equal(init.method,'POST');
+      assert.equal(init.signal,signal);
+      assert.equal(init.redirect,'error');
+      assert.equal(init.headers.authorization,'Bearer test-only');
+      assert.deepEqual(JSON.parse(init.body),{baseRevisionId,canonicalSnapshot:draft,digest});
+      return Response.json({status:'accepted',diagnostics:[]});
+    },
+    saveRevision:async()=>assert.fail('Validation should never commit'),
+  });
+  assert.deepEqual(await designer.validateDraft(
+    {token:'test-only',workspaceId:'ws',userId:'editor',role:'Editor'},input,signal,
+  ),{status:'accepted',diagnostics:[]});
+});
+
+test('ST-04 plain 200 fails closed and 409 preserves revision conflict code',async()=>{
+  const input = await buildDraftValidationInput('crm',null,JSON.stringify(crmModel));
+  const session = {token:'test-only',workspaceId:'ws',userId:'editor',role:'Editor'};
+  const signal = new AbortController().signal;
+  const validate = response => createApiValidationDesigner({fetcher:async()=>response}).validateDraft(session,input,signal);
+  assert.equal((await validate(Response.json({}))).status,'unavailable');
+  const conflict = await validate(Response.json({status:'rejected',code:'REVISION_CONFLICT'},{status:409}));
+  assert.equal(conflict.status,'rejected');
+  assert.equal(conflict.diagnostics[0].code,'REVISION_CONFLICT');
 });

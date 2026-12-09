@@ -5,6 +5,7 @@ import {commitProjectRevision, type ProjectManifest, type Session} from '../../s
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import type {ManifestDraft} from '../entity-designer/model-draft';
 import {
+  buildDraftValidationInput,
   buildOperationPreview,
   createApiValidationDesigner,
   findDuplicateRoutes,
@@ -37,7 +38,18 @@ export function ApiValidationDesigner({
   const [previewTab, setPreviewTab] = useState<PreviewTab>('request');
   const [sampleJson, setSampleJson] = useState<string>('{}');
   const [busy, setBusy] = useState(false);
-  const [validationResult, setValidationResult] = useState<RevisionValidationResult | null>(null);
+  const [feedback, setFeedback] = useState<{scope:string;result:RevisionValidationResult} | null>(null);
+  const snapshot = useMemo(() => draftModel ? JSON.stringify(draftModel) : '', [draftModel]);
+  const scope = JSON.stringify([session.token, manifest.projectId, manifest.revisionId, snapshot, canEdit]);
+  const currentScope = useRef(scope);
+  currentScope.current = scope;
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, [scope]);
+  useEffect(() => setBusy(false), [scope]);
+  const validationResult = feedback?.scope === scope ? feedback.result : null;
   const routeInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeFeatureId =
@@ -54,8 +66,10 @@ export function ApiValidationDesigner({
   const sampleIssues = useMemo(() => {
     if (!draftModel || !activeFeatureId) return [];
     try {
-      const parsedSample = JSON.parse(sampleJson) as Record<string, unknown>;
-      return validateSamplePayload(draftModel, activeFeatureId, parsedSample);
+      const parsedSample: unknown = JSON.parse(sampleJson);
+      if (!parsedSample || typeof parsedSample !== 'object' || Array.isArray(parsedSample))
+        throw new Error('Expected a JSON object');
+      return validateSamplePayload(draftModel, activeFeatureId, parsedSample as Record<string, unknown>);
     } catch {
       return [{parameterPath: 'sample', errorCode: 'INVALID_SAMPLE_JSON', message: 'Sample JSON is invalid.'}];
     }
@@ -89,33 +103,29 @@ export function ApiValidationDesigner({
   }, [duplicateRouteDiag]);
 
   async function handleValidateAndSave(commitAfter: boolean) {
-    if (!draftModel) return;
-    setBusy(true);
+    if (!snapshot || !canEdit || pending.current) return;
     const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    setFeedback(null);
+    const isCurrent = () => !controller.signal.aborted && currentScope.current === scope;
     try {
-      const canonicalSnapshot = JSON.stringify(draftModel, null, 2);
-      const result = await designer.validateDraft(
-        session,
-        {
-          projectId: manifest.projectId,
-          baseRevisionId: manifest.revisionId,
-          canonicalSnapshot,
-          digest: manifest.digest,
-        },
-        controller.signal,
-      );
-      setValidationResult(result);
-      if (
-        result.diagnostics.some((d) => d.code === 'DUPLICATE_HTTP_ROUTE') ||
-        allDiagnostics.some((d) => d.code === 'DUPLICATE_HTTP_ROUTE')
-      ) {
-        routeInputRef.current?.focus();
-      }
-      if (commitAfter && result.status === 'accepted' && allDiagnostics.length === 0 && onCommit && canEdit) {
-        await onCommit();
-      }
+      const input = await buildDraftValidationInput(manifest.projectId, manifest.revisionId, snapshot);
+      if (!isCurrent()) return;
+      const result = await designer.validateDraft(session, input, controller.signal);
+      if (!isCurrent()) return;
+      setFeedback({scope, result});
+      if (result.diagnostics.some(d => d.code === 'DUPLICATE_HTTP_ROUTE')) routeInputRef.current?.focus();
+      if (commitAfter && result.status === 'accepted' && result.diagnostics.length === 0 && onCommit) await onCommit();
+    } catch {
+      if (isCurrent()) setFeedback({scope, result:{status:'unavailable', diagnostics:[{
+        code:'VALIDATION_UNAVAILABLE',path:'revision',message:'Could not validate this draft.',
+      }]}});
     } finally {
-      setBusy(false);
+      if (pending.current === controller) {
+        pending.current = null;
+        if (isCurrent()) setBusy(false);
+      }
     }
   }
 
@@ -126,17 +136,17 @@ export function ApiValidationDesigner({
       <div className="workbench-heading">
         <div>
           <h2>API & validation designer</h2>
-          <p className="muted">Derived from canonical features, input/output contracts, and validation rules.</p>
+          <p className="muted">Local preview from declared features, inputs, outputs, and rules. Validate contract checks the draft on the server without saving.</p>
         </div>
         <div className="button-row">
-          <button type="button" onClick={() => void handleValidateAndSave(false)} disabled={busy || !draftModel}>
+          <button type="button" onClick={() => void handleValidateAndSave(false)} disabled={busy || !draftModel || !canEdit}>
             {busy ? 'Validating…' : 'Validate contract'}
           </button>
           {canEdit && (
             <button
               type="button"
               onClick={() => void handleValidateAndSave(true)}
-              disabled={busy || !draftModel || allDiagnostics.length > 0 || validationResult?.status === 'rejected'}
+              disabled={busy || !draftModel || !onCommit}
             >
               Validate & save
             </button>
@@ -225,14 +235,14 @@ export function ApiValidationDesigner({
                 ))}
               </ul>
             )}
-            {validationResult && (
-              <StatusMessage
-                kind={validationResult.status === 'accepted' ? 'success' : 'error'}
-                message={`Validation status: ${validationResult.status}`}
-              />
-            )}
           </div>
         </div>
+      )}
+      {validationResult && (
+        <StatusMessage
+          kind={validationResult.status === 'accepted' ? 'success' : 'error'}
+          message={`Validation status: ${validationResult.status}` + (validationResult.diagnostics[0] ? ` · ${validationResult.diagnostics[0].message}` : '')}
+        />
       )}
     </section>
   );

@@ -13,7 +13,7 @@ public interface IAsyncFlowCallableResolver
 public delegate Task<IReadOnlyDictionary<string, JsonElement>> AsyncFlowCallable(
     IReadOnlyDictionary<string, JsonElement> inputs, CancellationToken cancellationToken);
 
-public sealed class CompiledAsyncFlow
+public sealed partial class CompiledAsyncFlow
 {
     private readonly BusinessFlow _flow;
     private readonly IReadOnlyList<AsyncPipelineNode> _nodes;

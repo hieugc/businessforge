@@ -185,6 +185,9 @@ internal static class GenerationPlanCompiler
             Output("architecture-profile.json", "Generated", "bootstrap", "Json", true),
             Output("toolchain.lock", "Generated", "bootstrap", "Text", true)
         };
+        if (ir.BusinessFlows is { Count: > 0 })
+            outputs = outputs.Concat(StandaloneAsyncFlowEmitter.OutputFiles.Select(file =>
+                Output(file.Path, "Generated", "backend", file.Kind, true))).ToArray();
         var manifest = new PlanInputRef("CanonicalIr", "manifestDigest");
         var architecture = new PlanInputRef("ArchitectureProfile", "profileDigest");
         var tooling = new PlanInputRef("Toolchain", "toolchainDigest");

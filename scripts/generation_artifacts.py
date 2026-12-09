@@ -2,9 +2,12 @@
 import hashlib
 import json
 import re
+import subprocess
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
+
+from execution_graph import ProcessRunner
 
 def reference_seeds(ir):
     entities = {e["name"]: e for e in ir["entities"]}
@@ -57,11 +60,23 @@ def verify_inventory(root, record):
             ["added:"+p for p in sorted(actual.keys()-expected.keys())] +
             ["modified:"+p for p in sorted(expected.keys()&actual.keys()) if expected[p] != actual[p]])
 
+def _evaluated_project_items(runner, root, project):
+    result = runner.run("dotnet", ["msbuild", str(project), "-nologo", "-nodeReuse:false",
+                         "-p:Configuration=Release", "-getItem:ProjectReference,PackageReference,Compile"],
+                        cwd=root, workspace=root, timeout=30)
+    if result["exitCode"] != 0:
+        raise ValueError("MSBuild evaluation failed")
+    items = json.loads(result["stdout"])["Items"]
+    return ([Path(item["FullPath"]).resolve() for item in items["ProjectReference"]],
+            [item["Identity"] for item in items["PackageReference"]],
+            [Path(item["FullPath"]).resolve() for item in items["Compile"]])
+
 def check_layout(root, projects, references):
     root = root.resolve()
     known = {p.resolve(): name for name, p in projects.items()}
     expected = {(r["fromProject"], r["toProject"]) for r in references}
     actual, diagnostics = set(), []
+    runner = ProcessRunner()
     forbidden_usings = {
         "Domain": ("Microsoft.EntityFrameworkCore", "Npgsql", "App.Application",
                    "App.Infrastructure", "App.Web", "BusinessForge.ControlApi"),
@@ -83,13 +98,17 @@ def check_layout(root, projects, references):
             diagnostics.append("unsafe-project:" + name)
             continue
         try:
-            xml = ET.parse(path).getroot()
+            ET.parse(path)
         except ET.ParseError:
             diagnostics.append("invalid-project-xml:" + name)
             continue
-        for ref in xml.findall(".//ProjectReference"):
-            include = ref.attrib.get("Include", "")
-            target = (path.parent / include.replace("\\", "/")).resolve()
+        # Project items declared by imports and configuration conditions are part of the effective build graph.
+        try:
+            project_refs, packages, compiled_sources = _evaluated_project_items(runner, root, path.resolve())
+        except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+            diagnostics.append("msbuild-evaluation-failed:" + name)
+            continue
+        for target in project_refs:
             if target not in known:
                 diagnostics.append("unresolved-reference:" + name)
                 continue
@@ -97,11 +116,13 @@ def check_layout(root, projects, references):
             if pair in actual:
                 diagnostics.append("duplicate-reference:" + ":".join(pair))
             actual.add(pair)
-        for package in xml.findall(".//PackageReference"):
-            package_name = package.attrib.get("Include") or package.attrib.get("Update") or ""
+        for package_name in packages:
             if any(package_name == prefix or package_name.startswith(prefix + ".")
                    for prefix in forbidden_packages.get(name, ())):
                 diagnostics.append("forbidden-package:" + name + ":" + package_name)
+        project_root = path.parent.resolve()
+        if any(not source.is_relative_to(project_root) for source in compiled_sources):
+            diagnostics.append("compile-source-outside-project:" + name)
         for source in sorted(path.parent.rglob("*.cs")):
             if source.is_symlink() or any(part in ("bin", "obj") for part in source.parts):
                 continue
@@ -145,7 +166,8 @@ def check_layout(root, projects, references):
         diagnostics.append("project-reference-cycle")
 
     checked_rules = [
-        "project-reference-direction", "project-reference-cycle",
+        "msbuild-evaluated-project-items", "project-reference-direction", "project-reference-cycle",
+        "compile-source-contained-in-project",
         "forbidden-layer-packages", "forbidden-layer-usings",
         "endpoint-does-not-construct-dbcontext"
     ]
@@ -177,6 +199,8 @@ def carry_custom_source(previous, stage, project_id):
     """Carry custom source into a fresh staging directory, never edit the prior revision."""
     if previous.is_symlink() or not previous.is_dir():
         raise ValueError("Previous source must be a trusted generated directory")
+    if stage.is_symlink() or not stage.is_dir():
+        raise ValueError("Staging must be a regular directory")
     if stage.resolve() == previous.resolve() or stage.resolve().is_relative_to(previous.resolve()):
         raise ValueError("Staging must be outside previous source")
     actual = inventory(previous)["files"]  # rejects symlinks everywhere
@@ -187,16 +211,27 @@ def carry_custom_source(previous, stage, project_id):
     if record.get("version") != 1 or not isinstance(record.get("files"), dict):
         raise ValueError("Unsupported source inventory")
     expected = record["files"]
-    if ({p: h for p, h in actual.items() if not is_custom_source(p)} !=
-            {p: h for p, h in expected.items() if not is_custom_source(p)}):
+    # CLI apply receipts are local publication metadata, not generator-owned source.
+    actual = {path: digest for path, digest in actual.items()
+              if not re.fullmatch(r"\.bf-applied-[0-9a-f]{64}\.json", path)}
+    generated = {output["relativePath"].casefold() for output in plan.get("outputs", ())
+                 if output["owner"] == "Generated"}
+
+    def custom_owned(path):
+        return path.casefold() not in generated and is_custom_source(path)
+
+    if ({p: h for p, h in actual.items() if not custom_owned(p)} !=
+            {p: h for p, h in expected.items() if not custom_owned(p)}):
         raise ValueError("Previous generated source differs from its inventory")
-    paths = sorted(p for p in actual if is_custom_source(p))
+    paths = sorted(p for p in actual if custom_owned(p))
     # Preflight the complete batch, including case-insensitive collisions on macOS.
     existing = inventory(stage)["files"]
     occupied = {p.casefold() for p in existing}
     for relative in paths:
         destination = stage / relative
-        if relative.casefold() in occupied or destination.exists() or destination.is_symlink():
+        parents = PurePosixPath(relative).parents
+        if (relative.casefold() in occupied or destination.exists() or destination.is_symlink() or
+                any(parent.as_posix().casefold() in occupied for parent in parents)):
             raise ValueError("Custom source collision: " + relative)
         occupied.add(relative.casefold())
     for relative in paths:

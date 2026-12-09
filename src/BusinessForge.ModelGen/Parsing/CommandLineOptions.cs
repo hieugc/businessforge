@@ -19,7 +19,7 @@ internal static class CommandLineOptions
 
     private static readonly string[] PreviewOperations =
     [
-        "flow-simulate", "workflow-preview", "workflow-scenario", "rule-scenario", "permissions-preview", "permission-role",
+        "flow-simulate", "async-flow-preview", "workflow-preview", "workflow-scenario", "rule-scenario", "permissions-preview", "permission-role",
         "rules-preview", "ir-preview", "ir-diff", "ef-preview", "plan-preview",
         "inspection-preview", "migration-review", "seed-preview"
     ];
@@ -45,6 +45,8 @@ internal static class CommandLineOptions
                 !argsMap.ContainsKey("permission-action"))
                 throw new ArgumentException("--permission-role, --permission-feature and --permission-action must be provided together");
         }
+        if (argsMap.TryGetValue("async-flow-preview", out var asyncFlow) && asyncFlow != "true")
+            throw new ArgumentException("--async-flow-preview must be true");
         if (argsMap.TryGetValue("rules-preview", out var rulesPreviewFlag) && rulesPreviewFlag != "true")
             throw new ArgumentException("--rules-preview must be true");
         if (argsMap.TryGetValue("ir-preview", out var irPreviewFlag) && irPreviewFlag != "true")

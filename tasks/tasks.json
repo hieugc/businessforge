@@ -556,7 +556,7 @@
       "id": "BE-07",
       "phase": "P3",
       "title": "Incremental generation, custom code ownership",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "BE-02"
       ],
@@ -1002,12 +1002,12 @@
       "id": "T-02",
       "phase": "P7",
       "title": "Generate NUnit domain/unit tests",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "BE-04"
       ],
       "acceptance": "Use NUnit (MIT) already present in the CleanArchitecture template or xUnit (Apache-2.0); generator emits test cases from explicit business acceptance scenarios, not implementation-only assumptions.",
-      "notes": "Enhanced tools/BusinessForge.TestGen/Program.cs ExtractCasesFromManifest (rule examples, workflow transitions/terminal states, entity constraints) and emit-domain --framework xunit|nunit determinism across CRM/HRM/Inventory (test_cli_demo_release.py). Keep IN_PROGRESS while BE-04 full runtime domain test compilation/execution remains open. 2026-12-09 acceptance: TestGen deterministic NUnit/xUnit emission verified twice for CRM/HRM/Inventory. Harness emits a hash and calls Evaluator.Evaluate in generated source, but no bound evaluator/generated test project was executed. No mutation RED/GREEN evidence, and BE-04 is open. 2026-12-09: Recheck after BE-04 closure: an actual generated CRM LEAD_AMOUNT_MIN xUnit file failed Release compile with CS0103 (Evaluator not defined). Bind the generated tests to the real validator and prove unchanged expectations turn red after a rule mutation.",
+      "notes": "Enhanced tools/BusinessForge.TestGen/Program.cs ExtractCasesFromManifest (rule examples, workflow transitions/terminal states, entity constraints) and emit-domain --framework xunit|nunit determinism across CRM/HRM/Inventory (test_cli_demo_release.py). Keep IN_PROGRESS while BE-04 full runtime domain test compilation/execution remains open. 2026-12-09 acceptance: TestGen deterministic NUnit/xUnit emission verified twice for CRM/HRM/Inventory. Harness emits a hash and calls Evaluator.Evaluate in generated source, but no bound evaluator/generated test project was executed. No mutation RED/GREEN evidence, and BE-04 is open. 2026-12-09: Recheck after BE-04 closure: an actual generated CRM LEAD_AMOUNT_MIN xUnit file failed Release compile with CS0103 (Evaluator not defined). Bind the generated tests to the real validator and prove unchanged expectations turn red after a rule mutation. 2026-12-09 verified: NUnit and xUnit Release both executed two standalone generated CRM LEAD_AMOUNT_MIN cases with the actual emitted FluentValidation binding. Both baseline cases pass; identical test bytes against a regenerated 0→1 minimum fail the zero case only. Unsupported cases are explicitly diagnosed and do not fabricate executables.",
       "implementation": {
         "entry": "tools/BusinessForge.TestGen/DomainTestEmitter.cs",
         "entryInSnapshot": false,
@@ -1038,13 +1038,13 @@
       "id": "T-04",
       "phase": "P7",
       "title": "Playwright end-to-end tests",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "FE-01",
         "BE-02"
       ],
       "acceptance": "Use Microsoft Playwright (Apache-2.0) for browser E2E; custom tests cover generated CRUD/workflow/permission journeys.",
-      "notes": "Added emit-journeys subcommand in tools/BusinessForge.TestGen/Program.cs verifying role-scoped BrowserJourney isolation and secret redaction via IsolatedJourneyRunner (test_cli_demo_release.py). Keep IN_PROGRESS while BE-02 full CRUD endpoints and live Playwright generated-app execution remain open. 2026-12-09 acceptance: real generic Template Chromium Editor/Viewer create/edit and stale 412 passed. CRM PostgreSQL CRUD/xmin HTTP probe passed. Exact CRM Playwright repro in two contexts found canCreate=true for Editor, but both Editor and Viewer had zero New record links. CRM Editor create/reload criterion is not met; reopened for frontend adapter wiring.",
+      "notes": "Added emit-journeys subcommand in tools/BusinessForge.TestGen/Program.cs verifying role-scoped BrowserJourney isolation and secret redaction via IsolatedJourneyRunner (test_cli_demo_release.py). Keep IN_PROGRESS while BE-02 full CRUD endpoints and live Playwright generated-app execution remain open. 2026-12-09 acceptance: real generic Template Chromium Editor/Viewer create/edit and stale 412 passed. CRM PostgreSQL CRUD/xmin HTTP probe passed. Exact CRM Playwright repro in two contexts found canCreate=true for Editor, but both Editor and Viewer had zero New record links. CRM Editor create/reload criterion is not met; reopened for frontend adapter wiring. 2026-12-09 verified: Generated CRM browser journey verified Playwright Chromium and disposable PostgreSQL: separate Editor/Viewer contexts, Viewer no create/direct POST 403, Editor invalid decimal gets field 400, valid decimal 201, and reload shows the persisted Lead. Native Template Catalog regenerated and --check passed. No shared dev records used.",
       "implementation": {
         "entry": "tests/BusinessForge.GeneratedApp.E2E/JourneyTests.cs",
         "entryInSnapshot": false,
@@ -1075,7 +1075,7 @@
       "id": "T-06",
       "phase": "P7",
       "title": "Regression, concurrency and regen tests",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "T-02",
         "T-03"
@@ -1368,7 +1368,7 @@
       "id": "EX-03",
       "phase": "EX",
       "title": "Async/await/parallel C# mapping",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "EX-02"
       ],

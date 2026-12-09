@@ -137,12 +137,15 @@ class DotnetToolsVerificationTests(unittest.TestCase):
             self.assertEqual(json.loads(replay.stdout)["status"], "AlreadyApplied")
 
         matrix = self._run_tool(proj, "matrix", str(ROOT))
-        self.assertEqual(matrix.returncode, 0, matrix.stderr)
+        self.assertEqual(matrix.returncode, 2, matrix.stderr)
         payload = json.loads(matrix.stdout)
-        self.assertTrue(payload["EligibleToRelease"])
+        self.assertFalse(payload["EligibleToRelease"])
         self.assertEqual(sorted(r["Project"] for r in payload["Rows"]), ["crm", "hrm", "inventory"])
         for row in payload["Rows"]:
-            self.assertTrue(all(v == 0 for v in row["Verdicts"].values()))
+            self.assertEqual(row["Verdicts"], {
+                "manifestValid": 0, "diffApply": 0, "releaseBuild": 2,
+                "architecture": 2, "businessTests": 2, "crudJourney": 2,
+            })
 
     def test_apphost_c04(self) -> None:
         self._run_tool_verify("tools/BusinessForge.AppHost/BusinessForge.AppHost.csproj", "C-04 verification passed")

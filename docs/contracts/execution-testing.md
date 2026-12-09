@@ -18,7 +18,10 @@ Các chữ ký **đề xuất** là biên giữa các module, không phải API 
 
 `AsyncFlowCompiler` lấy snapshot từ `ManifestCompiler`, dùng lại `ExecutionGraphValidator`, `IAsyncFlowMapper` và `AsyncPipelineExecutor`. `CompiledAsyncFlow` bind callable theo ID, version và contract trong scope do consumer cung cấp. Giữ phụ thuộc dữ liệu qua các điểm fork/join. Hàm `pure` độc lập được chạy song song, các read có thể dùng cùng DbContext chạy tuần tự. Runtime hỗ trợ Flow tuyến tính và fork/join, báo lỗi với `if`, `switch` và legacy preview.
 
-Không thêm package hay sửa generated output. Test `CompiledAsyncFlowTests` dùng manifest thư viện qua compiler thật, kiểm giới hạn song song, kết quả theo node ID, lỗi/hủy chặn ghi, callable thiếu và ngân sách kết quả. Bộ Release EX-02/03 đạt 16/16. Còn ghép vào đường sinh handler cho ứng dụng standalone.
+Không thêm package hay sửa generated output. Test `CompiledAsyncFlowTests` dùng manifest thư viện qua compiler thật, kiểm giới hạn song song, kết quả theo node ID, lỗi/hủy chặn ghi, callable thiếu và ngân sách kết quả. Bộ Release EX-02/03 đạt 16/16. Starter độc lập đã nối đường sinh này. Chạy
+`python3 tests/Integration/standalone_async_flow_smoke.py` để build Release
+và kiểm callable thiếu, kết quả theo node, lỗi/hủy chặn write. Caller
+truyền resolver theo scope; không tự bật HTTP, background hay external Flow.
 
 ## EX-04
 

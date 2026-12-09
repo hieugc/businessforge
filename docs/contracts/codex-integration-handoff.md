@@ -86,3 +86,21 @@ và 17 ca contract Flow đạt. Smoke Inventory build Release ba lần, cho cùn
 cây source và receipt lặp lại. `crm_lead_crud_contract.py --check` và audit
 dependency cũng đạt. Đóng task sau khi owner của điểm nối tích hợp và chạy lại
 các ca nghiệm thu trên revision dự kiến phát hành.
+
+## Bàn giao tiếp cho Dot ngày 2026-12-09
+
+Registry đã ghi `DONE` cho EX-05 và EX-07 theo các ca mock HTTP, rollback
+producer và redelivery sau mất ACK đã commit tại `1a8de63`. Nối transport
+vào host và rollout migration vẫn thuộc đợt tích hợp.
+
+| Task | Đã làm trong worktree | Dot xử lý tiếp |
+| --- | --- | --- |
+| BE-07 | Giữ quyền sở hữu của file do plan khai báo trong `Custom/`. Phát hiện file chặn đường dẫn con trước khi chép phần custom. | Hoàn tất apply theo change set đã duyệt và chạy ca lỗi giữa lúc công bố revision. |
+| AR-03 | Registry từ chối bootstrap output bị thiếu và output có owner chưa chọn trước khi gọi callback. Smoke Inventory chạy đủ bảy callback và build Release. | Ghép `execute_starter_plan` vào `scripts/generate_application.py`, rồi chạy smoke qua điểm gọi chính thức và kiểm tất cả output theo ownership. |
+| AR-04 | `check_layout` kiểm reference, package và source compile theo MSBuild Release, gồm item từ import có điều kiện. Fixture chặn reference cấm và source kéo sang layer khác. | Bổ sung rule ngữ nghĩa Roslyn và nghiệm thu conformance cùng bản starter đã ghép. |
+| AR-05 | Executor đối chiếu plan canonical và architecture receipt với input đã ghim. ZIP kiểm từng hash theo inventory và có timestamp cố định giữa các attempt. Test chặn file lạ, file thiếu, file bị sửa và receipt sai. | Chạy job thật với starter đã ghép, kiểm tải ZIP theo workspace, kiểm thử sinh ra và rollout executor mặc định theo gate release. |
+| EX-03 | Handler C# sinh từ Business IR dùng cùng executor với runtime. Probe Release kiểm nhánh lỗi hủy nhánh đọc còn lại và chặn bước ghi. | Nối handler vào ứng dụng sinh ra, chạy bộ nghiệm thu ở entry point của starter rồi đóng task. |
+
+Đợt này qua 51 ca Python, 43 ca .NET Release, kiểm tra kích thước source và
+smoke Inventory Release. Thay đổi tiếp theo nằm trong worktree. Các điểm nối
+generator dùng chung do Dot giữ.

@@ -124,3 +124,31 @@ class ArtifactTests(unittest.TestCase):
             result=check_layout(root,projects,[{"fromProject":"Application","toProject":"Domain"}])
             self.assertEqual(result["status"],"Failed")
             self.assertIn("unexpected-reference:Domain:Web",result["diagnostics"])
+
+    def test_layout_checks_references_from_release_imports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            projects = {}
+            for name in ("Domain", "Infrastructure"):
+                project = root / f"App.{name}" / f"App.{name}.csproj"
+                project.parent.mkdir()
+                project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'
+                                   '<TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>')
+                projects[name] = project
+            (projects["Infrastructure"].parent / "OtherLayer.cs").write_text("namespace App.Infrastructure;")
+
+            self.assertEqual(check_layout(root, projects, [])["status"], "Passed")
+            (root / "Directory.Build.targets").write_text("""
+                <Project>
+                  <ItemGroup Condition="'$(Configuration)' == 'Release' And '$(MSBuildProjectName)' == 'App.Domain'">
+                    <ProjectReference Include="../App.Infrastructure/App.Infrastructure.csproj" />
+                    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.3" />
+                    <Compile Include="../App.Infrastructure/OtherLayer.cs" Link="Borrowed.cs" />
+                  </ItemGroup>
+                </Project>
+                """)
+            result = check_layout(root, projects, [])
+            self.assertEqual(result["status"], "Failed")
+            self.assertIn("unexpected-reference:Domain:Infrastructure", result["diagnostics"])
+            self.assertIn("forbidden-package:Domain:Microsoft.EntityFrameworkCore", result["diagnostics"])
+            self.assertIn("compile-source-outside-project:Domain", result["diagnostics"])

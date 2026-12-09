@@ -10,6 +10,9 @@
   <ItemGroup>
     <EmbeddedResource Include="../../business/architecture/toolchain.lock" LogicalName="BusinessForge.Generation.Toolchain" />
     <EmbeddedResource Include="../../business/schema/project-manifest-v1.schema.json" LogicalName="BusinessForge.ModelGen.ProjectManifestV1" />
+    <EmbeddedResource Include="Binding/CallableDescriptors.cs;IR/Flows/FlowContracts.cs;IR/Flows/FlowScalarValue.cs;Execution/AsyncPipeline/AsyncPipelineContracts.cs;Execution/AsyncPipeline/AsyncPipelinePlanner.cs;Execution/AsyncPipeline/AsyncPipelineExecutor.cs;Execution/AsyncPipeline/CompiledAsyncFlow.cs">
+      <LogicalName>BusinessForge.StandaloneFlow.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <!-- Backend templates are emitted into generated applications,
          not compiled by the ModelGen project. -->
     <Compile Remove="templates/**/*.cs" />

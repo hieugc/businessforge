@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise AR-03 with the actual starter callbacks before the generator switch."""
+"""Generate Inventory twice through the official AR-03 starter registry in Release."""
 
 import hashlib
 import json
@@ -7,71 +7,66 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import generate_application as starter
+from generate_application import generate
 from generation_artifacts import INVENTORY_PATH, verify_inventory
-from starter_adapter_registry import StarterAdapters, execute_starter_plan
 
 
 class StarterAdapterRegistrySmoke(unittest.TestCase):
-    def test_inventory_starter_matches_baseline_and_reports_owned_outputs(self):
+    def test_official_inventory_generation_has_deterministic_source_and_owned_receipts(self):
         manifest = ROOT / "business/projects/inventory.json"
-        profile = json.loads(starter.PROFILE.read_text(encoding="utf-8"))
-        runs = []
-
-        class RegistryHandoff:
-            # Exercise the agreed call site without changing the generator's registrations.
-            def __init__(self, registry):
-                self.registry = registry
-
-            def execute(self, plan, stage):
-                adapters = StarterAdapters(**{
-                    step["id"]: self.registry.resolve(step["adapterId"], step["adapterVersion"])
-                    for step in plan["steps"]
-                })
-                receipts = execute_starter_plan(plan, stage, profile=profile,
-                                                toolchain=starter.TOOLCHAIN_SNAPSHOT, adapters=adapters)
-                runs.append(receipts)
-                return receipts
 
         with tempfile.TemporaryDirectory(prefix="bf-starter-registry-") as directory:
             root = Path(directory)
-            baseline = starter.generate(manifest, root / "baseline", verify=True)
-            with patch.object(starter, "GenerationOrchestrator", RegistryHandoff):
-                first = starter.generate(manifest, root / "first", verify=True)
-                second = starter.generate(manifest, root / "second", verify=True)
+            first_steps, second_steps = [], []
+            first = generate(manifest, root / "first", verify=True, step_receipts=first_steps)
+            second = generate(manifest, root / "second", verify=True, step_receipts=second_steps)
 
-            baseline_inventory = self.read_json(baseline / INVENTORY_PATH)
+            first_inventory = self.read_json(first / INVENTORY_PATH)
+            self.assertEqual(self.read_json(second / INVENTORY_PATH), first_inventory)
             for path in (first, second):
-                self.assertEqual(self.read_json(path / INVENTORY_PATH), baseline_inventory)
-                self.assertEqual(verify_inventory(path, baseline_inventory), [])
-                self.assertEqual(self.read_json(path / "reports/architecture-report.json")["status"], "Passed")
+                # The inventory verifies the final tree. It is not an adapter ownership classifier.
+                self.assertEqual(verify_inventory(path, first_inventory), [])
+                architecture = self.read_json(path / "reports/architecture-report.json")
+                self.assertEqual(architecture["status"], "Passed")
+                self.assertEqual(architecture["semanticAnalysis"], {
+                    "status": "Passed",
+                    "checkedProjects": ["App.Application", "App.Domain", "App.Infrastructure", "App.Web"],
+                    "checkedRules": ["roslyn-layer-symbol-dependencies", "roslyn-web-dbcontext-construction"],
+                })
                 self.assertEqual(self.read_json(path / "reports/release-build.json"), {
                     "configuration": "Release", "backend": "passed", "frontend": "passed", "scope": "starter",
                 })
                 self.assertEqual(self.read_json(path / "reports/test-report.json")["status"], "NotRun")
+                self.assertFalse(self.read_json(path / "reports/generation-result.json")["productionReady"])
 
             expected_steps = ["scaffold", "models", "database", "backend", "frontend", "inspection", "verify"]
-            self.assertEqual(len(runs), 2)
-            self.assertEqual([step["stepId"] for step in runs[0]], expected_steps)
-            self.assertEqual(runs[0], runs[1])
+            self.assertEqual([step["stepId"] for step in first_steps], expected_steps)
+            self.assertEqual(first_steps, second_steps)
             plan = self.read_json(first / "generation-plan.json")["plan"]
-            for receipt in runs[0]:
+            outputs = {output["relativePath"]: output for output in plan["outputs"]}
+            for receipt in first_steps:
                 step_id = receipt["stepId"]
                 verified = receipt["result"]["verifiedOutputs"]
-                required = {output["relativePath"] for output in plan["outputs"]
-                            if output["required"] and output["generatorId"] == step_id}
-                self.assertTrue(required <= {file["relativePath"] for file in verified}, step_id)
+                observed = {file["relativePath"] for file in verified}
+                self.assertEqual(len(observed), len(verified), step_id)
+                owned = {path for path, output in outputs.items()
+                         if output["generatorId"] == step_id and output["owner"] == "Generated"}
+                required = {path for path in owned if outputs[path]["required"]}
+                self.assertTrue(required <= observed <= owned, step_id)
+                for file in verified:
+                    self.assertRegex(file["sha256"], r"^[0-9a-f]{64}$")
+                    self.assertGreaterEqual(file["sizeBytes"], 0)
 
-            # Project files can be enriched by later adapters. The final inventory covers their final bytes.
-            build = (first / "reports/release-build.json").read_bytes()
-            self.assertIn({"relativePath": "reports/release-build.json", "sizeBytes": len(build),
-                           "sha256": hashlib.sha256(build).hexdigest()},
-                          runs[0][-1]["result"]["verifiedOutputs"])
+            # The last adapter's bytes are still final; earlier project files can be enriched by later adapters.
+            verify = first_steps[-1]["result"]["verifiedOutputs"]
+            for file in verify:
+                payload = (first / file["relativePath"]).read_bytes()
+                self.assertEqual(file["sha256"], hashlib.sha256(payload).hexdigest())
+                self.assertEqual(file["sizeBytes"], len(payload))
 
     @staticmethod
     def read_json(path):

@@ -20,6 +20,7 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
     private readonly string _python;
     private const long MaxSourceBytes = 128L * 1024 * 1024;
     private const int MaxFiles = 10000;
+    private const string InventoryEntry = "reports/source-inventory.json";
 
     public ApplicationStarterGenerationExecutor(GenerationArtifactStore artifacts, string trustedRepositoryRoot, string pythonExecutable)
     {
@@ -51,6 +52,8 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
 
     public static void ValidatePinnedInputs(GenerationJob job)
     {
+        if (job.GenerationOptionsSnapshot is null || job.GenerationOptionsSha256 is null)
+            throw new InvalidDataException("Starter generation requires pinned options.");
         PinnedGenerationOptions.ValidateForExecution(job, PinnedGenerationOptions.StarterRelease);
         try
         {
@@ -81,12 +84,15 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             await File.WriteAllTextAsync(profile, job.ArchitectureProfileSnapshot!, new UTF8Encoding(false), cancellationToken);
             await File.WriteAllTextAsync(toolchain, job.ToolchainSnapshot!, new UTF8Encoding(false), cancellationToken);
             await RunGeneratorAsync(input, profile, target, cancellationToken);
+            if ((File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0 ||
+                (File.GetAttributes(Path.Combine(target, "reports")) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Generated source or reports root is a symbolic link.");
 
             // Verify required receipts before collecting. The local script runs Release builds and reference conformance.
             var plan = Path.Combine(target, "generation-plan.json");
             var build = Path.Combine(target, "reports", "release-build.json");
             var architecture = Path.Combine(target, "reports", "architecture-report.json");
-            var inventory = Path.Combine(target, "reports", "source-inventory.json");
+            var inventory = Path.Combine(target, InventoryEntry);
             var runtime = Path.Combine(target, "reports", "runtime-capabilities.json");
             var inspection = Path.Combine(target, "reports", "business-inspection.json");
             var testReport = Path.Combine(target, "reports", "test-report.json");
@@ -94,8 +100,13 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             var profileArtifact = Path.Combine(target, "architecture-profile.json");
             var toolchainArtifact = Path.Combine(target, "toolchain.lock");
             foreach (var required in new[] { plan, build, architecture, inventory, runtime, inspection, testReport, generationResult, profileArtifact, toolchainArtifact })
-                if (!File.Exists(required))
-                    throw new InvalidDataException("Required starter receipt missing.");
+                if (!File.Exists(required) || (File.GetAttributes(required) & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("Required starter receipt is missing or unsafe.");
+            using var exportedProfile = JsonDocument.Parse(await File.ReadAllTextAsync(profileArtifact, cancellationToken));
+            using var expectedProfile = JsonDocument.Parse(job.ArchitectureProfileSnapshot!);
+            if (!JsonElement.DeepEquals(exportedProfile.RootElement, expectedProfile.RootElement) ||
+                await File.ReadAllTextAsync(toolchainArtifact, cancellationToken) != job.ToolchainSnapshot)
+                throw new InvalidDataException("Exported starter inputs do not match pinned snapshots.");
             using (var buildDoc = JsonDocument.Parse(await File.ReadAllTextAsync(build, cancellationToken)))
             {
                 var b = buildDoc.RootElement;
@@ -103,28 +114,22 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
                     b.GetProperty("backend").GetString() != "passed" || b.GetProperty("frontend").GetString() != "passed")
                     throw new InvalidDataException("Starter Release build did not pass.");
             }
+            using var planDoc = JsonDocument.Parse(await File.ReadAllTextAsync(plan, cancellationToken));
+            var planDigest = ValidatePlanReceipt(job, planDoc.RootElement);
             using (var architectureDoc = JsonDocument.Parse(await File.ReadAllTextAsync(architecture, cancellationToken)))
             {
                 var report = architectureDoc.RootElement;
                 if (report.GetProperty("status").GetString() != "Passed")
                     throw new InvalidDataException("Starter reference conformance failed.");
-                if (report.GetProperty("profileId").GetString() != job.ArchitectureProfileId
+                if (report.GetProperty("planDigest").GetString() != planDigest
+                    || report.GetProperty("profileId").GetString() != job.ArchitectureProfileId
                     || report.GetProperty("profileVersion").GetString() != job.ArchitectureProfileVersion
                     || report.GetProperty("toolchainDigest").GetString() != job.ToolchainSha256)
                     throw new InvalidDataException("Architecture report does not match pinned generation inputs.");
             }
-            using (var planDoc = JsonDocument.Parse(await File.ReadAllTextAsync(plan, cancellationToken)))
-            {
-                var pinnedPlan = planDoc.RootElement.GetProperty("plan");
-                if (pinnedPlan.GetProperty("profileId").GetString() != job.ArchitectureProfileId
-                    || pinnedPlan.GetProperty("profileVersion").GetString() != job.ArchitectureProfileVersion
-                    || pinnedPlan.GetProperty("profileDigest").GetString() != job.ArchitectureProfileSha256
-                    || pinnedPlan.GetProperty("toolchainDigest").GetString() != job.ToolchainSha256)
-                    throw new InvalidDataException("Generation plan does not match the job's pinned profile/toolchain.");
-            }
-
+            await ValidateStarterReceiptsAsync(job, planDigest, testReport, generationResult, cancellationToken);
             var archive = Path.Combine(staging, "source.zip");
-            ArchiveSource(target, archive, cancellationToken);
+            await ArchiveSourceAsync(target, archive, cancellationToken);
             var results = new List<GenerationArtifactInput>();
             foreach (var item in new[] {
                 ("manifest", input, "manifest.json"),
@@ -151,6 +156,50 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
         {
             Directory.Delete(staging, recursive: true);
         }
+    }
+
+    private static async Task ValidateStarterReceiptsAsync(GenerationJob job, string planDigest,
+        string testReport, string resultPath, CancellationToken cancellationToken)
+    {
+        using var tests = JsonDocument.Parse(await File.ReadAllTextAsync(testReport, cancellationToken));
+        using var result = JsonDocument.Parse(await File.ReadAllTextAsync(resultPath, cancellationToken));
+        var receipt = result.RootElement;
+        var testStatus = tests.RootElement.GetProperty("status").GetString();
+        // The opt-in worker exports development starters, never production releases.
+        // A known test failure is not a verified starter, and NotRun is not a pass.
+        if (testStatus is not ("NotRun" or "Passed")
+            || (testStatus == "Passed" && (!tests.RootElement.GetProperty("executed").GetBoolean()
+                || tests.RootElement.GetProperty("passed").GetInt32() <= 0
+                || tests.RootElement.GetProperty("failed").GetInt32() != 0))
+            || receipt.GetProperty("tests").GetString() != testStatus
+            || receipt.GetProperty("productionReady").GetBoolean()
+            || receipt.GetProperty("status").GetString() != "StarterVerified"
+            || receipt.GetProperty("releaseBuild").GetString() != "Passed"
+            || receipt.GetProperty("architectureConformance").GetString() != "Passed"
+            || receipt.GetProperty("projectId").GetString() != job.ProjectId
+            || receipt.GetProperty("planDigest").GetString() != planDigest
+            || receipt.GetProperty("profileId").GetString() != job.ArchitectureProfileId
+            || receipt.GetProperty("profileVersion").GetString() != job.ArchitectureProfileVersion
+            || receipt.GetProperty("toolchainDigest").GetString() != job.ToolchainSha256)
+            throw new InvalidDataException("Starter development evidence is inconsistent or tests failed.");
+    }
+
+    private static string ValidatePlanReceipt(GenerationJob job, JsonElement receipt)
+    {
+        var pinnedPlan = receipt.GetProperty("plan");
+        var canonicalJson = receipt.GetProperty("canonicalJson").GetString()
+            ?? throw new InvalidDataException("Generation plan is missing its canonical JSON.");
+        var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonicalJson)));
+        using var canonical = JsonDocument.Parse(canonicalJson);
+        if (receipt.GetProperty("digest").GetString() != digest || !JsonElement.DeepEquals(canonical.RootElement, pinnedPlan))
+            throw new InvalidDataException("Generation plan does not match its canonical receipt.");
+        if (pinnedPlan.GetProperty("projectId").GetString() != job.ProjectId
+            || pinnedPlan.GetProperty("profileId").GetString() != job.ArchitectureProfileId
+            || pinnedPlan.GetProperty("profileVersion").GetString() != job.ArchitectureProfileVersion
+            || pinnedPlan.GetProperty("profileDigest").GetString() != job.ArchitectureProfileSha256
+            || pinnedPlan.GetProperty("toolchainDigest").GetString() != job.ToolchainSha256)
+            throw new InvalidDataException("Generation plan does not match the job's pinned project and architecture inputs.");
+        return digest;
     }
 
     private async Task RunGeneratorAsync(string input, string profile, string target, CancellationToken cancellationToken)
@@ -195,8 +244,30 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
         }
     }
 
-    private static void ArchiveSource(string root, string archive, CancellationToken cancellationToken)
+    private static async Task ArchiveSourceAsync(string root, string archive, CancellationToken cancellationToken)
     {
+        var inventoryPath = Path.Combine(root, InventoryEntry);
+        var inventorySize = new FileInfo(inventoryPath).Length;
+        if (inventorySize > MaxSourceBytes ||
+            (File.GetAttributes(Path.GetDirectoryName(inventoryPath)!) & FileAttributes.ReparsePoint) != 0 ||
+            (File.GetAttributes(inventoryPath) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("Generated source inventory is unsafe or exceeds export limits.");
+        var inventoryBytes = await File.ReadAllBytesAsync(inventoryPath, cancellationToken);
+        using var inventory = JsonDocument.Parse(inventoryBytes);
+        var record = inventory.RootElement;
+        if (record.ValueKind != JsonValueKind.Object || !record.TryGetProperty("version", out var version)
+            || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var versionNumber) || versionNumber != 1
+            || !record.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Generated source inventory version is unsupported.");
+        var remaining = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var file in files.EnumerateObject())
+        {
+            var expected = file.Value.ValueKind == JsonValueKind.String ? file.Value.GetString() : null;
+            if (expected is null || !Regex.IsMatch(expected, @"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant)
+                || remaining.Count >= MaxFiles || !remaining.TryAdd(file.Name, expected))
+                throw new InvalidDataException("Generated source inventory contains invalid, duplicate, or too many entries.");
+        }
+
         long bytes = 0;
         var count = 0;
         using var zip = ZipFile.Open(archive, ZipArchiveMode.Create);
@@ -220,8 +291,26 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
                 if (++count > MaxFiles || bytes > MaxSourceBytes)
                     throw new InvalidDataException("Generated source exceeds export limits.");
                 var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-                zip.CreateEntryFromFile(path, relative, CompressionLevel.Optimal);
+                var entry = zip.CreateEntry(relative, CompressionLevel.Optimal);
+                // Source file modification times are workspace-specific and are outside the source inventory.
+                entry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                await using var destination = entry.Open();
+                if (relative == InventoryEntry)
+                {
+                    await destination.WriteAsync(inventoryBytes, cancellationToken);
+                    continue;
+                }
+                if (!remaining.Remove(relative, out var expected))
+                    throw new InvalidDataException("Generated source contains a file outside its inventory.");
+                using var hash = SHA256.Create();
+                await using var source = File.OpenRead(path);
+                await using var hashed = new CryptoStream(source, hash, CryptoStreamMode.Read);
+                await hashed.CopyToAsync(destination, cancellationToken);
+                if (!string.Equals(Convert.ToHexStringLower(hash.Hash!), expected, StringComparison.Ordinal))
+                    throw new InvalidDataException("Generated source hash does not match its inventory.");
             }
         }
+        if (remaining.Count != 0)
+            throw new InvalidDataException("Generated source is missing an inventoried file.");
     }
 }

@@ -35,20 +35,41 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def verify_archive(data, declared_digest, project):
+def verify_archive(data, declared_digest, project, job):
     require(hashlib.sha256(data).hexdigest() == declared_digest.lower(),
             "Starter archive digest mismatch")
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        names = set(archive.namelist())
+        members = archive.namelist()
+        names = set(members)
+        require(len(names) == len(members), "Starter archive includes duplicate paths")
         require("App.slnx" in names and any(n.endswith("/package-lock.json") for n in names),
                 "Starter archive is missing the solution or frontend lockfile")
         require(archive.testzip() is None, "Starter archive CRC mismatch")
         result = json.loads(archive.read("reports/generation-result.json"))
+        plan = json.loads(archive.read("generation-plan.json"))
+        test_report = json.loads(archive.read("reports/test-report.json"))
+        inventory = json.loads(archive.read("reports/source-inventory.json"))
+        require(inventory["version"] == 1 and set(inventory["files"]) == names - {"reports/source-inventory.json"},
+                "Starter inventory does not cover archived files exactly")
+        for path, sha in inventory["files"].items():
+            require(hashlib.sha256(archive.read(path)).hexdigest() == sha,
+                    f"Starter inventory digest mismatch: {path}")
+        require(hashlib.sha256(archive.read("toolchain.lock")).hexdigest() == job["toolchainSha256"],
+                "Starter toolchain does not match the pinned job")
     require(result.get("projectId") == project, "Starter archive is not for the requested sample")
     require(result.get("status") == "StarterVerified" and result.get("releaseBuild") == "Passed",
             "Starter did not pass Release build")
     require(result.get("architectureConformance") == "Passed",
             "Starter architecture conformance did not pass")
+    require(hashlib.sha256(plan["canonicalJson"].encode()).hexdigest() == plan["digest"]
+            and json.loads(plan["canonicalJson"]) == plan["plan"]
+            and result["planDigest"] == plan["digest"], "Starter plan receipt does not match")
+    require(plan["plan"]["profileDigest"] == job["architectureProfileSha256"]
+            and result["profileId"] == job["architectureProfileId"]
+            and result["profileVersion"] == job["architectureProfileVersion"]
+            and result["toolchainDigest"] == job["toolchainSha256"], "Starter pin mismatch")
+    require(test_report["status"] == result["tests"] and result["tests"] in ("Passed", "NotRun")
+            and result["productionReady"] is False, "Starter artifact incorrectly claims release readiness")
     return result
 
 
@@ -105,7 +126,32 @@ def main():
     require(artifact is not None, "Worker did not publish a starter-source artifact")
     status, data = call(f"{job_path}/artifacts/{uuid.UUID(artifact['id'])}/content", token=token, raw=True)
     require(status == 200 and len(data) == artifact["sizeBytes"], "Starter artifact size mismatch")
-    result = verify_archive(data, artifact["sha256"], project)
+    require(artifact["relativePath"] == f"attempt-{job['attemptCount']:06d}/generated-source.zip",
+            "Starter artifact is not fenced by the completing attempt")
+    result = verify_archive(data, artifact["sha256"], project, job)
+    manifest_ref = next(a for a in job["artifactRefs"] if a["kind"] == "manifest")
+    status, pinned_manifest = call(f"{job_path}/artifacts/{uuid.UUID(manifest_ref['id'])}/content",
+                                   token=token, raw=True)
+    require(status == 200 and hashlib.sha256(pinned_manifest).hexdigest()
+            == manifest_ref["sha256"] == job["manifestSha256"] == manifest["digest"],
+            "Pinned manifest differs from queued and downloaded bytes")
+    try:
+        call(f"{job_path}/artifacts/{uuid.UUID(artifact['id'])}/content", raw=True)
+    except ValueError as error:
+        require(str(error).startswith("HTTP 401 "), "Anonymous artifact read did not require authorization")
+    else:
+        raise ValueError("Anonymous starter archive was exposed")
+    if os.environ.get("BF_SMOKE_FOREIGN_USERNAME"):
+        _, foreign = call("/api/auth/login", payload={
+            "username": os.environ["BF_SMOKE_FOREIGN_USERNAME"],
+            "password": os.environ["BF_SMOKE_FOREIGN_PASSWORD"],
+        })
+        try:
+            call(f"{job_path}/artifacts/{uuid.UUID(artifact['id'])}/content", token=foreign["token"], raw=True)
+        except ValueError as error:
+            require(str(error).startswith("HTTP 404 "), "Foreign workspace artifact read did not return 404")
+        else:
+            raise ValueError("Cross-workspace starter archive was exposed")
     print(json.dumps({"job": "Completed", "project": project, "idempotencyReplay": "Passed", "zipSha256": artifact["sha256"],
                       "releaseBuild": result["releaseBuild"], "tests": result["tests"],
                       "productionReady": result["productionReady"]}))

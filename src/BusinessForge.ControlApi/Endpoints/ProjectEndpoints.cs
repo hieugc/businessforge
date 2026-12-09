@@ -5,6 +5,7 @@ using BusinessForge.Application.Features.Projects;
 using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using BusinessForge.ControlApi.Auth.Authorization;
@@ -157,6 +158,66 @@ internal static class ProjectEndpoints
             catch (ArgumentException exception)
             {
                 return Results.BadRequest(new { error = exception.Message });
+            }
+        })
+        .RequireAuthorization(PolicyClaims.RequireEditor);
+
+        app.MapPost("/api/projects/{projectId}/revisions/validate", async (
+            string projectId,
+            CommitProjectRevisionRequest request,
+            ProjectRegistry projects,
+            [FromServices] IProjectRevisionValidator validator,
+            [FromServices] ProjectRevisionStore revisions,
+            WorkspaceAccessor workspaceAccessor,
+            CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+                if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
+                    return Results.NotFound();
+                ProjectRegistry.ValidateManifestSnapshot(projectId, request.CanonicalSnapshot);
+                var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(request.CanonicalSnapshot)));
+                if (!string.Equals(digest, request.Digest, StringComparison.OrdinalIgnoreCase))
+                    return Results.BadRequest(new
+                    {
+                        status = "rejected",
+                        diagnostics = new[] { new { code = "REVISION_DIGEST_MISMATCH", path = "digest", message = "The snapshot does not match its SHA-256 digest." } }
+                    });
+                async Task<bool> IsStaleAsync() =>
+                    (await revisions.GetHeadAsync(workspaceId, projectId, cancellationToken))?.Id != request.BaseRevisionId;
+                if (await IsStaleAsync())
+                    return Results.Conflict(new { status = "rejected", code = "REVISION_CONFLICT" });
+                var validation = await validator.ValidateAsync(projectId, request.CanonicalSnapshot, cancellationToken);
+                if (validation.Status == ProjectRevisionValidationStatus.Rejected)
+                {
+                    return Results.UnprocessableEntity(new
+                    {
+                        status = "rejected",
+                        code = "MANIFEST_SEMANTIC_INVALID",
+                        diagnostics = validation.Diagnostics
+                    });
+                }
+                if (validation.Status != ProjectRevisionValidationStatus.Accepted)
+                {
+                    return Results.Json(new
+                    {
+                        status = "unavailable",
+                        code = "MANIFEST_VALIDATOR_UNAVAILABLE",
+                        diagnostics = validation.Diagnostics
+                    }, statusCode: StatusCodes.Status503ServiceUnavailable);
+                }
+                if (await IsStaleAsync())
+                    return Results.Conflict(new { status = "rejected", code = "REVISION_CONFLICT" });
+                return Results.Ok(new { status = "accepted", diagnostics = validation.Diagnostics });
+            }
+            catch (ArgumentException exception)
+            {
+                return Results.BadRequest(new
+                {
+                    status = "rejected",
+                    diagnostics = new[] { new { code = "INVALID_MANIFEST", path = "canonicalSnapshot", message = exception.Message } }
+                });
             }
         })
         .RequireAuthorization(PolicyClaims.RequireEditor);

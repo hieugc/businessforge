@@ -194,6 +194,10 @@
     ],
     [
       "POST",
+      "/api/projects/{projectId}/revisions/validate"
+    ],
+    [
+      "POST",
       "/api/projects/{projectId}/revision-approvals"
     ],
     [

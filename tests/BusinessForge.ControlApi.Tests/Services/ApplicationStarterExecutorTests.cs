@@ -2,6 +2,7 @@ using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Application.Features.Projects;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using BusinessForge.ControlApi.Persistence.Models;
 using BusinessForge.ControlApi.Persistence;
 using BusinessForge.ControlApi.Workers;
@@ -72,6 +73,11 @@ public sealed class ApplicationStarterExecutorTests
         Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
         job.GenerationOptionsSnapshot = starter.Snapshot;
         job.GenerationOptionsSha256 = starter.Sha256;
+        job.GenerationOptionsSnapshot = null;
+        job.GenerationOptionsSha256 = null;
+        Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
+        job.GenerationOptionsSnapshot = starter.Snapshot;
+        job.GenerationOptionsSha256 = starter.Sha256;
         job.ArchitectureProfileSha256 = new string('0', 64);
         Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
     }
@@ -94,6 +100,121 @@ public sealed class ApplicationStarterExecutorTests
     {
         var job = Job("{\"project\":\"crm\"}");
         Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("extra", "outside its inventory")]
+    [InlineData("changed", "hash does not match")]
+    [InlineData("missing", "missing an inventoried file")]
+    [InlineData("plan", "Architecture report does not match")]
+    [InlineData("release", "Starter development evidence")]
+    [InlineData("failed-tests", "Starter development evidence")]
+    [InlineData("inconsistent-tests", "Starter development evidence")]
+    [InlineData("unexecuted-tests", "Starter development evidence")]
+    public async Task Worker_publishes_only_source_matching_its_plan_and_inventory(string? tamper, string? expectedError)
+    {
+        var sandbox = Directory.CreateTempSubdirectory("bf-ar05-");
+        try
+        {
+            var job = Job("{\"project\":\"crm\"}");
+            var profile = new ArchitectureProfileCatalog().Resolve(
+                ArchitectureProfileCatalog.SupportedProfileId, ArchitectureProfileCatalog.SupportedProfileVersion);
+            job.ArchitectureProfileId = profile.Id;
+            job.ArchitectureProfileVersion = profile.Version;
+            job.ArchitectureProfileSnapshot = profile.Snapshot;
+            job.ArchitectureProfileSha256 = profile.Sha256;
+            job.ToolchainSnapshot = profile.ToolchainSnapshot;
+            job.ToolchainSha256 = profile.ToolchainSha256;
+            var options = PinnedGenerationOptions.From(new ProjectSettings(), starterEnabled: true);
+            job.GenerationOptionsSnapshot = options.Snapshot;
+            job.GenerationOptionsSha256 = options.Sha256;
+            CreateStarterFixture(sandbox.FullName, job, tamper);
+
+            var workspace = Path.Combine(sandbox.FullName, "artifacts");
+            var pythonName = OperatingSystem.IsWindows() ? "python.exe" : "python3";
+            var python = Environment.GetEnvironmentVariable("PATH")!.Split(Path.PathSeparator)
+                .Where(Path.IsPathFullyQualified).Select(directory => Path.Combine(directory, pythonName)).First(File.Exists);
+            IGenerationExecutor executor = new ApplicationStarterGenerationExecutor(
+                new GenerationArtifactStore(workspace), sandbox.FullName, python);
+            if (expectedError is not null)
+            {
+                var error = await Assert.ThrowsAsync<InvalidDataException>(() => executor.GenerateAsync(job, default));
+                Assert.Contains(expectedError, error.Message);
+                Assert.False(Directory.Exists(workspace));
+                return;
+            }
+
+            var first = Assert.Single(await executor.GenerateAsync(job, default), item => item.Kind == "starter-source");
+            job.AttemptCount++;
+            File.SetLastWriteTimeUtc(Path.Combine(sandbox.FullName, "fixture", "App.slnx"), DateTime.UtcNow.AddYears(-1));
+            var second = Assert.Single(await executor.GenerateAsync(job, default), item => item.Kind == "starter-source");
+            Assert.NotEqual(first.RelativePath, second.RelativePath);
+            Assert.Equal(first.Sha256, second.Sha256);
+        }
+        finally { sandbox.Delete(recursive: true); }
+    }
+
+    private static void CreateStarterFixture(string root, GenerationJob job, string? tamper)
+    {
+        Directory.CreateDirectory(Path.Combine(root, "scripts"));
+        var fixture = Path.Combine(root, "fixture");
+        Directory.CreateDirectory(Path.Combine(fixture, "reports"));
+        File.WriteAllText(Path.Combine(root, "scripts", "generate_application.py"), """
+            import shutil, sys
+            from pathlib import Path
+            shutil.copytree(Path(__file__).resolve().parents[1] / "fixture", sys.argv[sys.argv.index("--output") + 1])
+            """);
+        var plan = JsonSerializer.SerializeToElement(new
+        {
+            projectId = job.ProjectId, profileId = job.ArchitectureProfileId,
+            profileVersion = job.ArchitectureProfileVersion, profileDigest = job.ArchitectureProfileSha256,
+            toolchainDigest = job.ToolchainSha256
+        });
+        var canonicalJson = plan.GetRawText();
+        var digest = Digest(canonicalJson);
+        var files = new Dictionary<string, string>
+        {
+            ["App.slnx"] = "<Solution />",
+            ["architecture-profile.json"] = job.ArchitectureProfileSnapshot!,
+            ["toolchain.lock"] = job.ToolchainSnapshot!,
+            ["generation-plan.json"] = JsonSerializer.Serialize(new { plan, canonicalJson, digest }),
+            ["reports/release-build.json"] = """{"configuration":"Release","backend":"passed","frontend":"passed"}""",
+            ["reports/architecture-report.json"] = JsonSerializer.Serialize(new
+            {
+                status = "Passed", planDigest = tamper == "plan" ? new string('0', 64) : digest,
+                profileId = job.ArchitectureProfileId, profileVersion = job.ArchitectureProfileVersion,
+                toolchainDigest = job.ToolchainSha256
+            }),
+            ["reports/runtime-capabilities.json"] = "{}",
+            ["reports/business-inspection.json"] = "{}",
+            ["reports/test-report.json"] = tamper switch
+            {
+                "failed-tests" => """{"status":"Failed"}""",
+                "unexecuted-tests" => """{"status":"Passed","executed":false,"passed":0,"failed":0}""",
+                _ => """{"status":"NotRun"}"""
+            },
+            ["reports/generation-result.json"] = JsonSerializer.Serialize(new
+            {
+                status = "StarterVerified",
+                releaseBuild = "Passed",
+                architectureConformance = "Passed",
+                tests = tamper is "inconsistent-tests" or "unexecuted-tests" ? "Passed" : "NotRun",
+                productionReady = tamper == "release",
+                projectId = job.ProjectId,
+                planDigest = digest,
+                profileId = job.ArchitectureProfileId,
+                profileVersion = job.ArchitectureProfileVersion,
+                toolchainDigest = job.ToolchainSha256
+            })
+        };
+        var inventory = files.ToDictionary(file => file.Key, file => Digest(file.Value));
+        files.Add("reports/source-inventory.json", JsonSerializer.Serialize(new { version = 1, files = inventory }));
+        if (tamper == "extra") files.Add("Unlisted.txt", "unexpected");
+        if (tamper == "changed") files["App.slnx"] = "edited";
+        if (tamper == "missing") files.Remove("App.slnx");
+        foreach (var (path, contents) in files)
+            File.WriteAllText(Path.Combine(fixture, path), contents);
     }
 
     private static GenerationJob Job(string json) => new()

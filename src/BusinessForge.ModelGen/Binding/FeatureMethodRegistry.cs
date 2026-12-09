@@ -1,28 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 
-/// <summary>Typed parameter information stored in the callable symbol table.</summary>
-public sealed record CallableParameterDescriptor(
-    string Id,
-    string Name,
-    string TypeRef,
-    bool Required,
-    bool Collection);
-
-/// <summary>Immutable metadata shared by business features and reusable methods.</summary>
-public sealed record CallableDescriptor(
-    string Id,
-    string Kind,
-    string Version,
-    IReadOnlyList<CallableParameterDescriptor> Input,
-    IReadOnlyList<CallableParameterDescriptor> Output,
-    bool IsAsync,
-    string SideEffect,
-    string Scope,
-    string Implementation,
-    string HandlerKey,
-    string SourcePath);
-
 /// <summary>
 /// Stable-ID/version index for feature and method callables. Call sites resolve an exact
 /// typed signature and scope before code generation; no reflection or runtime guessing.

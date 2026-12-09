@@ -63,6 +63,18 @@ class StarterAdapterRegistryTests(unittest.TestCase):
             self.execute()
         self.assertEqual(self.calls, [])
 
+    def test_missing_bootstrap_or_unselected_owner_fails_before_running(self):
+        self.plan["outputs"].append({"relativePath": "plan.json", "generatorId": "bootstrap",
+                                     "required": True, "owner": "Generated"})
+        with self.assertRaisesRegex(ValueError, "Required bootstrap output is missing"):
+            self.execute()
+        (self.root / "plan.json").write_text("{}")
+        self.plan["outputs"].append({"relativePath": "Frontend.ts", "generatorId": "frontend",
+                                     "required": True, "owner": "Generated"})
+        with self.assertRaisesRegex(ValueError, "has no selected step"):
+            self.execute()
+        self.assertEqual(self.calls, [])
+
     def test_cancellation_and_symlink_output_stop_before_dependent_adapter(self):
         def stop(context):
             self.emit(context)

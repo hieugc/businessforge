@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from xml.sax.saxutils import quoteattr
 
 ROOT = Path(__file__).resolve().parents[2]
 GEN = ROOT / "src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj"
@@ -148,38 +149,41 @@ class GenerationPlanContracts(unittest.TestCase):
             self.assertTrue(diagnostic["remediation"])
 
     def test_pure_plan_validator_fails_closed_before_execution(self):
-        # Link the actual internal compiler in a tiny local test assembly. Only the
-        # inbound IR DTO is stubbed because these are mutations of a compiled plan.
+        # Compile actual ModelGen as a friend assembly; copied compiler code and
+        # stubbed IR drift when a new emitter becomes part of the generation plan.
         with tempfile.TemporaryDirectory(prefix="bf-plan-validate-") as tmp:
             cwd = Path(tmp)
-            shutil.copyfile(ROOT / "src/BusinessForge.ModelGen/IR/GenerationPlanCompiler.cs",
-                            cwd / "GenerationPlanCompiler.cs")
-            shutil.copyfile(ROOT / "business/architecture/toolchain.lock", cwd / "toolchain.lock")
-            (cwd / "Check.csproj").write_text("""
+            (cwd / "Check.csproj").write_text(f"""
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>BusinessForge.ControlApi.Tests</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="toolchain.lock" LogicalName="BusinessForge.Generation.Toolchain" />
+    <ProjectReference Include={quoteattr(str(GEN))} />
   </ItemGroup>
 </Project>
 """, encoding="utf-8")
             shutil.copyfile(ROOT / "global.json", cwd / "global.json")
             (cwd / "Program.cs").write_text(VALIDATOR_HARNESS, encoding="utf-8")
-            result = subprocess.run(["dotnet", "run", "--configuration", "Release"], cwd=cwd,
-                                    capture_output=True, text=True, timeout=60)
+            result = subprocess.run(["dotnet", "run", "--configuration", "Release", "--",
+                                     str(ROOT / "business/projects"),
+                                     str(ROOT / "business/schema/project-manifest-v1.schema.json")],
+                                    cwd=cwd, capture_output=True, text=True, timeout=90)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("validated 7 malformed plans", result.stdout)
 
 
 VALIDATOR_HARNESS = """
+using BusinessForge.ModelGen.Compilation;
 using BusinessForge.ModelGen.IR;
 var profile = new ArchitectureProfile("1.0", "modular-monolith-clean-ddd-vslice", "1.0.0",
     "ModularMonolith", "CleanArchitecture", "DDDTactical", "VerticalSlice", "MinimalApi", "ReactSPA",
     "EFCorePostgreSQL", ["REST"], ["backend", "database", "frontend", "models", "tests"]);
-var plan = GenerationPlanCompiler.Compile(new(new("receipt_sample"), new string('a', 64)), profile).Plan;
+var manifests = await new ManifestCompiler().CompileAsync(args[0], args[1]);
+var snapshot = manifests.Snapshots.Single(item => item.Ir.ProjectId == "crm");
+var plan = GenerationPlanCompiler.Compile(snapshot, profile).Plan;
 
 void Reject(string code, GenerationPlan corrupted)
 {
@@ -205,8 +209,6 @@ Reject("PLAN_COMPILER_TARGET", plan with { CompilerTargets =
     [plan.CompilerTargets[0] with { WorkingDirectory = "../elsewhere" }, ..plan.CompilerTargets.Skip(1)] });
 Console.WriteLine("validated 7 malformed plans");
 
-internal sealed record BusinessIr(string ProjectId);
-internal sealed record BusinessIrSnapshot(BusinessIr Ir, string Digest);
 """
 
 

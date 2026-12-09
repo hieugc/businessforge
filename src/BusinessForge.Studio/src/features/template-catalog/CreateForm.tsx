@@ -28,11 +28,17 @@ export function CreateForm({route, token, onCreated, onSessionExpired}: {
     if (pending.current || !operation) return;
     setStatus('');
     const localErrors: FieldErrors = {};
-    const input = Object.fromEntries(operation.fields.map(field => {
+    const input = operation.fields.map(field => {
       const value = (values[field.wireName] ?? '').trim();
       if (field.required && !value) localErrors[field.wireName] = [field.name + ' is required.'];
-      return [field.wireName, value || null];
-    }));
+      if (value && field.inputKind === 'number' && !/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value))
+        localErrors[field.wireName] = [field.name + ' must be a decimal number.'];
+      if (value && field.choices && !field.choices.includes(value))
+        localErrors[field.wireName] = [field.name + ' must be one of the listed values.'];
+      // Send a validated JSON number literal unchanged: Number(value) would round decimal(18,2).
+      const encoded = value && field.inputKind === 'number' ? value : JSON.stringify(value || null);
+      return JSON.stringify(field.wireName) + ':' + encoded;
+    });
     setErrors(localErrors);
     if (Object.keys(localErrors).length) return;
     const controller = new AbortController();
@@ -40,7 +46,7 @@ export function CreateForm({route, token, onCreated, onSessionExpired}: {
     setBusy(true);
     try {
       await createApiClient('', () => token).request(operation.path, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(input),
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{' + input.join(',') + '}',
       }, controller.signal);
       if (!controller.signal.aborted) {
         setValues({});
@@ -67,11 +73,22 @@ export function CreateForm({route, token, onCreated, onSessionExpired}: {
     <fieldset disabled={busy}>
       <legend>Create {operation.entity}</legend>
       {operation.fields.map(field => {
-        const error = errors[field.wireName]?.join(' ');
+        const messages = errors[field.wireName] ?? Object.entries(errors).find(([key]) =>
+          key.toLowerCase() === field.wireName.toLowerCase())?.[1];
+        const error = messages?.join(' ');
+        const id = 'create-field-' + field.wireName;
+        const properties = {
+          id,
+          value: values[field.wireName] ?? '', required: field.required,
+          'aria-invalid': Boolean(error), 'aria-describedby': error ? 'create-error-' + field.wireName : undefined,
+          onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+            setValues({...values,[field.wireName]:event.target.value}),
+        };
         return <div key={field.wireName}>
-          <label>{field.name} <input value={values[field.wireName] ?? ''} required={field.required}
-            aria-invalid={Boolean(error)} aria-describedby={error ? 'create-error-' + field.wireName : undefined}
-            onChange={event => setValues({...values,[field.wireName]:event.target.value})} /></label>
+          <label htmlFor={id}>{field.name}</label> {field.choices ? <select {...properties}>
+            <option value="">Select {field.name}</option>
+            {field.choices.map(choice => <option key={choice} value={choice}>{choice}</option>)}
+          </select> : <input {...properties} inputMode={field.inputKind === 'number' ? 'decimal' : undefined} />}
           {error && <p role="alert" id={'create-error-' + field.wireName}>{error}</p>}
         </div>;
       })}

@@ -8,6 +8,27 @@ from generation_artifacts import safe_path, write
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _crm_lead_create_surface(lead_spec, queries):
+    """Project only the reviewed, explicitly bound Create request; the list API owns authorization."""
+    path = "/api/leads"
+    create = lead_spec["paths"][path]["post"]
+    request = create["requestBody"]["content"]["application/json"]["schema"]
+    if request != {"$ref": "#/components/schemas/LeadWrite"} or not any(
+        item["path"] == path and item["entity"] == "Lead" and item["featureId"] == "CRM.LEADS.LIST"
+        for item in queries
+    ):
+        raise ValueError("CRM Lead create UI requires the reviewed request and companion list")
+    schema = lead_spec["components"]["schemas"]["LeadWrite"]
+    fields = []
+    for key, prop in schema["properties"].items():
+        if prop["type"] not in ("string", "number") or prop.get("readOnly"):
+            raise ValueError("CRM Lead create UI cannot project request property: " + key)
+        fields.append({"name": key[0].upper() + key[1:], "wireName": key,
+                       "required": key in schema["required"], "inputKind": prop["type"],
+                       **({"choices": prop["enum"]} if "enum" in prop else {})})
+    return {"path": path, "entity": "Lead", "operationId": create["operationId"], "fields": fields}
+
+
 def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(), deletes=(), *, lead_crud_manifest=None, action_routes=()):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
@@ -41,9 +62,14 @@ def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(
     spec = add_update_openapi(add_create_openapi(emit_openapi_spec(ir, queries, details), ir, creates), ir, updates)
     from validated_deletion import add_delete_openapi
     add_delete_openapi(spec, deletes)
+    ui_creates = list(creates)
     if lead_crud_manifest is not None:
         from crm_lead_crud_contract import document
         lead_spec = document(lead_crud_manifest)
+        lead_create = _crm_lead_create_surface(lead_spec, queries)
+        if any(item["path"] == lead_create["path"] for item in ui_creates):
+            raise ValueError("Duplicate CRM Lead create UI path")
+        ui_creates.append(lead_create)
         for path, methods in lead_spec["paths"].items():
             routes = spec["paths"].setdefault(path, {})
             routes.update(methods)
@@ -58,7 +84,7 @@ def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(
     from action_http_bindings import add_workspace_assignment_openapi
     add_workspace_assignment_openapi(spec, action_routes)
     write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
-    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates, updates))
+    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, ui_creates, updates))
     templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"
     for template in ("extensionRegistry.tsx", "extension-contracts.ts"):
         write(stage, project_root + "/src/" + template, (templates / template).read_text(encoding="utf-8"))
@@ -69,23 +95,27 @@ def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(
     write(stage, project_root + "/src/generated/extension-slots.ts",
           "export const extensionSlotKinds = " + json.dumps(slots, sort_keys=True, ensure_ascii=True) + " as const;\n")
     shell = (templates / "QueryShell.tsx").read_text(encoding="utf-8")
-    if creates:
-        write(stage, project_root + "/src/generated/creates.ts", "export const creates = " +
-              json.dumps(creates, ensure_ascii=True) + " as const;\n")
+    if ui_creates:
+        write(stage, project_root + "/src/generated/creates.ts",
+              "export type CreateOperation = {path:string;entity:string;fields:readonly {name:string;wireName:string;"
+              "required:boolean;inputKind?:'string'|'number';choices?:readonly string[]}[]};\n"
+              "export const creates: readonly CreateOperation[] = " +
+              json.dumps([{"path": item["path"], "entity": item["entity"], "fields": item["fields"]}
+                          for item in ui_creates], ensure_ascii=True) + ";\n")
         write(stage, project_root + "/src/CreateForm.tsx", (templates / "CreateForm.tsx").read_text(encoding="utf-8"))
         shell = shell.replace("const createPaths: readonly string[] = [];",
-                              "const createPaths: readonly string[] = " + json.dumps([c["path"] for c in creates]) + ";", 1)
+                              "const createPaths: readonly string[] = " + json.dumps([c["path"] for c in ui_creates]) + ";", 1)
         shell = shell.replace("type Page =", """const CreateForm = React.lazy(async () => ({default: (await import('./CreateForm')).CreateForm}));
 
 type Page =""", 1)
         shell = shell.replace("  const [page,setPage] = useState(1);", """  const [page,setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [createdFor, setCreatedFor] = useState('');""", 1)
-        shell = shell.replace("},[token,query,page,id,listBlocked]);", "},[token,query,page,id,listBlocked,reload]);", 1)
+        shell = shell.replace("},[token,query,page,id,listBlocked]);", "},[token,query,page,id,listBlocked,reload,creating]);", 1)
         shell = shell.replace("{/* generated creation surface */}", """{token && !listBlocked && query && supportsCreate && id === undefined && (creating ?
         <section aria-label="Create record">
           <a href={resourceUrl(query.featureId)}>Back to results</a>
-          {data && (data.canCreate ?
+          {data && (data.canCreate === true ?
             <React.Suspense fallback={<p role="status">Loading form…</p>}>
               <CreateForm key={query.featureId} route={query.path} token={token} onSessionExpired={()=>setToken('')}
                 onCreated={()=>{
@@ -99,10 +129,10 @@ type Page =""", 1)
         </section> :
         <>
           {createdFor === query.featureId && <p role="status">Created successfully.</p>}
-          {data?.canCreate && <a href={resourceUrl(query.featureId, 'new')} onClick={()=>setCreatedFor('')}>New record</a>}
+          {data?.canCreate === true && <a href={resourceUrl(query.featureId, 'new')} onClick={()=>setCreatedFor('')}>New record</a>}
         </>)}
       """, 1)
-        shell = shell.replace("e.preventDefault();setToken(draft.trim());", "e.preventDefault();setCreatedFor('');setToken(draft.trim());", 1)
+        shell = shell.replace("restoreReturnRoute();setToken(draft.trim());", "restoreReturnRoute();setCreatedFor('');setToken(draft.trim());", 1)
         shell = shell.replace("setToken('');setListResult(null);", "setToken('');setListResult(null);setCreatedFor('');", 1)
         shell = shell.replace("Read-only business query starter. Mutations are not enabled.", "Business starter with explicitly granted creation.", 1)
     if updates:

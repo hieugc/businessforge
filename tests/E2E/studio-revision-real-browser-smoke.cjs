@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+const {verifyStudioApiValidation}=require('./studio-api-validation-browser-smoke.cjs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {mkdtemp,rm}=require('node:fs/promises');
@@ -33,6 +34,7 @@ async function main(){
       return page;
     }
     const a=await openEditor(),b=await openEditor();
+    await verifyStudioApiValidation(a);
     await a.getByRole('button',{name:'JSON source',exact:true}).click();
     const json=a.getByRole('textbox',{name:'Canonical Business Definition',exact:true});
     const valid=await json.inputValue();

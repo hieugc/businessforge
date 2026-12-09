@@ -16,8 +16,7 @@ public static class AsyncPipelineEmitter
 
     /// <summary>
     /// Emits a method body that requires a private readonly IAsyncExecutionNodeExecutor
-    /// field named _executor. Task.WhenAll returns results in input-task order, so each
-    /// result is mapped to its stable node ID rather than completion order.
+    /// field named _executor. Generated handlers use the same scheduler as direct execution.
     /// </summary>
     public static string EmitAwaitedHandler(
         string handlerName,
@@ -27,63 +26,23 @@ public static class AsyncPipelineEmitter
         if (string.IsNullOrWhiteSpace(handlerName) || !IdentifierPattern.IsMatch(handlerName))
             throw new ArgumentException("Handler name must be a valid C# identifier.", nameof(handlerName));
 
-        var stages = Partition(graph, maxDegree);
-        var nodes = graph.ToDictionary(node => node.Id, StringComparer.Ordinal);
+        Partition(graph, maxDegree);
         var builder = new StringBuilder();
-
         builder.AppendLine(
-            $"public async global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<string, object?>> {handlerName}Async(global::System.Threading.CancellationToken cancellationToken)");
+            $"public global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<string, object?>> {handlerName}Async(global::System.Threading.CancellationToken cancellationToken)");
         builder.AppendLine("{");
-        builder.AppendLine("    var results = new global::System.Collections.Generic.Dictionary<string, object?>(global::System.StringComparer.Ordinal);");
-
-        foreach (var stage in stages)
+        builder.AppendLine("    var nodes = new global::AsyncPipelineNode[]");
+        builder.AppendLine("    {");
+        foreach (var node in graph.OrderBy(node => node.Id, StringComparer.Ordinal))
         {
-            builder.AppendLine("    cancellationToken.ThrowIfCancellationRequested();");
-            if (stage.Mode == "parallel")
-            {
-                var taskName = $"stage{stage.Index}Tasks";
-                var resultName = $"stage{stage.Index}Results";
-                builder.AppendLine($"    var {taskName} = new global::System.Threading.Tasks.Task<object?>[]");
-                builder.AppendLine("    {");
-                foreach (var nodeId in stage.NodeIds)
-                {
-                    var node = nodes[nodeId];
-                    builder.AppendLine(
-                        $"        _executor.ExecuteAsync({JsonSerializer.Serialize(node.Id)}, {EmitDependencySnapshot(node)}, cancellationToken),");
-                }
-                builder.AppendLine("    };");
-                builder.AppendLine(
-                    $"    var {resultName} = await global::System.Threading.Tasks.Task.WhenAll({taskName}).ConfigureAwait(false);");
-
-                for (var index = 0; index < stage.NodeIds.Count; index++)
-                {
-                    var nodeId = stage.NodeIds[index];
-                    builder.AppendLine(
-                        $"    results[{JsonSerializer.Serialize(nodeId)}] = {resultName}[{index}];");
-                }
-            }
-            else
-            {
-                var node = nodes[stage.NodeIds[0]];
-                builder.AppendLine(
-                    $"    results[{JsonSerializer.Serialize(node.Id)}] = await _executor.ExecuteAsync({JsonSerializer.Serialize(node.Id)}, {EmitDependencySnapshot(node)}, cancellationToken).ConfigureAwait(false);");
-            }
+            var dependencies = string.Join(", ", node.DependsOn.Order(StringComparer.Ordinal)
+                .Select(id => JsonSerializer.Serialize(id)));
+            builder.AppendLine(
+                $"        new({JsonSerializer.Serialize(node.Id)}, global::AsyncPipelineOperationKind.{node.Kind}, new string[] {{ {dependencies} }}, {JsonSerializer.Serialize(node.DbContextKey)}),");
         }
-
-        builder.AppendLine("    return results;");
+        builder.AppendLine("    };");
+        builder.AppendLine($"    return global::AsyncPipelineExecutor.ExecuteAsync(nodes, _executor, {maxDegree}, cancellationToken);");
         builder.AppendLine("}");
         return builder.ToString();
-    }
-
-    private static string EmitDependencySnapshot(AsyncPipelineNode node)
-    {
-        var dependencies = node.DependsOn.OrderBy(id => id, StringComparer.Ordinal).ToArray();
-        if (dependencies.Length == 0)
-            return "new global::System.Collections.Generic.Dictionary<string, object?>(global::System.StringComparer.Ordinal)";
-
-        var entries = dependencies.Select(dependency =>
-            $"[{JsonSerializer.Serialize(dependency)}] = results[{JsonSerializer.Serialize(dependency)}]");
-        return "new global::System.Collections.Generic.Dictionary<string, object?>(global::System.StringComparer.Ordinal) { "
-            + string.Join(", ", entries) + " }";
     }
 }

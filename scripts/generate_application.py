@@ -13,7 +13,9 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
+from execution_graph import ProcessRunner, validate_generation_plan
+from starter_adapter_registry import StarterAdapters, execute_starter_plan
+from starter_release_conformance import build_with_conformance
 from frontend_generation import frontend, write_frontend_extension_bindings
 from stateless_workflow_emitter import STATELESS_VERSION
 from action_http_bindings import emit_action_web
@@ -73,7 +75,7 @@ def stage_seed_fixture(manifest, directory, seed_fixture=None):
 
 
 def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
-             seed_fixture=None, normalized_cleanarchitecture=False, http_action_ids=()):
+             seed_fixture=None, normalized_cleanarchitecture=False, http_action_ids=(), step_receipts=None):
     from runtime_generation import (
         compile_queries, compile_details, emit_query_endpoints,
         compile_actions, emit_action_contracts,
@@ -87,8 +89,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
     validate_target(target)
     if previous is not None and (target.resolve() == previous.resolve() or target.resolve().is_relative_to(previous.resolve())):
         raise ValueError("Output must be outside previous source")
-    profile = Path(profile).resolve(strict=True)
-    profile_snapshot = profile.read_text(encoding="utf-8")
+    profile_snapshot = Path(profile).resolve(strict=True).read_text(encoding="utf-8")
     raw = json.loads(manifest.read_text(encoding="utf-8"))
     project_id = raw["project"]
     if not re.fullmatch(r"[a-z][a-z0-9_]*", project_id) or manifest.stem != project_id:
@@ -104,12 +105,15 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
         fixtures = temp / "fixtures"
         stage_seed_fixture(manifest, fixtures, seed_fixture=seed_fixture)
 
-        preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", profile))[0]
+        write(stage, "architecture-profile.json", profile_snapshot)
+        preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", stage / "architecture-profile.json"))[0]
         plan = preview["plan"]
         execution_order = validate_generation_plan(plan)
         ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
+        async_flow = None
         if ir.get("businessFlows"):
-            raise ValueError("Executable Business Flow emission is not supported; use ModelGen Flow simulation for preview.")
+            from standalone_async_flow import preview_standalone_flows, write_standalone_flows
+            async_flow = preview_standalone_flows(generator, inputs, ir, plan)
         ef_args = ("--workflow-store", "true") if ir.get("workflows") else ()
         ef_preview = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true", *ef_args))[0]
         ef = append_assign_lead_store(append_workflow_stores(ef_preview), ir, ef_preview)
@@ -125,7 +129,6 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
 
         # Bootstrap inputs are immutable for this staging run and exist before adapters start.
         write(stage, "generation-plan.json", json.dumps(preview, indent=2) + "\n")
-        write(stage, "architecture-profile.json", profile_snapshot)
         write(stage, "toolchain.lock", TOOLCHAIN_SNAPSHOT)
         write(stage, "reports/execution-graph.json", json.dumps({
             "stepOrder": execution_order, "steps": plan["steps"]
@@ -298,7 +301,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
                 **({"crmLeadCrud": {"featureIds": sorted(LEAD_CRUD_SPECS), "rowVersion": "xmin"}}
                    if lead_crud else {}),
                 "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates or lead_crud or action_routes),
-                "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]
+                "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"] and async_flow is None
             }, indent=2) + "\n")
             state["queries"] = queries
             state["details"] = details
@@ -306,6 +309,8 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             state["updates"] = updates
             state["deletes"] = deletes
             state["leadCrud"], state["actionRoutes"] = lead_crud, action_routes
+            if async_flow is not None:
+                write_standalone_flows(stage, async_flow)
             return {"queryCount": len(queries), "detailCount": len(details), "actionCount": len(actions)}
 
         def frontend_adapter(context):
@@ -333,6 +338,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             if architecture["status"] != "Passed":
                 raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))
 
+            architecture.update(status="Passed" if verify else "NotRun", structuralStatus="Passed", semanticAnalysis={"status": "NotRun"})
             write(stage, "README.md", "# Generated starter: " + project_id +
                   "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection and detail query endpoints are emitted when supported. "
                   "Only explicitly generated routes are supported. Production migrations and remaining business actions are not enabled. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
@@ -344,7 +350,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
                     run("dotnet", "restore", "App.slnx", "--locked-mode", cwd=stage, workspace=stage)
                     scaffold_evidence.update(lockedRestore="Passed", nugetPackagesAudited=len(audit_licenses(stage)))
                     args.append("--no-restore")
-                run(*args, cwd=stage, workspace=stage)
+                architecture["semanticAnalysis"] = build_with_conformance(run, args, stage, temp, state["projects"])
                 frontend_path = safe_path(stage, frontend_root)
                 if scaffold_evidence:
                     run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", cwd=frontend_path, workspace=stage)
@@ -379,7 +385,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             write(stage, "reports/generation-result.json", json.dumps({
                 "status": "StarterVerified" if verify else "GeneratedUnverified",
                 "releaseBuild": "Passed" if verify else "NotRun",
-                "architectureConformance": architecture["status"],
+                "architectureConformance": architecture["status"] if verify else "NotRun",
                 "tests": "NotRun",
                 "productionReady": False,
                 "projectId": project_id,
@@ -390,24 +396,11 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             }, indent=2) + "\n")
             write(stage, ".gitignore", "bin/\nobj/\nnode_modules/\ndist/\n.env\n")
             write(stage, "reports/source-inventory.json", json.dumps(inventory(stage), indent=2) + "\n")
-            missing = [
-                output["relativePath"] for output in plan["outputs"]
-                if output["required"] and not safe_path(stage, output["relativePath"]).is_file()
-            ]
-            if missing:
-                raise ValueError("Required planned output missing: " + ", ".join(missing))
             return {"architecture": architecture["status"], "releaseBuild": bool(verify)}
 
-        registry = AdapterRegistry()
-        registry.register("dotnet-sdk-template", sdk_version, scaffold_adapter)
-        registry.register("modelgen", "1.0.0", models_adapter)
-        registry.register("ef-model-emitter", "1.0.0", database_adapter)
-        registry.register("minimal-api", "1.0.0", backend_adapter)
-        registry.register("react", "1.0.0", frontend_adapter)
-        registry.register("business-inspection-emitter", "1.0.0", inspection_adapter)
-        registry.register("release-verifier", "1.0.0", verify_adapter)
-
-        GenerationOrchestrator(registry).execute(plan, stage)
+        receipts = execute_starter_plan(plan, stage, profile=json.loads(profile_snapshot), toolchain=TOOLCHAIN_SNAPSHOT,
+            adapters=StarterAdapters(scaffold_adapter, models_adapter, database_adapter, backend_adapter,
+                                     frontend_adapter, inspection_adapter, verify_adapter))
 
         # Claim an absent destination before publication; never replace pre-existing files.
         target.mkdir()
@@ -417,6 +410,9 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             if target.is_dir() and not any(target.iterdir()):
                 target.rmdir()
             raise
+        # Expose receipts only after publication; embedding them would hash the inventory back into itself.
+        if step_receipts is not None:
+            step_receipts.extend(receipts)
     return target
 
 def main():

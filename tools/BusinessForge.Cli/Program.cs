@@ -12,6 +12,8 @@ public static class Program
         if (args.Length > 0 && args[0] == "--verify")
         {
             await VerifyC02Async();
+            await GenerationPublicationRegression.VerifyAsync();
+            Console.WriteLine("BE-07 atomic publication verification passed.");
             await VerifyC06Async();
             Console.WriteLine("Cli C-02/C-06 verification passed.");
             return 0;
@@ -20,6 +22,8 @@ public static class Program
         {
             return await RunDiffAsync(args[1], args[2], args[3], args[4]);
         }
+        if (args.Length == 5 && args[0] == "diff-starter")
+            return await StarterRevisionDiff.RunAsync(args[1], args[2], args[3], args[4]);
         if (args.Length >= 5 && args[0] == "apply")
         {
             return await RunApplyAsync(args[1], args[2], args[3], args[4]);
@@ -28,7 +32,7 @@ public static class Program
         {
             return await RunMatrixCommandAsync(args[1]);
         }
-        Console.WriteLine("BusinessForge.Cli: pass --verify, diff <projectId> <manifestJson> <outputRoot> <planRoot>, apply <planRoot> <changeSetId> <expectedBaseDigest> <idempotencyKey>, or matrix <repoRoot>.");
+        Console.WriteLine("BusinessForge.Cli: pass --verify, diff <projectId> <manifestJson> <outputRoot> <planRoot>, diff-starter <projectId> <generatedRoot> <outputRoot> <planRoot>, apply <planRoot> <changeSetId> <expectedBaseDigest> <idempotencyKey>, or matrix <repoRoot>.");
         return 0;
     }
 
@@ -326,20 +330,27 @@ public static class Program
             var sha = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("candidate")));
             var projects = new[] { "crm", "inventory", "hrm" };
             var profiles = new[] { "smoke" };
+            var commit = sha[..40];
+            var partial = await ReleaseAcceptance.RunMatrixAsync(commit, projects, profiles, (proj, prof, _) =>
+                Task.FromResult(new AcceptanceRowResult(proj, prof, sha, sha, sha,
+                    new Dictionary<string, GateState> { ["manifestValid"] = GateState.Passed, ["diffApply"] = GateState.Passed },
+                    [$"{proj}/report.json"])), CancellationToken.None);
+            if (partial.EligibleToRelease || partial.Rows.Any(row => row.Verdicts["businessTests"] != GateState.NotRun))
+                throw new InvalidOperationException("C-06 must reject missing required gates.");
 
-            var failingMatrix = await ReleaseAcceptance.RunMatrixAsync(sha, projects, profiles, (proj, prof, _) =>
+            var failingMatrix = await ReleaseAcceptance.RunMatrixAsync(commit, projects, profiles, (proj, prof, _) =>
                 Task.FromResult(new AcceptanceRowResult(
                     proj, prof, sha, sha, sha,
-                    new Dictionary<string, GateState> { ["unit"] = proj == "inventory" ? GateState.Failed : GateState.Passed },
+                    new Dictionary<string, GateState>(ReleaseAcceptance.RequiredVerdicts(GateState.Passed)) { ["businessTests"] = proj == "inventory" ? GateState.Failed : GateState.Passed },
                     [$"{proj}/report.json"])),
                 CancellationToken.None);
             if (failingMatrix.EligibleToRelease || !failingMatrix.FailedProjects.SequenceEqual(["inventory"]))
                 throw new InvalidOperationException("C-06 single project fail gate check failed.");
 
-            var passingMatrix = await ReleaseAcceptance.RunMatrixAsync(sha, projects, profiles, (proj, prof, _) =>
+            var passingMatrix = await ReleaseAcceptance.RunMatrixAsync(commit, projects, profiles, (proj, prof, _) =>
                 Task.FromResult(new AcceptanceRowResult(
                     proj, prof, sha, sha, sha,
-                    new Dictionary<string, GateState> { ["unit"] = GateState.Passed, ["e2e"] = GateState.Passed },
+                    ReleaseAcceptance.RequiredVerdicts(GateState.Passed),
                     [$"{proj}/report.json"])),
                 CancellationToken.None);
 
@@ -347,6 +358,12 @@ public static class Program
             var pkgDir = Path.Combine(tempRoot, "pkg");
             Directory.CreateDirectory(stageDir);
             await File.WriteAllTextAsync(Path.Combine(stageDir, "demo.bin"), "standalone-bundle");
+
+            var refused = await ReleaseAcceptance.PackageAsync(
+                passingMatrix, "1.0.0-rc1", stageDir, pkgDir,
+                (_, _) => Task.FromResult(false), CancellationToken.None);
+            if (refused.Status != ContractStatus.Rejected || Directory.Exists(pkgDir))
+                throw new InvalidOperationException("C-06 failed smoke must not leave a release directory.");
 
             var packaged = await ReleaseAcceptance.PackageAsync(
                 passingMatrix, "1.0.0-rc1", stageDir, pkgDir,

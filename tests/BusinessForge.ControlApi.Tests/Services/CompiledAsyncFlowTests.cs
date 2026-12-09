@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using BusinessForge.ModelGen.Execution.AsyncPipeline;
 
 namespace BusinessForge.ControlApi.Tests.Services;
@@ -134,6 +136,78 @@ public sealed class CompiledAsyncFlowTests
         handlers["Prepare"] = (_, _) => Task.FromResult<IReadOnlyDictionary<string, JsonElement>>(invalidValue);
         var outputError = await Assert.ThrowsAsync<InvalidOperationException>(() => plan.ExecuteAsync(resolver, Values("fixture")));
         Assert.Contains("invalid output ports for node prepare", outputError.Message);
+    }
+
+    [Fact]
+    public async Task Handler_emitted_from_the_bound_manifest_builds_and_cancels_sibling_reads()
+    {
+        var plan = await CompileAsync();
+        var directory = Directory.CreateTempSubdirectory("bf-ex03-handler-");
+        try
+        {
+            var project = new XElement("Project", new XAttribute("Sdk", "Microsoft.NET.Sdk"),
+                new XElement("PropertyGroup", new XElement("TargetFramework", "net10.0"),
+                    new XElement("OutputType", "Exe"), new XElement("ImplicitUsings", "enable"),
+                    new XElement("Nullable", "enable")),
+                new XElement("ItemGroup", new XElement("Reference", new XAttribute("Include", "BusinessForge.ModelGen"),
+                    new XElement("HintPath", typeof(CompiledAsyncFlow).Assembly.Location))));
+            project.Save(Path.Combine(directory.FullName, "Probe.csproj"));
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "Program.cs"), """
+                var executor = new Probe();
+                try
+                {
+                    await new GeneratedHandler(executor).RunAsync(default);
+                    return 1;
+                }
+                catch (InvalidOperationException error) when (error.Message == "left failed")
+                {
+                    return executor.Cancelled && !executor.Wrote ? 0 : 2;
+                }
+
+                sealed class Probe : IAsyncExecutionNodeExecutor
+                {
+                    public bool Cancelled { get; private set; }
+                    public bool Wrote { get; private set; }
+
+                    public async Task<object?> ExecuteAsync(string id, IReadOnlyDictionary<string, object?> inputs,
+                        CancellationToken token)
+                    {
+                        if (id == "left") throw new InvalidOperationException("left failed");
+                        if (id == "right")
+                        {
+                            try { await Task.Delay(Timeout.Infinite, token); }
+                            catch (OperationCanceledException) when (token.IsCancellationRequested) { Cancelled = true; throw; }
+                        }
+                        if (id == "write") Wrote = true;
+                        return id;
+                    }
+                }
+                """);
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "GeneratedHandler.cs"), """
+                sealed class GeneratedHandler(IAsyncExecutionNodeExecutor executor)
+                {
+                    private readonly IAsyncExecutionNodeExecutor _executor = executor;
+                """ + "\n" + plan.EmitAwaitedHandler("Run") + "}\n");
+
+            using var process = Process.Start(new ProcessStartInfo("dotnet")
+            {
+                WorkingDirectory = directory.FullName, RedirectStandardOutput = true, RedirectStandardError = true,
+                ArgumentList = { "run", "--configuration", "Release", "-p:UseSharedCompilation=false" },
+                Environment = { ["MSBUILDDISABLENODEREUSE"] = "1" }
+            })!;
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            try { await process.WaitForExitAsync(timeout.Token); }
+            catch (OperationCanceledException)
+            {
+                if (!process.HasExited) process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync();
+                throw;
+            }
+            Assert.True(process.ExitCode == 0, $"Probe exited {process.ExitCode}: {await stdout}\n{await stderr}");
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     private static Dictionary<string, AsyncFlowCallable> Handlers() => new(StringComparer.Ordinal)

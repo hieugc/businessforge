@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using BusinessForge.Application.Abstractions;
 
@@ -39,31 +37,33 @@ public static class GenerationCommands
         GenerationOptions options,
         Func<GenerationOptions, string, CancellationToken, Task<IReadOnlyDictionary<string, (string Content, bool IsCustom)>>> stageEmitter,
         string planRoot,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? verifiedBaseDigest = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(options.ProjectId) ||
+            options.ProjectId.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '_')))
+            throw new InvalidDataException("A generation project ID must be a single slug.");
         var projectDir = Path.GetFullPath(Path.Combine(options.OutputRoot, options.ProjectId));
         var stagingDir = Path.GetFullPath(Path.Combine(planRoot, "staging", $"{options.ProjectId}-{Guid.NewGuid():N}"));
+        var originals = await AtomicGenerationPublication.ReadInventoryAsync(projectDir, cancellationToken);
+        var baseDigest = AtomicGenerationPublication.InventoryDigest(originals.Select(pair => (pair.Key, pair.Value)));
+        if (verifiedBaseDigest is not null && baseDigest != verifiedBaseDigest)
+            throw new InvalidDataException("The live starter changed while its generated inventory was checked.");
         Directory.CreateDirectory(stagingDir);
 
         var stagedFiles = await stageEmitter(options, stagingDir, cancellationToken);
         var entries = new List<ChangeEntry>();
-        var baseHashes = new List<string>();
-        var targetHashes = new List<string>();
-
-        foreach (var path in stagedFiles.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        foreach (var (path, (content, isCustom)) in stagedFiles.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            var (content, isCustom) = stagedFiles[path];
-            var stagedFile = Path.Combine(stagingDir, path);
+            if (AtomicGenerationPublication.IsMetadata(path))
+                throw new InvalidDataException("The generator cannot write publication metadata.");
+            var stagedFile = AtomicGenerationPublication.FilePath(stagingDir, path);
             Directory.CreateDirectory(Path.GetDirectoryName(stagedFile)!);
-            await File.WriteAllTextAsync(stagedFile, content, Encoding.UTF8, cancellationToken);
-
-            var newSha = Sha256Text(content);
-            var liveFile = Path.Combine(projectDir, path);
-            string? oldSha = File.Exists(liveFile) ? Sha256Bytes(await File.ReadAllBytesAsync(liveFile, cancellationToken)) : null;
-            if (oldSha is not null) baseHashes.Add($"{path}:{oldSha}");
-            targetHashes.Add($"{path}:{newSha}");
-
+            var bytes = AtomicGenerationPublication.Encode(content);
+            await File.WriteAllBytesAsync(stagedFile, bytes, cancellationToken);
+            var newSha = AtomicGenerationPublication.Hash(bytes);
+            originals.TryGetValue(path, out var oldSha);
             var action = isCustom && oldSha is not null
                 ? ChangeAction.PreservedCustom
                 : oldSha is null
@@ -71,32 +71,20 @@ public static class GenerationCommands
                     : oldSha == newSha
                         ? ChangeAction.Skipped
                         : ChangeAction.Updated;
-            entries.Add(new ChangeEntry(path, action, oldSha, newSha));
+            entries.Add(new ChangeEntry(path, action, oldSha, action == ChangeAction.PreservedCustom ? oldSha! : newSha));
         }
 
-        // Record existing custom files not emitted by staging so custom edits before apply are detected cleanly.
-        if (Directory.Exists(projectDir))
-        {
-            foreach (var existing in Directory.EnumerateFiles(projectDir, "*", SearchOption.AllDirectories))
-            {
-                var rel = Path.GetRelativePath(projectDir, existing).Replace(Path.DirectorySeparatorChar, '/');
-                if (rel.StartsWith(".bf-", StringComparison.Ordinal) || stagedFiles.ContainsKey(rel)) continue;
-                var sha = Sha256Bytes(await File.ReadAllBytesAsync(existing, cancellationToken));
-                baseHashes.Add($"{rel}:{sha}");
-                entries.Add(new ChangeEntry(rel, ChangeAction.PreservedCustom, sha, sha));
-            }
-        }
-
-        var baseDigest = Sha256Text(string.Join('\n', baseHashes.OrderBy(x => x, StringComparer.Ordinal)));
-        var targetDigest = Sha256Text(string.Join('\n', targetHashes.OrderBy(x => x, StringComparer.Ordinal)));
-        var changeSetId = Guid.NewGuid().ToString("N");
+        // Preserve all existing user files, never infer that a file may be removed.
+        foreach (var (path, sha) in originals.Where(pair => !stagedFiles.ContainsKey(pair.Key)))
+            entries.Add(new ChangeEntry(path, ChangeAction.PreservedCustom, sha, sha));
+        var targetDigest = AtomicGenerationPublication.InventoryDigest(entries.Select(entry => (entry.RelativePath, entry.NewSha256)));
+        var plan = new ChangeSetRef("", options.ProjectId, baseDigest, targetDigest, projectDir, stagingDir,
+            entries.OrderBy(e => e.RelativePath, StringComparer.Ordinal).ToList(), "");
+        var changeSetId = AtomicGenerationPublication.PlanDigest(plan);
         Directory.CreateDirectory(planRoot);
         var artifactPath = Path.Combine(planRoot, $"{changeSetId}.json");
-        var changeSet = new ChangeSetRef(
-            changeSetId, options.ProjectId, baseDigest, targetDigest, projectDir, stagingDir,
-            entries.OrderBy(e => e.RelativePath, StringComparer.Ordinal).ToList(), artifactPath);
-
-        await File.WriteAllTextAsync(artifactPath, JsonSerializer.Serialize(changeSet), Encoding.UTF8, cancellationToken);
+        var changeSet = plan with { ChangeSetId = changeSetId, ArtifactPath = artifactPath };
+        await File.WriteAllTextAsync(artifactPath, JsonSerializer.Serialize(changeSet), cancellationToken);
         return new ContractResult<ChangeSetRef>(ContractStatus.Success, changeSet, []);
     }
 
@@ -108,54 +96,26 @@ public static class GenerationCommands
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (!AtomicGenerationPublication.IsDigest(changeSetId) || string.IsNullOrWhiteSpace(idempotencyKey))
+            return new(ApplyStatus.Conflict, changeSetId, 2, [new("UNREVIEWED_CHANGESET", "Generate a new digest-bound diff.")]);
         var planPath = Path.Combine(planRoot, $"{changeSetId}.json");
         var changeSet = JsonSerializer.Deserialize<ChangeSetRef>(await File.ReadAllTextAsync(planPath, cancellationToken))
             ?? throw new InvalidOperationException("Invalid changeset artifact.");
-
-        if (!string.Equals(changeSet.BaseDigest, expectedBaseDigest, StringComparison.Ordinal))
+        if (changeSet.ChangeSetId != changeSetId || AtomicGenerationPublication.PlanDigest(changeSet) != changeSetId)
+            return AtomicGenerationPublication.Conflict(changeSet, "CHANGESET_DIGEST_MISMATCH", "The reviewed plan bytes changed.");
+        if (changeSet.BaseDigest != expectedBaseDigest)
+            return AtomicGenerationPublication.Conflict(changeSet, "BASE_DIGEST_MISMATCH", "The approved base digest differs.");
+        try
         {
-            return new ApplyResult(ApplyStatus.Conflict, changeSetId, 2, [
-                new("BASE_DIGEST_MISMATCH", $"Expected base digest {expectedBaseDigest}, found {changeSet.BaseDigest}.", changeSet.ProjectId),
-            ]);
+            return await AtomicGenerationPublication.CommitAsync(changeSet, idempotencyKey, cancellationToken);
         }
-
-        Directory.CreateDirectory(changeSet.OutputDirectory);
-        var receiptPath = Path.Combine(changeSet.OutputDirectory, $".bf-applied-{SanitizeKey(idempotencyKey)}.json");
-        if (File.Exists(receiptPath))
-            return new ApplyResult(ApplyStatus.AlreadyApplied, changeSetId, 0, []);
-
-        var lockPath = Path.Combine(changeSet.OutputDirectory, ".bf-project.lock");
-        using var lockStream = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-
-        // Verify all base/custom file hashes BEFORE writing any byte so drift never leaves partial writes.
-        var conflicts = new List<ContractDiagnostic>();
-        foreach (var entry in changeSet.Entries)
+        catch (InvalidDataException)
         {
-            var liveFile = Path.Combine(changeSet.OutputDirectory, entry.RelativePath);
-            string? currentSha = File.Exists(liveFile) ? Sha256Bytes(await File.ReadAllBytesAsync(liveFile, cancellationToken)) : null;
-            if (!string.Equals(currentSha, entry.OldSha256, StringComparison.Ordinal))
-            {
-                conflicts.Add(new("FILE_DRIFT_CONFLICT", $"File '{entry.RelativePath}' changed between diff and apply.", entry.RelativePath));
-            }
+            return AtomicGenerationPublication.Conflict(changeSet, "UNSAFE_WORKSPACE", "The live or staged tree is not safe to publish.");
         }
-        if (conflicts.Count > 0)
-            return new ApplyResult(ApplyStatus.Conflict, changeSetId, 2, conflicts);
-
-        foreach (var entry in changeSet.Entries.Where(e => e.Action is ChangeAction.Added or ChangeAction.Updated))
+        catch (IOException)
         {
-            var src = Path.Combine(changeSet.StagingDirectory, entry.RelativePath);
-            var dst = Path.Combine(changeSet.OutputDirectory, entry.RelativePath);
-            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-            var tmp = dst + ".tmp-" + Guid.NewGuid().ToString("N");
-            File.Copy(src, tmp, overwrite: true);
-            File.Move(tmp, dst, overwrite: true);
+            return AtomicGenerationPublication.Conflict(changeSet, "WORKSPACE_IO_ERROR", "Unable to prepare the revision; the live tree was not published.");
         }
-
-        await File.WriteAllTextAsync(receiptPath, JsonSerializer.Serialize(new { changeSetId, targetDigest = changeSet.TargetDigest }), cancellationToken);
-        return new ApplyResult(ApplyStatus.Applied, changeSetId, 0, []);
     }
-
-    private static string Sha256Text(string text) => Sha256Bytes(Encoding.UTF8.GetBytes(text));
-    private static string Sha256Bytes(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
-    private static string SanitizeKey(string key) => new(key.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
 }

@@ -8,7 +8,7 @@ using BusinessForge.GeneratedApp.Regression;
 
 namespace BusinessForge.TestGen;
 
-public static class Program
+public static partial class Program
 {
     public static async Task<int> Main(string[] args)
     {
@@ -23,26 +23,7 @@ public static class Program
         if (args.Length >= 2 && args[0] == "emit-domain") return await RunEmitDomainAsync(args);
         if (args.Length >= 2 && args[0] == "verify-regen") return await RunVerifyRegenAsync(args[1]);
         if (args.Length >= 2 && args[0] == "emit-journeys") return await RunEmitJourneysAsync(args[1]);
-        Console.WriteLine("BusinessForge.TestGen: pass --verify, emit-domain <manifestJson> [--framework xunit|nunit], verify-regen <manifestJson>, or emit-journeys <manifestJson>.");
-        return 0;
-    }
-
-    private static async Task<int> RunEmitDomainAsync(string[] args)
-    {
-        if (!TryParseFramework(args, out var framework, out var frameworkName))
-        {
-            Console.Error.WriteLine("Invalid --framework value. Expected xunit or nunit.");
-            return 2;
-        }
-        var (root, sha) = await LoadManifestAsync(args[1]);
-        var bound = DomainTestEmitter.BindCases(ExtractCasesFromManifest(root), root, sha);
-        if (bound.Status != ContractStatus.Success || bound.Value is null)
-        {
-            Console.Error.WriteLine(JsonSerializer.Serialize(bound.Diagnostics));
-            return 2;
-        }
-        var emitted = DomainTestEmitter.Emit(bound.Value, framework);
-        Console.WriteLine(JsonSerializer.Serialize(new { emitted.RelativePath, emitted.Sha256, mappingsCount = emitted.Mappings.Count, framework = frameworkName }));
+        Console.WriteLine("BusinessForge.TestGen: pass --verify, emit-domain <manifestJson> [--framework xunit|nunit] [--generated-app directory --output file], verify-regen <manifestJson>, or emit-journeys <manifestJson>.");
         return 0;
     }
 
@@ -292,21 +273,6 @@ public static class Program
 
     private static List<string> ExtractEntityPaths(JsonElement root) =>
         GetArray(root, "entities").Select(e => GetString(e, "name")).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => $"src/Generated/{n}.g.cs").OrderBy(p => p, StringComparer.Ordinal).ToList();
-
-    private static bool TryParseFramework(string[] args, out TestFrameworkKind framework, out string frameworkName)
-    {
-        framework = TestFrameworkKind.XUnit;
-        frameworkName = "xunit";
-        for (var i = 2; i < args.Length; i++)
-        {
-            string? raw = args[i] == "--framework" && i + 1 < args.Length ? args[++i]
-                : args[i].StartsWith("--framework=", StringComparison.Ordinal) ? args[i]["--framework=".Length..] : null;
-            if (string.Equals(raw, "xunit", StringComparison.OrdinalIgnoreCase)) { framework = TestFrameworkKind.XUnit; frameworkName = "xunit"; }
-            else if (string.Equals(raw, "nunit", StringComparison.OrdinalIgnoreCase)) { framework = TestFrameworkKind.NUnit; frameworkName = "nunit"; }
-            else return false;
-        }
-        return true;
-    }
 
     private static async Task<(JsonElement Root, string Sha256)> LoadManifestAsync(string manifestArg)
     {
