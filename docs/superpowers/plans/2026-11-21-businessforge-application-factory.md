@@ -1,6 +1,6 @@
 # BusinessForge Application Factory Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> This plan records the November 21, 2026 dependency order and acceptance guidance. The task count and checkboxes reflect that planning snapshot. Use the registry for current status and dependencies. [Task registry](../../../tasks/tasks.json)
 
 **Goal:** Complete the 60 unfinished BusinessForge tasks and turn the current bootstrap into a deterministic, testable application factory.
 

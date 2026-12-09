@@ -1,6 +1,6 @@
 # BusinessForge — executable bootstrap kit
 
-[Active engineering workflow, 83-task registry and Superpowers implementation plan](docs/superpowers/README.md)
+[BusinessForge documentation](docs/README.md)
 
 A starter control plane and shared model-generation proof for a multi-project, business-driven .NET + React platform.
 

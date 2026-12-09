@@ -1,31 +1,18 @@
 # Technical review and acceptance gates
 
-## Nine bootstrap requirements
-1. Clone external source: `clone-references.sh`, shallow clones under `.references/`.
-2. Main source structure: `src/`, `tools/`, `src/BusinessForge.Studio/`, `business/`, `scripts/`, `tasks/`, `docs/`.
-3. Link existing repo: `link-project.sh`, independent repo in ignored `connected-projects/`.
-4. Tasks ZIP: `BusinessForge-Tasks.zip` with 69+9 tracked tasks, acceptance and roadmap.
-5. Docs ZIP: `BusinessForge-Docs.zip` with architecture, schemas, execution, tests, security, GitHub and CLI.
-6. Define backend/frontend models via MSBuild: `modelctl.py` + `BusinessForge.Build.proj -t:GenerateModels`.
-7. Update task status: `task-status.sh set TASK-ID STATUS`, committed in `tasks/tasks.json`.
-8. GitHub initialize: `github-init.sh OWNER/businessforge`.
-9. Push code: `git-push-main.sh BF-CORE-000001` after full verification, SHA checked.
+## Acceptance check
+
+1. Run the focused checks for the task, then `bash scripts/verify.sh`. Record the revision, commands, results, and coverage gaps. [Quality gates](15-quality-gates.md) · [Task acceptance rules](../tasks/ACCEPTANCE.md)
+2. For platform changes that affect the local demo, run `bash scripts/run-demo.sh`, check `/health`, and exercise the affected Studio and API path with the configured workspace credentials. [Repository quickstart](../README.md#commands-in-order)
+3. For generation changes, regenerate from pinned inputs, compare outputs, check custom-source preservation, and collect separate build, conformance, and test results. [Generation and template policy](13-dependency-first-code-generation.md)
+4. For publication, review the candidate and verify the outgoing commit before any fast-forward push. [GitHub publication](05-project-github-main.md)
 
 ## Explicit limitations
-- Scripts were authored/tested in a container without .NET 10, npm network or authenticated GitHub. `dotnet build`, browser demo, remote clone and Git push require executing on the MacBook.
-- Bootstrap models are not full CRUD/API/UI/migrations, these require future tasks in P1–P4.
-- Full production GitHub App authorization, source graph, all test modes and background job orchestration are not implemented.
-- MSBuild calls a custom generator; it does not have native `business → CRUD` conversion.
 
-## Acceptance check
-Run `bash scripts/verify.sh`, then `bash scripts/run-demo.sh`. Validate `/health`, `/api/projects`, generated C#/TS under `src/.../Generated` and `src/BusinessForge.Studio/src/generated`. Test model mutation/re-generation. Only then call `github-init.sh` and `git-push-main.sh`.
-
+- Starter verification covers the supported generated source and reported gates. Generated business acceptance execution and production readiness remain open.
+- Migration preview emits review artifacts. Applying a migration is a separate operation requiring review.
+- Use the current architecture overview and task registry to check capability status. [Architecture](01-architecture.md) · [Task registry](../tasks/README.md)
 
 ## OSS and package-license acceptance
 
-- Every direct/transitive runtime and build dependency has a repository URL, package name, pinned version and license record.
-- Default license family is MIT, Apache-2.0, BSD-2-Clause/3-Clause, ISC and PostgreSQL License.
-- LGPL requires an explicit review; commercial-license, RPL, GPL/AGPL and non-commercial dependencies are excluded by default.
-- Template repository license and dependency licenses are audited separately.
-- No generated application may include current MediatR >=13 or AutoMapper >=15 under the default policy without an approved license decision.
-- Package installation is task-scoped; candidates in the resource matrix are not considered installed until their implementation task adds and tests them.
+Pin direct dependencies and review resolved transitive licenses. Review template dependencies separately from the template's own license. Use the approved policy and the dependency audit for the current set of license decisions. [OSS architecture decision](12-oss-first-architecture.md) · [Dependency inventory](11-resources.md)

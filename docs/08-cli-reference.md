@@ -1,53 +1,43 @@
-# CLI reference: implemented vs planned
+# BusinessForge CLI reference
 
-## Shipped bootstrap commands
+Run examples from the repository root. The repository README covers initial setup and the demo. [Repository README](../README.md)
 
-```bash
-bash scripts/clone-references.sh --minimal     # or --all
-bash scripts/init.sh                           # SDK + npm + template + model generation
-bash scripts/verify.sh                         # Python tests + MSBuild + TS build
-bash scripts/run-demo.sh                       # React + .NET project catalog demo
-bash scripts/new-generated-app.sh crm          # CleanArchitecture starter (not full compiler)
-bash scripts/link-project.sh OWNER/REPO slug   # existing repo clone/link
-python3 scripts/modelctl.py init-project sales
-python3 scripts/modelctl.py add-entity sales Customer
-python3 scripts/modelctl.py add-field sales Customer Name string --required
-python3 scripts/modelctl.py add-enum sales CustomerStatus New Active
-python3 scripts/modelctl.py add-field sales Customer Status CustomerStatus --required
-python3 scripts/modelctl.py show sales
-dotnet msbuild BusinessForge.Build.proj -t:GenerateModels
-dotnet msbuild BusinessForge.Build.proj -t:FullBuild
-bash scripts/task-status.sh summary
-bash scripts/task-status.sh list --phase P1
-bash scripts/task-status.sh set B-01 IN_PROGRESS
-bash scripts/github-init.sh OWNER/businessforge
-bash scripts/git-push-main.sh BF-CORE-000001 'Bootstrap source'
-```
+## Project and task tools
 
-## Proposed product CLI (NOT SHIPPED)
-`businessforge project create`, `project import`, `validate`, `generate`, `diff`, `build`, `test --mode simulation|unit|integration|e2e|regression`, `demo --profile demo`, `apply`, `status`, `graph`, `package`.
+| Tool | Purpose |
+|---|---|
+| `python3 scripts/modelctl.py --help` | Create and edit local manifests and inspect their definitions. |
+| `python3 scripts/taskctl.py summary` | Read live task status. Use `list --phase P1` to filter and `show B-08` for one task. |
+| `bash scripts/link-project.sh OWNER/REPO slug` | Link an existing repository under `connected-projects/`. |
+| `bash scripts/new-generated-app.sh crm` | Scaffold from the pinned Clean Architecture template. |
+| `bash scripts/verify.sh` | Run the platform quality gates. |
 
-## `.NET + frontend` contract
-A manifest is source-of-truth. ModelGen writes deterministic backend C# and frontend TS types, and MSBuild target runs before build. Full generation of EF database, API clients, React forms and rule tests is separate work in the roadmap.
-
+`scripts/task-status.sh` wraps `taskctl.py`. See the build guide for implemented MSBuild targets and the publication guide for GitHub commands. [Task registry](../tasks/README.md) · [MSBuild guide](04-generation-msbuild.md) · [GitHub publication](05-project-github-main.md)
 
 ## Application factory CLI
 
-The current Python CLI is dependency-free and wraps the generator and pinned local toolchain.
+The Python CLI provides `projects`, `generate`, `diff`, `apply`, `build`, and `test` subcommands. Use `--help` on the CLI or any subcommand.
 
-~~~bash
+```bash
 python3 scripts/businessforge_cli.py projects list
 python3 scripts/businessforge_cli.py projects create --slug demo --name "Demo App"
 python3 scripts/businessforge_cli.py projects import ./manifest.json
-python3 scripts/businessforge_cli.py generate business/projects/crm.json --output /tmp/crm --verify
-python3 scripts/businessforge_cli.py diff /tmp/crm-v1 /tmp/crm-v2
-python3 scripts/businessforge_cli.py apply /tmp/crm-v2 /tmp/crm-export --expected-inventory-sha256 <sha256>
-python3 scripts/businessforge_cli.py build /tmp/crm-export
-python3 scripts/businessforge_cli.py test /tmp/crm-export
-~~~
+```
 
-**apply** verifies the source-inventory digest and every owned file, then publishes only to a new directory. It never overwrites an existing target. It is not an in-place incremental apply command.
+The import command accepts a BusinessForge v1 manifest and preserves its bytes. Use `--root` on a `projects` command to select a separate manifest directory.
 
-**projects import** currently accepts a BusinessForge v1 manifest JSON file and preserves its bytes. It does not reverse-engineer arbitrary C#/EF/OpenAPI repositories into a manifest.
+```bash
+python3 scripts/businessforge_cli.py generate business/projects/crm.json --output /tmp/crm-starter --verify
+python3 scripts/businessforge_cli.py build /tmp/crm-starter
+```
 
-**test** returns a failure when the generated app has no test project. A starter without tests is not counted as tested.
+`generate --verify` builds the generated starter in Release. `build` repeats the build on an existing generated directory. `test` requires a test project in the generated application and reports a failed gate when none exists.
+
+To compare two previously generated directories, run `python3 scripts/businessforge_cli.py diff /tmp/crm-before /tmp/crm-starter`. To apply a reviewed snapshot, supply the trusted SHA-256 of its `reports/source-inventory.json` as `--expected-inventory-sha256`.
+
+```bash
+python3 scripts/businessforge_cli.py apply /tmp/crm-starter /tmp/crm-export \
+  --expected-inventory-sha256 "$reviewed_inventory_sha256"
+```
+
+`apply` verifies the inventory digest and its owned files before publishing to a new directory. [CLI entry point](../scripts/businessforge_cli.py)

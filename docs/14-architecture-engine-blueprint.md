@@ -1,9 +1,9 @@
 # BusinessForge — Architecture Engine & Compiler Blueprint
 
-- Status: implementation blueprint; all proposed code remains TODO until task evidence is committed.
-- Reviewed baseline: main at 6be7d603b2320122ad583d982b2b117eba317b1d.
+- Status: target architecture and implementation blueprint.
+- Original reviewed baseline: `6be7d603b2320122ad583d982b2b117eba317b1d`.
 - Main tasks: B-03–B-08, AR-01–AR-05, D-01–D-05 and BE-01–BE-07.
-- Decision: preserve the current Control API, ModelGen proof, Studio, job lifecycle and worker. Add the missing business compiler and generation pipeline behind explicit seams.
+- Decision: evolve the business compiler and generation pipeline behind explicit seams in Control API, ModelGen, Studio, and the worker.
 
 ## 1. Product goal
 
@@ -25,19 +25,9 @@ Model generation is not application generation. A successful build is not proof 
 
 ## 2. Verified current state — distinguish shipped code from plans
 
-| Area | Current implementation | Missing capability |
-|---|---|---|
-| Business manifest | v1 JSON Schema, NJsonSchema validation and custom semantic checks | Typed IR, stable revision graph and typed diff |
-| ModelGen | Program.cs reads JsonDocument and emits C#/TS with StringBuilder | Modular emitter pipeline and business-to-application compiler |
-| Build | ValidateBusiness, GenerateModels, BuildBackend, BuildFrontend, FullBuild | CompileBusinessIR, GenerateBackend, OpenAPI/client/test and architecture gates |
-| App scaffold | new-generated-app.sh invokes pinned CleanArchitecture template | Manifest-to-project mapping and safe dependency normalization |
-| Control API | Auth, workspace/project registry, PostgreSQL job registry, artifact store and generation endpoints | Full application-generation execution |
-| Worker | GenerationWorker supports claims, leases, retry/fencing and IGenerationExecutor | PinnedManifestGenerationExecutor currently stores manifest.json only; it does not generate an application |
-| Generated app | CRM/HRM/Inventory manifests and C#/TS model proof | EF persistence, API, frontend, workflows, tests and deployable application |
+Use the architecture overview for shipped capabilities and the task registry for acceptance status and evidence. [Current architecture](01-architecture.md#verified-implementation-state) · [Task registry](../tasks/README.md)
 
-The worker seam already exists: IGenerationExecutor. Implement a real executor behind it; do not replace lease, retry, artifact-integrity or workspace-isolation mechanisms.
-
-GenerationJob currently pins ManifestSnapshot and ManifestSha256, but not an architecture profile. AR-01 must add an additive, backward-compatible profile snapshot before AR-05 executes real generation.
+The worker uses `IGenerationExecutor` as the generation seam. Changes to an executor must preserve leases, retry behavior, artifact integrity, and workspace isolation. The starter path consumes the manifest, architecture profile, and toolchain snapshots pinned to its job.
 
 ## 3. Architecture vocabulary — independent dimensions
 

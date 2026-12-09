@@ -1,7 +1,7 @@
 # Business DSL and models
 
 ## Schema version 1.0 bootstrap
-Manifests live at `business/projects/<slug>.json`, one file per sample project. This initial format is intentionally restricted to type generation and demo features. It is not yet the production IR.
+Manifests live at `business/projects/<slug>.json`, one file per sample project. The versioned schema defines the declarative input. ModelGen binds and compiles supported manifest contracts into typed Business IR. [Manifest schema](../business/schema/project-manifest-v1.schema.json)
 
 ```json
 {
@@ -15,7 +15,7 @@ Manifests live at `business/projects/<slug>.json`, one file per sample project. 
 }
 ```
 
-Available primitives: `uuid`, `string`, `int`, `long`, `decimal`, `bool`, `date`, `datetime`. Supported type representations: `enum`, `constants`, `recordStruct`, `class` and `lookup`. Existing `enum/constants` manifests may continue to use `values: string[]`; new contracts can separate stable `id`, serialized `wireValue` and display `label`. Unknown types cause generation to fail.
+The sections below describe the supported primitive fields and reusable type representations. Validation rejects unknown types.
 
 ## B-03 — Status and value representations
 
@@ -36,12 +36,13 @@ Additional type kinds:
 | `class` | `baseType: string/int/uuid` | C# sealed record class; TypeScript branded primitive |
 | `lookup` | `lookupEntityId`, `keyField`, `labelField`, non-empty `seed[]` | Typed key wrapper and catalog in C#/TypeScript |
 
-In schema v1, `lookupEntityId` references an entity name; B-08 introduces stable entity IDs and the corresponding revision adapter. Lookup key fields must resolve to string/int/uuid or a value wrapper backed by one of those types; they must be required and unique or be the entity primary key. The label field must be a required string. Seed IDs and wire values are unique, and integer/UUID keys are type-checked before output is written.
+In schema v1, `lookupEntityId` in a status type references an entity name. The IR compiler accepts explicit stable entity and field IDs and supplies defaults for legacy manifests. Lookup key fields must resolve to string/int/uuid or a value wrapper backed by one of those types. They must be required and unique or be the entity primary key. The label field must be a required string. Seed IDs and wire values are unique, and integer/UUID keys are type-checked before output is written.
 
 `StatusRepresentationEmitter.Bind(typeDef, symbols)` validates and creates a target-independent `StatusContract`. `Emit(contract, "csharp"|"typescript", generatedName)` emits deterministic source fragments. The binder is shared by manifest semantic validation and ModelGen; it performs no file IO. Database mapping consumes the same contract in D-01. Duplicate wire values, unresolved lookup fields and invalid seed keys fail before any generated file is written.
 
-## Production business feature contract (planned)
-A feature is identified by `featureId` and includes version, inputs/outputs, preconditions, validation rules, permission scopes, steps, exceptions, reliability semantics, tests and source mappings. Feature-to-feature calls use stable IDs and typed signatures. A registry validates unknown references and cyclic dependencies. Complex C# is implemented through explicit custom interfaces, not arbitrary code in YAML.
+## Business feature contracts
+
+A feature has a stable `id`, a name, an implementation reference and declared steps. The manifest supports features, typed callable signatures, workflows, permissions, and validation rules. ModelGen binds these declarations into the IR and validates references. Starter support varies by operation. The blueprint defines the target for execution, source mappings, and acceptance tests. [Architecture Engine design](14-architecture-engine-blueprint.md)
 
 ## Consistency
 - Project manifests and generated source in `main` are the official source for a released generation.
@@ -53,7 +54,7 @@ A feature is identified by `featureId` and includes version, inputs/outputs, pre
 
 The bootstrap format now has a versioned JSON Schema in `business/schema/project-manifest-v1.schema.json`. The build-time ModelGen tool uses **NJsonSchema 11.6.1 (MIT)** to validate each manifest's structure before generation. Additional BusinessForge-specific semantic checks reject duplicate type/entity/field/feature IDs, unknown field types, invalid identifiers and filename/project mismatches. A new project with `entities: []` is valid.
 
-`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. Contract tests: `tests/Contract/schema_contract_smoke.py` (run via `bash scripts/verify.sh`). This validates the existing v1 manifests; producing a full typed Business IR is tracked separately under B-08.
+`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. B-08 tracks the remaining IR and revision acceptance criteria. [Schema smoke test](../tests/Contract/schema_contract_smoke.py) · [B-08 brief](merlin/tasks/B-08.md)
 
 
 ## B-02 — Entities, fields, data types and relationships

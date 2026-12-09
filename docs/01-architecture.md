@@ -2,13 +2,10 @@
 
 ## Verified implementation state
 
-- src/BusinessForge.ControlApi contains workspace authentication/authorization, project registry, PostgreSQL metadata/job persistence, artifact storage, generation endpoints and a BackgroundService worker.
-- GenerationWorker owns claims, leases, retries, cancellation and stale-attempt fencing. Its current PinnedManifestGenerationExecutor stores the exact manifest as an artifact; it does not yet generate an application.
-- src/BusinessForge.ModelGen validates the v1 manifest with NJsonSchema and custom semantic checks, then emits C#/TypeScript model files. Its current entry point uses JsonDocument and StringBuilder; typed Business IR is still planned.
-- BusinessForge.Build.proj currently exposes ValidateBusiness, GenerateModels, BuildBackend, BuildFrontend and FullBuild. It does not yet run the complete business compiler pipeline.
-- scripts/new-generated-app.sh scaffolds the CleanArchitecture template but explicitly does not map a business manifest into a complete application.
-
-Do not treat a job/artifact lifecycle test, model-generation proof or successful bootstrap build as proof of full application generation.
+- Control API provides workspace authentication and authorization, the project registry, PostgreSQL-backed job persistence, generation endpoints, and artifact storage.
+- ModelGen validates v1 manifests, compiles supported contracts into typed Business IR, emits C# and TypeScript models, and exposes IR, EF metadata, and generation plan previews. [Business schema](02-business-schema.md) · [MSBuild targets](04-generation-msbuild.md)
+- `GenerationWorker` handles claims, leases, retries, cancellation, and stale-attempt fencing. The default executor publishes the pinned manifest. The opt-in starter executor uses pinned manifest, architecture profile, and toolchain snapshots to build and export starter source. [Worker setup](../README.md#optional-starter-exports-and-migration-review)
+- Starter generation emits a standalone .NET/React solution with EF source and supported read-only features. The export includes architecture and Release build evidence when verified. Generated business acceptance tests and production readiness remain open. [Starter CLI](08-cli-reference.md#application-factory-cli)
 
 ## Platform separation
 
@@ -56,8 +53,8 @@ The first supported profile is Modular Monolith + Clean Architecture + DDD tacti
 ## Source ownership and generation rules
 
 - Business manifest and typed IR are the source of truth; generated files are never manually edited.
-- GenerationPlan declares every project, reference, output path, owner and generator step.
-- All writes occur in per-job staging and use BE-07 ownership, diff and atomic publication.
+- The generation plan declares projects, references, output paths, ownership, and generator steps for the supported profile.
+- Starter generation writes into a staging directory before publishing a fresh output directory. The blueprint specifies the target for incremental regeneration and ownership checks.
 - Build, tests and architecture conformance are separate gates and reports.
 - EF migration generation is reviewable; normal generation must never apply migrations to production.
 - GitHub publication is a separate stage and follows main-only, fast-forward policy.
@@ -66,4 +63,4 @@ The first supported profile is Modular Monolith + Clean Architecture + DDD tacti
 
 Reuse NJsonSchema, Scriban, EF Core/Npgsql, dotnet-ef, ASP.NET Core OpenAPI, NSwag, FluentValidation, Stateless, Mapster, Roslyn/MSBuild, Refine, NUnit/xUnit, Testcontainers and Playwright where fit and license-approved. BusinessForge owns the business IR, architecture profile, semantic mapping, safe regeneration, conformance rules and acceptance mapping.
 
-Full implementation contract: [docs/14-architecture-engine-blueprint.md](14-architecture-engine-blueprint.md).
+See the target pipeline and ownership contract in the [Architecture Engine design](14-architecture-engine-blueprint.md).
