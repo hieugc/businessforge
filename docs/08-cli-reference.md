@@ -9,7 +9,8 @@ Run examples from the repository root. The repository README covers initial setu
 | `python3 scripts/modelctl.py --help` | Create and edit local manifests and inspect their definitions. |
 | `python3 scripts/taskctl.py summary` | Read live task status. Use `list --phase P1` to filter and `show B-08` for one task. |
 | `bash scripts/link-project.sh OWNER/REPO slug` | Link an existing repository under `connected-projects/`. |
-| `bash scripts/new-generated-app.sh crm` | Scaffold from the pinned Clean Architecture template. |
+| `bash scripts/new-generated-app.sh crm --preflight` | Check the pinned upstream Clean Architecture template without publishing. |
+| `bash scripts/new-generated-app.sh crm --businessforge-starter` | Generate and verify the separate BusinessForge SDK starter. |
 | `bash scripts/verify.sh` | Run the platform quality gates. |
 
 `scripts/task-status.sh` wraps `taskctl.py`. See the build guide for implemented MSBuild targets and the publication guide for GitHub commands. [Task registry](../tasks/README.md) · [MSBuild guide](04-generation-msbuild.md) · [GitHub publication](05-project-github-main.md)

@@ -48,3 +48,17 @@ python3 tests/E2E/native_template_catalog_smoke.py
 The smoke starts the real Control API with a temporary workspace, logs in,
 checks the seeded record, and verifies blank input gives a field-level 400
 without adding a row.
+
+### Concurrent edits
+
+The manifest opts into detail GET and full replacement PUT for the Template
+text fields. A detail response supplies a strong `ETag`; an editor must send
+that exact value in `If-Match`. The generated endpoint reuses the existing
+validator, verifies workspace and Update grants, and atomically compares the
+previous values at the EF update. Missing precondition returns 428; stale
+or conflicting versions return 412 without writing. No edit-form or delete
+route is implied by this backend increment.
+
+`python3 tests/Integration/template_update_smoke.py` generates the catalog
+and verifies the emitted endpoint against disposable PostgreSQL, including a
+two-writer case in which one update succeeds and the other is rejected.

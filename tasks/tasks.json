@@ -451,7 +451,7 @@
         "F-07"
       ],
       "acceptance": "Reuse pinned CleanArchitecture MIT structure/template. Before generation, replace current upstream AutoMapper >=15 and MediatR >=13 dependencies (commercial/RPL path) with Mapster and direct DI handlers, or record explicit license approval. Preserve existing custom code and generated ownership boundaries.",
-      "notes": "Independent .NET starter scaffold from GenerationPlan using official SDK classlib/web templates; script scripts/generate_application.py, commit ac344cf5dff5ad1a06ea664368e2ffb60e63f335 and follow-up 10d38901782cb9ba01ff036dafbdf4671b8c631f. Chosen to avoid excluded AutoMapper/MediatR dependencies in upstream template. Does not claim full CleanArchitecture template parity; optional Release build and path guards unverified.",
+      "notes": "Independent .NET starter scaffold from GenerationPlan using official SDK classlib/web templates; script scripts/generate_application.py, commit ac344cf5dff5ad1a06ea664368e2ffb60e63f335 and follow-up 10d38901782cb9ba01ff036dafbdf4671b8c631f. Chosen to avoid excluded AutoMapper/MediatR dependencies in upstream template. Does not claim full CleanArchitecture template parity; optional Release build and path guards unverified. 2026-12-09: official CleanArchitecture 10.8.0 preflight verified isolated repeat layout and actual package graph; blocked upstream restore due AutoMapper 16.1.1 and MediatR 14.1.0 RPL-1.5 under project policy. Verified SDK starter remains separately available. Normalizing upstream while preserving requirements remains open.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-01.md",
         "entry": "scripts/new-generated-app.sh",
@@ -470,7 +470,7 @@
         "D-01"
       ],
       "acceptance": "Generate CRUD contracts/handlers/endpoints using ASP.NET Core + EF Core + DI; no MediatR dependency required. Reuse NSwag/OpenAPI for downstream client generation.",
-      "notes": "Declared generated collection GET query compiler and EF paginated endpoint emitter in scripts/runtime_generation.py (edeae142d02ed24456df6a5c6f77a72c82a042a2). CRM ListLeads eligible; unsupported mutations/actions not exposed. Full CRUD/DTO/versioned updates and PostgreSQL verification pending. Added explicit single UUID-key detail GET compiler and endpoint, independent Read grant, owner/workspace filter before entity lookup, duplicate route/operation checks and capability metadata. Collection frontend unchanged. No mutations or optimistic concurrency yet. Python contracts and generated CRM Release compile smoke added to CI; execution pending.",
+      "notes": "Declared generated collection GET query compiler and EF paginated endpoint emitter in scripts/runtime_generation.py (edeae142d02ed24456df6a5c6f77a72c82a042a2). CRM ListLeads eligible; unsupported mutations/actions not exposed. Full CRUD/DTO/versioned updates and PostgreSQL verification pending. Added explicit single UUID-key detail GET compiler and endpoint, independent Read grant, owner/workspace filter before entity lookup, duplicate route/operation checks and capability metadata. Collection frontend unchanged. No mutations or optimistic concurrency yet. Python contracts and generated CRM Release compile smoke added to CI; execution pending. 2026-12-09: gated generated catalog detail GET and PUT reuse the validator and strong If-Match with atomic EF compare-and-update. PostgreSQL/HTTP probes verified exactly one concurrent winner; broader CRUD, delete, and additional entity shapes remain open.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-02.md",
         "entry": "src/BusinessForge.ModelGen/CrudEndpointEmitter.cs",
@@ -678,7 +678,7 @@
         "F-01"
       ],
       "acceptance": "Keep React/Vite base; evaluate Refine MIT for CRUD/admin resources rather than building list/form/filter/pagination state from scratch.",
-      "notes": "React/Vite starter now includes read-only query shell and dedicated API dev proxy (c4be67a). Reuses pinned dependencies. Full React Router/Refine auth provider and browser verification pending.",
+      "notes": "React/Vite starter now includes read-only query shell and dedicated API dev proxy (c4be67a). Reuses pinned dependencies. Full React Router/Refine auth provider and browser verification pending. 2026-12-09: generated React uses native responsive navigation, stable list/detail hash routes, cold-start token prompt, back/forward and modal focus return. Release and Chromium fixture smoke passed; OIDC return and grant-filtered navigation remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/FE-01.md",
         "entry": "src/BusinessForge.ModelGen/templates/frontend/AppShell.tsx",

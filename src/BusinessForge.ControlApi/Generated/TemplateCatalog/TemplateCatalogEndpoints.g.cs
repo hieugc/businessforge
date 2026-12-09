@@ -28,6 +28,20 @@ internal static class TemplateCatalogEndpoints
                 .Select(e => new { e.Description, e.Id, e.Name, e.Version }).ToListAsync(ct);
             return Results.Ok(new { items, total, page = pageNumber, pageSize = size, canCreate = user.HasClaim("role", "Admin") || user.HasClaim("role", "Editor") });
         }).WithName("forge_templates_list").RequireAuthorization();
+        app.MapGet("/api/templates/{templateId:guid}", async Task<IResult> (ClaimsPrincipal user, HttpContext http, Forge_template_validationDbContext db, [Microsoft.AspNetCore.Mvc.FromRoute(Name = "templateId")] Guid businessKey, CancellationToken ct) =>
+        {
+            if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId) return Results.Forbid();
+            var query = db.Set<Forge_template_validationTemplate>().AsNoTracking();
+            if (!(user.HasClaim("role", "Admin") || user.HasClaim("role", "Editor") || user.HasClaim("role", "Viewer")))
+            {
+                return Results.Forbid();
+            }
+            var item = await query.Where(e => e.Id == businessKey)
+                .Select(e => new { e.Description, e.Id, e.Name, e.Version }).SingleOrDefaultAsync(ct);
+            if (item is null) return Results.NotFound();
+            http.Response.Headers.ETag = RecordTag(item.Id, item.Name, item.Version, item.Description);
+            return Results.Ok(item);
+        }).WithName("forge_templates_read").RequireAuthorization();
         app.MapPost("/api/templates", async Task<IResult> (ClaimsPrincipal user, CreateTemplateRequest input, Forge_template_validationDbContext db, CancellationToken ct) =>
         {
             if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId ||
@@ -47,7 +61,42 @@ internal static class TemplateCatalogEndpoints
             await db.SaveChangesAsync(ct);
             return Results.Json(entity, statusCode: 201);
         }).WithName("forge_templates_create").RequireAuthorization();
+        app.MapPut("/api/templates/{templateId:guid}", async Task<IResult> (ClaimsPrincipal user, HttpContext http,
+            [Microsoft.AspNetCore.Mvc.FromRoute(Name = "templateId")] Guid businessKey,
+            CreateTemplateRequest input, Forge_template_validationDbContext db, CancellationToken ct) =>
+        {
+            if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId ||
+                !(user.HasClaim("role", "Admin") || user.HasClaim("role", "Editor"))) return Results.Forbid();
+            var supplied = http.Request.Headers.IfMatch;
+            if (supplied.Count == 0) return Results.StatusCode(428);
+            var current = await db.Set<Forge_template_validationTemplate>().AsNoTracking().SingleOrDefaultAsync(r => r.Id == businessKey, ct);
+            if (current is null) return Results.NotFound();
+            if (supplied.Count != 1 || !string.Equals(supplied[0], RecordTag(current.Id, current.Name, current.Version, current.Description), StringComparison.Ordinal))
+                return Results.StatusCode(412);
+            var updated = new Forge_template_validationTemplate
+            {
+                Id = businessKey,
+                Name = input.Name?.Trim() ?? "",
+                Version = input.Version?.Trim() ?? "",
+                Description = input.Description?.Trim(),
+            };
+            var failures = BusinessValidation.ValidateTemplate(updated);
+            if (failures.Count > 0) return Results.ValidationProblem(failures
+                .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()));
+            var written = await db.Set<Forge_template_validationTemplate>().Where(r => r.Id == businessKey && r.Name == current.Name && r.Version == current.Version && r.Description == current.Description)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(r => r.Name, updated.Name)
+                    .SetProperty(r => r.Version, updated.Version)
+                    .SetProperty(r => r.Description, updated.Description)
+                    , ct);
+            if (written != 1) return Results.StatusCode(412);
+            http.Response.Headers.ETag = RecordTag(updated.Id, updated.Name, updated.Version, updated.Description);
+            return Results.Ok(updated);
+        }).WithName("forge_templates_update").RequireAuthorization();
     }
+    private static string RecordTag(params object?[] values) =>
+        "\"" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values))) + "\"";
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record CreateTemplateRequest(string? Name, string? Version, string? Description);

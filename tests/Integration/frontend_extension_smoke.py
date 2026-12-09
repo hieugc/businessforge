@@ -42,6 +42,19 @@ def main():
         manifest = scratch / "forge_profile_catalog.json"
         raw = read_manifest(ROOT / "business/internal/forge_profile_catalog.json")
         assert any(feature["id"] + ".list" == SLOT for feature in raw["features"])
+        detail_id = "FORGE.PROFILES.GET"
+        raw["features"].append({
+            "id": detail_id, "name": "GetArchitectureProfile", "entityId": "ArchitectureProfile",
+            "kind": "query", "implementation": "generated",
+            "input": [{"id": "profile-id-input", "name": "profileId", "typeRef": "uuid", "required": True}],
+            "output": {"id": "profile-detail", "name": "ArchitectureProfile", "typeRef": "ArchitectureProfile",
+                       "required": True},
+            "api": {"method": "GET", "path": "/api/architecture-profiles/{profileId}",
+                    "operationId": "forge_architecture_profiles_get"},
+            "steps": ["authorize", "query"],
+        })
+        raw["grants"].append({"roleId": "Viewer", "featureId": detail_id, "action": "Read",
+                              "scopeKind": "workspace"})
         save_manifest(manifest, raw)
         first = generate(manifest, scratch / "first")
         assert "Custom/extensions" not in (first / BINDING).read_text()

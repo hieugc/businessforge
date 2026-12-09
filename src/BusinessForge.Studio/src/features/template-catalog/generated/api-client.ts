@@ -30,4 +30,4 @@ export function createApiClient(baseUrl: string, getAccessToken: () => string | 
   };
 }
 
-export const openApiOperationIds = ["forge_templates_list", "forge_templates_create"] as const;
+export const openApiOperationIds = ["forge_templates_list", "forge_templates_read", "forge_templates_create", "forge_templates_update"] as const;

@@ -135,7 +135,7 @@ def generator(input_dir, *options):
     return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
                "--input", input_dir, "--schema", SCHEMA, *options)
 
-def frontend(stage, ir, project_root, queries, details=(), creates=()):
+def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=()):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
@@ -164,9 +164,10 @@ def frontend(stage, ir, project_root, queries, details=(), creates=()):
           "export const details: readonly {featureId:string;name:string;entity:string;path:string;routeParameter:string;primaryKey:string;fields:readonly string[]}[] = " + json.dumps(public_details) + ";\n")
     from runtime_generation import emit_openapi_spec, emit_typescript_client
     from validated_creation import add_create_openapi
-    spec = add_create_openapi(emit_openapi_spec(ir, queries, details), ir, creates)
+    from validated_update import add_update_openapi
+    spec = add_update_openapi(add_create_openapi(emit_openapi_spec(ir, queries, details), ir, creates), ir, updates)
     write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
-    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates))
+    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates, updates))
     templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"
     for template in ("extensionRegistry.tsx", "extension-contracts.ts"):
         write(stage, project_root + "/src/" + template, (templates / template).read_text(encoding="utf-8"))
@@ -184,8 +185,8 @@ def frontend(stage, ir, project_root, queries, details=(), creates=()):
         anchor = "type Page ="
         shell = shell.replace(anchor, "import { CreateForm } from './CreateForm';\n\n" + anchor, 1)
         shell = shell.replace("  const [page,setPage] = useState(1);", "  const [page,setPage] = useState(1);\n  const [reload, setReload] = useState(0);", 1)
-        shell = shell.replace("},[token,query,page]);", "},[token,query,page,reload]);", 1)
-        shell = shell.replace("      {busy &&", "      {token && query && data?.canCreate && <CreateForm key={query.featureId} route={query.path} token={token} onCreated={()=>setReload(n=>n+1)} />}\n      {busy &&", 1)
+        shell = shell.replace("},[token,query,page,id]);", "},[token,query,page,id,reload]);", 1)
+        shell = shell.replace("      {busy &&", "      {token && query && id === undefined && data?.canCreate && <CreateForm key={query.featureId} route={query.path} token={token} onCreated={()=>setReload(n=>n+1)} />}\n      {busy &&", 1)
         shell = shell.replace("Read-only business query starter. Mutations are not enabled.", "Business starter with explicitly granted creation.", 1)
     write(stage, project_root + "/src/main.tsx", shell)
 
@@ -390,13 +391,15 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
             details, detail_skipped = compile_details(ir, queries)
             from validated_creation import compile_creates
             creates = compile_creates(ir, queries, details)
+            from validated_update import compile_updates
+            updates = compile_updates(ir, queries, details, creates)
             detail_ids = {detail["featureId"] for detail in details + detail_skipped}
-            supported_ids = detail_ids | {item["featureId"] for item in creates}
+            supported_ids = detail_ids | {item["featureId"] for item in [*creates, *updates]}
             skipped = [feature for feature in skipped if feature["featureId"] not in supported_ids] + detail_skipped
             if queries or details:
                 add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
             write(stage, "src/App.Web/BusinessQueryEndpoints.g.cs",
-                  emit_query_endpoints(ir, queries, details, creates))
+                  emit_query_endpoints(ir, queries, details, creates, updates))
             write(stage, "src/App.Web/Program.cs",
                   emit_program(project_id, bool(queries or details), bool(actions)))
             write(stage, "reports/runtime-capabilities.json", json.dumps({
@@ -407,17 +410,19 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                 )},
                 "workflows": workflows["workflows"], "unsupportedWorkflows": workflows["unsupported"],
                 **({"creates": creates} if creates else {}),
+                **({"updates": updates} if updates else {}),
                 "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates),
                 "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]
             }, indent=2) + "\n")
             state["queries"] = queries
             state["details"] = details
             state["creates"] = creates
+            state["updates"] = updates
             return {"queryCount": len(queries), "detailCount": len(details), "actionCount": len(actions)}
 
         def frontend_adapter(context):
             frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
-            frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"])
+            frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"], state["updates"])
             return {"frontendRoot": frontend_root}
 
         def inspection_adapter(context):

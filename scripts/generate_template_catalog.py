@@ -47,7 +47,8 @@ def build(source):
             text = replace_once(text, "namespace App.Web;", f"namespace {ns};")
             text = replace_once(text, "internal static class BusinessQueryEndpoints", "internal static class TemplateCatalogEndpoints")
             text = replace_once(text, "MapBusinessQueries(", "MapTemplateCatalog(")
-            text = replace_once(text, "using System.Text.Json;", "#nullable enable\nusing System.Text.Json;")
+            if "#nullable enable" not in text:
+                text = replace_once(text, "using System.Text.Json;", "#nullable enable\nusing System.Text.Json;")
             # BusinessForge JWT tokens carry a literal 'role' claim; the standalone
             # host's IsInRole mapping is configured independently.
             import re

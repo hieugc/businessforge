@@ -85,11 +85,12 @@ The executor verifies the pinned manifest and Release/conformance receipts, limi
 
 ```bash
 bash scripts/link-project.sh hieugc/crm-platform crm-existing
-bash scripts/new-generated-app.sh crm
+bash scripts/new-generated-app.sh crm --preflight  # reports upstream policy blockers
+bash scripts/new-generated-app.sh crm --businessforge-starter  # generates the separate SDK starter
 ```
 
 `link-project` clones or symlinks an existing repo into `connected-projects/` (excluded from BusinessForge Git).
-`new-generated-app` uses the official CleanArchitecture template pinned to 10.8.0, but full manifest-to-app implementation is a future phase.
+`--preflight` checks the pinned official CleanArchitecture 10.8.0 template in temporary storage and does not export it. The separate BusinessForge SDK starter follows the existing manifest pipeline; it is not a copy of the upstream template.
 
 ## GitHub `main` only, no PR or merge
 

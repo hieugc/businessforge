@@ -102,6 +102,86 @@
         "validate",
         "create"
       ]
+    },
+    {
+      "id": "FORGE.TEMPLATES.READ",
+      "name": "ReadTemplate",
+      "entityId": "Template",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [
+        {
+          "id": "template-key",
+          "name": "templateId",
+          "typeRef": "uuid",
+          "required": true
+        }
+      ],
+      "output": {
+        "id": "template-detail",
+        "name": "Template",
+        "typeRef": "Template",
+        "required": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/templates/{templateId}",
+        "operationId": "forge_templates_read"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.TEMPLATES.UPDATE",
+      "name": "UpdateTemplate",
+      "entityId": "Template",
+      "kind": "crud",
+      "implementation": "generated",
+      "sideEffect": "write",
+      "input": [
+        {
+          "id": "template-key",
+          "name": "templateId",
+          "typeRef": "uuid",
+          "required": true
+        },
+        {
+          "id": "new-name",
+          "name": "name",
+          "typeRef": "string",
+          "required": true
+        },
+        {
+          "id": "new-version",
+          "name": "version",
+          "typeRef": "string",
+          "required": true
+        },
+        {
+          "id": "new-description",
+          "name": "description",
+          "typeRef": "string",
+          "required": false
+        }
+      ],
+      "output": {
+        "id": "template-updated",
+        "name": "Template",
+        "typeRef": "Template",
+        "required": true
+      },
+      "api": {
+        "method": "PUT",
+        "path": "/api/templates/{templateId}",
+        "operationId": "forge_templates_update"
+      },
+      "steps": [
+        "authorize",
+        "validate",
+        "update"
+      ]
     }
   ],
   "roles": [
@@ -133,6 +213,18 @@
       "roleId": "Editor",
       "featureId": "FORGE.TEMPLATES.CREATE",
       "action": "Create",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.TEMPLATES.READ",
+      "action": "Read",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Editor",
+      "featureId": "FORGE.TEMPLATES.UPDATE",
+      "action": "Update",
       "scopeKind": "workspace"
     }
   ]

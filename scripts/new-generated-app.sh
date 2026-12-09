@@ -1,16 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-slug="${1:-}"
-[[ "$slug" =~ ^[a-zA-Z][a-zA-Z0-9_-]*$ ]] || { echo 'Usage: bash scripts/new-generated-app.sh project-slug' >&2; exit 2; }
-[[ -f "$ROOT/business/projects/$slug.json" ]] || { echo "No business manifest: $slug" >&2; exit 1; }
-target="$ROOT/generated-apps/$slug"
-[[ ! -e "$target" ]] || { echo "Refusing to overwrite $target" >&2; exit 1; }
-mkdir -p "$ROOT/generated-apps"
-dotnet new ca-sln -cf react -db postgresql -o "$target"
-cat <<MSG
-Created Clean Architecture app template: $target
-NOTE: Business-to-application mapping is NOT implemented in the bootstrap.
-The working model generator creates C# types in src/BusinessForge.GeneratedModels/Generated
-and TypeScript types in src/BusinessForge.Studio/src/generated.
-MSG
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+usage() {
+  echo "Usage: bash scripts/new-generated-app.sh PROJECT [--preflight|--businessforge-starter]"
+}
+if [[ "${1:-}" == --help ]]; then usage; exit 0; fi
+if [[ $# -lt 1 || $# -gt 2 ]]; then usage >&2; exit 2; fi
+slug="$1"
+[[ "$slug" =~ ^[a-z][a-z0-9_]{0,62}$ ]] || { usage >&2; exit 2; }
+mode="${2:---preflight}"
+manifest="$ROOT/business/projects/$slug.json"
+[[ -f "$manifest" && ! -L "$manifest" ]] || { echo "No regular business manifest: $slug" >&2; exit 1; }
+parent="$ROOT/generated-apps"
+target="$parent/$slug"
+[[ ! -L "$parent" && ! -e "$target" && ! -L "$target" ]] || { echo "Refusing to overwrite or follow $target" >&2; exit 1; }
+cd "$ROOT"
+case "$mode" in
+  --preflight)
+    exec python3 scripts/scaffold_preflight.py
+    ;;
+  --businessforge-starter)
+    # This is the separate SDK starter and not upstream CleanArchitecture source.
+    exec bash scripts/run-feature.sh "$manifest" --output "$target"
+    ;;
+  *) usage >&2; exit 2 ;;
+esac
