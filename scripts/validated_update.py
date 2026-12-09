@@ -1,6 +1,7 @@
 """Emit explicitly granted, workspace-bound text record updates with optimistic concurrency."""
 import re
 from runtime_generation import identifier, literal, pascal
+from validated_creation import emit_constraint_guard, emit_validation_problem
 
 
 def compile_updates(ir, queries, details, creates):
@@ -48,7 +49,7 @@ def compile_updates(ir, queries, details, creates):
         result.append({"featureId": feature["id"], "name": feature["name"], "entity": identifier(name),
                        "path": path, "routePattern": read["routePattern"], "routeParameter": read["routeParameter"],
                        "operationId": operation, "primaryKey": read["primaryKey"], "fields": fields,
-                       "workspaceRoles": roles, "readFeatureId": read["featureId"]})
+                       "workspaceRoles": roles, "readFeatureId": read["featureId"], "uniqueRules": create["uniqueRules"]})
     return result
 
 
@@ -90,17 +91,19 @@ def emit_update_lines(ir, updates):
         lines.extend([
             '            };',
             f'            var failures = BusinessValidation.Validate{name}(updated);',
-            '            if (failures.Count > 0) return Results.ValidationProblem(failures',
-            '                .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)',
-            '                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()));',
-            f'            var written = await db.Set<{entity}>().Where(r => r.{pk} == businessKey && {unchanged})',
-            '                .ExecuteUpdateAsync(setters => setters',
+            *emit_validation_problem(),
+            '            int written;',
         ])
+        writes = [
+            f'written = await db.Set<{entity}>().Where(r => r.{pk} == businessKey && {unchanged})',
+            '    .ExecuteUpdateAsync(setters => setters',
+        ]
         for field in update["fields"]:
             prop = field["name"]
-            lines.append(f'                    .SetProperty(r => r.{prop}, updated.{prop})')
+            writes.append(f'        .SetProperty(r => r.{prop}, updated.{prop})')
+        writes.append('        , ct);')
+        lines.extend(emit_constraint_guard(update, writes))
         lines.extend([
-            '                    , ct);',
             '            if (written != 1) return Results.StatusCode(412);',
             f'            http.Response.Headers.ETag = RecordTag({tag_values(update, "updated")});',
             '            return Results.Ok(updated);',

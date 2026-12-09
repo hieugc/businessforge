@@ -289,6 +289,8 @@ def build_parser():
     metadata.add_argument("--openapi-relative", type=Path, help="Explicit local OpenAPI JSON for a metadata projection")
     metadata.add_argument("--typescript-relative", type=Path, help="Explicit local TypeScript interface declarations")
 
+    metadata.add_argument("--ef-metadata-relative", type=Path, help="Explicit local JSON exported from a trusted EF Core model")
+
     generate = commands.add_parser("generate")
     generate.add_argument("manifest", type=Path)
     generate.add_argument("--output", type=Path, required=True)
@@ -329,9 +331,11 @@ def main(argv=None):
             if args.source.is_dir():
                 result = inspect_checkout(args.source, args.root, args.manifest_relative, args.apply_sha256,
                                           metadata_slug=args.slug, openapi_relative=args.openapi_relative,
-                                          typescript_relative=args.typescript_relative)
+                                          typescript_relative=args.typescript_relative,
+                                          ef_metadata_relative=args.ef_metadata_relative)
             else:
-                if any(item is not None for item in (args.apply_sha256, args.slug, args.openapi_relative, args.typescript_relative)):
+                if any(item is not None for item in (args.apply_sha256, args.slug, args.openapi_relative, args.typescript_relative,
+                                                         args.ef_metadata_relative)):
                     raise ValueError("Review and metadata options apply only to checkout imports")
                 result = {"path":str(import_manifest(args.source,args.root))}
     elif args.command == "generate":

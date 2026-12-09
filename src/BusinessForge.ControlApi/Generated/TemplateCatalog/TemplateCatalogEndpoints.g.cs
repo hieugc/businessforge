@@ -56,7 +56,10 @@ internal static class TemplateCatalogEndpoints
             var failures = BusinessValidation.ValidateTemplate(entity);
             if (failures.Count > 0) return Results.ValidationProblem(failures
                 .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()));
+                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()),
+                extensions: new Dictionary<string, object?> { ["errorCodes"] = failures
+                    .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)
+                    .ToDictionary(group => group.Key, group => group.Select(f => f.Code).ToArray()) });
             db.Set<Forge_template_validationTemplate>().Add(entity);
             await db.SaveChangesAsync(ct);
             return Results.Json(entity, statusCode: 201);
@@ -83,8 +86,12 @@ internal static class TemplateCatalogEndpoints
             var failures = BusinessValidation.ValidateTemplate(updated);
             if (failures.Count > 0) return Results.ValidationProblem(failures
                 .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()));
-            var written = await db.Set<Forge_template_validationTemplate>().Where(r => r.Id == businessKey && r.Name == current.Name && r.Version == current.Version && r.Description == current.Description)
+                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()),
+                extensions: new Dictionary<string, object?> { ["errorCodes"] = failures
+                    .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)
+                    .ToDictionary(group => group.Key, group => group.Select(f => f.Code).ToArray()) });
+            int written;
+            written = await db.Set<Forge_template_validationTemplate>().Where(r => r.Id == businessKey && r.Name == current.Name && r.Version == current.Version && r.Description == current.Description)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(r => r.Name, updated.Name)
                     .SetProperty(r => r.Version, updated.Version)

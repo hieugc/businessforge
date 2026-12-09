@@ -73,7 +73,7 @@ Console.WriteLine("PASS: generated detail/PUT auth and validation; exactly one c
 """
 
 
-def verify(source):
+def verify(source, probe_code=UPDATE_PROBE):
     contract = json.loads((source / "reports/openapi.json").read_text())
     detail = contract["paths"]["/api/templates/{templateId}"]
     assert {"get", "put"} == set(detail)
@@ -86,7 +86,7 @@ def verify(source):
                               'mode is "editor" or "wrong-workspace" ? "Editor" : mode == "wrong-role" ? "Other" : "Viewer"')
     marker = "sealed class ProbeAuth("
     assert program.count(marker) == 1
-    program = program.replace(marker, UPDATE_PROBE + "\n" + marker)
+    program = program.replace(marker, probe_code + "\n" + marker)
     with tempfile.TemporaryDirectory(prefix="bf-template-edit-smoke-") as directory:
         root = Path(directory)
         shutil.copytree(source, root / "app")

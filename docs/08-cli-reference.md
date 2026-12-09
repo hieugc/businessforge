@@ -84,7 +84,7 @@ python3 scripts/businessforge_cli.py projects import ./existing-app --slug impor
 ```
 
 Use the metadata preview’s `reviewSha256`, not the input document hash. An existing
-canonical manifest takes precedence unless you explicitly pass `--openapi-relative`.
+canonical manifest takes precedence unless you explicitly select a metadata source.
 If there is no canonical manifest and exactly one OpenAPI JSON candidate is found
 during the bounded scan, `--slug` alone selects it. Multiple candidates or a
 truncated scan require an explicit path.
@@ -95,7 +95,7 @@ assumptions, and unmapped diagnostics. Only conservative scalar fields of OpenAP
 that key is an assumption to review, not evidence of a database constraint.
 Unsupported required fields prevent projecting that entity. References are never
 resolved, and paths, operations, authorization, workflows and relationships are
-not inferred. EF candidates are reported by filename only. Import
+not inferred. EF source files are discovered by filename only, not compiled. Import
 does not execute project code, contact the network, edit the checkout, or overwrite
 a manifest.
 
@@ -115,3 +115,48 @@ member on its own line. The initial subset supports `string`, `boolean`, and
 as a proposed key. The preview reports source line numbers, original property
 names, and unsupported syntax. It does not execute a compiler or resolve
 imports. Review the key assumption and numeric precision before applying.
+
+### Import a scalar model exported from a trusted EF Core context
+
+The CLI does not load the checkout's assemblies, build its project, run EF tools,
+or connect to a database. Export metadata yourself from a trusted context and
+save it as UTF-8 JSON within the source checkout. This is a BusinessForge
+interchange format, not native `dotnet ef` output.
+
+```json
+{
+  "format": "businessforge.ef-core-scalars/v1",
+  "entities": [
+    {
+      "name": "Customer",
+      "primaryKey": ["CustomerNumber"],
+      "unsupportedFacets": [],
+      "properties": [
+        {"name": "CustomerNumber", "clrType": "System.Int64", "nullable": false},
+        {"name": "Phone", "clrType": "System.String", "nullable": true}
+      ]
+    }
+  ]
+}
+```
+
+For a trusted exporter, read the entity CLR name, `FindPrimaryKey().Properties`,
+and `GetProperties()` from EF's `IModel`. Use each property's CLR full name
+(unwrapping `Nullable<T>`) and `IsNullable`. An exporter must flag unsupported
+model facets rather than assert they're absent. Flag ownership, inheritance,
+relationships, shadow/complex properties, converters, generated/default values
+that matter, and other constraints that the scalar projection cannot preserve.
+Entities with any flagged facet, unknown property type, or composite/keyless
+mapping are reported as unmapped instead of silently projected. The exact
+single required key is taken from metadata, not inferred. The manifest is a
+starting point for a new app, not a guarantee of existing database compatibility.
+
+```bash
+python3 scripts/businessforge_cli.py projects import ./existing-app --slug customer \
+    --ef-metadata-relative ef-model.json --root /tmp/bf-catalog
+python3 scripts/businessforge_cli.py projects import ./existing-app --slug customer \
+    --ef-metadata-relative ef-model.json --root /tmp/bf-catalog --apply-sha256 "$reviewed_projection_sha256"
+```
+
+As with OpenAPI and TypeScript imports, only the reviewed hash can apply the
+preview to a separate catalog. The CLI never overwrites the source or target.

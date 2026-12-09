@@ -6,6 +6,7 @@ import os
 import re
 from pathlib import Path
 
+from ef_metadata_import import analyze_ef_metadata
 from repository_import import analyze_openapi, detect_metadata
 from typescript_import import analyze_typescript
 
@@ -90,7 +91,7 @@ def save_import_bytes(root, slug, raw):
 
 
 def inspect_checkout(source, root, candidate, apply_sha256=None, *, metadata_slug=None, openapi_relative=None,
-                     typescript_relative=None):
+                     typescript_relative=None, ef_metadata_relative=None):
     source = Path(source)
     if source.is_symlink() or not source.is_dir():
         raise ValueError("Checkout source must be a real directory")
@@ -108,12 +109,14 @@ def inspect_checkout(source, root, candidate, apply_sha256=None, *, metadata_slu
     root = Path(root).resolve()
     if root.is_relative_to(source):
         raise ValueError("Choose a separate project catalog; the source checkout stays read-only")
-    if openapi_relative is not None and typescript_relative is not None:
+    explicit = (openapi_relative, typescript_relative, ef_metadata_relative)
+    if sum(item is not None for item in explicit) > 1:
         raise ValueError("Choose exactly one metadata source")
-    if openapi_relative is not None or typescript_relative is not None or (
+    if any(item is not None for item in explicit) or (
             metadata_slug is not None and not manifest_path.exists()):
         return inspect_repository_metadata(source, root, validate_slug(metadata_slug), openapi_relative,
-                                           apply_sha256, typescript_relative=typescript_relative)
+                                           apply_sha256, typescript_relative=typescript_relative,
+                                           ef_metadata_relative=ef_metadata_relative)
     raw, slug, manifest = read_manifest_for_import(manifest_path)
     digest = hashlib.sha256(raw).hexdigest()
     target = root / (slug + ".json")
@@ -128,17 +131,23 @@ def inspect_checkout(source, root, candidate, apply_sha256=None, *, metadata_slu
             "entityCount": len(manifest["entities"]), "manifestSha256": digest, "path": str(target)}
 
 
-def inspect_repository_metadata(source, root, slug, openapi_relative, apply_sha256, *, typescript_relative=None):
+def inspect_repository_metadata(source, root, slug, openapi_relative, apply_sha256, *, typescript_relative=None, ef_metadata_relative=None):
     detected, truncated = detect_metadata(source)
     candidates = detected["openApi"]
-    if openapi_relative is None and typescript_relative is None and (truncated or len(candidates) != 1):
+    if all(path is None for path in (openapi_relative, typescript_relative, ef_metadata_relative)) and (
+            truncated or len(candidates) != 1):
         if apply_sha256 is not None:
             raise ValueError("Specify one supported metadata file before applying metadata import")
         return {"status": "MetadataSelectionRequired", "detected": detected, "scanTruncated": truncated,
-                "diagnostic": "Select --openapi-relative or --typescript-relative; EF mappings are not converted"}
-    if typescript_relative is not None:
+                "diagnostic": "Select --openapi-relative, --typescript-relative or --ef-metadata-relative"}
+    if ef_metadata_relative is not None:
+        kind = "EF Core"
+        review = analyze_ef_metadata(source, ef_metadata_relative, slug)
+    elif typescript_relative is not None:
+        kind = "TypeScript"
         review = analyze_typescript(source, typescript_relative, slug)
     else:
+        kind = "OpenAPI"
         review = analyze_openapi(source, openapi_relative or candidates[0], slug)
     raw = (json.dumps(review, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     digest = hashlib.sha256(raw).hexdigest()
@@ -148,7 +157,6 @@ def inspect_repository_metadata(source, root, slug, openapi_relative, apply_sha2
         status = "NoSupportedEntities"
     if apply_sha256 is not None:
         if not re.fullmatch(r"[0-9a-f]{64}", apply_sha256) or not hmac.compare_digest(digest, apply_sha256):
-            kind = "TypeScript" if typescript_relative is not None else "OpenAPI"
             raise ValueError(f"Reviewed {kind} projection changed before apply")
         if not review["manifest"]["entities"]:
             raise ValueError("No supported entity can be imported")

@@ -33,8 +33,8 @@ def compile_creates(ir, queries, details):
         names = [pascal(item["name"]) for item in inputs]
         if len(names) != len(writable) or set(names) != set(writable):
             fail("create input must match the writable scalar fields exactly")
-        if any(field["type"] != "string" or field.get("unique") for field in writable.values()):
-            fail("create pilot only supports non-unique scalar strings")
+        if any(field["type"] != "string" for field in writable.values()):
+            fail("create pilot only supports scalar strings")
         if any(item["typeRef"] != "string" or item.get("collection") or
                item.get("required") != writable[prop]["required"] for prop, item in zip(names, inputs)):
             fail("create inputs must match the entity field types and required flags")
@@ -42,11 +42,24 @@ def compile_creates(ir, queries, details):
             fail("create pilot requires at least one required string")
         rules = [rule for rule in ir.get("rules", []) if rule.get("entityName") == name or
                  rule.get("entityId") in (name, entity["stableId"])]
-        required_rules = {rule.get("fieldName") for rule in rules if rule.get("kind") == "required" and
-                          rule.get("fieldType") == "string" and not rule.get("featureId")}
-        if required_rules != {field for field, info in writable.items() if info["required"]} or any(
-            rule.get("kind") != "required" or rule.get("featureId") for rule in rules
-        ):
+        required_rules = [rule for rule in rules if rule.get("kind") == "required" and
+                          rule.get("fieldType") == "string" and not rule.get("featureId")]
+        unique_rules = [rule for rule in rules if rule.get("kind") == "unique" and
+                        rule.get("validatorTarget") == "databaseUnique" and
+                        rule.get("fieldType") == "string" and not rule.get("featureId")]
+        required_fields = {field for field, info in writable.items() if info["required"]}
+        unique_fields = {field for field, info in writable.items() if info.get("unique")}
+        if (len(required_rules) != len(required_fields) or
+            {rule.get("fieldName") for rule in required_rules} != required_fields or
+            len(unique_rules) != len(unique_fields) or
+            {rule.get("fieldName") for rule in unique_rules} != unique_fields or
+            any(rule not in required_rules and rule not in unique_rules and not (
+                rule.get("kind") == "required" and rule.get("fieldName") == key and
+                rule.get("fieldType") == "uuid" and not rule.get("featureId")
+            ) for rule in rules) or
+            any(not rule.get("constraintName") or len(rule["constraintName"].encode("utf-8")) > 63
+                for rule in unique_rules) or
+            len({rule["constraintName"] for rule in unique_rules}) != len(unique_rules)):
             fail("create has an unsupported validation rule")
         roles = sorted({matrix["roleId"] for matrix in ir["permissions"] for grant in matrix["grants"]
                        if grant["featureId"] == feature["id"] and grant["action"] == "Create" and
@@ -59,6 +72,7 @@ def compile_creates(ir, queries, details):
         seen_routes.add(path.lower())
         creates.append({"featureId": feature["id"], "name": feature["name"], "entity": identifier(name),
                         "path": path, "operationId": operation, "primaryKey": identifier(key), "workspaceRoles": roles,
+                        "uniqueRules": sorted(unique_rules, key=lambda rule: rule["id"]),
                         "fields": [{"name": identifier(prop), "wireName": prop[0].lower() + prop[1:],
                                     "required": writable[prop]["required"]} for prop in names]})
     return creates
@@ -86,14 +100,61 @@ def emit_create_lines(ir, creates):
         lines.extend([
             "            };",
             f"            var failures = BusinessValidation.Validate{name}(entity);",
-            "            if (failures.Count > 0) return Results.ValidationProblem(failures",
-            "                .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)",
-            "                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()));",
+            *emit_validation_problem(),
             f"            db.Set<{entity}>().Add(entity);",
-            "            await db.SaveChangesAsync(ct);",
+        ])
+        lines.extend(emit_constraint_guard(create, ("await db.SaveChangesAsync(ct);",)))
+        lines.extend([
             "            return Results.Json(entity, statusCode: 201);",
             f'        }}).WithName({literal(create["operationId"])}).RequireAuthorization();',
         ])
+    return lines
+
+
+def emit_validation_problem():
+    return [
+        "            if (failures.Count > 0) return Results.ValidationProblem(failures",
+        "                .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)",
+        "                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()),",
+        "                extensions: new Dictionary<string, object?> { [\"errorCodes\"] = failures",
+        "                    .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)",
+        "                    .ToDictionary(group => group.Key, group => group.Select(f => f.Code).ToArray()) });",
+    ]
+
+
+def emit_constraint_guard(endpoint, writes):
+    """Only translate declared, table-specific PostgreSQL unique constraints."""
+    rules = endpoint.get("uniqueRules", [])
+    if not rules:
+        return ["            " + write for write in writes]
+    entity = endpoint["entity"]
+    filters = " or ".join(literal(rule["constraintName"]) for rule in rules)
+    lines = ["            try", "            {"]
+    lines.extend("                " + write for write in writes)
+    lines.extend([
+        "            }",
+        "            catch (Exception error) when ((error is DbUpdateException ? error.InnerException : error)",
+        "                is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation } postgres",
+        f"                && postgres.TableName == {literal(entity)} && postgres.ConstraintName is {filters})",
+        "            {",
+        "                var (field, code, message) = postgres.ConstraintName switch",
+        "                {",
+    ])
+    for rule in rules:
+        name = rule["fieldName"]
+        field = name[0].lower() + name[1:]
+        lines.append(
+            f'                    {literal(rule["constraintName"])} => '
+            f'({literal(field)}, {literal(rule["errorCode"])}, {literal(rule["message"])}),'
+        )
+    lines.extend([
+        "                    _ => throw new InvalidOperationException(),",
+        "                };",
+        "                return Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] },",
+        "                    extensions: new Dictionary<string, object?> { [\"errorCodes\"] =",
+        "                        new Dictionary<string, string[]> { [field] = [code] } });",
+        "            }",
+    ])
     return lines
 
 
