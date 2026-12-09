@@ -1,3 +1,4 @@
+using BusinessForge.Application.Features.Projects.Validate;
 using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Application.Features.Projects;
 using System;
@@ -138,6 +139,7 @@ internal static class ProjectEndpoints
             CommitProjectRevisionRequest request,
             ProjectRegistry projects,
             [FromServices] ProjectRevisionStore revisions,
+            [FromServices] IProjectRevisionValidator validator,
             WorkspaceAccessor workspaceAccessor,
             CancellationToken cancellationToken) =>
         {
@@ -147,6 +149,21 @@ internal static class ProjectEndpoints
                 if (await projects.GetAsync(workspaceId, projectId, cancellationToken) is null)
                     return Results.NotFound();
                 ProjectRegistry.ValidateManifestSnapshot(projectId, request.CanonicalSnapshot);
+                var validation = await validator.ValidateAsync(projectId, request.CanonicalSnapshot, cancellationToken);
+                if (validation.Status == ProjectRevisionValidationStatus.Rejected)
+                    return Results.UnprocessableEntity(new
+                    {
+                        error = validation.Diagnostics.FirstOrDefault()?.Message ?? "Business Definition is invalid.",
+                        code = "MANIFEST_SEMANTIC_INVALID",
+                        diagnostics = validation.Diagnostics
+                    });
+                if (validation.Status != ProjectRevisionValidationStatus.Accepted)
+                    return Results.Json(new
+                    {
+                        error = "Business Definition validation is temporarily unavailable.",
+                        code = "MANIFEST_VALIDATOR_UNAVAILABLE"
+                    }, statusCode: StatusCodes.Status503ServiceUnavailable);
+
                 var revision = await revisions.CommitAsync(
                     workspaceId,
                     projectId,

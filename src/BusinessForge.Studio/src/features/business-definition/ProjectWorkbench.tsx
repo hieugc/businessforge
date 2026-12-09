@@ -4,6 +4,7 @@ import type {Project,Session} from '../../shared/session-api';
 import {GenerationExplorer} from '../generation/GenerationExplorer';
 import {EntityDesigner} from '../entity-designer/EntityDesigner';
 import {useProjectDraft} from './useProjectDraft';
+import {RevisionComparison} from './RevisionComparison';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut
@@ -11,7 +12,7 @@ export function ProjectWorkbench({
   const [tab,setTab]=useState<'model'|'json'|'features'>('model');
   const {
     manifest,draft,loading,busy,error,notice,parsed,isDirty,parseError,canEdit,renaming,setRenaming,job,
-    canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
+    conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
   }=useProjectDraft(session,project,onSignOut);
   return <section className="workbench">
     <div className="workbench-heading">
@@ -21,6 +22,7 @@ export function ProjectWorkbench({
     <StatusMessage kind="status" message={loading?'Đang tải Business Definition…':''} />
     <StatusMessage kind="error" message={error} />
     <StatusMessage kind="success" message={notice} />
+    {conflict&&<RevisionComparison draft={draft} {...conflict} />}
     {manifest&&<>
       <div className="workbench-toolbar">
         <div className="tabs" role="tablist" aria-label="Project designer">

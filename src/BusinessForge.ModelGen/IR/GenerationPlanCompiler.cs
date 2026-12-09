@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+namespace BusinessForge.ModelGen.IR;
+
 internal sealed record ArchitectureProfile(
     string SchemaVersion, string Id, string Version, string DeploymentTopology,
     string ApplicationArchitecture, string DomainModel, string CodeOrganization,

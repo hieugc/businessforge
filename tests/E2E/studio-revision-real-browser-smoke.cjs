@@ -33,6 +33,20 @@ async function main(){
       return page;
     }
     const a=await openEditor(),b=await openEditor();
+    await a.getByRole('button',{name:'JSON source',exact:true}).click();
+    const json=a.getByRole('textbox',{name:'Canonical Business Definition',exact:true});
+    const valid=await json.inputValue();
+    const invalid=JSON.parse(valid);
+    invalid.entities[0].fields[0].type='NoSuchType';
+    await json.fill(JSON.stringify(invalid,null,2));
+    const validation=a.waitForResponse(response=>response.request().method()==='POST'&&
+      response.url().endsWith('/api/projects/crm/revisions'));
+    await a.getByRole('button',{name:'Save revision',exact:true}).click();
+    assert.equal((await validation).status(),422);
+    await a.getByRole('alert').filter({hasText:'NoSuchType'}).waitFor();
+    assert.match(await json.inputValue(),/NoSuchType/);
+    await json.fill(valid);
+    await a.getByRole('button',{name:'Data model',exact:true}).click();
     const drafts=[{page:a,name:'BuyerName'},{page:b,name:'CustomerName'}];
     for(const {page,name} of drafts){
       await page.getByRole('button',{name:'Đổi tên Lead.Name',exact:true}).click();
@@ -60,10 +74,13 @@ async function main(){
     assert.equal(manifest.relationships[0].inverseName,fixture.relationships[0].inverseName);
     await loser.page.getByRole('alert').filter({hasText:'Revision đã thay đổi'}).waitFor();
     await loser.page.getByRole('button',{name:'Đổi tên Lead.'+loser.name,exact:true}).waitFor();
+    await loser.page.getByText('Xem draft và revision trên máy chủ',{exact:true}).click();
+    assert.match(await loser.page.getByRole('textbox',{name:'Draft của bạn',exact:true}).inputValue(),new RegExp(loser.name));
+    assert.match(await loser.page.getByRole('textbox',{name:'Revision máy chủ',exact:true}).inputValue(),new RegExp(winner.name));
     const reader=await openEditor();
     await reader.getByRole('button',{name:'Đổi tên Lead.'+winner.name,exact:true}).waitFor();
     assert.equal(await reader.getByRole('button',{name:'Đổi tên Lead.'+loser.name,exact:true}).count(),0);
-    console.log('PASS: two Studio contexts against real Control API, HTTP 201/409, stable ID and inverseName, loser draft retained.');
+    console.log('PASS: two Studio contexts against real Control API, HTTP 422/201/409, stable ID and inverseName, loser draft retained and compared.');
   }finally{
     if(browser)await browser.close();
     if(vite)await vite.close();

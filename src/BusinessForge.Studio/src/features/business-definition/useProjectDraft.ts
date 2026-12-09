@@ -7,6 +7,8 @@ import type {FieldRename} from '../entity-designer/EntityDesigner';
 import {projectRevisionGateway} from './project-revision-gateway';
 import type {ProjectRevisionGateway} from './project-revision-gateway';
 
+type RevisionConflict = {loading:boolean;remote:ProjectManifest|null};
+
 async function digest(value:string):Promise<string> {
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes),item=>item.toString(16).padStart(2,'0')).join('');
@@ -27,11 +29,12 @@ export function useProjectDraft(
   const [redo,setRedo]=useState<string[]>([]);
   const [writeDenied,setWriteDenied]=useState(false);
   const [job,setJob]=useState<GenerationJob|null>(null);
+  const [conflict,setConflict]=useState<RevisionConflict|null>(null);
   const request=useRef<AbortController|null>(null);
 
   useEffect(()=>{
     const controller=new AbortController();
-    setLoading(true);setError('');setNotice('');setUndo([]);setRedo([]);setRenaming(null);setWriteDenied(false);
+    setLoading(true);setError('');setNotice('');setUndo([]);setRedo([]);setRenaming(null);setWriteDenied(false);setConflict(null);
     gateway.load(session.token,project.id,controller.signal).then(value=>{
       if(controller.signal.aborted)return;
       setManifest(value);
@@ -79,7 +82,7 @@ export function useProjectDraft(
     if(!manifest||!parsed||busy||request.current||!canEdit)return;
     if(parsed.project!==project.id||parsed.schemaVersion!=='1.0'){setError('Project hoặc schemaVersion không khớp.');return;}
     const controller=new AbortController();request.current=controller;
-    setBusy(true);setError('');setNotice('');
+    setBusy(true);setError('');setNotice('');setConflict(null);
     try {
       const canonical=compact(parsed);
       const hash=await digest(canonical);
@@ -95,7 +98,20 @@ export function useProjectDraft(
       if(controller.signal.aborted)return;
       if(reason instanceof ApiError&&reason.status===401)onSignOut();
       else if(reason instanceof ApiError&&reason.status===403){setWriteDenied(true);setError('Quyền chỉnh sửa đã bị thu hồi. Draft chưa được lưu.');}
-      else if(reason instanceof ApiError&&reason.status===409)setError('Revision đã thay đổi ở phiên khác. Hãy tải lại trước khi lưu.');
+      else if(reason instanceof ApiError&&reason.status===409){
+        setError('Revision đã thay đổi ở phiên khác. Hãy đối chiếu trước khi tải lại.');
+        setConflict({loading:true,remote:null});
+        try {
+          // Read the new head separately; never replace a losing draft automatically.
+          const remote=await gateway.load(session.token,project.id,controller.signal);
+          if(!controller.signal.aborted)setConflict({loading:false,remote});
+        } catch(headError) {
+          if(!controller.signal.aborted){
+            if(headError instanceof ApiError&&headError.status===401)onSignOut();
+            else setConflict({loading:false,remote:null});
+          }
+        }
+      }
       else setError(String(reason));
     } finally {if(request.current===controller){if(!controller.signal.aborted)setBusy(false);request.current=null;}}
   }
@@ -118,7 +134,7 @@ export function useProjectDraft(
   async function reload() {
     request.current?.abort();
     const controller=new AbortController();request.current=controller;
-    setLoading(true);setError('');setNotice('');
+    setLoading(true);setError('');setNotice('');setConflict(null);
     try {
       const value=await gateway.load(session.token,project.id,controller.signal);
       if(controller.signal.aborted)return;
@@ -133,6 +149,6 @@ export function useProjectDraft(
 
   return {
     manifest,draft,loading,busy,error,notice,parsed,isDirty,parseError,canEdit,renaming,setRenaming,job,
-    canUndo:undo.length>0,canRedo:redo.length>0,recordDraft,moveHistory,editModel,save,generate,reload,
+    conflict,canUndo:undo.length>0,canRedo:redo.length>0,recordDraft,moveHistory,editModel,save,generate,reload,
   };
 }

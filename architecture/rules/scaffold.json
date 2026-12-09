@@ -65,7 +65,8 @@
       "BusinessForge.Domain"
     ],
     "BusinessForge.Infrastructure": [
-      "BusinessForge.Application"
+      "BusinessForge.Application",
+      "BusinessForge.ModelGen"
     ],
     "BusinessForge.ControlApi": [
       "BusinessForge.GeneratedModels",

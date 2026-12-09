@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BusinessForge.Application\BusinessForge.Application.csproj" />
+    <ProjectReference Include="../BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

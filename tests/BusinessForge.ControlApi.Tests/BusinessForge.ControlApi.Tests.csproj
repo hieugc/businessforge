@@ -11,13 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/BusinessForge.ControlApi/BusinessForge.ControlApi.csproj" />
     <ProjectReference Include="../../src/BusinessForge.GeneratedModels/BusinessForge.GeneratedModels.csproj" />
-    <Compile Include="../../src/BusinessForge.ModelGen/Emitters/AsyncPipelineEmitter.cs" Link="Execution/AsyncPipelineEmitter.cs" />
-    <Compile Include="../../src/BusinessForge.ModelGen/Execution/AsyncPipeline/AsyncPipelineContracts.cs" Link="Execution/AsyncPipelineContracts.cs" />
-    <Compile Include="../../src/BusinessForge.ModelGen/Execution/AsyncPipeline/AsyncPipelinePlanner.cs" Link="Execution/AsyncPipelinePlanner.cs" />
-    <Compile Include="../../src/BusinessForge.ModelGen/Execution/AsyncPipeline/AsyncPipelineExecutor.cs" Link="Execution/AsyncPipelineExecutor.cs" />
-    <Compile Include="../../src/BusinessForge.ModelGen/Binding/FeatureContractBinder.cs" Link="Execution/FeatureContractBinder.cs" />
-    <Compile Include="../../src/BusinessForge.ModelGen/Binding/MethodContractBinder.cs" Link="Execution/MethodContractBinder.cs" />
-    <Compile Include="../../src/BusinessForge.ModelGen/Binding/FeatureMethodRegistry.cs" Link="Execution/FeatureMethodRegistry.cs" />
+    <ProjectReference Include="../../src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj" />
   </ItemGroup>
 
   <ItemGroup>

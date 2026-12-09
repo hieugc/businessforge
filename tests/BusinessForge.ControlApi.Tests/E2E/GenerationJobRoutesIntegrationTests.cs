@@ -241,15 +241,28 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         var project = await projects.CreateAsync(
             _workspaceId, new CreateProjectRequest("revision-project", "Revision Project", null));
         var path = $"/api/projects/{project.Id}/revisions";
-        const string rootSnapshot = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"version\":1}";
+        const string rootSnapshot = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"entities\":[],\"description\":\"Root\"}";
         var rootResponse = await _editor.PostAsJsonAsync(path,
             new CommitProjectRevisionRequest(null, rootSnapshot, Digest(rootSnapshot)));
         Assert.Equal(HttpStatusCode.Created, rootResponse.StatusCode);
         var root = await rootResponse.Content.ReadFromJsonAsync<ProjectRevision>();
         Assert.NotNull(root);
 
-        const string writerOne = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"version\":2,\"writer\":1}";
-        const string writerTwo = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"version\":2,\"writer\":2}";
+        const string invalid = """
+            {"schemaVersion":"1.0","project":"revision-project","entities":[{"name":"Lead","fields":[{"name":"Id","type":"NoSuchType","required":true}]}]}
+            """;
+        var rejected = await _editor.PostAsJsonAsync(path,
+            new CommitProjectRevisionRequest(root.Id, invalid, Digest(invalid)));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        var diagnostics = await rejected.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal("MANIFEST_SEMANTIC_INVALID", diagnostics.GetProperty("code").GetString());
+        Assert.NotEmpty(diagnostics.GetProperty("diagnostics").EnumerateArray().ToArray());
+        var headAfterRejection = await _viewer.GetFromJsonAsync<ProjectRevision>($"/api/projects/{project.Id}/revisions/head");
+        Assert.Equal(root.Id, headAfterRejection!.Id);
+        Assert.Equal(rootSnapshot, headAfterRejection.CanonicalSnapshot);
+
+        const string writerOne = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"entities\":[],\"description\":\"First writer\"}";
+        const string writerTwo = "{\"schemaVersion\":\"1.0\",\"project\":\"revision-project\",\"entities\":[],\"description\":\"Second writer\"}";
         var responses = await Task.WhenAll(
             _editor.PostAsJsonAsync(path,
                 new CommitProjectRevisionRequest(root.Id, writerOne, Digest(writerOne))),

@@ -1,6 +1,7 @@
 
 using System.Text.Json;
 using NJsonSchema;
+using NJsonSchema.Validation;
 
 namespace BusinessForge.ModelGen.Compilation;
 
@@ -23,8 +24,8 @@ internal sealed class ManifestCompiler : IManifestCompiler
         var manifests = new List<ValidatedManifest>(files.Length);
         foreach (var file in files)
         {
-            using var document = ReadValidated(file, schema, "schema invalid");
-            var contracts = BusinessManifestValidator.ValidateSemantics(document.RootElement, file, seenValidationProjects);
+            using var document = ReadValidated(File.ReadAllText(file), file, schema, "schema invalid");
+            var contracts = Bind(document.RootElement, file, seenValidationProjects);
             foreach (var workflow in contracts.Workflows)
             {
                 if (!workflowContracts.TryAdd(workflow.Id, workflow))
@@ -55,9 +56,8 @@ internal sealed class ManifestCompiler : IManifestCompiler
         var previousByProject = new Dictionary<string, BusinessIrSnapshot>(StringComparer.Ordinal);
         foreach (var previousFile in previousFiles)
         {
-            using var document = ReadValidated(previousFile, current.Schema, "previous schema invalid");
-            var contracts = BusinessManifestValidator.ValidateSemantics(
-                document.RootElement, previousFile, previousSeenProjects);
+            using var document = ReadValidated(File.ReadAllText(previousFile), previousFile, current.Schema, "previous schema invalid");
+            var contracts = Bind(document.RootElement, previousFile, previousSeenProjects);
             var snapshot = BusinessIrCompiler.Compile(document.RootElement, contracts);
             previousByProject.Add(snapshot.Ir.ProjectId, snapshot);
         }
@@ -65,10 +65,15 @@ internal sealed class ManifestCompiler : IManifestCompiler
         return previousByProject;
     }
 
-    private static JsonDocument ReadValidated(string file, JsonSchema schema, string diagnostic)
+    internal static ICollection<ValidationError> ValidateSchema(string raw, JsonSchema schema) => schema.Validate(raw);
+
+    internal static ManifestSemanticContracts Bind(
+        JsonElement root, string file, HashSet<string> seenProjects) =>
+        BusinessManifestValidator.ValidateSemantics(root, file, seenProjects);
+
+    private static JsonDocument ReadValidated(string raw, string file, JsonSchema schema, string diagnostic)
     {
-        var raw = File.ReadAllText(file);
-        var errors = schema.Validate(raw);
+        var errors = ValidateSchema(raw, schema);
         if (errors.Count > 0)
             throw new InvalidOperationException($"{Path.GetFileName(file)}: {diagnostic}: " +
                 string.Join("; ", errors.Select(error => $"{error.Path}: {error.Kind}")));

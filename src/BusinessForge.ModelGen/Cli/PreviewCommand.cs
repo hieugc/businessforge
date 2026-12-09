@@ -1,6 +1,7 @@
 
 using System.Text.Json;
 using BusinessForge.ModelGen.Compilation;
+using BusinessForge.ModelGen.IR;
 using static BusinessForge.ModelGen.Parsing.CommandLineOptions;
 
 namespace BusinessForge.ModelGen.Cli;

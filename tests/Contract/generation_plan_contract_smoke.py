@@ -175,6 +175,7 @@ class GenerationPlanContracts(unittest.TestCase):
 
 
 VALIDATOR_HARNESS = """
+using BusinessForge.ModelGen.IR;
 var profile = new ArchitectureProfile("1.0", "modular-monolith-clean-ddd-vslice", "1.0.0",
     "ModularMonolith", "CleanArchitecture", "DDDTactical", "VerticalSlice", "MinimalApi", "ReactSPA",
     "EFCorePostgreSQL", ["REST"], ["backend", "database", "frontend", "models", "tests"]);

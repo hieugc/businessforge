@@ -1,3 +1,5 @@
+using BusinessForge.Application.Features.Projects.Validate;
+using BusinessForge.Infrastructure.Validation;
 using BusinessForge.ControlApi.Composition;
 using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Application.Features.Projects;
@@ -168,6 +170,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
     builder.Services.AddScoped<GenerationJobRegistry>();
     builder.Services.AddScoped<ProjectRevisionStore>();
+    builder.Services.AddSingleton<IProjectRevisionValidator, ModelGenProjectRevisionValidator>();
     if (builder.Configuration.GetValue<bool>("Generation:EnableStarterExecutor"))
     {
         var generatorRoot = builder.Configuration["Generation:TrustedRepositoryRoot"]

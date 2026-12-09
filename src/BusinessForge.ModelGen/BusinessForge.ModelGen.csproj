@@ -9,10 +9,12 @@
 
   <ItemGroup>
     <EmbeddedResource Include="../../business/architecture/toolchain.lock" LogicalName="BusinessForge.Generation.Toolchain" />
+    <EmbeddedResource Include="../../business/schema/project-manifest-v1.schema.json" LogicalName="BusinessForge.ModelGen.ProjectManifestV1" />
     <!-- Backend templates are emitted into generated applications,
          not compiled by the ModelGen project. -->
     <Compile Remove="templates/**/*.cs" />
 
+    <InternalsVisibleTo Include="BusinessForge.ControlApi.Tests" />
     <PackageReference Include="NJsonSchema" Version="11.6.1" />
   </ItemGroup>
 </Project>
