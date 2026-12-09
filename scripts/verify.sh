@@ -24,6 +24,9 @@ python3 tests/Contract/workflow_contract_smoke.py
 python3 tests/Contract/permission_contract_smoke.py
 python3 tests/Contract/validation_contract_smoke.py
 python3 tests/Contract/business_ir_contract_smoke.py
+python3 tests/Contract/business_flow_contract_smoke.py
+bash scripts/factory-views.sh --check
+bash scripts/generate-template-catalog.sh --check
 python3 tests/Contract/feature_method_registry_contract_smoke.py
 python3 tests/Contract/ef_model_contract_smoke.py
 python3 tests/Contract/generation_plan_contract_smoke.py
@@ -40,4 +43,5 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-
   python3 tests/Integration/backend_generation_smoke.py
   python3 tests/Integration/seed_fixture_apply_smoke.py
   python3 tests/Contract/self_generation_profile_catalog_smoke.py
+  python3 tests/Contract/self_generation_template_catalog_smoke.py
 fi

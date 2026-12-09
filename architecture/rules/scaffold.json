@@ -42,6 +42,8 @@
       "features/entity-designer",
       "features/workflow-designer",
       "features/generation",
+      "features/factory-views",
+      "features/template-catalog",
       "features/code-explorer",
       "shared"
     ],
@@ -91,11 +93,14 @@
     "src/BusinessForge.ControlApi/Composition/ControlApiRoutes.cs",
     "src/BusinessForge.ModelGen/Parsing/CommandLineOptions.cs",
     "src/BusinessForge.ModelGen/Binding/FeatureMethodRegistry.cs",
+    "src/BusinessForge.ModelGen/Binding/Flows/FlowContractBinder.cs",
+    "src/BusinessForge.ModelGen/IR/Flows/FlowContracts.cs",
     "src/BusinessForge.ModelGen/IR/BusinessIrCompiler.cs",
     "src/BusinessForge.ModelGen/Emitters/EfModelEmitter.cs",
     "src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs",
     "src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx",
     "src/BusinessForge.Studio/src/features/generation/GenerationExplorer.tsx",
+    "src/BusinessForge.Studio/src/features/factory-views/FactoryViewsInventory.tsx",
     "src/BusinessForge.Studio/src/shared/session-api.ts"
   ],
   "legacyEntrypoints": [

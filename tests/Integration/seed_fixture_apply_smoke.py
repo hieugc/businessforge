@@ -121,7 +121,7 @@ def main():
         manifest = root / "crm.json"
         shutil.copyfile(ROOT / "business/projects/crm.json", manifest)
         valid = root / "valid"
-        generate(manifest, valid)
+        generate(manifest, valid, seed_fixture=ROOT / "business/fixtures/crm.json")
         generated_applier = valid / "src/App.Infrastructure/SeedFixtureApplier.g.cs"
         assert generated_applier.read_text(encoding="utf-8").startswith("#nullable enable\n"), "Generated seed applier must declare its nullable annotation context"
 

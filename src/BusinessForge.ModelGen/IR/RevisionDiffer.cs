@@ -90,6 +90,9 @@ internal static class RevisionDiffer
         CompareContracts(previous.Permissions, current.Permissions, p => p.RoleId, "PermissionContract", "permissions", changes);
         CompareContracts(previous.Rules, current.Rules, r => r.Id, "RuleContract", "rules", changes);
 
+        CompareContracts(previous.BusinessFlows ?? [], current.BusinessFlows ?? [],
+            flow => flow.Id, "BusinessFlowContract", "businessFlows", changes);
+
         return changes
             .OrderBy(change => change.StableId, StringComparer.Ordinal)
             .ThenBy(change => change.Kind, StringComparer.Ordinal)

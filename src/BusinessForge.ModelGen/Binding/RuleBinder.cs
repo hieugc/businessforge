@@ -276,4 +276,5 @@ internal sealed record ManifestSemanticContracts(
     IReadOnlyList<WorkflowContract> Workflows,
     IReadOnlyList<PermissionMatrix> PermissionMatrices,
     IReadOnlyList<RuleContract> Rules,
-    IReadOnlyList<CallableDescriptor> Callables);
+    IReadOnlyList<CallableDescriptor> Callables,
+    IReadOnlyList<BusinessFlow>? BusinessFlows);

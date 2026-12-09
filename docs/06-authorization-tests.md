@@ -18,3 +18,7 @@ Test profile changes which suites run, never disables production validation or p
 
 ## Quality gate before main
 No push unless configured required checks pass. Generator must fail closed on missing custom implementations, unknown type, broken migration, denied policy, ambiguous feature mapping or incompatible source reference. Avoid claiming that generated tests prove requirements were correctly elicited.
+
+## v2 upgrade status
+
+The Flow contract is checked by Release with legacy digest, invalid graph, branch and bounded simulation cases. This does not verify live callable execution. [Runnable scope](17-businessfore-v2-upgrade.md#flow-10-current-runnable-slice).

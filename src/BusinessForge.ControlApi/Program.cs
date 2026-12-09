@@ -186,6 +186,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
 }
 
 // ---- Application ----------------------------------------------------------
+builder.AddNativeTemplateCatalog();
 var app = builder.Build();
 
 if (args.Contains("--migrate-metadata", StringComparer.Ordinal))

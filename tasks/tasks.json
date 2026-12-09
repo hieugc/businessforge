@@ -342,7 +342,7 @@
         "B-07"
       ],
       "acceptance": "Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md.",
-      "notes": "Business IR now includes ordered callable descriptors, and RevisionDiffer compares them by stable ID plus version. Added regression coverage proving EnsureLeadAssignable@1.0.0 output signature changes update the digest and produce CallableContractChanged. Existing canonicalization, entity/relationship/feature/workflow/permission/rule diff and revision persistence tests remain. Keep IN_PROGRESS until focused IR/revision tests and full Release CI pass on latest main.",
+      "notes": "Business IR now includes ordered callable descriptors, and RevisionDiffer compares them by stable ID plus version. Added regression coverage proving EnsureLeadAssignable@1.0.0 output signature changes update the digest and produce CallableContractChanged. Existing canonicalization, entity/relationship/feature/workflow/permission/rule diff and revision persistence tests remain. Optional Business Flow 1.0 now enters the same canonical IR; existing digest and typed Flow diff checks are covered by tests/Contract/business_flow_contract_smoke.py. Runtime callable execution and larger operator sets remain pending. Keep IN_PROGRESS until focused IR/revision tests and full Release CI pass on latest main.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-08.md",
         "entry": "src/BusinessForge.ModelGen/IR/BusinessIrCompiler.cs",
@@ -935,7 +935,7 @@
         "V-03"
       ],
       "acceptance": "Use @xyflow/react (React Flow, MIT) for canvas interaction; custom code supplies business nodes, call edges, sequence data and source navigation.",
-      "notes": "",
+      "notes": "A generated 14-model/view inventory is mounted in React Studio. This is read-only schema metadata, not a Flow canvas or runtime UI; V-04 remains TODO. See docs/17-businessfore-v2-upgrade.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/V-04.md",
         "entry": "src/BusinessForge.Studio/src/features/graph/GraphViews.tsx",

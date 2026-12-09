@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "project": "forge_template_catalog",
+  "fixtures": [
+    {
+      "entityId": "Template",
+      "stableKey": "forge-demo-template-001",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000004002",
+        "Name": "Read-only lookup",
+        "Version": "1.0.0",
+        "Description": "Example catalog row for demo use only."
+      }
+    }
+  ]
+}

@@ -18,3 +18,7 @@ Never equate async with background. A transaction cannot cover a remote HTTP ser
 
 ## Package choices
 `System.Threading.Tasks`, DI, HttpClientFactory and .NET resilience are built in. Add Stateless for state machine, FluentValidation for validators. For basic persistent jobs evaluate Hangfire; for durable messaging/outbox evaluate MassTransit. Do not enable both in a generated app by default.
+
+## v2 upgrade status
+
+Fixture-based Business Flow simulation is now a separate ModelGen capability; it is not GenerationPlan execution or a state machine. [Runnable scope](17-businessfore-v2-upgrade.md#flow-10-current-runnable-slice).

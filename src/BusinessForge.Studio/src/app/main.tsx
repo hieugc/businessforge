@@ -4,6 +4,8 @@ import { ApiError, login, listProjects, createProject } from '../shared/session-
 import type { Project, Session } from '../shared/session-api';
 import './style.css';
 import { GenerationExplorer } from '../features/generation/GenerationExplorer';
+import { FactoryViewsInventory } from '../features/factory-views/FactoryViewsInventory';
+import { TemplateCatalogPanel } from '../features/template-catalog/TemplateCatalogPanel';
 import { ProjectWorkbench } from '../features/business-definition/ProjectWorkbench';
 
 function SignIn({ onLogin }: { onLogin: (session: Session) => void }) {
@@ -113,6 +115,8 @@ function Dashboard({ session, onSignOut }: { session: Session; onSignOut: () => 
         <button disabled={creating}>{creating ? 'Đang tạo…' : 'Tạo project'}</button>
       </form>{createError && <p role="alert" className="error">{createError}</p>}
     </section>}
+    <TemplateCatalogPanel token={session.token} />
+    <FactoryViewsInventory />
     <GenerationExplorer session={session} onSignOut={onSignOut} />
   </>;
 }

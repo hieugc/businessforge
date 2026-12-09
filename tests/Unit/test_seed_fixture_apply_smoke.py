@@ -15,7 +15,8 @@ class SeedFixtureApplySmokeTests(unittest.TestCase):
         fixture = Path("src/App.Infrastructure/SeedFixtures/seed-fixtures.json")
         original_lead = "00000000-0000-4000-8000-000000000001"
 
-        def generate(_manifest, app):
+        def generate(_manifest, app, *, seed_fixture):
+            self.assertEqual(seed_fixture, smoke.ROOT / "business/fixtures/crm.json")
             (app / fixture).parent.mkdir(parents=True)
             (app / "src/App.Infrastructure/SeedFixtureApplier.g.cs").write_text("#nullable enable\n")
             (app / fixture).write_text(json.dumps({

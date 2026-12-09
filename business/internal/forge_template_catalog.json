@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.0",
+  "project": "forge_template_catalog",
+  "description": "Read-only BusinessForge template catalog with isolated demo data.",
+  "types": [],
+  "entities": [
+    {
+      "name": "Template",
+      "fields": [
+        {
+          "id": "template-id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "template-name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "template-version",
+          "name": "Version",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "template-description",
+          "name": "Description",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "FORGE.TEMPLATES.LIST",
+      "name": "ListTemplates",
+      "entityId": "Template",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "template-list",
+        "name": "Templates",
+        "typeRef": "Template",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/templates",
+        "operationId": "forge_templates_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "Viewer",
+      "parents": []
+    }
+  ],
+  "grants": [
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.TEMPLATES.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    }
+  ]
+}

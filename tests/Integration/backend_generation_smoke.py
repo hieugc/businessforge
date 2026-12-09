@@ -76,6 +76,9 @@ def main():
         seed_applier = (updated / "src/App.Infrastructure/SeedFixtureApplier.g.cs").read_text()
         assert "public static class SeedFixtureApplier" in seed_applier
         assert "class CrmDbContext" not in seed_applier
+        seeds = json.loads((updated / "reports/seed-fixtures.json").read_text())
+        assert seeds["profiles"]["demo"]["rowCount"] == 0
+        assert seeds["profiles"]["test"]["rowCount"] == 0
         assert (updated / "src/App.Infrastructure/Persistence/CrmDbContext.g.cs").is_file()
         subprocess.run(["dotnet", "build", "App.slnx", "--configuration", "Release"], cwd=updated, check=True)
         print(json.dumps({"status":"Passed","operationId":detail["operationId"],

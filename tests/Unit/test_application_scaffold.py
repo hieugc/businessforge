@@ -1,5 +1,6 @@
 """BE-01 / FE-01: isolated application scaffold planning and output safety."""
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -54,6 +55,40 @@ class ApplicationScaffoldTests(unittest.TestCase):
             scaffold.validate_graph(projects, [{"fromProject": "Domain", "toProject": "Web"}])
         with self.assertRaises(ValueError):
             scaffold.validate_graph(projects, [{"fromProject": "Web", "toProject": "Unknown"}])
+
+    def test_external_manifest_without_seed_does_not_inherit_repo_examples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for slug in ("library_demo", "crm"):
+                with self.subTest(slug=slug):
+                    manifest = root / f"{slug}.json"
+                    manifest.write_text(json.dumps({"project": slug}), encoding="utf-8")
+                    directory = root / f"{slug}-seed"
+                    scaffold.stage_seed_fixture(manifest, directory)
+                    self.assertEqual(
+                        json.loads((directory / manifest.name).read_text(encoding="utf-8")),
+                        {"schemaVersion": "1.0", "project": slug, "fixtures": []},
+                    )
+
+    def test_bundled_manifest_keeps_its_fixture_and_explicit_input_takes_precedence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = ROOT / "business/projects/crm.json"
+            fixture = ROOT / "business/fixtures/crm.json"
+            scaffold.stage_seed_fixture(manifest, root / "default")
+            self.assertEqual((root / "default/crm.json").read_bytes(), fixture.read_bytes())
+
+            explicit = root / "my-seed.json"
+            explicit.write_text('{"schemaVersion":"1.0","project":"crm","fixtures":[]}', encoding="utf-8")
+            scaffold.stage_seed_fixture(manifest, root / "explicit", seed_fixture=explicit)
+            self.assertEqual((root / "explicit/crm.json").read_bytes(), explicit.read_bytes())
+
+    def test_missing_explicit_seed_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaisesRegex(FileNotFoundError, "Seed fixture"):
+                scaffold.stage_seed_fixture(root / "library_demo.json", root / "staging",
+                                            seed_fixture=root / "missing.json")
 
 if __name__ == "__main__":
     unittest.main()

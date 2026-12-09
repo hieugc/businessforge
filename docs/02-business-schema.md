@@ -98,3 +98,9 @@ A relationship is declared once in the project-level `relationships` array:
 - Relationship validation and C#/TypeScript navigation generation do not create EF Core migrations or apply database changes. Persistence configuration and approval-gated migrations remain separate tasks.
 
 The generator emits both C# navigation properties (`ICollection<T>` or nullable/non-nullable references) and TypeScript arrays/interfaces from this same manifest. `scripts/modelctl.py add-field` supports uniqueness and decimal metadata; `add-relationship` creates relationship declarations. The compiler remains the final semantic validator.
+
+## Business execution flows
+
+See [the versioned Flow contract and runnable fixture](17-businessfore-v2-upgrade.md#flow-10-current-runnable-slice).
+The optional `businessFlows` field does not change legacy manifest versions or
+digests. It is separate from entity-state `workflows`.

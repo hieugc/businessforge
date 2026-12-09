@@ -1,0 +1,1150 @@
+{
+  "schemaVersion": "1.0",
+  "project": "forge_factory_views",
+  "description": "Read-only model/view prototypes for the v2 upgrade, not a second runtime or canonical Flow model.",
+  "types": [],
+  "entities": [
+    {
+      "name": "FlowDefinition",
+      "fields": [
+        {
+          "id": "flow-definitions.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "flow-definitions.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-definitions.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-definitions.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-definitions.version",
+          "name": "Version",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-definitions.inputcontract",
+          "name": "InputContract",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "OperatorDefinition",
+      "fields": [
+        {
+          "id": "operator-definitions.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "operator-definitions.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "operator-definitions.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "operator-definitions.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "operator-definitions.kind",
+          "name": "Kind",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "operator-definitions.inputports",
+          "name": "InputPorts",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "operator-definitions.outputports",
+          "name": "OutputPorts",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "FlowNode",
+      "fields": [
+        {
+          "id": "flow-nodes.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "flow-nodes.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-nodes.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-nodes.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-nodes.flowid",
+          "name": "FlowId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-nodes.operatorid",
+          "name": "OperatorId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-nodes.inputselector",
+          "name": "InputSelector",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-nodes.callableid",
+          "name": "CallableId",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "FlowConnection",
+      "fields": [
+        {
+          "id": "flow-connections.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "flow-connections.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-connections.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-connections.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-connections.flowid",
+          "name": "FlowId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-connections.fromnodeid",
+          "name": "FromNodeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-connections.tonodeid",
+          "name": "ToNodeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-connections.branch",
+          "name": "Branch",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-connections.casevalue",
+          "name": "CaseValue",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "FlowDiagnostic",
+      "fields": [
+        {
+          "id": "flow-diagnostics.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "flow-diagnostics.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-diagnostics.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-diagnostics.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "flow-diagnostics.flowid",
+          "name": "FlowId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-diagnostics.code",
+          "name": "Code",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-diagnostics.severity",
+          "name": "Severity",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "flow-diagnostics.sourcepath",
+          "name": "SourcePath",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "SimulationRun",
+      "fields": [
+        {
+          "id": "simulation-runs.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "simulation-runs.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "simulation-runs.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "simulation-runs.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "simulation-runs.flowid",
+          "name": "FlowId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "simulation-runs.maximumsteps",
+          "name": "MaximumSteps",
+          "type": "int",
+          "required": false
+        },
+        {
+          "id": "simulation-runs.cancellationrequested",
+          "name": "CancellationRequested",
+          "type": "bool",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ExecutionTraceStep",
+      "fields": [
+        {
+          "id": "execution-trace-steps.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "execution-trace-steps.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "execution-trace-steps.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "execution-trace-steps.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "execution-trace-steps.runid",
+          "name": "RunId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "execution-trace-steps.sequence",
+          "name": "Sequence",
+          "type": "int",
+          "required": false
+        },
+        {
+          "id": "execution-trace-steps.nodeid",
+          "name": "NodeId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "execution-trace-steps.operatorid",
+          "name": "OperatorId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "execution-trace-steps.edgeid",
+          "name": "EdgeId",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ArchitectureTarget",
+      "fields": [
+        {
+          "id": "architecture-targets.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "architecture-targets.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "architecture-targets.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "architecture-targets.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "architecture-targets.profileid",
+          "name": "ProfileId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "architecture-targets.version",
+          "name": "Version",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "architecture-targets.conformance",
+          "name": "Conformance",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "architecture-targets.adapterids",
+          "name": "AdapterIds",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "GenerationPlanSummary",
+      "fields": [
+        {
+          "id": "generation-plan-summaries.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "generation-plan-summaries.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "generation-plan-summaries.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "generation-plan-summaries.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "generation-plan-summaries.plandigest",
+          "name": "PlanDigest",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "generation-plan-summaries.orderedadapters",
+          "name": "OrderedAdapters",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "generation-plan-summaries.dependencies",
+          "name": "Dependencies",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ArtifactOwnership",
+      "fields": [
+        {
+          "id": "artifact-ownership.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "artifact-ownership.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "artifact-ownership.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "artifact-ownership.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "artifact-ownership.artifactpath",
+          "name": "ArtifactPath",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "artifact-ownership.sha256",
+          "name": "Sha256",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "artifact-ownership.stage",
+          "name": "Stage",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "artifact-ownership.ownershipkind",
+          "name": "OwnershipKind",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "TestProfileSummary",
+      "fields": [
+        {
+          "id": "test-profile-summaries.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "test-profile-summaries.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "test-profile-summaries.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "test-profile-summaries.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "test-profile-summaries.profileid",
+          "name": "ProfileId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "test-profile-summaries.capability",
+          "name": "Capability",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "test-profile-summaries.prerequisites",
+          "name": "Prerequisites",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "test-profile-summaries.receipt",
+          "name": "Receipt",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ImpactFinding",
+      "fields": [
+        {
+          "id": "impact-findings.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "impact-findings.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "impact-findings.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "impact-findings.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "impact-findings.stableid",
+          "name": "StableId",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "impact-findings.affectedtarget",
+          "name": "AffectedTarget",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "impact-findings.risk",
+          "name": "Risk",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "impact-findings.sourcepath",
+          "name": "SourcePath",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "IntegrationCapability",
+      "fields": [
+        {
+          "id": "integration-capabilities.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "integration-capabilities.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "integration-capabilities.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "integration-capabilities.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "integration-capabilities.toolname",
+          "name": "ToolName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "integration-capabilities.requiredpolicy",
+          "name": "RequiredPolicy",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "integration-capabilities.configurationstate",
+          "name": "ConfigurationState",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "PublicationReceipt",
+      "fields": [
+        {
+          "id": "publication-receipts.id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "publication-receipts.name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "publication-receipts.purpose",
+          "name": "Purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "publication-receipts.status",
+          "name": "Status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "publication-receipts.basesha",
+          "name": "BaseSha",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "publication-receipts.targetsha",
+          "name": "TargetSha",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "publication-receipts.publishproof",
+          "name": "PublishProof",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "FORGE.FACTORY.FLOWDEFINITION.LIST",
+      "name": "FlowDefinitionCatalog",
+      "entityId": "FlowDefinition",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "flow-definitions-items",
+        "name": "Items",
+        "typeRef": "FlowDefinition",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/flow-definitions",
+        "operationId": "forge_flow_definitions_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.OPERATORDEFINITION.LIST",
+      "name": "OperatorDefinitionCatalog",
+      "entityId": "OperatorDefinition",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "operator-definitions-items",
+        "name": "Items",
+        "typeRef": "OperatorDefinition",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/operator-definitions",
+        "operationId": "forge_operator_definitions_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.FLOWNODE.LIST",
+      "name": "FlowNodeCatalog",
+      "entityId": "FlowNode",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "flow-nodes-items",
+        "name": "Items",
+        "typeRef": "FlowNode",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/flow-nodes",
+        "operationId": "forge_flow_nodes_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.FLOWCONNECTION.LIST",
+      "name": "FlowConnectionCatalog",
+      "entityId": "FlowConnection",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "flow-connections-items",
+        "name": "Items",
+        "typeRef": "FlowConnection",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/flow-connections",
+        "operationId": "forge_flow_connections_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.FLOWDIAGNOSTIC.LIST",
+      "name": "FlowDiagnosticCatalog",
+      "entityId": "FlowDiagnostic",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "flow-diagnostics-items",
+        "name": "Items",
+        "typeRef": "FlowDiagnostic",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/flow-diagnostics",
+        "operationId": "forge_flow_diagnostics_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.SIMULATIONRUN.LIST",
+      "name": "SimulationRunCatalog",
+      "entityId": "SimulationRun",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "simulation-runs-items",
+        "name": "Items",
+        "typeRef": "SimulationRun",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/simulation-runs",
+        "operationId": "forge_simulation_runs_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.EXECUTIONTRACESTEP.LIST",
+      "name": "ExecutionTraceStepCatalog",
+      "entityId": "ExecutionTraceStep",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "execution-trace-steps-items",
+        "name": "Items",
+        "typeRef": "ExecutionTraceStep",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/execution-trace-steps",
+        "operationId": "forge_execution_trace_steps_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.ARCHITECTURETARGET.LIST",
+      "name": "ArchitectureTargetCatalog",
+      "entityId": "ArchitectureTarget",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "architecture-targets-items",
+        "name": "Items",
+        "typeRef": "ArchitectureTarget",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/architecture-targets",
+        "operationId": "forge_architecture_targets_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.GENERATIONPLANSUMMARY.LIST",
+      "name": "GenerationPlanSummaryCatalog",
+      "entityId": "GenerationPlanSummary",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "generation-plan-summaries-items",
+        "name": "Items",
+        "typeRef": "GenerationPlanSummary",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/generation-plan-summaries",
+        "operationId": "forge_generation_plan_summaries_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.ARTIFACTOWNERSHIP.LIST",
+      "name": "ArtifactOwnershipCatalog",
+      "entityId": "ArtifactOwnership",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "artifact-ownership-items",
+        "name": "Items",
+        "typeRef": "ArtifactOwnership",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/artifact-ownership",
+        "operationId": "forge_artifact_ownership_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.TESTPROFILESUMMARY.LIST",
+      "name": "TestProfileSummaryCatalog",
+      "entityId": "TestProfileSummary",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "test-profile-summaries-items",
+        "name": "Items",
+        "typeRef": "TestProfileSummary",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/test-profile-summaries",
+        "operationId": "forge_test_profile_summaries_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.IMPACTFINDING.LIST",
+      "name": "ImpactFindingCatalog",
+      "entityId": "ImpactFinding",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "impact-findings-items",
+        "name": "Items",
+        "typeRef": "ImpactFinding",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/impact-findings",
+        "operationId": "forge_impact_findings_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.INTEGRATIONCAPABILITY.LIST",
+      "name": "IntegrationCapabilityCatalog",
+      "entityId": "IntegrationCapability",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "integration-capabilities-items",
+        "name": "Items",
+        "typeRef": "IntegrationCapability",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/integration-capabilities",
+        "operationId": "forge_integration_capabilities_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.FACTORY.PUBLICATIONRECEIPT.LIST",
+      "name": "PublicationReceiptCatalog",
+      "entityId": "PublicationReceipt",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "publication-receipts-items",
+        "name": "Items",
+        "typeRef": "PublicationReceipt",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/publication-receipts",
+        "operationId": "forge_publication_receipts_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "Viewer",
+      "parents": []
+    }
+  ],
+  "grants": [
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.FLOWDEFINITION.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.OPERATORDEFINITION.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.FLOWNODE.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.FLOWCONNECTION.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.FLOWDIAGNOSTIC.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.SIMULATIONRUN.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.EXECUTIONTRACESTEP.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.ARCHITECTURETARGET.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.GENERATIONPLANSUMMARY.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.ARTIFACTOWNERSHIP.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.TESTPROFILESUMMARY.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.IMPACTFINDING.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.INTEGRATIONCAPABILITY.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.FACTORY.PUBLICATIONRECEIPT.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    }
+  ]
+}

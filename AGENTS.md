@@ -18,6 +18,8 @@ For a reusable template, specify its stable ID and version, pinned engine and de
 
 ## Canonical contract and generation order
 
+- Keep execution Flow, entity lifecycle Workflow and build-time GenerationPlan distinct. Add execution Flow to the existing typed IR, not a second compiler or UI-only schema. See [the versioned contract](docs/17-businessfore-v2-upgrade.md#flow-10-current-runnable-slice).
+
 - Treat versioned Business Definition / Business IR as the canonical specification for generated features, rules, stable IDs, and acceptance scenarios.
 - Generate from validated, typed Business IR or a contract derived from it. Translate requirements into the versioned definition before using them as generation input.
 - Convert IR to the required target contracts (JSON Schema, EF Core metadata, OpenAPI, Refine resources).

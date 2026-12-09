@@ -1,0 +1,160 @@
+{
+  "schemaVersion": "1.0",
+  "project": "forge_factory_views",
+  "fixtures": [
+    {
+      "entityId": "FlowDefinition",
+      "stableKey": "factory-view-001",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000001",
+        "Name": "Workflow execution declaration",
+        "Purpose": "Version, typed input and stable flow ID.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "OperatorDefinition",
+      "stableKey": "factory-view-002",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000002",
+        "Name": "Operator palette",
+        "Purpose": "Operators, typed ports and implementation status.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "FlowNode",
+      "stableKey": "factory-view-003",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000003",
+        "Name": "Node and variable inspector",
+        "Purpose": "Operator, stable node ID and selector or callable reference.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "FlowConnection",
+      "stableKey": "factory-view-004",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000004",
+        "Name": "Connection and condition editor",
+        "Purpose": "From/to IDs, edge branch and case value.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "FlowDiagnostic",
+      "stableKey": "factory-view-005",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000005",
+        "Name": "Validation panel",
+        "Purpose": "Diagnostic code, severity and source path.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "SimulationRun",
+      "stableKey": "factory-view-006",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000006",
+        "Name": "Simulation panel",
+        "Purpose": "Scenario, outcome, cancellation and bounded steps.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "ExecutionTraceStep",
+      "stableKey": "factory-view-007",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000007",
+        "Name": "Execution trace panel",
+        "Purpose": "Sequence, node ID, operator and chosen edge.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "ArchitectureTarget",
+      "stableKey": "factory-view-008",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000008",
+        "Name": "Architecture profile settings",
+        "Purpose": "Pinned profile/version, conformance and supported adapters.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "GenerationPlanSummary",
+      "stableKey": "factory-view-009",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000009",
+        "Name": "Plan and orchestration preview",
+        "Purpose": "Plan digest, ordered adapters and dependency data.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "ArtifactOwnership",
+      "stableKey": "factory-view-010",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000010",
+        "Name": "Artifact and source explorer",
+        "Purpose": "Path, digest, stage and ownership kind.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "TestProfileSummary",
+      "stableKey": "factory-view-011",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000011",
+        "Name": "Test profile panel",
+        "Purpose": "Capability, prerequisite, outcome and receipt.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "ImpactFinding",
+      "stableKey": "factory-view-012",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000012",
+        "Name": "Impact analysis panel",
+        "Purpose": "Stable ID, affected target, risk and source trace.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "IntegrationCapability",
+      "stableKey": "factory-view-013",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000013",
+        "Name": "MCP and integration settings",
+        "Purpose": "Tool name, required policy and configuration state.",
+        "Status": "Prototype"
+      }
+    },
+    {
+      "entityId": "PublicationReceipt",
+      "stableKey": "factory-view-014",
+      "profile": "demo",
+      "fields": {
+        "Id": "00000000-0000-4000-8000-000000000014",
+        "Name": "Publication panel",
+        "Purpose": "Base SHA, exact target SHA and proof of push.",
+        "Status": "Prototype"
+      }
+    }
+  ]
+}

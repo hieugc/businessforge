@@ -157,11 +157,13 @@ def apply_snapshot(source, target, expected_inventory_sha256):
         lock.unlink(missing_ok=True)
 
 
-def run_generate(manifest, output, previous=None, verify=False):
+def run_generate(manifest, output, previous=None, verify=False, *, seed_fixture=None):
     arguments = [str(ROOT / "scripts/generate_application.py"), str(Path(manifest).resolve()),
                  "--output", str(Path(output).absolute())]
     if previous:
         arguments.extend(["--previous-source", str(Path(previous).resolve())])
+    if seed_fixture is not None:
+        arguments.extend(["--seed-fixture", str(Path(seed_fixture).absolute())])
     if verify:
         arguments.append("--verify")
     result = ProcessRunner().run("python3", arguments, cwd=ROOT, workspace=ROOT)
@@ -257,6 +259,7 @@ def build_parser():
     generate.add_argument("manifest", type=Path)
     generate.add_argument("--output", type=Path, required=True)
     generate.add_argument("--previous-source", type=Path)
+    generate.add_argument("--seed-fixture", type=Path, help="Optional project fixture JSON for demo and test data")
     generate.add_argument("--verify", action="store_true")
 
     diff = commands.add_parser("diff")
@@ -284,7 +287,8 @@ def main(argv=None):
         else:
             result = {"path":str(import_manifest(args.source,args.root))}
     elif args.command == "generate":
-        result = run_generate(args.manifest,args.output,args.previous_source,args.verify)
+        result = run_generate(args.manifest, args.output, args.previous_source, args.verify,
+                              seed_fixture=args.seed_fixture)
     elif args.command == "diff":
         result = diff_sources(args.previous,args.current)
     elif args.command == "apply":

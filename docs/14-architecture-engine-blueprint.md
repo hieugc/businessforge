@@ -322,3 +322,7 @@ EF migration generation creates files/SQL for review. It must never apply a migr
 9. Continue frontend, Studio, graph, test engine and GitHub publication.
 
 **Definition of done for the first factory slice:** CRM manifest + selected profile → immutable plan → generated Clean Architecture modular monolith → Release build succeeds → tests pass → conformance report is clean → artifacts are retrievable only by the owning workspace → second generation with unchanged inputs produces an empty source diff.
+
+## v2 upgrade status
+
+The v2 upgrade audit records ownership and compatibility. The additional profiles and execution operators remain targets, not supported runtime features. [Runnable scope](17-businessfore-v2-upgrade.md#target-ownership-and-dependency-order).

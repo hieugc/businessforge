@@ -117,7 +117,8 @@ internal static class BusinessManifestValidator
             workflows,
             permissionMatrices,
             rules,
-            callableRegistry.Descriptors);
+            callableRegistry.Descriptors,
+            FlowContractBinder.Bind(root, callableRegistry));
     }
 
     

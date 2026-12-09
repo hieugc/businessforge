@@ -33,6 +33,8 @@ python3 scripts/businessforge_cli.py build /tmp/crm-starter
 
 `generate --verify` builds the generated starter in Release. `build` repeats the build on an existing generated directory. `test` requires a test project in the generated application and reports a failed gate when none exists.
 
+A project can generate a starter from its manifest alone. Pass `--seed-fixture /path/to/fixture.json` to supply demo and test rows for that project. Bundled manifests in `business/projects/` and `business/internal/` use their matching fixture when available. Reference data still comes from the manifest's lookup contracts.
+
 To compare two previously generated directories, run `python3 scripts/businessforge_cli.py diff /tmp/crm-before /tmp/crm-starter`. To apply a reviewed snapshot, supply the trusted SHA-256 of its `reports/source-inventory.json` as `--expected-inventory-sha256`.
 
 ```bash

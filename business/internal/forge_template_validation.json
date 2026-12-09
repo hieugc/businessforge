@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "1.0",
+  "project": "forge_template_validation",
+  "description": "Explicit validated creation pilot for the Template Catalog.",
+  "types": [],
+  "entities": [
+    {
+      "name": "Template",
+      "fields": [
+        {
+          "id": "template-id",
+          "name": "Id",
+          "type": "uuid",
+          "required": true
+        },
+        {
+          "id": "template-name",
+          "name": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "template-version",
+          "name": "Version",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "template-description",
+          "name": "Description",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "FORGE.TEMPLATES.LIST",
+      "name": "ListTemplates",
+      "entityId": "Template",
+      "kind": "query",
+      "implementation": "generated",
+      "input": [],
+      "output": {
+        "id": "template-list",
+        "name": "Templates",
+        "typeRef": "Template",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/templates",
+        "operationId": "forge_templates_list"
+      },
+      "steps": [
+        "authorize",
+        "query"
+      ]
+    },
+    {
+      "id": "FORGE.TEMPLATES.CREATE",
+      "name": "CreateTemplate",
+      "entityId": "Template",
+      "kind": "crud",
+      "implementation": "generated",
+      "sideEffect": "write",
+      "input": [
+        {
+          "id": "new-name",
+          "name": "name",
+          "typeRef": "string",
+          "required": true
+        },
+        {
+          "id": "new-version",
+          "name": "version",
+          "typeRef": "string",
+          "required": true
+        },
+        {
+          "id": "new-description",
+          "name": "description",
+          "typeRef": "string",
+          "required": false
+        }
+      ],
+      "output": {
+        "id": "new-template",
+        "name": "Template",
+        "typeRef": "Template",
+        "required": true
+      },
+      "api": {
+        "method": "POST",
+        "path": "/api/templates",
+        "operationId": "forge_templates_create"
+      },
+      "steps": [
+        "authorize",
+        "validate",
+        "create"
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "Viewer",
+      "parents": []
+    },
+    {
+      "id": "Editor",
+      "parents": [
+        "Viewer"
+      ]
+    },
+    {
+      "id": "Admin",
+      "parents": [
+        "Editor"
+      ]
+    }
+  ],
+  "grants": [
+    {
+      "roleId": "Viewer",
+      "featureId": "FORGE.TEMPLATES.LIST",
+      "action": "List",
+      "scopeKind": "workspace"
+    },
+    {
+      "roleId": "Editor",
+      "featureId": "FORGE.TEMPLATES.CREATE",
+      "action": "Create",
+      "scopeKind": "workspace"
+    }
+  ]
+}

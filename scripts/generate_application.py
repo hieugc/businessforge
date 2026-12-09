@@ -135,7 +135,7 @@ def generator(input_dir, *options):
     return run("dotnet", "run", "--no-build", "--configuration", "Release", "--project", GEN, "--",
                "--input", input_dir, "--schema", SCHEMA, *options)
 
-def frontend(stage, ir, project_root, queries, details=()):
+def frontend(stage, ir, project_root, queries, details=(), creates=()):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
@@ -163,11 +163,44 @@ def frontend(stage, ir, project_root, queries, details=()):
     write(stage, project_root + "/src/generated/details.ts",
           "export const details: readonly {featureId:string;name:string;entity:string;path:string;routeParameter:string;primaryKey:string;fields:readonly string[]}[] = " + json.dumps(public_details) + ";\n")
     from runtime_generation import emit_openapi_spec, emit_typescript_client
-    write(stage, "reports/openapi.json", json.dumps(emit_openapi_spec(ir, queries, details), indent=2) + "\n")
-    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details))
-    write(stage, project_root + "/src/main.tsx", (ROOT / "src/BusinessForge.ModelGen/templates/frontend/QueryShell.tsx").read_text(encoding="utf-8"))
+    from validated_creation import add_create_openapi
+    spec = add_create_openapi(emit_openapi_spec(ir, queries, details), ir, creates)
+    write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
+    write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates))
+    templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"
+    shell = (templates / "QueryShell.tsx").read_text(encoding="utf-8")
+    if creates:
+        write(stage, project_root + "/src/generated/creates.ts", "export const creates = " +
+              json.dumps(creates, ensure_ascii=True) + " as const;\n")
+        write(stage, project_root + "/src/CreateForm.tsx", (templates / "CreateForm.tsx").read_text(encoding="utf-8"))
+        anchor = "type Page ="
+        shell = shell.replace(anchor, "import { CreateForm } from './CreateForm';\n\n" + anchor, 1)
+        shell = shell.replace("  const [page,setPage] = useState(1);", "  const [page,setPage] = useState(1);\n  const [reload, setReload] = useState(0);", 1)
+        shell = shell.replace("},[token,query,page]);", "},[token,query,page,reload]);", 1)
+        shell = shell.replace("      {busy &&", "      {token && query && data?.canCreate && <CreateForm key={query.featureId} route={query.path} token={token} onCreated={()=>setReload(n=>n+1)} />}\n      {busy &&", 1)
+        shell = shell.replace("Read-only business query starter. Mutations are not enabled.", "Business starter with explicitly granted creation.", 1)
+    write(stage, project_root + "/src/main.tsx", shell)
 
-def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
+def stage_seed_fixture(manifest, directory, seed_fixture=None):
+    if seed_fixture is None and manifest.resolve().parent in (ROOT / "business/projects", ROOT / "business/internal"):
+        bundled_fixture = ROOT / "business/fixtures" / manifest.name
+        if bundled_fixture.exists() or bundled_fixture.is_symlink():
+            seed_fixture = bundled_fixture
+
+    if seed_fixture is not None and (seed_fixture.is_symlink() or not seed_fixture.is_file()):
+        raise FileNotFoundError("Seed fixture must be a regular file: " + str(seed_fixture))
+
+    directory.mkdir()
+    target = directory / manifest.name
+    if seed_fixture is None:
+        # ModelGen still derives reference seeds from lookup contracts in the manifest.
+        target.write_text(json.dumps({"schemaVersion": "1.0", "project": manifest.stem, "fixtures": []}),
+                          encoding="utf-8")
+    else:
+        shutil.copyfile(seed_fixture, target)
+
+
+def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, seed_fixture=None):
     from runtime_generation import (
         compile_queries, compile_details, emit_query_endpoints, emit_program,
         compile_actions, emit_action_contracts, emit_action_registration,
@@ -192,14 +225,18 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
         inputs.mkdir()
         stage.mkdir()
         shutil.copyfile(manifest, inputs / manifest.name)
+        fixtures = temp / "fixtures"
+        stage_seed_fixture(manifest, fixtures, seed_fixture=seed_fixture)
 
         preview = json.loads(generator(inputs, "--validate-only", "true", "--plan-preview", profile))[0]
         plan = preview["plan"]
         execution_order = validate_generation_plan(plan)
         ir = json.loads(generator(inputs, "--validate-only", "true", "--ir-preview", "true"))[0]["ir"]
+        if ir.get("businessFlows"):
+            raise ValueError("Executable Business Flow emission is not supported; use ModelGen Flow simulation for preview.")
         ef = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true"))[0]["source"]
         inspection = json.loads(generator(inputs, "--validate-only", "true", "--inspection-preview", "true"))[0]
-        seed_previews = json.loads(generator(inputs, "--validate-only", "true", "--seed-preview", ROOT / "business/fixtures"))
+        seed_previews = json.loads(generator(inputs, "--validate-only", "true", "--seed-preview", fixtures))
         if len(seed_previews) != 1 or seed_previews[0]["projectId"] != project_id:
             raise ValueError("Seed fixture preview project mismatch")
         seed_preview = seed_previews[0]
@@ -319,12 +356,15 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
 
             queries, skipped = compile_queries(ir)
             details, detail_skipped = compile_details(ir, queries)
+            from validated_creation import compile_creates
+            creates = compile_creates(ir, queries, details)
             detail_ids = {detail["featureId"] for detail in details + detail_skipped}
-            skipped = [feature for feature in skipped if feature["featureId"] not in detail_ids] + detail_skipped
+            supported_ids = detail_ids | {item["featureId"] for item in creates}
+            skipped = [feature for feature in skipped if feature["featureId"] not in supported_ids] + detail_skipped
             if queries or details:
                 add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
             write(stage, "src/App.Web/BusinessQueryEndpoints.g.cs",
-                  emit_query_endpoints(ir, queries, details))
+                  emit_query_endpoints(ir, queries, details, creates))
             write(stage, "src/App.Web/Program.cs",
                   emit_program(project_id, bool(queries or details), bool(actions)))
             write(stage, "reports/runtime-capabilities.json", json.dumps({
@@ -334,16 +374,18 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
                     "implementedRuleIds", "unresolvedRuleIds", "databaseConstraintRuleIds"
                 )},
                 "workflows": workflows["workflows"], "unsupportedWorkflows": workflows["unsupported"],
-                "scope": "dedicated-workspace-database", "mutationsEnabled": False,
+                **({"creates": creates} if creates else {}),
+                "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates),
                 "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]
             }, indent=2) + "\n")
             state["queries"] = queries
             state["details"] = details
+            state["creates"] = creates
             return {"queryCount": len(queries), "detailCount": len(details), "actionCount": len(actions)}
 
         def frontend_adapter(context):
             frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
-            frontend(stage, ir, frontend_root, state["queries"], state["details"])
+            frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"])
             return {"frontendRoot": frontend_root}
 
         def inspection_adapter(context):
@@ -366,7 +408,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE):
 
             write(stage, "README.md", "# Generated starter: " + project_id +
                   "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection and detail query endpoints are emitted when supported. "
-                  "Mutations, migrations and business actions remain pending. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
+                  "Only explicitly generated routes are supported. Production migrations and remaining business actions are not enabled. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
             if verify:
                 run("dotnet", "build", "App.slnx", "--configuration", "Release", cwd=stage, workspace=stage)
                 frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
@@ -441,9 +483,11 @@ def main():
     parser.add_argument("--verify", action="store_true", help="Build the generated starter locally")
     parser.add_argument("--profile", type=Path, default=PROFILE, help="Exact versioned architecture profile snapshot")
     parser.add_argument("--previous-source", type=Path, help="Trusted previous starter; carry developer-owned C# Custom directories into fresh output")
+    parser.add_argument("--seed-fixture", type=Path, help="Optional project fixture JSON for demo and test data")
     args = parser.parse_args()
     try:
-        print(generate(args.manifest.resolve(), args.output.absolute(), args.verify, args.previous_source, args.profile))
+        print(generate(args.manifest.resolve(), args.output.absolute(), args.verify, args.previous_source, args.profile,
+                       seed_fixture=args.seed_fixture))
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.stdout + error.stderr) from error
 

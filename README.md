@@ -4,7 +4,7 @@
 
 A starter control plane and shared model-generation proof for a multi-project, business-driven .NET + React platform.
 
-[Lint, Git hooks and CI quality gates](docs/15-quality-gates.md)
+[Lint, Git hooks and CI quality gates](docs/15-quality-gates.md) · [Fullstack workflow and local code map](docs/16-fullstack-workflow.md) · [v2 upgrade and Flow prototype](docs/17-businessfore-v2-upgrade.md)
 
 [Feature-first layout and verification gates](architecture/adr/0002-feature-first-migration-and-checks.md) · [Generate BusinessForge’s own Architecture Profile Catalog](docs/self-generation-profile-catalog.md)
 This is **not** the complete universal business-to-application compiler.

@@ -1,0 +1,9 @@
+{
+  "project": "crm_flow",
+  "flowId": "crm-qualification",
+  "maxSteps": 8,
+  "inputs": {
+    "eligible": true,
+    "channel": "web"
+  }
+}

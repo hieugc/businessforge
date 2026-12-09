@@ -50,7 +50,7 @@ try
         irSnapshots.Add(BusinessIrCompiler.Compile(document.RootElement, contracts));
     }
 
-    if ((argsMap.ContainsKey("workflow-preview") || argsMap.ContainsKey("permissions-preview") ||
+    if ((argsMap.ContainsKey("flow-simulate") || argsMap.ContainsKey("workflow-preview") || argsMap.ContainsKey("permissions-preview") ||
          argsMap.ContainsKey("permission-role") || argsMap.ContainsKey("rules-preview") ||
          argsMap.ContainsKey("ir-preview") || argsMap.ContainsKey("ir-diff") || argsMap.ContainsKey("ef-preview") || argsMap.ContainsKey("plan-preview") || argsMap.ContainsKey("inspection-preview") || argsMap.ContainsKey("migration-review") || argsMap.ContainsKey("seed-preview")) && !validateOnly)
         throw new ArgumentException("Preview options require --validate-only true");
@@ -73,12 +73,27 @@ try
         throw new ArgumentException("--ef-preview must be true");
     if (argsMap.TryGetValue("inspection-preview", out var inspectionFlag) && inspectionFlag != "true")
         throw new ArgumentException("--inspection-preview must be true");
-    if (new[] { "workflow-preview", "permissions-preview", "permission-role", "rules-preview", "ir-preview", "ir-diff", "ef-preview", "plan-preview", "inspection-preview", "migration-review", "seed-preview" }.Count(argsMap.ContainsKey) > 1)
+    if (new[] { "flow-simulate", "workflow-preview", "permissions-preview", "permission-role", "rules-preview", "ir-preview", "ir-diff", "ef-preview", "plan-preview", "inspection-preview", "migration-review", "seed-preview" }.Count(argsMap.ContainsKey) > 1)
         throw new ArgumentException("Choose only one preview operation");
 
     if (validateOnly)
     {
-        if (argsMap.TryGetValue("workflow-preview", out var workflowId))
+        if (argsMap.TryGetValue("flow-simulate", out var scenarioPath))
+        {
+            using var scenario = JsonDocument.Parse(File.ReadAllText(scenarioPath));
+            var request = scenario.RootElement;
+            var project = request.GetProperty("project").GetString();
+            var flowId = request.GetProperty("flowId").GetString();
+            var ir = irSnapshots.SingleOrDefault(s => s.Ir.ProjectId == project)?.Ir;
+            var flow = ir?.BusinessFlows?.SingleOrDefault(f => f.Id == flowId)
+                ?? throw new InvalidOperationException($"Unknown Flow: {project}/{flowId}");
+            using var cancellation = new CancellationTokenSource();
+            Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancellation.Cancel(); };
+            var result = FlowSimulator.Run(flow, request.GetProperty("inputs"),
+                request.TryGetProperty("maxSteps", out var limit) ? limit.GetInt32() : 256, cancellation.Token);
+            Console.WriteLine(JsonSerializer.Serialize(result, ArchitectureProfileCatalog.JsonOptions));
+        }
+        else if (argsMap.TryGetValue("workflow-preview", out var workflowId))
         {
             var stateId = Required(argsMap, "state");
             if (!workflowContracts.TryGetValue(workflowId, out var workflow))

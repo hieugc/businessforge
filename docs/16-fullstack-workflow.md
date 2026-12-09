@@ -1,0 +1,34 @@
+# BusinessForge fullstack workflow
+
+Use the existing Spec Kit cycle: specify → plan → tasks → implement. Project overrides in [the templates directory](../.specify/templates/overrides/) activate the fullstack trace without changing the core templates or the integration. Codex can use the [BusinessForge fullstack skill](../.agents/skills/businessforge-fullstack/SKILL.md); the same workflow is available to other agents through this guide and the Spec Kit templates.
+
+| Layer | Check before writing new code |
+| --- | --- |
+| Business Definition / ModelGen | Find the existing manifest/schema and supported generator path. Record canonical input, profile, output ownership and custom seams. Generate repeated artifacts only if the generator supports the feature; don't hand-edit generated output. |
+| .NET / PostgreSQL | Preserve Domain/Application dependency direction. Use existing ASP.NET Core patterns, contracts and workspace-scoped authorization. Review EF migration SQL separately if persistence changes. |
+| React / Vite | Reuse Studio feature folders and the shared session client. For UI changes test loading, empty, error and success states as applicable; avoid request waterfalls or unrelated memoization. |
+| Verification | Test accepted and rejected cases independently of generated implementation. For generator changes check deterministic output and custom-file preservation. Include exact focused commands and Release results. |
+
+[React patterns from Vercel](https://github.com/vercel-labs/agent-skills#react-best-practices) and [.NET patterns from wshobson](https://github.com/wshobson/agents/blob/main/docs/agent-skills.md) are references, not installed dependencies. Use only relevant React patterns, not Next.js-specific guidance. See [the quality gates](15-quality-gates.md) for the standard commands.
+
+## Local code map: Generate → job → artifact
+
+| Step | Source | Boundary |
+| --- | --- | --- |
+| Studio | [ProjectWorkbench](../src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx) → [session API](../src/BusinessForge.Studio/src/shared/session-api.ts) | `generate()` calls `enqueueGeneration()` with the manifest version and digest. |
+| Control API | [GenerationEndpoints](../src/BusinessForge.ControlApi/Endpoints/GenerationEndpoints.cs) → [GenerationJobRegistry](../src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs) | Editor POST validates manifest and workspace scope and stores an idempotent job; Viewer reads job/artifact routes. |
+| Worker | [Program](../src/BusinessForge.ControlApi/Program.cs) → [GenerationWorker](../src/BusinessForge.ControlApi/Workers/GenerationWorker.cs) | When worker services are configured, the default executor emits the pinned manifest. The starter executor is opt-in. |
+| Starter generation | [ApplicationStarterGenerationExecutor](../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) → [generator script](../scripts/generate_application.py) → [ModelGen](../src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj) | The starter path calls ModelGen and packages application source; it is not a general production-ready factory. |
+| Artifact UI | [GenerationExplorer](../src/BusinessForge.Studio/src/features/generation/GenerationExplorer.tsx) | Uses the shared session client to inspect or download authorized artifacts. |
+
+Recheck the map against tracked source before using it:
+
+```bash
+git grep -n -E 'enqueueGeneration|generation-jobs' -- src/BusinessForge.Studio/src src/BusinessForge.ControlApi/Endpoints
+git grep -n -E 'EnableStarterExecutor|executor.GenerateAsync|generate_application.py' -- src/BusinessForge.ControlApi
+git grep -n 'BusinessForge.ModelGen.csproj' -- scripts/generate_application.py
+```
+
+No indexing service, agent hooks or hosted upload are needed. GitNexus was not adopted: its [PolyForm Noncommercial license](https://github.com/abhigyanpatwari/GitNexus#license) is outside the [repo's default permissive-only dependency policy](12-oss-first-architecture.md).
+
+For the v2 upgrade, see the [Flow contract and script-driven model/view inventory](17-businessfore-v2-upgrade.md#modelview-inventory-and-generation).

@@ -13,5 +13,6 @@ internal static class ControlApiRoutes
         app.MapSessionEndpoints();
         app.MapProjectEndpoints();
         app.MapUserEndpoints();
+        app.MapConfiguredTemplateCatalog();
     }
 }

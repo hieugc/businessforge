@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.IO;
 
 internal sealed record BusinessIr(
@@ -13,7 +14,9 @@ internal sealed record BusinessIr(
     IReadOnlyList<CallableDescriptor> Callables,
     IReadOnlyList<WorkflowContract> Workflows,
     IReadOnlyList<PermissionMatrix> Permissions,
-    IReadOnlyList<RuleContract> Rules);
+    IReadOnlyList<RuleContract> Rules,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<BusinessFlow>? BusinessFlows);
 
 internal sealed record EntityIr(
     string StableId,
@@ -130,7 +133,8 @@ internal static class BusinessIrCompiler
             contracts.Workflows.OrderBy(item => item.Id, StringComparer.Ordinal).ToArray(),
             contracts.PermissionMatrices.OrderBy(item => item.RoleId, StringComparer.Ordinal).ToArray(),
             contracts.Rules.OrderBy(item => item.EntityId, StringComparer.Ordinal)
-                .ThenBy(item => item.Id, StringComparer.Ordinal).ToArray());
+                .ThenBy(item => item.Id, StringComparer.Ordinal).ToArray(),
+            contracts.BusinessFlows);
 
         var serialized = JsonSerializer.Serialize(ir, CanonicalOptions);
         var canonicalJson = CanonicalizeJson(serialized);

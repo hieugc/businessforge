@@ -9,6 +9,7 @@ This index is shared by developers and coding agents in the BusinessForge worktr
 - [Business manifests, schema, and models](02-business-schema.md)
 - [Execution graph](03-execution-graph.md) and [visualization](07-visualization.md)
 - [Architecture Engine design](14-architecture-engine-blueprint.md)
+- [v2 upgrade audit, Flow contract and model/view generator](17-businessfore-v2-upgrade.md)
 
 ## Generation and development
 
