@@ -1368,16 +1368,16 @@
       "id": "EX-04",
       "phase": "EX",
       "title": "Durable background jobs and scheduling",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "EX-02"
       ],
       "acceptance": "Use .NET BackgroundService for execution and Quartz.NET (Apache-2.0) only for durable schedules; GenerationJob status/audit/idempotency remain explicit BusinessForge domain data.",
-      "notes": "",
+      "notes": "Scoped PostgreSQL domain job store with idempotent occurrence, row-lock claim, fenced lease and bounded retry plus explicitly registered typed executor. 3 Release tests on disposable PostgreSQL verify restart before acknowledgement with one idempotent effect. Periodic scheduler, hosted worker registration and reviewed production migration remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-04.md",
-        "entry": "src/BusinessForge.ControlApi/Workers/ScheduledJobDispatcher.cs",
-        "entryInSnapshot": false,
+        "entry": "src/BusinessForge.ControlApi/Persistence/Scheduling/PostgresScheduledJobDispatcher.cs",
+        "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "Cùng occurrence được deliver hai lần → một job; restart trước acknowledgement → handler bảo toàn idempotency; dead letter có lý do và trace."
       }

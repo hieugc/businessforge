@@ -17,6 +17,19 @@ public interface IJobExecutor
     Task<JobOutcome> RunAsync(JobClaim claim, CancellationToken cancellationToken);
 }
 
+/// <summary>Handlers must use the stable JobId to deduplicate effects across expired leases.</summary>
+public interface IScheduledDomainJobHandler
+{
+    string HandlerId { get; }
+    string HandlerVersion { get; }
+    Task<ScheduledJobAttemptResult> ExecuteAsync(
+        ScheduledJobInvocation invocation, CancellationToken cancellationToken);
+}
+
+public sealed record ScheduledJobInvocation(JobClaim Claim, ScheduledJobPayload Payload, string TraceId);
+public enum ScheduledJobAttemptStatus { Completed, Retryable, PermanentFailure }
+public sealed record ScheduledJobAttemptResult(ScheduledJobAttemptStatus Status, string? Code = null);
+
 public sealed record JobScheduleRef(WorkspaceProject Scope, string ScheduleId);
 public readonly record struct ScheduledJobId(Guid Value);
 public sealed record ScheduledJobPayload(string HandlerId, string HandlerVersion, string RevisionDigest, JsonElement Data);
