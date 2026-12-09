@@ -4,9 +4,9 @@ import { ApiError, createApiClient, type Forge_template_validationTemplate, type
 import { queries } from './generated/queries';
 import { CreateForm } from './CreateForm';
 
-export function TemplateCatalogPanel({token}: {token: string}) {
-  const [open, setOpen] = useState(false);
-  return <details className="panel" onToggle={event => setOpen(event.currentTarget.open)}>
+export function TemplateCatalogPanel({token, defaultOpen = false}: {token: string; defaultOpen?: boolean}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return <details className="panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Danh mục Template</summary>
     {open && <Catalog key={token} token={token} />}
   </details>;
