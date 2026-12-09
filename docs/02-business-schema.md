@@ -54,7 +54,7 @@ A feature has a stable `id`, a name, an implementation reference and declared st
 
 The bootstrap format now has a versioned JSON Schema in `business/schema/project-manifest-v1.schema.json`. The build-time ModelGen tool uses **NJsonSchema 11.6.1 (MIT)** to validate each manifest's structure before generation. Additional BusinessForge-specific semantic checks reject duplicate type/entity/field/feature IDs, unknown field types, invalid identifiers and filename/project mismatches. A new project with `entities: []` is valid.
 
-`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. B-08 tracks the remaining IR and revision acceptance criteria. [Schema smoke test](../tests/Contract/schema_contract_smoke.py) · [B-08 brief](merlin/tasks/B-08.md)
+`dotnet msbuild BusinessForge.Build.proj -t:ValidateBusiness` validates without creating generated artifacts. `GenerateModels` depends on validation, and the generator preflights **all** manifests before writing any output. B-08 tracks the remaining IR and revision acceptance criteria. [Schema smoke test](../tests/Contract/schema_contract_smoke.py) · [Task B-08 trong backlog](../tasks/tasks.json)
 
 
 ## B-02 — Entities, fields, data types and relationships

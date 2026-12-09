@@ -73,7 +73,7 @@
 
 ### Task 1: B-03 — Status representations
 
-**Blueprint:** `docs/merlin/tasks/B-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/02-business-schema.md)
 
 **Interfaces:** consumes B-02 entity/type symbols; produces `StatusContract` with stable ID, kind, backing type, wire values and optional lookup entity. Preserve current enum/constants/recordStruct support and add class/value-object and lookup representations only through validated schema contracts.
 
@@ -85,7 +85,7 @@
 
 ### Task 2: B-04 — CRUD and feature input/output contracts
 
-**Blueprint:** `docs/merlin/tasks/B-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/02-business-schema.md)
 
 **Interfaces:** consumes entity/status symbols; produces `FeatureContract`, typed `Param`, error references and stable API operation IDs.
 
@@ -96,7 +96,7 @@
 
 ### Task 3: B-05 — Workflow, transitions and errors
 
-**Blueprint:** `docs/merlin/tasks/B-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/02-business-schema.md)
 
 **Interfaces:** consumes B-04 feature and B-03 status contracts; produces typed `WorkflowContract`, deterministic transition preview and stable terminal error codes.
 
@@ -110,7 +110,7 @@
 
 ### Task 4: B-06 — Roles, permissions and scopes
 
-**Blueprint:** `docs/merlin/tasks/B-06.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/02-business-schema.md)
 
 **Interfaces:** consumes B-04 feature/action IDs and entity fields; produces `RoleDefinition`, effective permission matrices and stable `PermissionPolicy`. Generated app authorization is separate from Control API workspace roles in F-04.
 
@@ -123,7 +123,7 @@
 
 ### Task 5: B-07 — Field, database and business validators
 
-**Blueprint:** `docs/merlin/tasks/B-07.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/02-business-schema.md)
 
 **Interfaces:** consumes B-02 fields and B-04 features; produces typed `RuleContract` metadata for FluentValidation, DB unique constraints and DI custom validators.
 
@@ -137,7 +137,7 @@
 
 ### Task 6: B-08 — Canonical Business IR, revisioning and typed diff
 
-**Blueprint:** `docs/merlin/tasks/B-08.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/02-business-schema.md)
 
 **Interfaces:** consumes all B-03–B-07 contracts; produces immutable `BusinessIr`, `Revision`, `TypedChange[]`, canonical UTF-8 bytes and lowercase SHA-256 digest.
 
@@ -152,7 +152,7 @@
 
 ### Task 7: D-01 — IR to EF Core entity model
 
-**Blueprint:** `docs/merlin/tasks/D-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/04-generation-msbuild.md)
 
 - [ ] Add tests mapping Business IR entities/fields/relationships to EF Core metadata without database IO.
 - [ ] Implement the narrow EF Core model adapter and explicit configuration ownership.
@@ -161,7 +161,7 @@
 
 ### Task 8: D-02 — Primary keys, foreign keys, indexes and constraints
 
-**Blueprint:** `docs/merlin/tasks/D-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/04-generation-msbuild.md)
 
 - [ ] Add tests for PK/FK type matching, unique/index metadata, delete behavior and required/nullability rules.
 - [ ] Emit EF Core configuration and constraints; do not hand-build a persistence engine.
@@ -170,7 +170,7 @@
 
 ### Task 9: D-03 — Schema diff and migrations
 
-**Blueprint:** `docs/merlin/tasks/D-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/04-generation-msbuild.md)
 
 - [ ] Add tests for additive, rename, nullable-to-required, destructive and incompatible schema changes.
 - [ ] Use EF Core/dotnet-ef for migration generation; BusinessForge computes the safety classification and review metadata.
@@ -179,7 +179,7 @@
 
 ### Task 10: D-04 — Seed data and demo fixtures
 
-**Blueprint:** `docs/merlin/tasks/D-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/04-generation-msbuild.md)
 
 - [ ] Add deterministic CRM/HRM/Inventory seed fixtures with explicit business IDs.
 - [ ] Generate idempotent seed artifacts and test repeated execution.
@@ -188,7 +188,7 @@
 
 ### Task 11: D-05 — Migration safety and dry-run approval
 
-**Blueprint:** `docs/merlin/tasks/D-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/04-generation-msbuild.md)
 
 - [ ] Add tests proving destructive changes produce a blocked/approval-required report.
 - [ ] Implement dry-run report, risk classification, expected schema digest and explicit apply gate.
@@ -197,7 +197,7 @@
 
 ### Task 12: BE-01 — Clean Architecture project scaffolding
 
-**Blueprint:** `docs/merlin/tasks/BE-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#be-01)
 
 - [ ] Probe the pinned CleanArchitecture template 10.8.0 and record all generated package references and licenses.
 - [ ] Add a failing dependency-policy test for prohibited/unapproved AutoMapper and MediatR paths; resolve them through approved Mapster/direct DI or a documented approved alternative.
@@ -207,7 +207,7 @@
 
 ### Task 13: BE-02 — CRUD commands, queries, DTOs and endpoints
 
-**Blueprint:** `docs/merlin/tasks/BE-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#be-02)
 
 - [ ] Add independent behavior tests for list/detail/create/update/delete and stable operation IDs.
 - [ ] Generate typed request/response DTOs, vertical-slice handlers and Minimal API endpoints from IR; use EF Core and DI.
@@ -216,7 +216,7 @@
 
 ### Task 14: BE-03 — Custom business action and handler extension
 
-**Blueprint:** `docs/merlin/tasks/BE-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#be-03)
 
 - [ ] Add a CRM AssignLead test covering authorization, validation, handler execution and result mapping.
 - [ ] Generate a typed handler interface and DI registration; keep custom business orchestration in a custom-owned extension point.
@@ -225,7 +225,7 @@
 
 ### Task 15: BE-04 — Business validation and domain invariants
 
-**Blueprint:** `docs/merlin/tasks/BE-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#be-04)
 
 - [ ] Add tests for each independent rule example, including invalid and valid values.
 - [ ] Generate FluentValidation adapters and explicit domain invariant methods; preserve stable error codes.
@@ -234,7 +234,7 @@
 
 ### Task 16: BE-05 — Workflow to typed C# state transitions
 
-**Blueprint:** `docs/merlin/tasks/BE-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#be-05)
 
 - [ ] Add tests for valid transitions, guards, terminal states and invalid triggers.
 - [ ] Use Stateless through a BusinessForge workflow adapter; generate typed state/trigger mapping and exportable transition metadata.
@@ -243,7 +243,7 @@
 
 ### Task 17: BE-06 — Authorization and resource-scope policies
 
-**Blueprint:** `docs/merlin/tasks/BE-06.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md)
 
 - [ ] Add tests for role/action/scope policy mapping and cross-tenant denial.
 - [ ] Generate ASP.NET Core authorization policies and resource handlers from B-06 contracts.
@@ -252,7 +252,7 @@
 
 ### Task 18: BE-07 — Incremental generation and custom code ownership
 
-**Blueprint:** `docs/merlin/tasks/BE-07.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#be-07)
 
 - [ ] Add tests for unchanged inputs, changed generated files, custom-owned files, removed business IDs and duplicate output collisions.
 - [ ] Implement a single ownership manifest and deterministic diff/staging writer; do not create a second writer in AR-03.
@@ -263,7 +263,7 @@
 
 ### Task 19: AR-01 — Versioned Architecture Profile and capability catalog
 
-**Blueprint:** `docs/merlin/tasks/AR-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/14-architecture-engine-blueprint.md)
 
 - [ ] Add profile schema/catalog tests for the exact default profile and unsupported combinations.
 - [ ] Implement `ArchitectureProfileCatalog`, `ArchitectureProfileValidator`, `ArchitectureProfileResolver` and idempotent `ProjectSettingsMigrator`.
@@ -273,7 +273,7 @@
 
 ### Task 20: AR-02 — Deterministic GenerationPlan compiler
 
-**Blueprint:** `docs/merlin/tasks/AR-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/14-architecture-engine-blueprint.md)
 
 - [ ] Add pure unit tests for project graph, reference rules, stable namespaces, duplicate outputs and cycles.
 - [ ] Implement `GenerationPlanCompiler`, `ArchitectureLayoutResolver`, `ProjectGraphBuilder`, `NamespaceResolver` and `GeneratorStepPlanner`.
@@ -282,7 +282,7 @@
 
 ### Task 21: AR-03 — OSS-first adapter registry and orchestration
 
-**Blueprint:** `docs/merlin/tasks/AR-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#ar-03)
 
 - [ ] Add tests for adapter version resolution, missing adapters, DAG ordering, cancellation and declared output validation.
 - [ ] Implement `IGenerationAdapter`, `GeneratorAdapterRegistry`, `GenerationOrchestrator` and safe `ProcessRunner`; reuse BE-07 ownership/staging.
@@ -291,7 +291,7 @@
 
 ### Task 22: AR-04 — Architecture conformance and generated-project validation
 
-**Blueprint:** `docs/merlin/tasks/AR-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#ar-04)
 
 - [ ] Add tests for forbidden project references, invalid namespaces, cross-context references and unapproved packages.
 - [ ] Implement Release `BuildCompiler`, MSBuild project graph reader and Roslyn-based conformance rules.
@@ -301,7 +301,7 @@
 
 ### Task 23: AR-05 — Connect application generation to GenerationWorker
 
-**Blueprint:** `docs/merlin/tasks/AR-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/backend-generation.md#ar-05)
 
 - [ ] Add integration tests proving worker consumes pinned manifest/profile/toolchain snapshots.
 - [ ] Implement `BusinessApplicationGenerationExecutor.GenerateAsync(job, ct)` behind existing `IGenerationExecutor`.
@@ -313,7 +313,7 @@
 
 ### Task 24: FE-01 — React template, routing and layouts
 
-**Blueprint:** `docs/merlin/tasks/FE-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#fe-01)
 
 - [ ] Add generated-app route/layout tests and responsive smoke coverage.
 - [ ] Reuse React/Vite; add only the pinned routing/resource dependencies required by the profile.
@@ -322,7 +322,7 @@
 
 ### Task 25: FE-02 — OpenAPI TypeScript client generation
 
-**Blueprint:** `docs/merlin/tasks/FE-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#fe-02)
 
 - [ ] Add contract fixtures for nullable values, enums, operation IDs and error responses.
 - [ ] Use NSwag to generate typed clients from the generated API contract.
@@ -331,7 +331,7 @@
 
 ### Task 26: FE-03 — CRUD list/create/edit/detail templates
 
-**Blueprint:** `docs/merlin/tasks/FE-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#fe-03)
 
 - [ ] Add behavior tests for list filtering, pagination, detail, create/edit forms and validation errors.
 - [ ] Reuse Refine MIT resource primitives and generated clients; avoid custom CRUD state engines.
@@ -340,7 +340,7 @@
 
 ### Task 27: FE-04 — Role-based navigation and workflow actions
 
-**Blueprint:** `docs/merlin/tasks/FE-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#fe-04)
 
 - [ ] Add tests that hide/disable actions by generated policy and refresh authorization after scope change.
 - [ ] Generate navigation and workflow action descriptors from B-05/B-06.
@@ -349,7 +349,7 @@
 
 ### Task 28: FE-05 — Custom UI extensions and regenerate protection
 
-**Blueprint:** `docs/merlin/tasks/FE-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#fe-05)
 
 - [ ] Add tests for custom-owned component preservation and generated component updates.
 - [ ] Reuse BE-07 ownership manifest and extension points.
@@ -358,7 +358,7 @@
 
 ### Task 29: ST-01 — Multi-project dashboard and repository binding
 
-**Blueprint:** `docs/merlin/tasks/ST-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#st-01)
 
 - [ ] Add authenticated project dashboard tests, workspace-switch race tests and 409 duplicate-slug behavior.
 - [ ] Implement session-aware project catalog and repository binding UI; abort stale requests and clear scoped cache.
@@ -368,7 +368,7 @@
 
 ### Task 30: ST-02 — Graphical entity/field/relation editor
 
-**Blueprint:** `docs/merlin/tasks/ST-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/07-visualization.md)
 
 - [ ] Add editor state and contract tests for entity/field/relation edits and validation errors.
 - [ ] Implement graph/editor UI against the canonical manifest draft; save with expected revision.
@@ -377,7 +377,7 @@
 
 ### Task 31: ST-03 — Feature and Business Rule editor
 
-**Blueprint:** `docs/merlin/tasks/ST-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#st-03)
 
 - [ ] Add tests for typed inputs/outputs, workflow steps and independent rule examples.
 - [ ] Implement feature/rule editor on B-04/B-05/B-07 contracts.
@@ -386,7 +386,7 @@
 
 ### Task 32: ST-04 — API and validation designer
 
-**Blueprint:** `docs/merlin/tasks/ST-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#st-04)
 
 - [ ] Add tests for route/verb/operation ID uniqueness and rule-to-validator mapping.
 - [ ] Implement API/validation designer using the canonical contracts.
@@ -395,7 +395,7 @@
 
 ### Task 33: ST-05 — Permission and revision-diff reviewer
 
-**Blueprint:** `docs/merlin/tasks/ST-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#st-05)
 
 - [ ] Add tests for permission matrix and stable-ID diff rendering.
 - [ ] Implement revision compare and approval view; conflicts retain the user's draft.
@@ -404,7 +404,7 @@
 
 ### Task 34: ST-06 — Code explorer and build/test result views
 
-**Blueprint:** `docs/merlin/tasks/ST-06.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/frontend-studio.md#st-06)
 
 - [ ] Add tests for source references, build reports, test results and artifact links.
 - [ ] Implement read-only code/log explorer and job status view.
@@ -415,7 +415,7 @@
 
 ### Task 35: V-01 — MSBuild/Roslyn C# symbol index
 
-**Blueprint:** `docs/merlin/tasks/V-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/code-visualization.md#v-01)
 
 - [ ] Add tests for symbol identity, source spans and incremental index updates.
 - [ ] Use MSBuild evaluation and Roslyn symbols; store stable source references.
@@ -424,7 +424,7 @@
 
 ### Task 36: V-02 — React/TypeScript source mapping
 
-**Blueprint:** `docs/merlin/tasks/V-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/code-visualization.md#v-02)
 
 - [ ] Add tests for generated TypeScript symbols and source-map links.
 - [ ] Reuse TypeScript compiler/source maps where possible.
@@ -433,7 +433,7 @@
 
 ### Task 37: V-03 — Unified business-to-code graph
 
-**Blueprint:** `docs/merlin/tasks/V-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/code-visualization.md#v-03)
 
 - [ ] Add tests linking stable business IDs to generated symbols, endpoints, DB objects and UI resources.
 - [ ] Implement graph nodes/edges and impact traversal.
@@ -442,7 +442,7 @@
 
 ### Task 38: V-04 — React Flow, ERD and Mermaid sequence views
 
-**Blueprint:** `docs/merlin/tasks/V-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/code-visualization.md#v-04)
 
 - [ ] Add deterministic graph/ERD/sequence fixtures.
 - [ ] Use React Flow for interactive nodes, Mermaid for sequence views and existing metadata for ERD.
@@ -451,7 +451,7 @@
 
 ### Task 39: V-05 — Click-to-source and impact analysis
 
-**Blueprint:** `docs/merlin/tasks/V-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/code-visualization.md#v-05)
 
 - [ ] Add tests for source navigation and impacted artifact calculation after business changes.
 - [ ] Implement click-to-source and stable-ID impact traversal.
@@ -460,7 +460,7 @@
 
 ### Task 40: T-01 — Rule test-case designer and simulation
 
-**Blueprint:** `docs/merlin/tasks/T-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#t-01)
 
 - [ ] Add tests for rule examples, generated cases and deterministic simulation.
 - [ ] Implement rule test designer against B-07 examples; no network call without an explicit fixture.
@@ -469,7 +469,7 @@
 
 ### Task 41: T-02 — Generate NUnit domain/unit tests
 
-**Blueprint:** `docs/merlin/tasks/T-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#t-02)
 
 - [ ] Add tests proving generated tests derive from business examples, not only generated implementation.
 - [ ] Generate NUnit/xUnit test projects using pinned templates and stable test IDs.
@@ -478,7 +478,7 @@
 
 ### Task 42: T-03 — Testcontainers PostgreSQL integration
 
-**Blueprint:** `docs/merlin/tasks/T-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/06-authorization-tests.md)
 
 - [ ] Add integration tests for migrations, constraints, transactions and concurrency.
 - [ ] Reuse Testcontainers PostgreSQL; isolate containers and cleanup.
@@ -487,7 +487,7 @@
 
 ### Task 43: T-04 — Playwright end-to-end tests
 
-**Blueprint:** `docs/merlin/tasks/T-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#t-04)
 
 - [ ] Add end-to-end tests for login, workspace scope, CRUD and workflow actions.
 - [ ] Reuse Playwright and generated test selectors/contracts.
@@ -496,7 +496,7 @@
 
 ### Task 44: T-05 — Test profile switching and quality gates
 
-**Blueprint:** `docs/merlin/tasks/T-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#t-05)
 
 - [ ] Add tests for supported profile switch, unsupported profile rejection and gate reports.
 - [ ] Implement profile-aware test selection and quality-gate aggregation.
@@ -505,7 +505,7 @@
 
 ### Task 45: T-06 — Regression, concurrency and regeneration tests
 
-**Blueprint:** `docs/merlin/tasks/T-06.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#t-06)
 
 - [ ] Add multi-run determinism, concurrent revision, worker retry and ownership regression tests.
 - [ ] Reuse existing job lifecycle and BE-07 output ownership.
@@ -516,7 +516,7 @@
 
 ### Task 46: G-01 — GitHub App connections and scoped tokens
 
-**Blueprint:** `docs/merlin/tasks/G-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#g-01)
 
 - [ ] Add tests for credential reference storage, permission scope and token expiry.
 - [ ] Implement GitHub App connection metadata; never store plaintext installation secrets in project settings.
@@ -525,7 +525,7 @@
 
 ### Task 47: G-02 — Project-to-repository mapping
 
-**Blueprint:** `docs/merlin/tasks/G-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#g-02)
 
 - [ ] Add tests for owner/repository/branch mapping and workspace ownership.
 - [ ] Implement repository binding with expected version and main-branch policy.
@@ -534,7 +534,7 @@
 
 ### Task 48: G-03 — Fetch main and generation-job lock
 
-**Blueprint:** `docs/merlin/tasks/G-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#g-03)
 
 - [ ] Add tests for remote SHA snapshot, lock acquisition/expiry and duplicate generation requests.
 - [ ] Implement main snapshot fetch and workspace/project-scoped generation lock.
@@ -543,7 +543,7 @@
 
 ### Task 49: G-04 — Isolated snapshot generation from main
 
-**Blueprint:** `docs/merlin/tasks/G-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#g-04)
 
 - [ ] Add tests for isolated checkout, clean staging and no mutation of the user's working copy.
 - [ ] Implement per-job source snapshot and deterministic apply diff.
@@ -552,7 +552,7 @@
 
 ### Task 50: G-05 — Generation ID, commit and audit metadata
 
-**Blueprint:** `docs/merlin/tasks/G-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#g-05)
 
 - [ ] Add tests for generation ID, commit metadata, artifact digest and audit linkage.
 - [ ] Persist immutable generation receipt.
@@ -561,7 +561,7 @@
 
 ### Task 51: G-06 — Fast-forward main push and conflict handling
 
-**Blueprint:** `docs/merlin/tasks/G-06.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#g-06)
 
 - [ ] Add tests for fast-forward success, remote-ahead conflict, non-fast-forward rejection and user-visible diff.
 - [ ] Implement a separately authorized fast-forward-only publisher; no force push or implicit push.
@@ -570,7 +570,7 @@
 
 ### Task 52: G-07 — Remote SHA verification, retry and status
 
-**Blueprint:** `docs/merlin/tasks/G-07.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#g-07)
 
 - [ ] Add tests for stale SHA, retry after ambiguous network result and status reconciliation.
 - [ ] Implement remote receipt verification and idempotent status recovery.
@@ -581,7 +581,7 @@
 
 ### Task 53: C-01 — CLI create/import multiple projects
 
-**Blueprint:** `docs/merlin/tasks/C-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#c-01)
 
 - [ ] Add CLI contract tests for create/import/list and invalid input.
 - [ ] Reuse the Control API contracts and typed manifest commands.
@@ -590,7 +590,7 @@
 
 ### Task 54: C-02 — CLI generate/diff/apply
 
-**Blueprint:** `docs/merlin/tasks/C-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#c-02)
 
 - [ ] Add tests for deterministic plan, preview diff, expected revision and explicit apply.
 - [ ] Implement CLI commands over the same compiler/job APIs; do not duplicate generator logic.
@@ -599,7 +599,7 @@
 
 ### Task 55: C-03 — CLI build and test
 
-**Blueprint:** `docs/merlin/tasks/C-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#c-03)
 
 - [ ] Add tests for Release build/test invocation, cancellation and machine-readable output.
 - [ ] Implement commands using pinned toolchain commands and process runner.
@@ -608,7 +608,7 @@
 
 ### Task 56: C-04 — Aspire demo, seed and artifacts
 
-**Blueprint:** `docs/merlin/tasks/C-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#c-04)
 
 - [ ] Add demo acceptance tests for API, frontend, PostgreSQL and seed fixtures.
 - [ ] Reuse .NET Aspire only if it is compatible and approved by dependency audit.
@@ -617,7 +617,7 @@
 
 ### Task 57: C-05 — MacbookLocal MCP adapter
 
-**Blueprint:** `docs/merlin/tasks/C-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#c-05)
 
 - [ ] Add MCP contract tests for scoped project discovery, generation status and artifact access.
 - [ ] Implement a narrow adapter over existing CLI/API contracts; no duplicate business logic.
@@ -626,7 +626,7 @@
 
 ### Task 58: C-06 — Acceptance tests and release across CRM, Inventory and HRM
 
-**Blueprint:** `docs/merlin/tasks/C-06.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/git-cli.md#c-06)
 
 - [ ] Add independent end-to-end acceptance fixtures for all three sample domains.
 - [ ] Run the complete application-factory workflow for each domain.
@@ -635,7 +635,7 @@
 
 ### Task 59: EX-01 — Reusable feature/method registry
 
-**Blueprint:** `docs/merlin/tasks/EX-01.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/03-execution-graph.md)
 
 - [ ] Add tests for stable feature/method identity, duplicate registration and version compatibility.
 - [ ] Implement a registry over typed business feature contracts.
@@ -644,7 +644,7 @@
 
 ### Task 60: EX-02 — Execution graph DSL and dependency validation
 
-**Blueprint:** `docs/merlin/tasks/EX-02.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#ex-02)
 
 - [ ] Add tests for DAG validation, missing references, cycles and stable topological ordering.
 - [ ] Implement typed execution graph contracts; reuse existing orchestration primitives where possible.
@@ -653,7 +653,7 @@
 
 ### Task 61: EX-03 — Async/await/parallel C# mapping
 
-**Blueprint:** `docs/merlin/tasks/EX-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#ex-03)
 
 - [ ] Add tests for sequential/parallel dependency behavior and cancellation propagation.
 - [ ] Map graph execution to native C# async/await and bounded Task scheduling.
@@ -662,7 +662,7 @@
 
 ### Task 62: EX-04 — Durable background jobs and scheduling
 
-**Blueprint:** `docs/merlin/tasks/EX-04.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#ex-04)
 
 - [ ] Add tests for durable enqueue, retries, cancellation and recurring schedule semantics.
 - [ ] Reuse existing BackgroundService/job registry; add Quartz.NET only for recurring schedules.
@@ -671,7 +671,7 @@
 
 ### Task 63: EX-05 — Typed external API client and resilience policies
 
-**Blueprint:** `docs/merlin/tasks/EX-05.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#ex-05)
 
 - [ ] Add tests for typed request/response, timeout, retry eligibility and idempotency.
 - [ ] Use NSwag or official OpenAPI generation plus standard HttpClient resilience.
@@ -680,7 +680,7 @@
 
 ### Task 64: EX-06 — Custom handler/validator registry
 
-**Blueprint:** `docs/merlin/tasks/EX-06.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#ex-06)
 
 - [ ] Add tests for DI registration, version conflicts and missing handlers.
 - [ ] Implement typed extension registries reusing BE-03/BE-04 contracts.
@@ -689,7 +689,7 @@
 
 ### Task 65: EX-07 — Outbox, idempotency and execution trace tests
 
-**Blueprint:** `docs/merlin/tasks/EX-07.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/contracts/execution-testing.md#ex-07)
 
 - [ ] Add tests for transactional outbox, duplicate delivery, replay and trace correlation.
 - [ ] Reuse approved persistence and telemetry packages; add only the minimal outbox adapter.
@@ -698,7 +698,7 @@
 
 ### Task 66: BOOT-03 — Link an existing external project
 
-**Blueprint:** `docs/merlin/tasks/BOOT-03.md`
+**Hợp đồng:** [tài liệu hiện hành](../../../docs/15-quality-gates.md)
 
 - [ ] Add tests for clone/link/symlink behavior, duplicate project binding, path traversal and missing repository.
 - [ ] Implement project linking without adding connected repository contents to the BusinessForge source tree.

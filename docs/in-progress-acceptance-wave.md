@@ -24,7 +24,7 @@ publication safety tests use disposable local bare Git repositories.
 - `python3 -m unittest tests.Integration.test_snapshot_workspace tests.Integration.test_main_publication`
 - `python3 -m unittest tests.Unit.test_businessforge_cli tests.Unit.test_migration_safety`
 - `python3 tests/Integration/businessforge_cli_smoke.py`
-- See the [migration acceptance](merlin/tasks/D-05.md) and [Studio editor acceptance](merlin/tasks/ST-02.md) for isolated PostgreSQL and browser commands.
+- See the [migration acceptance](04-generation-msbuild.md) and [Studio editor acceptance](07-visualization.md) for isolated PostgreSQL and browser commands.
 
 ## Closed in this wave
 
@@ -48,7 +48,7 @@ CLI and Flow work not named above remains open as stated in the track table.
 ## Follow-on increments
 
 - **AR-01:** Canonical generation option snapshots join the existing pinned
-  inputs. PostgreSQL/HTTP test evidence is in the [AR-01 brief](merlin/tasks/AR-01.md).
+  inputs. PostgreSQL/HTTP test evidence is in the [kiến trúc AR-01](14-architecture-engine-blueprint.md).
   An explicit metadata migration is required on deployed Control API databases.
 - **AR-02:** Structured diagnostics and typed plan references are verified against
   three canonical sample digest fixtures. The compiler validates the graph;

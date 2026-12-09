@@ -83,12 +83,12 @@
       "depends_on": [],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Committed .NET solution, Control API and React Studio scaffold; focused scaffold tests added. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed).",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/F-01.md",
+      "implementation": {
         "entry": "BusinessForge.slnx",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Checkout sạch → restore, generate, build solution và studio; xác minh 3 manifest mẫu được đọc; chạy lại không sinh file ngoài thư mục owned."
+        "acceptanceCase": "Checkout sạch → restore, generate, build solution và studio; xác minh 3 manifest mẫu được đọc; chạy lại không sinh file ngoài thư mục owned.",
+        "contract": "docs/12-oss-first-architecture.md"
       }
     },
     {
@@ -101,12 +101,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Pinned .NET SDK 10.0.100 (latestPatch), exact Studio direct package versions + npm lockfile, Node 22 CI line, Clean Architecture template 10.8.0; bootstrap is repeatable with npm ci and template reinstall. Verified by MacBook M3 self-hosted CI run 43150429989 (17 Python tests, .NET FullBuild and React/Vite build passed).",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/F-02.md",
+      "implementation": {
         "entry": "global.json",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Đổi thử một direct version nhưng giữ lock trong bản test → kiểm tra fail; hoàn nguyên fixture và chạy hai lượt clean install."
+        "acceptanceCase": "Đổi thử một direct version nhưng giữ lock trong bản test → kiểm tra fail; hoàn nguyên fixture và chạy hai lượt clean install.",
+        "contract": "docs/12-oss-first-architecture.md"
       }
     },
     {
@@ -119,12 +119,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Implemented ProjectRegistry service, project create/list/detail and per-project settings APIs; slug/path validation, duplicate protection, atomic file writes and process-level serialization. Verified by MacBook M3 self-hosted CI run 43151371815: 17 Python tests, .NET FullBuild, React/Vite build and API smoke tests passed.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/F-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Tạo slug sales ở A và B; sửa settings tại A, đọc B phải vẫn là giá trị của B; cùng workspace tạo trùng dẫn tới conflict."
+        "acceptanceCase": "Tạo slug sales ở A và B; sửa settings tại A, đọc B phải vẫn là giá trị của B; cùng workspace tạo trùng dẫn tới conflict.",
+        "contract": "docs/12-oss-first-architecture.md"
       }
     },
     {
@@ -138,12 +138,12 @@
       ],
       "acceptance": "Use ASP.NET Core Identity/JWT Bearer and policy-based authorization; add workspace membership, tenant/resource scope and isolation tests. Do not add ABP dependency in the default stack.",
       "notes": "Completed on clean verification clone at bc56e25316534fcee13fad0b6f4c29696b63b663. Login uses explicit public DTO; registration is Admin-only and rejects invalid/numeric roles; /me uses JWT claims; token validation checks current user, workspace and role; role changes update membership; global username uniqueness documented. bash scripts/verify.sh passed: 22 Python, 92 .NET, FullBuild/Studio build, schema and relationship smoke, API smoke. Original Node 26 Homebrew runtime was broken; verification used Node 22.23.5 from nvm. Changes remain uncommitted in /Users/phamminhhieu/Projects/main_projects/businessforge-clean.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/F-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/Auth/AuthEndpoints.cs",
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
-        "acceptanceCase": "Kiểm JSON đăng nhập bằng allowlist thuộc tính, kết quả /me với token thật, quyền tạo user từng role, đổi vai trò/thu hồi membership với token cũ, đọc ngoài workspace 404. Rerun 53 mục đối chiếu ở AUTH-CHECKLIST.md."
+        "acceptanceCase": "Kiểm JSON đăng nhập bằng allowlist thuộc tính, kết quả /me với token thật, quyền tạo user từng role, đổi vai trò/thu hồi membership với token cũ, đọc ngoài workspace 404. Rerun 53 mục đối chiếu ở AUTH-CHECKLIST.md.",
+        "contract": "docs/12-oss-first-architecture.md"
       }
     },
     {
@@ -157,12 +157,12 @@
       ],
       "acceptance": "Use EF Core + Npgsql/PostgreSQL for metadata and GenerationJob persistence; migrations, transactions, uniqueness/claim concurrency tests; keep business manifests as versioned project artifacts.",
       "notes": "Complete: EF Core/Npgsql metadata registry uses additive migrations, workspace-scoped idempotency and PostgreSQL FOR UPDATE SKIP LOCKED claims. Jobs pin exact manifest bytes and SHA-256. Artifact files are atomically stored under workspace/job scope; completion recomputes size/hash from files before persisting metadata, and Viewer content delivery revalidates metadata (missing/tampered content fails 503). PG17 Testcontainers/WebApplicationFactory tests cover concurrency, migration idempotence, manifest validation, authorization/isolation, content delivery, and tamper detection. Verification: focused 6/6, full .NET suite and build, API smoke, JSON/diff checks.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/F-05.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs",
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
-        "acceptanceCase": "PG17 Testcontainers: cùng key song song trả cùng id; đổi project/version/digest conflict; claim 8 job không trùng; migration DB mới và migrate lại. WebApplicationFactory+PG: Editor create/replay/digest rejection; Viewer read; workspace khác 404; Viewer POST 403. Job lưu exact manifest bytes/SHA-256. Artifact bytes write atomically dưới workspace/job, completion recompute hash/size; download đúng bytes, content bị tamper trả 503."
+        "acceptanceCase": "PG17 Testcontainers: cùng key song song trả cùng id; đổi project/version/digest conflict; claim 8 job không trùng; migration DB mới và migrate lại. WebApplicationFactory+PG: Editor create/replay/digest rejection; Viewer read; workspace khác 404; Viewer POST 403. Job lưu exact manifest bytes/SHA-256. Artifact bytes write atomically dưới workspace/job, completion recompute hash/size; download đúng bytes, content bị tamper trả 503.",
+        "contract": "docs/12-oss-first-architecture.md"
       }
     },
     {
@@ -176,12 +176,12 @@
       ],
       "acceptance": "Use .NET BackgroundService/HostedService for worker execution, OpenTelemetry for observability and Quartz.NET only where recurring schedules are required; prove cancellation, retries, shutdown and idempotency.",
       "notes": "F-06 completed and verified with Node 22.23.5 via PATH override (Node 26 system link unchanged). bash scripts/verify.sh passed: 22 Python tests; 99/99 .NET Release tests, 0 skipped; FullBuild incl model generation, backend and Studio TypeScript/Vite production build; schema smoke 9/9; relationship smoke 15/15; API smoke passed. Existing warnings: NU1510 and nullable diagnostics. Commit 89a3b6b contains worker/runtime implementation; completion evidence update follows.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/F-06.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/Workers/GenerationWorker.cs",
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
-        "acceptanceCase": "PASS — PG17 Testcontainers lease expiry/reclaim and attempt fencing; bounded retries and terminal failure; safe diagnostics; trace tag allowlist; .NET Release 99/99, 0 skipped; full scripts/verify.sh pass on Node 22.23.5 including Studio production build and schema/relationship/API smoke."
+        "acceptanceCase": "PASS — PG17 Testcontainers lease expiry/reclaim and attempt fencing; bounded retries and terminal failure; safe diagnostics; trace tag allowlist; .NET Release 99/99, 0 skipped; full scripts/verify.sh pass on Node 22.23.5 including Studio production build and schema/relationship/API smoke.",
+        "contract": "docs/12-oss-first-architecture.md"
       }
     },
     {
@@ -194,13 +194,13 @@
         "F-02"
       ],
       "acceptance": "Committed ADR and package/license matrix; compared ABP OSS against CleanArchitecture + permissive packages; recorded reusable components, custom adapters, license exclusions and migration plan. No existing production source or dependencies removed.",
-      "notes": "ADR: docs/12-oss-first-architecture.md. Automated policy/inventory and generated-template provenance gate added: python3 scripts/audit_dependencies.py --report, scripts/probe_template_dependencies.py, both run from scripts/verify.sh. Verified generated starter dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5, runtime scope, Web + Infrastructure projects, evaluation-only approval; not added to BusinessForge runtime. Full verify passed (Python 29/29; .NET Release 99/99, 0 skipped; 22 direct decisions; 84 NuGet + 69 npm resolved licenses; FullBuild, Studio, schema/relationship/API smoke). CC-BY-4.0 exception is exact package/version-scoped to caniuse-lite data. Upstream CleanArchitecture template 10.8.0 restore is currently blocked by NuGet advisories for AutoMapper 16.1.1, Microsoft.OpenApi 2.0.0, OpenTelemetry 1.15.0 and System.Security.Cryptography.Pkcs/Xml 10.0.1; do not suppress; BE-01 must normalize/review before generated customer project release. See docs/11-resources.md and docs/merlin/tasks/F-07.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/F-07.md",
+      "notes": "ADR: docs/12-oss-first-architecture.md. Automated policy/inventory and generated-template provenance gate added: python3 scripts/audit_dependencies.py --report, scripts/probe_template_dependencies.py, both run from scripts/verify.sh. Verified generated starter dependency Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5, runtime scope, Web + Infrastructure projects, evaluation-only approval; not added to BusinessForge runtime. Full verify passed (Python 29/29; .NET Release 99/99, 0 skipped; 22 direct decisions; 84 NuGet + 69 npm resolved licenses; FullBuild, Studio, schema/relationship/API smoke). CC-BY-4.0 exception is exact package/version-scoped to caniuse-lite data. Upstream CleanArchitecture template 10.8.0 restore is currently blocked by NuGet advisories for AutoMapper 16.1.1, Microsoft.OpenApi 2.0.0, OpenTelemetry 1.15.0 and System.Security.Cryptography.Pkcs/Xml 10.0.1; do not suppress; BE-01 must normalize/review before generated customer project release. See docs/11-resources.md and docs/12-oss-first-architecture.md.",
+      "implementation": {
         "entry": "docs/12-oss-first-architecture.md",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "PASS — generated starter probe traces Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5 → runtime → evaluation-only approved decision; resolved inventory checked by policy (84 NuGet, 69 npm). Full verify passed. Upstream template restore advisories recorded as BE-01 release risk; no advisory suppression."
+        "acceptanceCase": "PASS — generated starter probe traces Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0.5 → runtime → evaluation-only approved decision; resolved inventory checked by policy (84 NuGet, 69 npm). Full verify passed. Upstream template restore advisories recorded as BE-01 release risk; no advisory suppression.",
+        "contract": "docs/12-oss-first-architecture.md"
       }
     },
     {
@@ -213,12 +213,12 @@
       ],
       "acceptance": "Use NJsonSchema for JSON Schema parsing/validation/code generation where applicable; custom code is limited to Business Definition → normalized schema/IR adapter and semantic cross-reference validation.",
       "notes": "Implemented NJsonSchema 11.6.1 build-time JSON Schema v1 structural validator, BusinessManifestValidator semantic cross-references/duplicate IDs, ValidateBusiness MSBuild target, two-pass preflight before writing generated C#/TS files, and 9 independent CLI contract smoke tests. Verified on MacBook M3 self-hosted CI run 43352023445 at commit 43133a961aba5ef55eca8ba1d1bc00352a5ccf84: 19 Python bootstrap tests, 9 schema contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. Full Business IR typed revision graph remains B-08.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-01.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Một manifest đầu hợp lệ + manifest cuối sai tham chiếu: không được tạo file một phần. Chạy tests/Contract/schema_contract_smoke.py."
+        "acceptanceCase": "Một manifest đầu hợp lệ + manifest cuối sai tham chiếu: không được tạo file một phần. Chạy tests/Contract/schema_contract_smoke.py.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -231,12 +231,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Implemented additive v1 entity primary keys (default Id), 14 primitive data types, decimal precision/scale, unique field metadata, and oneToOne/oneToMany/manyToOne/manyToMany relationship declarations. Added FK/key storage-type checks, inverse navigation collision checks, one-to-one unique FK enforcement, SET NULL optional-FK safety, join-table validation, modelctl add-field/add-relationship CLI, and deterministic C#/TypeScript navigation generation. CRM/HRM/Inventory sample manifests now exercise one-to-many relationships. Verified at code commit 20d67ec09f333dcdc36472ae6bd67c23a6b10703 by MacBook M3 self-hosted CI run 43380772419: 22 Python tests, 9 B-01 schema contract tests, 15 B-02 relationship contract tests, .NET FullBuild, React/Vite build and Project Registry API smoke all passed. EF Core persistence mappings and migrations remain separate D-01/D-02 tasks.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-02.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Program.cs",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "CRM Lead→Contact có LeadId optional + setNull; đổi LeadId thành required và vẫn setNull phải fail. Chạy tests/Contract/relationship_contract_smoke.py, đối chiếu C#/TS."
+        "acceptanceCase": "CRM Lead→Contact có LeadId optional + setNull; đổi LeadId thành required và vẫn setNull phải fail. Chạy tests/Contract/relationship_contract_smoke.py, đối chiếu C#/TS.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -249,12 +249,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Implemented StatusContract binding and C#/TypeScript emitters for enum/constants/recordStruct/class/lookup representations. Verified by GitHub Actions run 44865345074 on commit fe139cc1c48baaf3a84e484a6a34df9ed9771a35: workflow completed successfully; includes full Release verification and status contract smoke. Follow-up B-04 feature contracts remain separate.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Emitters/StatusRepresentationEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "LeadStatus đổi display label vẫn deserialize bản ghi cũ; trùng wireValue bị từ chối; snapshot 5 kiểu và compile output cả hai ngôn ngữ."
+        "acceptanceCase": "LeadStatus đổi display label vẫn deserialize bản ghi cũ; trùng wireValue bị từ chối; snapshot 5 kiểu và compile output cả hai ngôn ngữ.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -267,12 +267,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Implemented pure FeatureContractBinder.Bind/ProjectApi and typed FeatureContract, FeatureParameter and FeatureApiProjection. BusinessManifestValidator now binds all features before output creation; validates entity/type refs, required input/output shape, duplicate parameter IDs/error refs, HTTP method/path and unique operationId. CRM fixture now contains ListLeads GET /api/leads (crm_leads_list) and AssignLead POST /api/leads/{leadId}/assign (crm_leads_assign), with required leadId/ownerId UUID inputs and Lead DTO output. RED evidence: run 44867431801 failed only because CRM ListLeads fixture was not yet present; compile RED evidence: run 44867527488 exposed CS0136 local-name collision, fixed in 7f607de. Full verification PASS on exact commit 7f607de6024c425ea3d77b58ed34d95937659869, Actions run 44867721617: 31 Python tests, 99/99 .NET Release tests, dependency audit 0 vulnerabilities, Release FullBuild, Studio production build, schema 15/15, status 4/4, relationships 15/15 and API smoke. Commits: 0bb6b1c tests; 3b6cb62 CRM list fixture; de87721 binder; 482f7dd validator integration; 309fdcb missing-typeRef test; 25dddf3 diagnostic correction; 7f607de compiler fix.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Binding/FeatureContractBinder.cs",
         "entryInSnapshot": true,
         "milestone": "Đã hoàn tất · verified Release CI run 44867721617",
-        "acceptanceCase": "CRM ListLeads GET and AssignLead POST bind to distinct stable operation IDs; AssignLead receives required leadId/ownerId UUID and returns Lead; missing/unknown typeRef fails before any generated output; all CRM/HRM/Inventory manifests validate and full Release verification passes."
+        "acceptanceCase": "CRM ListLeads GET and AssignLead POST bind to distinct stable operation IDs; AssignLead receives required leadId/ownerId UUID and returns Lead; missing/unknown typeRef fails before any generated output; all CRM/HRM/Inventory manifests validate and full Release verification passes.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -285,12 +285,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "WorkflowBinder + deterministic preview; workflow smoke passed 6 tests. Integrated Release verification: GitHub Actions run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74 — success. Evidence: bootstrap Python 34 tests; .NET ControlApi 99/99; FullBuild succeeded; schema 15, status 4, workflow 6, permission 8, validation 6, relationship 15 smoke tests; dependency audit 0 vulnerabilities.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-05.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Binding/WorkflowBinder.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "New → Qualified qua Qualify; trigger trên terminal trả errorCode; sai stateId fail validation; cycle hợp lệ nếu business cho phép."
+        "acceptanceCase": "New → Qualified qua Qualify; trigger trên terminal trả errorCode; sai stateId fail validation; cycle hợp lệ nếu business cho phép.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -303,12 +303,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "PermissionBinder + inheritance/scope/policy previews; permission smoke passed 8 tests, including corrected project-qualified crm.Editor preview. Integrated Release verification: GitHub Actions run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74 — success. Evidence: bootstrap Python 34 tests; .NET ControlApi 99/99; FullBuild succeeded; schema 15, status 4, workflow 6, permission 8, validation 6, relationship 15 smoke tests; dependency audit 0 vulnerabilities.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-06.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Binding/PermissionBinder.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Viewer chỉ list, Editor được Update trong workspace; owner scope thiếu owner field bị chặn; ma trận không phụ thuộc thứ tự role."
+        "acceptanceCase": "Viewer chỉ list, Editor được Update trong workspace; owner scope thiếu owner field bị chặn; ma trận không phụ thuộc thứ tự role.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -321,12 +321,12 @@
       ],
       "acceptance": "Use FluentValidation for field, request and asynchronous business validation; BusinessForge owns rule metadata, validator composition and generated test cases.",
       "notes": "RuleBinder binds required/minimum/maximum/custom rules; emits FluentValidation/EF unique/DI fragments; preserves FixtureId; numeric/bool required maps to NotNull so 0/false remain valid. Validation smoke passed 6 tests. Runtime validator classes and migration/application remain downstream BE-04/D-02/D-03.Integrated Release verification: GitHub Actions run 44873551666, commit cea5f64e1c15f229717b6fe6977d995630330f74 — success. Evidence: bootstrap Python 34 tests; .NET ControlApi 99/99; FullBuild succeeded; schema 15, status 4, workflow 6, permission 8, validation 6, relationship 15 smoke tests; dependency audit 0 vulnerabilities.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-07.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Binding/RuleBinder.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Amount âm → mã AMOUNT_MIN; hai request email trùng → DB bảo toàn unique; mô phỏng network rule phải nêu rõ cần fixture."
+        "acceptanceCase": "Amount âm → mã AMOUNT_MIN; hai request email trùng → DB bảo toàn unique; mô phỏng network rule phải nêu rõ cần fixture.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -343,12 +343,12 @@
       ],
       "acceptance": "Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md.",
       "notes": "Business IR now includes ordered callable descriptors, and RevisionDiffer compares them by stable ID plus version. Added regression coverage proving EnsureLeadAssignable@1.0.0 output signature changes update the digest and produce CallableContractChanged. Existing canonicalization, entity/relationship/feature/workflow/permission/rule diff and revision persistence tests remain. Optional Business Flow 1.0 now enters the same canonical IR; existing digest and typed Flow diff checks are covered by tests/Contract/business_flow_contract_smoke.py. Runtime callable execution and larger operator sets remain pending. Keep IN_PROGRESS until focused IR/revision tests and full Release CI pass on latest main. 2026-12-09: 13 IR tests and 27 focused revision/callable .NET tests passed locally; the exact 4f6c4c4 pre-push Release gate passed.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/B-08.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/IR/BusinessIrCompiler.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Đảo key JSON không đổi digest; đổi displayName cùng stableId ra rename; thay ID ra delete/add. Hai client cùng base chỉ một lần commit."
+        "acceptanceCase": "Đảo key JSON không đổi digest; đổi displayName cùng stableId ra rename; thay ID ra delete/add. Hai client cùng base chỉ một lần commit.",
+        "contract": "docs/02-business-schema.md"
       }
     },
     {
@@ -361,12 +361,12 @@
       ],
       "acceptance": "Use EF Core entity configuration and Npgsql provider; custom adapter maps Business IR to EF metadata without building a custom ORM.",
       "notes": "GenerationPlan now owns database artifact paths: generate_application.py resolves EF context, seed applier, embedded resource and report paths from required plan outputs; rejects missing/ambiguous/undeclared paths and enforces Infrastructure containment. Npgsql version comes from the toolchain snapshot. Added plan-output helper tests, toolchain lock SHA-256 vs plan digest assertion, separate CRM/HRM/Inventory persistence assemblies in one host process, and byte-identical regeneration checks. Implementation committed; keep IN_PROGRESS until current Release CI passes and end-to-end profile/toolchain acceptance is captured. 2026-12-09: real CRM/HRM/Inventory focused EF assembly/precision/byte-repeatability tests 2/2 and relationship contracts 20/20 passed.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/D-01.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Emitters/EfModelEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "CRM Lead và Inventory cùng chạy một process → context thuộc hai assembly riêng; so EF metadata nullable và decimal với manifest; re-run không đổi byte."
+        "acceptanceCase": "CRM Lead và Inventory cùng chạy một process → context thuộc hai assembly riêng; so EF metadata nullable và decimal với manifest; re-run không đổi byte.",
+        "contract": "docs/04-generation-msbuild.md"
       }
     },
     {
@@ -379,12 +379,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "EF relationship emitter and PostgreSQL Testcontainers tests already cover FK enforcement, SET NULL/RESTRICT, unique indexes and composite many-to-many constraints. Added malformed-input regressions for invalid cardinality/delete policy, onDelete on many-to-many, duplicate join-table names (case-insensitive), and unique FK on one-to-many. Keep IN_PROGRESS until latest Release CI confirms both semantic rejection and PostgreSQL integration tests. 2026-12-09: 20 relationship contracts and 6 PostgreSQL constraint integration tests passed; all used disposable test state.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/D-02.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/EfRelationshipEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "PG thật từ chối FK không có parent; xóa Lead set Contact.LeadId null; one-to-one trùng FK bị chặn; many-to-many không sinh hai join table."
+        "acceptanceCase": "PG thật từ chối FK không có parent; xóa Lead set Contact.LeadId null; one-to-one trùng FK bị chặn; many-to-many không sinh hai join table.",
+        "contract": "docs/04-generation-msbuild.md"
       }
     },
     {
@@ -397,12 +397,12 @@
       ],
       "acceptance": "Use EF Core migrations/dotnet-ef; custom logic computes safe business-schema diffs, approval gates and rollback/compatibility checks.",
       "notes": "IR pre-review plus explicit initial migration preparation in scripts/migration_preview.py (fb7904095dce0ea59a8f13790f51f5869eb09a55), reuses pinned dotnet-ef 10.0.3 with isolated design-time factory; outputs migrations and review-only idempotent SQL when run. Actual EF run, upgrade/diff migration and dependency audit pending. Incremental preview now stages a trusted prior migration bundle, verifies its project, SQL hash, migration inventory and lineage, uses EF has-pending-model-changes, emits bounded idempotent SQL for one appended migration, and produces NoChanges without new SQL. Added unit contracts and real CRM EF scaffolding smoke to CI. Verification pending; no automatic DB apply. D-05 initial-only application gate does not yet support incremental bundles. 2026-12-09: pinned EF 10.0.3 verified initial, ADD nullable column, NoChanges and destructive preview. Initial plus incremental apply was exercised only in disposable PostgreSQL; no automatic apply.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/D-03.md",
+      "implementation": {
         "entry": "scripts/migration_preview.py",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Thêm nullable column sinh ADD, bỏ column có risk high; cùng input không tạo migration mới khi schema trùng; generate/build không mở kết nối apply production."
+        "acceptanceCase": "Thêm nullable column sinh ADD, bỏ column có risk high; cùng input không tạo migration mới khi schema trùng; generate/build không mở kết nối apply production.",
+        "contract": "docs/04-generation-msbuild.md"
       }
     },
     {
@@ -415,12 +415,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Fixed malformed Python assertion; aligned SeedProbe EF Core 10.0.4 with Npgsql 10.0.3 minimum; explicitly pinned SSH.NET 2026.0.1 to avoid older vulnerable transitive dependency. PostgreSQL Testcontainers smoke verifies reference profile isolation, idempotent repeat seeding, and transaction rollback after FK failure. These fixes are committed; latest self-hosted CI remains queued, so keep IN_PROGRESS. Mac PostgreSQL probe passed after splitting the pristine starter before the two SeedProbe runs. Reference/demo isolation, idempotence and FK-failure rollback verified. Keep IN_PROGRESS until D-01 and complete acceptance gates are DONE. 2026-12-09: current pristine starter in disposable PostgreSQL passed reference isolation, repeated demo seed and FK rollback.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/D-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Emitters/SeedFixtureEmitter.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Chạy seed CRM hai lần count bằng nhau; reference profile không tạo demo Lead; lỗi FK ở row cuối không để lại batch dở."
+        "acceptanceCase": "Chạy seed CRM hai lần count bằng nhau; reference profile không tạo demo Lead; lỗi FK ở row cuối không để lại batch dở.",
+        "contract": "docs/04-generation-msbuild.md"
       }
     },
     {
@@ -432,13 +432,13 @@
         "D-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/Unit/test_migration_safety.py and opt-in tests/Integration/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS. CI #176 (27528c3) passed. Real PostgreSQL backup/restore/apply verification remains outstanding. Incremental D-03 bundles are preview-only until D-05 lineage/transaction support is validated. 2026-12-09: migrator accepts the pinned EF BOM/history bootstrap and validated incremental lineage; 13 unit tests and disposable PG initial/incremental backup, approved apply, idempotency and tamper evidence in docs/merlin/tasks/D-05.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/D-05.md",
+      "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/Unit/test_migration_safety.py and opt-in tests/Integration/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS. CI #176 (27528c3) passed. Real PostgreSQL backup/restore/apply verification remains outstanding. Incremental D-03 bundles are preview-only until D-05 lineage/transaction support is validated. 2026-12-09: migrator accepts the pinned EF BOM/history bootstrap and validated incremental lineage; 13 unit tests and disposable PG initial/incremental backup, approved apply, idempotency and tamper evidence in docs/04-generation-msbuild.md.",
+      "implementation": {
         "entry": "scripts/migration_safety.py",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Đổi một byte SQL sau duyệt → từ chối; migration đã applied → idempotent; thử restore bản backup trên PG test. Tách review khỏi FullBuild."
+        "acceptanceCase": "Đổi một byte SQL sau duyệt → từ chối; migration đã applied → idempotent; thử restore bản backup trên PG test. Tách review khỏi FullBuild.",
+        "contract": "docs/04-generation-msbuild.md"
       }
     },
     {
@@ -452,12 +452,12 @@
       ],
       "acceptance": "Reuse pinned CleanArchitecture MIT structure/template. Before generation, replace current upstream AutoMapper >=15 and MediatR >=13 dependencies (commercial/RPL path) with Mapster and direct DI handlers, or record explicit license approval. Preserve existing custom code and generated ownership boundaries.",
       "notes": "Opt-in pinned Clean Architecture 10.8.0 core normalized against GenerationPlan. No AutoMapper/MediatR, direct DI contracts, Mapster 10.0.14 typed read projections. Two independent CRM runs matched project bytes, locked restore, 27 NuGet and 69 npm package licenses, backend/frontend Release, health and existing-root preservation verified. SDK starter is unchanged.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BE-01.md",
+      "implementation": {
         "entry": "scripts/new-generated-app.sh",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Tạo hai starter từ cùng fixture → layout tương đương, custom root có sẵn được bảo vệ; kiểm csproj và dependency tree đã review."
+        "acceptanceCase": "Tạo hai starter từ cùng fixture → layout tương đương, custom root có sẵn được bảo vệ; kiểm csproj và dependency tree đã review.",
+        "contract": "docs/contracts/backend-generation.md#be-01"
       }
     },
     {
@@ -471,12 +471,12 @@
       ],
       "acceptance": "Generate CRUD contracts/handlers/endpoints using ASP.NET Core + EF Core + DI; no MediatR dependency required. Reuse NSwag/OpenAPI for downstream client generation.",
       "notes": "Declared generated collection GET query compiler and EF paginated endpoint emitter in scripts/runtime_generation.py (edeae142d02ed24456df6a5c6f77a72c82a042a2). CRM ListLeads eligible; unsupported mutations/actions not exposed. Full CRUD/DTO/versioned updates and PostgreSQL verification pending. Added explicit single UUID-key detail GET compiler and endpoint, independent Read grant, owner/workspace filter before entity lookup, duplicate route/operation checks and capability metadata. Collection frontend unchanged. No mutations or optimistic concurrency yet. Python contracts and generated CRM Release compile smoke added to CI; execution pending. 2026-12-09: gated generated catalog detail GET and PUT reuse the validator and strong If-Match with atomic EF compare-and-update. PostgreSQL/HTTP probes verified exactly one concurrent winner; broader CRUD, delete, and additional entity shapes remain open.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BE-02.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/CrudEndpointEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Tạo Lead, list phân trang có order ổn định, sửa cùng version 2 lần → lần hai conflict; fetch khác workspace không trả entity."
+        "acceptanceCase": "Tạo Lead, list phân trang có order ổn định, sửa cùng version 2 lần → lần hai conflict; fetch khác workspace không trả entity.",
+        "contract": "docs/contracts/backend-generation.md#be-02"
       }
     },
     {
@@ -490,12 +490,12 @@
       ],
       "acceptance": "Use typed handler interfaces registered through Microsoft DI; only custom business orchestration and extension contracts are generated by BusinessForge.",
       "notes": "Implemented compile_actions + emit_action_contracts: emits typed request records, IBusinessActionHandler<TRequest,TResponse>, per-feature interfaces and BusinessActionContext. Custom actions are deliberately NOT mapped to HTTP routes until a developer-owned handler is registered; unsupported signatures are reported. Generated CRM Release smoke now asserts contracts exist. Remaining: handler resolver/DI registration, executable AssignLead behavior and authorization/validation/action integration.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BE-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/BusinessActionEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Hai custom actions dùng một handler service vẫn map đúng opId; regenerate không ghi đè class implement; missing registration fail trước release."
+        "acceptanceCase": "Hai custom actions dùng một handler service vẫn map đúng opId; regenerate không ghi đè class implement; missing registration fail trước release.",
+        "contract": "docs/contracts/backend-generation.md#be-03"
       }
     },
     {
@@ -508,12 +508,12 @@
       ],
       "acceptance": "Use FluentValidation for validators and async external checks; custom domain invariants remain explicit domain logic with independently generated tests.",
       "notes": "Implemented deterministic scalar validation emitter for supported required-string/minimum/maximum rules and machine-readable implemented/unresolved/database-constraint rule IDs. Unique rules remain enforced by EF database constraints. Custom async validators are fail-closed and reported unresolved; no fake handler is generated. Remaining: FluentValidation adapter integration, custom async registry, constraint-to-domain error mapping and action pipeline enforcement. Generated POST/PUT map exact PostgreSQL unique constraints to stable business field codes. Race test: one 201, one duplicate 400, one actual inserted row; PUT returns same code. Required field errors, contract suite 6/6 and concurrent update 200/412 pass. FluentValidation, email semantics and async action enforcement still open. Added opt-in FluentValidation email syntax and required-field checks using the canonical manifest. Built generated App.Web Release and verified PostgreSQL POST/PUT reject both errors before writing, keep uniqueness and ETag behavior. Async external/action invariant paths remain.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BE-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/ValidatorEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Email sai và field bắt buộc rỗng ra đúng 2 lỗi, action không tạo row; concurrent unique được map cùng business error như validation."
+        "acceptanceCase": "Email sai và field bắt buộc rỗng ra đúng 2 lỗi, action không tạo row; concurrent unique được map cùng business error như validation.",
+        "contract": "docs/contracts/backend-generation.md#be-04"
       }
     },
     {
@@ -525,13 +525,13 @@
         "B-05"
       ],
       "acceptance": "Use Stateless for state/trigger/guard/entry-exit behavior and graph export; custom adapter maps BusinessForge workflow definitions to typed state machine configuration.",
-      "notes": "Stateless generated Domain/DOT, fail-closed typed guards (bd69b4d, 63b9ea4); verified standalone EF PostgreSQL store (418bebd5c7ca755e0d9ef232ce9374e4ba8b519b) checks authorization first and uses xmin. Real CRM Release: New to Qualified, LEAD_TERMINAL, same-version race 1 applied/1 conflict, stale replay does not invoke guard; failed audit insert rolls state back, one audit event committed. No HTTP endpoint, production DB migration or dispatch; EX-07 owns dispatch. See docs/merlin/tasks/BE-05.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BE-05.md",
+      "notes": "Stateless generated Domain/DOT, fail-closed typed guards (bd69b4d, 63b9ea4); verified standalone EF PostgreSQL store (418bebd5c7ca755e0d9ef232ce9374e4ba8b519b) checks authorization first and uses xmin. Real CRM Release: New to Qualified, LEAD_TERMINAL, same-version race 1 applied/1 conflict, stale replay does not invoke guard; failed audit insert rolls state back, one audit event committed. No HTTP endpoint, production DB migration or dispatch; EX-07 owns dispatch. See docs/contracts/backend-generation.md#be-05.",
+      "implementation": {
         "entry": "scripts/stateless_workflow_emitter.py",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Qualify từ New thành Qualified; cùng trigger ở Converted trả lỗi định nghĩa; hai request đua chỉ một state change."
+        "acceptanceCase": "Qualify từ New thành Qualified; cùng trigger ở Converted trả lỗi định nghĩa; hai request đua chỉ một state change.",
+        "contract": "docs/contracts/backend-generation.md#be-05"
       }
     },
     {
@@ -544,12 +544,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Generated query uses standard ASP.NET Core JWT bearer, explicit workspace claim and role/owner filtering before count and pagination. Dedicated workspace database required. No implicit grants or global scope. Commit edeae142d02ed24456df6a5c6f77a72c82a042a2; integration auth tests and full runtime policy coverage pending. Detail GET requires matching workspace claim plus explicit Read grant, with owner predicate before lookup and 404 for missing/out-of-owner-scope record. Unsupported/global grants are not exposed. Actual JWT/DB authorization integration remains pending. 2026-12-09: real JWT bearer plus disposable PostgreSQL confirms owner filtering before count/paging, out-of-owner detail 404, cross-workspace 403 and invalid/non-authenticated 401; previous validated Create smoke confirms Viewer POST 403 and authorized creation.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BE-06.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/ResourcePolicyEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Viewer list chỉ có entity trong scope; sửa ngoài quyền 403; detail ngoài scope 404; test tổng số items vẫn không lộ tenant khác."
+        "acceptanceCase": "Viewer list chỉ có entity trong scope; sửa ngoài quyền 403; detail ngoài scope 404; test tổng số items vẫn không lộ tenant khác.",
+        "contract": "docs/contracts/backend-generation.md"
       }
     },
     {
@@ -562,12 +562,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Source inventory SHA-256, symlink guard, modified/added/missing checks and no-overwrite generation/initial snapshot staging. Commits c4be67a and 740a2a9. Incremental regeneration and custom extension merge are pending. Added --previous-source carry-forward into a fresh output revision, limited to developer C# under explicit Custom directories. Rejects generated file drift, cross-project sources, symlinks and collisions; never modifies prior source. Python tests and real generated backend compile smoke added. In-place publication and worker integration remain pending.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BE-07.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/GenerationWriter.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Generate hai lần → lần 2 diff rỗng; sửa custom rồi generate → byte không đổi; simulate lỗi giữa publish → previous hoặc new revision hoàn chỉnh."
+        "acceptanceCase": "Generate hai lần → lần 2 diff rỗng; sửa custom rồi generate → byte không đổi; simulate lỗi giữa publish → previous hoặc new revision hoàn chỉnh.",
+        "contract": "docs/contracts/backend-generation.md#be-07"
       }
     },
     {
@@ -580,12 +580,12 @@
       ],
       "acceptance": "Versioned profile schema/catalog, explicit project settings selection, legacy settings migration, immutable profile snapshot and digest pinned to GenerationJob; unsupported combinations fail closed.",
       "notes": "Explicit profile JSON + schema and strict supported-profile resolver in GenerationPlanCompiler.cs; commit 73c4ce7fd355825f064e8b0683273a55ea0c9669. Profile settings migration and job snapshot pinning not implemented; full Release verification pending. 2026-12-09 correction: exact profile and toolchain snapshots are already migrated and pinned on jobs; generation options digest, stable diagnostics and independent catalog-change coverage remain. 2026-12-09: canonical generation options and SHA now join profile and toolchain in the request identity; added migration is backward-compatible for old rows. Disposable PostgreSQL and HTTP 17/17 verified snapshots, 409 on drift, 422 on unsupported choices and execution-mode drift. Existing metadata database is not migrated by build; rollout needs explicit migration.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/AR-01.md",
+      "implementation": {
         "entry": "src/BusinessForge.Architecture/Profiles/ArchitectureProfileValidator.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và lựa chọn kiến trúc",
-        "acceptanceCase": "Default profile validates; unsupported profile fails; legacy settings migrate idempotently; enqueue pins profile JSON/digest and idempotency fingerprint changes when profile changes."
+        "acceptanceCase": "Default profile validates; unsupported profile fails; legacy settings migrate idempotently; enqueue pins profile JSON/digest and idempotency fingerprint changes when profile changes.",
+        "contract": "docs/14-architecture-engine-blueprint.md"
       }
     },
     {
@@ -599,12 +599,12 @@
       ],
       "acceptance": "Pure compiler maps typed IR + exact profile + pinned toolchain into immutable project graph, output ownership and generator DAG; same inputs yield byte-identical plan digest.",
       "notes": "GenerationPlan database outputs are now consumed by the generator rather than duplicated adapter path constants. Adapter checks required plan outputs, declared ownership, Infrastructure containment and derives provider version from pinned toolchain snapshot. Tests cover custom path prefixes, missing/ambiguous outputs and toolchain lock digest equality. Remaining: profile conformance/unsupported capability diagnostics and current Release CI proof. Keep IN_PROGRESS. 2026-12-09: structured diagnostics, stable output identity, normalized typed inputs and allowlisted Release targets. Five tests include three pinned per-domain digest fixtures, stable unordered contracts, preserved step order and seven malformed plan regressions. Starter remains synchronous; AR-03 owns actual dispatch.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/AR-02.md",
+      "implementation": {
         "entry": "src/BusinessForge.Architecture/Planning/GenerationPlanCompiler.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · IR và lựa chọn kiến trúc",
-        "acceptanceCase": "CRM/HRM/Inventory plans compile without project-specific branches; stable digest; invalid project references/cycles/unsupported capabilities fail before filesystem writes."
+        "acceptanceCase": "CRM/HRM/Inventory plans compile without project-specific branches; stable digest; invalid project references/cycles/unsupported capabilities fail before filesystem writes.",
+        "contract": "docs/14-architecture-engine-blueprint.md"
       }
     },
     {
@@ -619,12 +619,12 @@
       ],
       "acceptance": "Deterministic adapter DAG execution in per-job staging; reuse dotnet templates, NJsonSchema, Scriban, EF Core/dotnet-ef and NSwag; enforce output declarations, process safety, license policy and BE-07 ownership.",
       "notes": "Added exact adapter ID/version registry, preflighted GenerationOrchestrator (all adapters resolved before first invocation), declared-output verification and allowlisted ProcessRunner using argv arrays, workspace containment, timeout and output bounds. Remaining: register real .NET/EF/OpenAPI/React adapters, wire orchestration to worker, cancellation and ownership writer parity.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/AR-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.Generation/GenerationOrchestrator.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · Backend generator đầu tiên",
-        "acceptanceCase": "Topological adapter execution; missing adapter fails before writes; cancellation/failure leaves previous output intact; identical plan generates empty diff."
+        "acceptanceCase": "Topological adapter execution; missing adapter fails before writes; cancellation/failure leaves previous output intact; identical plan generates empty diff.",
+        "contract": "docs/contracts/backend-generation.md#ar-03"
       }
     },
     {
@@ -639,12 +639,12 @@
       ],
       "acceptance": "Release build and architecture conformance are separate reports; validate project reference direction, namespace/layout, forbidden dependencies and bounded-context isolation using MSBuild/Roslyn.",
       "notes": "Direct project-reference conformance check and report in scripts/generation_artifacts.py (c4be67a). Required planned output checks. Full symbol/dependency direction and project build verification pending.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/AR-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.Generation/Validation/ArchitectureConformanceValidator.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · Backend generator đầu tiên",
-        "acceptanceCase": "Valid fixture passes; deliberate Domain→Infrastructure or Application→Web reference fails with stable diagnostic and blocks quality gate."
+        "acceptanceCase": "Valid fixture passes; deliberate Domain→Infrastructure or Application→Web reference fails with stable diagnostic and blocks quality gate.",
+        "contract": "docs/contracts/backend-generation.md#ar-04"
       }
     },
     {
@@ -661,12 +661,12 @@
       ],
       "acceptance": "Replace manifest-only executor with a real IGenerationExecutor implementation; generate, Release-build, conformance-check and store immutable application/report artifacts while preserving leases, fencing, idempotency and workspace isolation.",
       "notes": "Opt-in ApplicationStarterGenerationExecutor, manifest hash check, attempt-specific artifact prefixes, subprocess cancellation, ZIP export and Release/conformance receipts (ab2ffa3, fb79040). Default executor remains manifest-only. Profile/toolchain snapshot pinning and real worker integration acceptance pending. Local Mac acceptance on 6185517: isolated PostgreSQL + actual Control API/worker completed CRM, HRM and Inventory jobs. Identical idempotency requests reused their job, and source ZIP hashes, Release builds and architecture conformance passed. Reproduce with tests/E2E/starter_worker_smoke.py. Generated application tests are still NotRun and productionReady is false; full acceptance remains open.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/AR-05.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/Workers/BusinessApplicationGenerationExecutor.cs",
         "entryInSnapshot": false,
         "milestone": "M1 · Ứng dụng đầu tiên sinh end-to-end",
-        "acceptanceCase": "CRM job produces independently buildable source and reports; Viewer reads artifacts only in its workspace; duplicate request replays; changed inputs conflict; stale lease cannot publish; HRM/Inventory run without hardcoding."
+        "acceptanceCase": "CRM job produces independently buildable source and reports; Viewer reads artifacts only in its workspace; duplicate request replays; changed inputs conflict; stale lease cannot publish; HRM/Inventory run without hardcoding.",
+        "contract": "docs/contracts/backend-generation.md#ar-05"
       }
     },
     {
@@ -679,12 +679,12 @@
       ],
       "acceptance": "Keep React/Vite base; evaluate Refine MIT for CRUD/admin resources rather than building list/form/filter/pagination state from scratch.",
       "notes": "React/Vite starter now includes read-only query shell and dedicated API dev proxy (c4be67a). Reuses pinned dependencies. Full React Router/Refine auth provider and browser verification pending. 2026-12-09: generated React uses native responsive navigation, stable list/detail hash routes, cold-start token prompt, back/forward and modal focus return. Release and Chromium fixture smoke passed; OIDC return and grant-filtered navigation remain. Generated #/resources/<feature-id>/new uses a lazy form and requires a corresponding POST plus server canCreate; 201 refreshes list page one. Viewer direct route was denied with no POST. Verified TypeScript/Vite build and Chromium fixture; edit/OIDC/menu scope and real API acceptance remain. Real Chromium → generated ASP.NET endpoint → disposable PostgreSQL passed for Viewer 403 and Editor /new POST 201 with list refresh and exactly one stored row. Test-only auth, not OIDC; edit routes, OIDC and role-filtered menu remain. Added generated edit route gated by GET capability and strong ETag. Real Chromium/generated API/PostgreSQL verifies Viewer denial, successful update and preserved draft on 412; read-only starter emits no edit form. Native regeneration matches. OIDC return URL and proactive menu filtering remain.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/FE-01.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/AppShell.tsx",
         "entryInSnapshot": false,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Mở deep link /leads/42 từ cold start → giữ return URL qua login; mobile nav đóng sau chọn; thiếu permission không hiện resource."
+        "acceptanceCase": "Mở deep link /leads/42 từ cold start → giữ return URL qua login; mobile nav đóng sau chọn; thiếu permission không hiện resource.",
+        "contract": "docs/contracts/frontend-studio.md#fe-01"
       }
     },
     {
@@ -697,12 +697,12 @@
       ],
       "acceptance": "Generate TypeScript clients from ASP.NET Core OpenAPI using NSwag; do not hand-maintain duplicate API client types.",
       "notes": "Added OpenAPI 3.1 spec from generated Business IR for explicitly granted collection/detail GET operations and contract-derived TypeScript fetch client with bearer provider, AbortSignal, no-store, redirect:error and ProblemDetails-aware ApiError. Generated Release smoke verifies spec/client and Vite typecheck. NSwag/openapi-typescript generator parity and mutation clients remain open.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/FE-02.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/nswag.json",
         "entryInSnapshot": false,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Đổi optional property phía server → regenerate → TS compile; response 401 mở session flow một lần; abort request không hiển thị lỗi form."
+        "acceptanceCase": "Đổi optional property phía server → regenerate → TS compile; response 401 mở session flow một lần; abort request không hiển thị lỗi form.",
+        "contract": "docs/contracts/frontend-studio.md#fe-02"
       }
     },
     {
@@ -716,12 +716,12 @@
       ],
       "acceptance": "Reuse Refine MIT hooks/components/data-provider patterns for List/Create/Edit/Show; custom code maps Business IR to resource metadata and bespoke screens.",
       "notes": "Generated collection query list and pagination in QueryShell.tsx (c4be67a), token held in memory; mutations/detail/edit/create remain unsupported. No browser E2E yet.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/FE-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/ResourceScreens.tsx",
         "entryInSnapshot": false,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Tạo Lead từ UI rồi refresh detail; nullable FK về null; list zero/error/loading có nội dung; 409 giữ nguyên giá trị để người dùng so lại."
+        "acceptanceCase": "Tạo Lead từ UI rồi refresh detail; nullable FK về null; list zero/error/loading có nội dung; 409 giữ nguyên giá trị để người dùng so lại.",
+        "contract": "docs/contracts/frontend-studio.md#fe-03"
       }
     },
     {
@@ -735,12 +735,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Initial runtime list requires backend grant, handles forbidden responses and authenticated request. Fine-grained navigation visibility and workflow actions remain pending; UI currently exposes declared query names without role filtering. 2026-12-09: Studio Editor/Viewer controls and permission-revocation 403 now regression-tested in Chromium; generated navigation and workflow actions remain.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/FE-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/PermissionActions.tsx",
         "entryInSnapshot": false,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Viewer thiếu edit không thấy Edit; khi role bị thu hồi giữa lúc mở trang, server denial phải dừng mutation, cập nhật UI; hai lần click không double-submit."
+        "acceptanceCase": "Viewer thiếu edit không thấy Edit; khi role bị thu hồi giữa lúc mở trang, server denial phải dừng mutation, cập nhật UI; hai lần click không double-submit.",
+        "contract": "docs/contracts/frontend-studio.md#fe-04"
       }
     },
     {
@@ -753,12 +753,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Added frontend custom-source preservation for frontend/src/Custom (.ts/.tsx/.css), with inventory verification, traversal/generated-file exclusion and collision rejection; focused allowlist tests are committed in the FE-05 implementation. Studio manifest/revision/generation APIs now convert invalid project identifiers into rejected Promises consistently; regression coverage spans getProjectManifest, commitProjectRevision and enqueueGeneration (test commit 07f1163, fix commit 839f3e3). CI verification for the fix is queued; do not mark DONE yet. Remaining: typed extension-slot/override registry, slot compatibility and missing-slot diagnostics, mount/fallback tests, full Release CI evidence. 2026-12-09 wave 2: typed list/detail extension slots; real Release and Chromium prove custom bytes preserved, renderer fallback, removed slot/unchecked generation/ownership conflicts rejected. FE-03 and Create/Edit/widget slots remain open.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/FE-05.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts",
         "entryInSnapshot": false,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Đổi field label và regen → custom component byte-identical và vẫn mount; xóa slot đang dùng báo lỗi trước deploy."
+        "acceptanceCase": "Đổi field label và regen → custom component byte-identical và vẫn mount; xóa slot đang dùng báo lỗi trước deploy.",
+        "contract": "docs/contracts/frontend-studio.md#fe-05"
       }
     },
     {
@@ -771,12 +771,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Studio login/me, memory-only bearer, scoped list with cancellation, create project and retry/error states, commit 859b304587e0af21c60c048c08d37b6e6175c578. Local Node 22.16.0 test on exact Git blobs 3405c66f2ea0050ffd6a72e4570e47319b5aab84 and 40357181bff50bb2d831fec382a6240c5d824b05: 3/3 passed. Browser E2E, repository binding and full build still pending.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/ST-01.md",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/projects/ProjectDashboard.tsx",
         "entryInSnapshot": false,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Đăng nhập workspace A rồi B, request A trả muộn vẫn không hiện ở B; create duplicate slug nhận 409; refresh project list có nút retry."
+        "acceptanceCase": "Đăng nhập workspace A rồi B, request A trả muộn vẫn không hiện ở B; create duplicate slug nhận 409; refresh project list có nút retry.",
+        "contract": "docs/contracts/frontend-studio.md#st-01"
       }
     },
     {
@@ -788,13 +788,13 @@
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implementation f788987 and graphical editor 37d8823. Chrome verifies pointer/keyboard relation editing and role restrictions. Real Control API rejects invalid semantic draft with 422 and preserves the stored head; same-base writes yield 201/409 with preserved losing draft and side-by-side comparison. Winning field retained stable ID and inverseName; isolated PostgreSQL stored one revision. 37 focused Release tests passed; published API packages the embedded canonical compiler. Graph layout persistence is a separate enhancement. See docs/merlin/tasks/ST-02.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/ST-02.md",
+      "notes": "Implementation f788987 and graphical editor 37d8823. Chrome verifies pointer/keyboard relation editing and role restrictions. Real Control API rejects invalid semantic draft with 422 and preserves the stored head; same-base writes yield 201/409 with preserved losing draft and side-by-side comparison. Winning field retained stable ID and inverseName; isolated PostgreSQL stored one revision. 37 focused Release tests passed; published API packages the embedded canonical compiler. Graph layout persistence is a separate enhancement. See docs/07-visualization.md.",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/entity-designer/EntityDesigner.tsx",
         "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Đổi Lead.Name giữ nguyên ID; xóa FK còn dùng phải hiện diagnostic; hai tab save trên cùng base không ghi đè. Export/import không mất inverseName."
+        "acceptanceCase": "Đổi Lead.Name giữ nguyên ID; xóa FK còn dùng phải hiện diagnostic; hai tab save trên cùng base không ghi đè. Export/import không mất inverseName.",
+        "contract": "docs/07-visualization.md"
       }
     },
     {
@@ -807,12 +807,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/ST-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/designer/FeatureRuleEditor.tsx",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Định nghĩa AssignLead cần ownerId và test thiếu ownerId → EXPECTED_OWNER_REQUIRED; rule sai kiểu không lưu; rename label giữ liên kết ruleId."
+        "acceptanceCase": "Định nghĩa AssignLead cần ownerId và test thiếu ownerId → EXPECTED_OWNER_REQUIRED; rule sai kiểu không lưu; rename label giữ liên kết ruleId.",
+        "contract": "docs/contracts/frontend-studio.md#st-03"
       }
     },
     {
@@ -826,12 +826,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/ST-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/designer/ApiValidationDesigner.tsx",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Hai POST trùng route → focus route và không commit; required parameter thiếu trong sample → hiển thị rule tương ứng."
+        "acceptanceCase": "Hai POST trùng route → focus route và không commit; required parameter thiếu trong sample → hiển thị rule tương ứng.",
+        "contract": "docs/contracts/frontend-studio.md#st-04"
       }
     },
     {
@@ -844,13 +844,13 @@
         "B-08"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Studio declared diff and compiler-resolved inherited grants; exact saved head/digest approval creates one immutable receipt. Verified Chromium through real API/PostgreSQL, nine targeted Release tests including stale 409 and no audit row, ModelGen consumer and 38 architecture tests. No dev database migration applied. Verified implementation 067f67375f389237ceb2791cd0175107e187b6d6. See docs/merlin/tasks/ST-05.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/ST-05.md",
+      "notes": "Studio declared diff and compiler-resolved inherited grants; exact saved head/digest approval creates one immutable receipt. Verified Chromium through real API/PostgreSQL, nine targeted Release tests including stale 409 and no audit row, ModelGen consumer and 38 architecture tests. No dev database migration applied. Verified implementation 067f67375f389237ceb2791cd0175107e187b6d6. See docs/contracts/frontend-studio.md#st-05.",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/review/StoredRevisionReview.tsx",
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Viewer→Editor thêm write hiển thị đúng ô mới; head đổi giữa lúc xem và duyệt → 409, audit không ghi approved."
+        "acceptanceCase": "Viewer→Editor thêm write hiển thị đúng ô mới; head đổi giữa lúc xem và duyệt → 409, audit không ghi approved.",
+        "contract": "docs/contracts/frontend-studio.md#st-05"
       }
     },
     {
@@ -863,12 +863,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Authenticated Generation Job Explorer for artifact list, JSON preview and downloads (fb79040), scoped through existing API. Source explorer/build diagnostics and browser verification remain pending.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/ST-06.md",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/jobs/BuildExplorer.tsx",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Đổi job trước poll cũ trả về không lẫn log; terminal failed có test trượt và link hợp lệ; sửa artifact sau build thì không hiển thị như bản đã verify."
+        "acceptanceCase": "Đổi job trước poll cũ trả về không lẫn log; terminal failed có test trượt và link hợp lệ; sửa artifact sau build thì không hiển thị như bản đã verify.",
+        "contract": "docs/contracts/frontend-studio.md#st-06"
       }
     },
     {
@@ -881,12 +881,12 @@
       ],
       "acceptance": "Use Roslyn syntax/semantic APIs and MSBuild project evaluation for symbol/source spans; custom code maps symbols to stable business feature IDs.",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/V-01.md",
+      "implementation": {
         "entry": "tools/BusinessForge.SymbolIndex/CSharpIndexer.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Hai overload cùng tên map khác symbol; source generated và custom phân biệt; cùng SHA index giống nhau, diagnostic khi project load thiếu."
+        "acceptanceCase": "Hai overload cùng tên map khác symbol; source generated và custom phân biệt; cùng SHA index giống nhau, diagnostic khi project load thiếu.",
+        "contract": "docs/contracts/code-visualization.md#v-01"
       }
     },
     {
@@ -899,12 +899,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/V-02.md",
+      "implementation": {
         "entry": "tools/BusinessForge.TypeScriptIndex/index.ts",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Import alias và hai component cùng tên khác module phải tách node; file rename ở revision khác không mở span cũ; generated client map đúng CRUD page."
+        "acceptanceCase": "Import alias và hai component cùng tên khác module phải tách node; file rename ở revision khác không mở span cũ; generated client map đúng CRUD page.",
+        "contract": "docs/contracts/code-visualization.md#v-02"
       }
     },
     {
@@ -918,12 +918,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Declared graph and scenario report now included in exported starter and worker artifacts (fb79040). Static code index, runtime graph and visual editor remain pending.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/V-03.md",
+      "implementation": {
         "entry": "tools/BusinessForge.SymbolIndex/BusinessGraphBuilder.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "AssignLead nối validator, persistence, external call và notify; hai project cùng symbol name vẫn riêng; revision lệch không được gộp im lặng."
+        "acceptanceCase": "AssignLead nối validator, persistence, external call và notify; hai project cùng symbol name vẫn riêng; revision lệch không được gộp im lặng.",
+        "contract": "docs/contracts/code-visualization.md#v-03"
       }
     },
     {
@@ -936,12 +936,12 @@
       ],
       "acceptance": "Use @xyflow/react (React Flow, MIT) for canvas interaction; custom code supplies business nodes, call edges, sequence data and source navigation.",
       "notes": "A generated 14-model/view inventory is mounted in React Studio. This is read-only schema metadata, not a Flow canvas or runtime UI; V-04 remains TODO. See docs/17-businessfore-v2-upgrade.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/V-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/graph/GraphViews.tsx",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Lead–Contact hiện một-nhiều; chuyển tab giữ selection; label đặc biệt render dạng text; keyboard list mở cùng node với canvas."
+        "acceptanceCase": "Lead–Contact hiện một-nhiều; chuyển tab giữ selection; label đặc biệt render dạng text; keyboard list mở cùng node với canvas.",
+        "contract": "docs/contracts/code-visualization.md#v-04"
       }
     },
     {
@@ -954,12 +954,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/V-05.md",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/graph/ImpactPanel.tsx",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Một validator dùng cho 2 feature → trả đủ 2 đường; graph có vòng không treo; ref SHA cũ phải mở đúng nội dung hoặc báo unavailable."
+        "acceptanceCase": "Một validator dùng cho 2 feature → trả đủ 2 đường; graph có vòng không treo; ref SHA cũ phải mở đúng nội dung hoặc báo unavailable.",
+        "contract": "docs/contracts/code-visualization.md#v-05"
       }
     },
     {
@@ -971,13 +971,13 @@
         "B-07"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Verified implementation 28ba15afc6837680c7e34b77a187cad8d5fed962: immutable save/read/run, exact revision IR, independent expected/actual, workspace isolation, explicit re-pin. Converted AssignLead returns LEAD_TERMINAL, changed rule causes mismatch on opt-in re-pin, missing fixture is unsupported. 10 focused Release cases, real Chromium/PostgreSQL and 38 architecture tests pass. See docs/merlin/tasks/T-01.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/T-01.md",
+      "notes": "Verified implementation 28ba15afc6837680c7e34b77a187cad8d5fed962: immutable save/read/run, exact revision IR, independent expected/actual, workspace isolation, explicit re-pin. Converted AssignLead returns LEAD_TERMINAL, changed rule causes mismatch on opt-in re-pin, missing fixture is unsupported. 10 focused Release cases, real Chromium/PostgreSQL and 38 architecture tests pass. See docs/contracts/execution-testing.md#t-01.",
+      "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/testing/ScenarioDesigner.tsx",
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Given Converted lead, AssignLead → mã từ chối theo rule; sửa implementation không âm thầm đổi expected; thiếu fixture báo unsupported."
+        "acceptanceCase": "Given Converted lead, AssignLead → mã từ chối theo rule; sửa implementation không âm thầm đổi expected; thiếu fixture báo unsupported.",
+        "contract": "docs/contracts/execution-testing.md#t-01"
       }
     },
     {
@@ -990,12 +990,12 @@
       ],
       "acceptance": "Use NUnit (MIT) already present in the CleanArchitecture template or xUnit (Apache-2.0); generator emits test cases from explicit business acceptance scenarios, not implementation-only assumptions.",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/T-02.md",
+      "implementation": {
         "entry": "tools/BusinessForge.TestGen/DomainTestEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Thay đổi validator ngược với business case phải làm test đỏ; giữ nguyên expected; generate lặp tạo byte giống nhau."
+        "acceptanceCase": "Thay đổi validator ngược với business case phải làm test đỏ; giữ nguyên expected; generate lặp tạo byte giống nhau.",
+        "contract": "docs/contracts/execution-testing.md#t-02"
       }
     },
     {
@@ -1007,13 +1007,13 @@
         "D-01"
       ],
       "acceptance": "Use Testcontainers for .NET (MIT) with PostgreSQL container; custom tests cover migration, tenant isolation, job concurrency and persistence semantics.",
-      "notes": "Release profile passed 13/13 in disposable PostgreSQL 17; migration ledger stable, tenant keys isolated, 8/8 IDs claimed once, CRM FK rejects and rolls back. No Docker exits 77 as NOT RUN. Implementation 75f527d; evidence docs/merlin/tasks/T-03.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/T-03.md",
+      "notes": "Release profile passed 13/13 in disposable PostgreSQL 17; migration ledger stable, tenant keys isolated, 8/8 IDs claimed once, CRM FK rejects and rolls back. No Docker exits 77 as NOT RUN. Implementation 75f527d; evidence docs/06-authorization-tests.md.",
+      "implementation": {
         "entry": "tests/BusinessForge.ControlApi.Tests/Services/GenerationJobPersistenceTests.cs",
         "entryInSnapshot": true,
         "milestone": "M1 · IR và backend có thể sinh lại",
-        "acceptanceCase": "Tám job → tám claim distinct; hai workspace cùng idempotencyKey có hai rows; generated CRM FK invalid rollback. Khi Docker thiếu, profile báo chưa chạy."
+        "acceptanceCase": "Tám job → tám claim distinct; hai workspace cùng idempotencyKey có hai rows; generated CRM FK invalid rollback. Khi Docker thiếu, profile báo chưa chạy.",
+        "contract": "docs/06-authorization-tests.md"
       }
     },
     {
@@ -1027,12 +1027,12 @@
       ],
       "acceptance": "Use Microsoft Playwright (Apache-2.0) for browser E2E; custom tests cover generated CRUD/workflow/permission journeys.",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/T-04.md",
+      "implementation": {
         "entry": "tests/BusinessForge.GeneratedApp.E2E/JourneyTests.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Editor tạo Lead rồi reload còn thấy, Viewer không tạo; chạy hai context độc lập. Dữ liệu test và screenshot không mang credential."
+        "acceptanceCase": "Editor tạo Lead rồi reload còn thấy, Viewer không tạo; chạy hai context độc lập. Dữ liệu test và screenshot không mang credential.",
+        "contract": "docs/contracts/execution-testing.md#t-04"
       }
     },
     {
@@ -1045,12 +1045,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Bounded unit, integration and full profiles share the Application port from CLI and MSBuild. A clean full profile with Chromium and disposable PostgreSQL passed at a011a1a; 199 .NET tests passed. A dirty checkout and missing required capabilities cannot pass release. No change to existing publication permissions or hooks.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/T-05.md",
+      "implementation": {
         "entry": "tools/BusinessForge.TestGen/TestProfileRunner.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Integration bị skip do thiếu Docker thì release gate không xanh; unit profile vẫn usable; cancellation hiện Cancelled và có partial report."
+        "acceptanceCase": "Integration bị skip do thiếu Docker thì release gate không xanh; unit profile vẫn usable; cancellation hiện Cancelled và có partial report.",
+        "contract": "docs/contracts/execution-testing.md#t-05"
       }
     },
     {
@@ -1064,12 +1064,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Added regression tests for query permission, seed fixtures, source inventory, migration command safety, worker manifest and attempt guards, job artifact client and snapshot staging. Test execution pending; no claim of RED/GREEN.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/T-06.md",
+      "implementation": {
         "entry": "tests/BusinessForge.GeneratedApp.Regression/RegenerationTests.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Hai project generate đồng thời không ghi chéo; cùng project hai requests xử lý hoặc conflict rõ; crash giữa write không mất custom."
+        "acceptanceCase": "Hai project generate đồng thời không ghi chéo; cùng project hai requests xử lý hoặc conflict rõ; crash giữa write không mất custom.",
+        "contract": "docs/contracts/execution-testing.md#t-06"
       }
     },
     {
@@ -1082,12 +1082,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/G-01.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/InstallationConnectionService.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Thu hồi installation khiến job mới dừng trước push; hai workspace không lấy được token của nhau; log redaction test."
+        "acceptanceCase": "Thu hồi installation khiến job mới dừng trước push; hai workspace không lấy được token của nhau; log redaction test.",
+        "contract": "docs/contracts/git-cli.md#g-01"
       }
     },
     {
@@ -1100,12 +1100,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/G-02.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/RepositoryBindingService.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Repo rename giữ repositoryId → cập nhật displayName; hai project bind trùng trái policy báo 409; người A không đọc credential của B."
+        "acceptanceCase": "Repo rename giữ repositoryId → cập nhật displayName; hai project bind trùng trái policy báo 409; người A không đọc credential của B.",
+        "contract": "docs/contracts/git-cli.md#g-02"
       }
     },
     {
@@ -1118,12 +1118,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/G-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/GenerationLeaseService.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Hai jobs cùng repo chỉ một lease; sau expiry holder cũ không thể persist kết quả; remote advance được phát hiện ở G-06."
+        "acceptanceCase": "Hai jobs cùng repo chỉ một lease; sau expiry holder cũ không thể persist kết quả; remote advance được phát hiện ở G-06.",
+        "contract": "docs/contracts/git-cli.md#g-03"
       }
     },
     {
@@ -1136,12 +1136,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Local isolated clone/checkout of pinned origin/main, staged paths limited to fresh generated-apps project, inventory and build/conformance check (740a2a9). No push or custom overwrite. Server-side lease and repository binding pending. 2026-12-09: ignored output is rejected before copy and isolated failed checkout alone is discarded; durable repository lease is not provided.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/G-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/SnapshotWorkspace.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Hai job không chia sẻ working tree; abort một job chỉ dọn path thuộc job đó; file custom ngoài plan không được stage."
+        "acceptanceCase": "Hai job không chia sẻ working tree; abort một job chỉ dọn path thuộc job đó; file custom ngoài plan không được stage.",
+        "contract": "docs/contracts/git-cli.md#g-04"
       }
     },
     {
@@ -1154,12 +1154,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Local candidate commit with Generation ID trailer, base/commit/diff hash receipt (740a2a9). Durable audit, reserved ID, replay and server-side attestation pending.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/G-05.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/GenerationAuditWriter.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Retry sau commit nhưng trước push dùng lại commit/ID cũ; diff trống không tạo commit rỗng; audit tra ra được job và case report."
+        "acceptanceCase": "Retry sau commit nhưng trước push dùng lại commit/ID cũ; diff trống không tạo commit rỗng; audit tra ra được job và case report.",
+        "contract": "docs/contracts/git-cli.md#g-05"
       }
     },
     {
@@ -1173,12 +1173,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Local git main adapter scripts/main_publication.py; explicit caller-verified candidate, pinned base, fetch/push URL match, ordinary fast-forward push; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Local Python bare-origin tests 4/4 passed on exact Git blobs 6b6e2c09b70ad5378e056147d04c6fd11c4f9976 and dfacddd31bfc2f1fba4738ec82e04202adf54d8a. GitHub App scope, lease, job receipt attestation and remote integration remain pending. 2026-12-09: local bare Git rejects a concurrent remote advance between preflight and push; GitHub App/leased publication dependency remains.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/G-06.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/MainPublisher.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Dùng local bare origin, thêm commit độc lập giữa check và push → non-FF bị từ chối, lịch sử remote được bảo toàn; không force hoặc rewrite."
+        "acceptanceCase": "Dùng local bare origin, thêm commit độc lập giữa check và push → non-FF bị từ chối, lịch sử remote được bảo toàn; không force hoặc rewrite.",
+        "contract": "docs/contracts/git-cli.md#g-06"
       }
     },
     {
@@ -1191,12 +1191,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Local git remote receipt adapter identifies VerifiedAtHead, VerifiedThenAdvanced, Ready, Conflict, NotPublished and Unknown, verifies ancestry after transport errors; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Same local bare-origin suite passed 4/4. Server-side durable retries, job audit and lease integration remain pending. 2026-12-09: inspection uses isolated temporary refs, and verifies a bare-origin push after lost acknowledgement without repush. Durable retry/receipt and G-06 remain.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/G-07.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/RemoteReceiptVerifier.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Mất kết nối sau khi remote nhận commit → verify thấy commit, không tạo commit thứ hai; remote advance khác nhánh lịch sử báo conflict."
+        "acceptanceCase": "Mất kết nối sau khi remote nhận commit → verify thấy commit, không tạo commit thứ hai; remote advance khác nhánh lịch sử báo conflict.",
+        "contract": "docs/contracts/git-cli.md#g-07"
       }
     },
     {
@@ -1208,13 +1208,13 @@
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Typed LocalProjectCatalog and trusted loopback API verified. Custom checkout source hash stays unchanged; duplicate and repeated create produce one manifest; verified 32 scoped tests and real Release Control API smoke. Broader mappings are outside this acceptance. Verified implementation 7ea68489bb53f6ed18d20dae9fe6a366f3bfec65. See docs/merlin/tasks/C-01.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/C-01.md",
+      "notes": "Typed LocalProjectCatalog and trusted loopback API verified. Custom checkout source hash stays unchanged; duplicate and repeated create produce one manifest; verified 32 scoped tests and real Release Control API smoke. Broader mappings are outside this acceptance. Verified implementation 7ea68489bb53f6ed18d20dae9fe6a366f3bfec65. See docs/contracts/git-cli.md#c-01.",
+      "implementation": {
         "entry": "scripts/project_catalog_cli.py",
         "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Import repo có code custom → source ban đầu hash không đổi; tên trùng báo conflict; lặp create cùng slug không tạo file thứ hai."
+        "acceptanceCase": "Import repo có code custom → source ban đầu hash không đổi; tên trùng báo conflict; lặp create cùng slug không tạo file thứ hai.",
+        "contract": "docs/contracts/git-cli.md#c-01"
       }
     },
     {
@@ -1228,12 +1228,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Added generate/diff/apply CLI. Apply requires expected source-inventory SHA-256, verifies the inventory and publishes only to a new destination; it never overwrites an existing project. In-place incremental apply, project locking and immutable changeset receipts remain open. 2026-12-09: review receipt binds current/base artifact; apply into new dir rejects drift. Actual independent CRM/HRM generate/apply passed; in-place reconciliation and BE-02 remain.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/C-02.md",
+      "implementation": {
         "entry": "tools/BusinessForge.Cli/GenerationCommands.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Diff không đổi source; chỉnh custom/manifest giữa diff và apply → in path conflict, không ghi một phần. So output CRM/HRM độc lập."
+        "acceptanceCase": "Diff không đổi source; chỉnh custom/manifest giữa diff và apply → in path conflict, không ghi một phần. So output CRM/HRM độc lập.",
+        "contract": "docs/contracts/git-cli.md#c-02"
       }
     },
     {
@@ -1245,13 +1245,13 @@
         "C-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Typed Release build/test adapter verified 39 focused tests and real CLI smoke, compiler nonzero diagnostics, skipped required suite gate, and SDK builds in spaced paths. Genuine optional MSBuild binlog includes verified checksum/size. Verified implementation b4d49af225c748b6b7563033c851dfd506481355. See docs/merlin/tasks/C-03.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/C-03.md",
+      "notes": "Typed Release build/test adapter verified 39 focused tests and real CLI smoke, compiler nonzero diagnostics, skipped required suite gate, and SDK builds in spaced paths. Genuine optional MSBuild binlog includes verified checksum/size. Verified implementation b4d49af225c748b6b7563033c851dfd506481355. See docs/contracts/git-cli.md#c-03.",
+      "implementation": {
         "entry": "scripts/build_test_commands.py",
         "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
-        "acceptanceCase": "Compiler fail → CLI exit khác 0 và diagnostic file; suite required skip → gate fail; path có space vẫn build được."
+        "acceptanceCase": "Compiler fail → CLI exit khác 0 và diagnostic file; suite required skip → gate fail; path có space vẫn build được.",
+        "contract": "docs/contracts/git-cli.md#c-03"
       }
     },
     {
@@ -1265,12 +1265,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/C-04.md",
+      "implementation": {
         "entry": "tools/BusinessForge.AppHost/Program.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Chạy CRM và Inventory riêng tên resource, dừng một demo không ảnh hưởng demo khác; restart giữ hoặc reset dữ liệu theo profile."
+        "acceptanceCase": "Chạy CRM và Inventory riêng tên resource, dừng một demo không ảnh hưởng demo khác; restart giữ hoặc reset dữ liệu theo profile.",
+        "contract": "docs/contracts/git-cli.md#c-04"
       }
     },
     {
@@ -1283,12 +1283,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/C-05.md",
+      "implementation": {
         "entry": "tools/BusinessForge.Mcp/FactoryTools.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Hai request trùng key tạo một job; lấy project ngoài scope bị từ chối; context trả đúng phiếu cần thiết thay vì gửi nguyên repo."
+        "acceptanceCase": "Hai request trùng key tạo một job; lấy project ngoài scope bị từ chối; context trả đúng phiếu cần thiết thay vì gửi nguyên repo.",
+        "contract": "docs/contracts/git-cli.md#c-05"
       }
     },
     {
@@ -1302,12 +1302,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/C-06.md",
+      "implementation": {
         "entry": "tools/BusinessForge.Cli/ReleaseAcceptance.cs",
         "entryInSnapshot": false,
         "milestone": "M4 · Xuất bản và vận hành xưởng",
-        "acceptanceCase": "Cả 3 domain tạo CRUD đúng model và test business độc lập; một project fail → release gate fail nêu đúng domain; demo mở từ package không cần source tree."
+        "acceptanceCase": "Cả 3 domain tạo CRUD đúng model và test business độc lập; một project fail → release gate fail nêu đúng domain; demo mở từ package không cần source tree.",
+        "contract": "docs/contracts/git-cli.md#c-06"
       }
     },
     {
@@ -1320,12 +1320,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Added manifest methods schema and MethodContractBinder; FeatureContractBinder now provides typed feature metadata. BusinessManifestValidator builds immutable FeatureMethodRegistry from features/methods and validates call-feature/call-method references before IR emission. CRM declares EnsureLeadAssignable@1.0.0; integration smoke verifies two features reuse the same descriptor, unknown method and duplicate version rejection, and UUID/string signature mismatch before IR. Business IR carries ordered callable descriptors; registry preserves multi-output signatures and includes source paths in diagnostics. B-08 diff now tracks callable signature changes. Remaining: wire registry into typed EX-02 graph binder and pass current Release CI. Keep IN_PROGRESS. 2026-12-09: canonical Flow binder resolves from this registry, with typed call inputs/outputs and independent legacy callable and Flow tests. No second registry.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/EX-01.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Binding/FeatureMethodRegistry.cs",
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "EnsureLeadAssignable dùng lại từ hai features, cùng ID → cùng descriptor; mismatch Guid/string phải fail trước emit."
+        "acceptanceCase": "EnsureLeadAssignable dùng lại từ hai features, cùng ID → cùng descriptor; mismatch Guid/string phải fail trước emit.",
+        "contract": "docs/03-execution-graph.md"
       }
     },
     {
@@ -1337,13 +1337,13 @@
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Verified implementation 0d86290d5c7ec8cfea699207c8e3ebb1bc5df529: exact callable binding, legacy HRM normalization, stable typed graph/dependencies and diagnostics, standalone Flow 1.1 structured parallel validation rejects unsafe writes and branch ingress/exit. 17 CLI, two typed Release tests and 38 architecture tests pass. Prior IR digests unchanged. Runtime scheduling is EX-03. See docs/merlin/tasks/EX-02.md.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/EX-02.md",
+      "notes": "Verified implementation 0d86290d5c7ec8cfea699207c8e3ebb1bc5df529: exact callable binding, legacy HRM normalization, stable typed graph/dependencies and diagnostics, standalone Flow 1.1 structured parallel validation rejects unsafe writes and branch ingress/exit. 17 CLI, two typed Release tests and 38 architecture tests pass. Prior IR digests unchanged. Runtime scheduling is EX-03. See docs/contracts/execution-testing.md#ex-02.",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Execution/Graph/ExecutionGraphValidator.cs",
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Graph AssignLead: authorize→validate→HRM→save→notify; missing HRM contract báo rõ; hai node cycle bị reject kèm IDs."
+        "acceptanceCase": "Graph AssignLead: authorize→validate→HRM→save→notify; missing HRM contract báo rõ; hai node cycle bị reject kèm IDs.",
+        "contract": "docs/contracts/execution-testing.md#ex-02"
       }
     },
     {
@@ -1356,12 +1356,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Implemented Python async DAG orchestration in scripts/async_execution_graph.py (6 focused Python tests pass) and C# awaited pipeline partition/emission/runtime in src/BusinessForge.ModelGen/Emitters/AsyncPipelineEmitter.cs. The C# emitter validates unique IDs/dependencies/cycles, groups only independent ready reads with distinct DbContext identities into bounded Task.WhenAll stages, serializes writes/external/validation/background enqueue nodes, propagates CancellationToken, and maps Task.WhenAll results by stable input index. AsyncPipelineExecutor awaits dependency stages, cancels in-flight sibling reads when one adapter fails, and never starts dependent writes after failure/cancellation. Added 10 focused xUnit tests (6 partition/emission + 4 runtime: overlap/write ordering, cancellation prevents write, failure cancels sibling, reverse completion mapping) in tests/BusinessForge.ControlApi.Tests/Services/AsyncPipelineEmitterTests.cs; test project links emitter source rather than referencing the ModelGen executable. GitHub Actions run 46353454278 proves 146 Python tests PASS and dependency audit PASS. D-04 smoke syntax and EF Core/Npgsql version mismatch fixes are committed; SSH.NET probe pin is also aligned to approved 2026.0.1. Remaining: bind typed business execution nodes from Business IR/manifest into the emitter and pass latest C# build/xUnit CI. Keep IN_PROGRESS. 2026-12-09: 10 C# async emitter tests and 10 Flow contracts passed; connecting real callable handlers/Business IR to the async emitter remains pending.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/EX-03.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/Emitters/AsyncPipelineEmitter.cs",
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Hai read độc lập chạy overlap, write đợi cả hai; cancel nhánh read khiến save không chạy; test deterministic mapping kết quả dù task về đảo thứ tự."
+        "acceptanceCase": "Hai read độc lập chạy overlap, write đợi cả hai; cancel nhánh read khiến save không chạy; test deterministic mapping kết quả dù task về đảo thứ tự.",
+        "contract": "docs/contracts/execution-testing.md#ex-03"
       }
     },
     {
@@ -1374,12 +1374,12 @@
       ],
       "acceptance": "Use .NET BackgroundService for execution and Quartz.NET (Apache-2.0) only for durable schedules; GenerationJob status/audit/idempotency remain explicit BusinessForge domain data.",
       "notes": "Quartz 3.22.12 schedules configured recurring jobs; a durable PostgreSQL checkpoint catches up on restart and .NET BackgroundService executes typed handlers with fenced leases. Release tests cover real EF migration, two replicas, schedule catch-up, retry/dead letter, and exactly one idempotent effect after interruption. Runtime is off by default; no migration applied to shared DB.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/EX-04.md",
+      "implementation": {
         "entry": "src/BusinessForge.ControlApi/Persistence/Scheduling/PostgresScheduledJobDispatcher.cs",
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Cùng occurrence được deliver hai lần → một job; restart trước acknowledgement → handler bảo toàn idempotency; dead letter có lý do và trace."
+        "acceptanceCase": "Cùng occurrence được deliver hai lần → một job; restart trước acknowledgement → handler bảo toàn idempotency; dead letter có lý do và trace.",
+        "contract": "docs/contracts/execution-testing.md#ex-04"
       }
     },
     {
@@ -1392,12 +1392,12 @@
       ],
       "acceptance": "Use Microsoft.Extensions.Http.Resilience for retry/circuit-breaker/timeout policies and typed HttpClient; custom adapter maps per-business API policies and secrets references.",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/EX-05.md",
+      "implementation": {
         "entry": "src/BusinessForge.ModelGen/ExternalClientEmitter.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Mock HRM 503 tạm cho GET, retry theo policy; POST có tác động không replay nếu thiếu idempotency contract; ct hủy phải kết thúc chờ."
+        "acceptanceCase": "Mock HRM 503 tạm cho GET, retry theo policy; POST có tác động không replay nếu thiếu idempotency contract; ct hủy phải kết thúc chờ.",
+        "contract": "docs/contracts/execution-testing.md#ex-05"
       }
     },
     {
@@ -1410,12 +1410,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "Verified implementation d6090165411b6d0213db64c42ffa4061a16a9069: exact typed scoped extension binding and invocation. Three Release resolver tests and actual CRM regeneration pass: duplicate binding fails, missing/out-of-scope/invalid guards cause no handler effects, carried custom source remains byte-identical and runs through generated scoped DI. Flow wiring and durable dispatch are EX-03/EX-07.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/EX-06.md",
+      "implementation": {
         "entry": "src/BusinessForge.Application/Features/Execution/ExtensionBindingValidator.cs",
         "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Đăng ký hai implementations cho slot độc quyền → fail; custom source giữ nguyên khi regen; validator fail khiến side effect count bằng 0."
+        "acceptanceCase": "Đăng ký hai implementations cho slot độc quyền → fail; custom source giữ nguyên khi regen; validator fail khiến side effect count bằng 0.",
+        "contract": "docs/contracts/execution-testing.md#ex-06"
       }
     },
     {
@@ -1428,12 +1428,12 @@
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
       "notes": "",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/EX-07.md",
+      "implementation": {
         "entry": "tests/BusinessForge.GeneratedApp.Integration/OutboxDeliveryTests.cs",
         "entryInSnapshot": false,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
-        "acceptanceCase": "Crash sau publish trước ghi sentAt → gửi lại nhưng chỉ một side effect ở consumer. Khi transaction gốc rollback thì outbox count=0."
+        "acceptanceCase": "Crash sau publish trước ghi sentAt → gửi lại nhưng chỉ một side effect ở consumer. Khi transaction gốc rollback thì outbox count=0.",
+        "contract": "docs/contracts/execution-testing.md#ex-07"
       }
     },
     {
@@ -1444,12 +1444,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-01.md",
+      "implementation": {
         "entry": "scripts/clone-references.sh",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Chạy minimal trong workspace test rồi chạy lại, kiểm không tạo project trùng; solution vẫn build khi không có .references."
+        "acceptanceCase": "Chạy minimal trong workspace test rồi chạy lại, kiểm không tạo project trùng; solution vẫn build khi không có .references.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1460,12 +1460,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-02.md",
+      "implementation": {
         "entry": "scripts/init.sh",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Clone sạch và init hai lượt; so solution membership, lock, generated files; thiếu SDK phải dừng trước khi tạo output."
+        "acceptanceCase": "Clone sạch và init hai lượt; so solution membership, lock, generated files; thiếu SDK phải dừng trước khi tạo output.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1476,12 +1476,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Local-link acceptance passed on Mac at baseline 6185517: 6/6 LinkProjectTests, covering recorded Git HEAD and registry, duplicate/invalid inputs with no mutation, and concurrent claims. Uses Bash, Git and Python standard library; no new dependencies. No external repository was onboarded and the remote clone routes were not exercised.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-03.md",
+      "implementation": {
         "entry": "scripts/link-project.sh",
         "entryInSnapshot": true,
         "milestone": "Nền tảng và kiểm chứng",
-        "acceptanceCase": "Git fixture trong thư mục tạm → link, đọc HEAD và config; slug đã tồn tại bị từ chối; không chạy trên repo thật cho đến khi biết đích và quyền. Cập nhật status sau evidence onboarding."
+        "acceptanceCase": "Git fixture trong thư mục tạm → link, đọc HEAD và config; slug đã tồn tại bị từ chối; không chạy trên repo thật cho đến khi biết đích và quyền. Cập nhật status sau evidence onboarding.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1492,12 +1492,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-04.md",
+      "implementation": {
         "entry": "tasks/tasks.json",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "78 ID duy nhất, 69 development + 9 bootstrap; taskctl show F-05 hiển thị đúng note và đường dẫn blueprint."
+        "acceptanceCase": "78 ID duy nhất, 69 development + 9 bootstrap; taskctl show F-05 hiển thị đúng note và đường dẫn blueprint.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1508,12 +1508,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-05.md",
+      "implementation": {
         "entry": "docs/README.md",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Đi từ README đến một task và source/test tham chiếu; CLI product chưa có trong source luôn ghi là đề xuất."
+        "acceptanceCase": "Đi từ README đến một task và source/test tham chiếu; CLI product chưa có trong source luôn ghi là đề xuất.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1524,12 +1524,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-06.md",
+      "implementation": {
         "entry": "BusinessForge.Build.proj",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "So output 3 manifest trước/sau lượt GenerateModels thứ hai, kiểm output biên dịch được. Thêm manifest mới phải sinh type mới không cần hardcode danh mục."
+        "acceptanceCase": "So output 3 manifest trước/sau lượt GenerateModels thứ hai, kiểm output biên dịch được. Thêm manifest mới phải sinh type mới không cần hardcode danh mục.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1540,12 +1540,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-07.md",
+      "implementation": {
         "entry": "scripts/taskctl.py",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Set B-05 DONE khi B-04 TODO phải fail trên fixture; show trả blueprint path; test round-trip giữ trường merlin sau cập nhật status."
+        "acceptanceCase": "Set B-05 DONE khi B-04 TODO phải fail trên fixture; show trả contract path; test round-trip giữ trường implementation sau cập nhật status.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1556,12 +1556,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-08.md",
+      "implementation": {
         "entry": "scripts/github-init.sh",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Trên bản clone mục tiêu, kiểm owner/repo/main khớp. Với ZIP đã giải nén, dùng clone chứa lịch sử trước khi dùng scripts/git-push-main.sh."
+        "acceptanceCase": "Trên bản clone mục tiêu, kiểm owner/repo/main khớp. Với ZIP đã giải nén, dùng clone chứa lịch sử trước khi dùng scripts/git-push-main.sh.",
+        "contract": "docs/15-quality-gates.md"
       }
     },
     {
@@ -1572,12 +1572,12 @@
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
       "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
-      "merlin": {
-        "blueprint": "docs/merlin/tasks/BOOT-09.md",
+      "implementation": {
         "entry": "scripts/git-push-main.sh",
         "entryInSnapshot": true,
         "milestone": "Đã ghi DONE trong registry · kiểm hồi quy khi thành phần thay đổi",
-        "acceptanceCase": "Dùng bare remote fixture có commit cạnh tranh → dừng; no change không sinh commit mới. Không stage local secrets, artifacts hoặc thay đổi ngoài task vào batch."
+        "acceptanceCase": "Dùng bare remote fixture có commit cạnh tranh → dừng; no change không sinh commit mới. Không stage local secrets, artifacts hoặc thay đổi ngoài task vào batch.",
+        "contract": "docs/15-quality-gates.md"
       }
     }
   ]

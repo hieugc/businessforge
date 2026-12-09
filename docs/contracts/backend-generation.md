@@ -18,7 +18,7 @@ lỗi/cancel không chuyển kết quả thành `Passed`.
 
 ## BE-01
 
-[Đặc tả và ca nghiệm thu](../merlin/tasks/BE-01.md) · [preflight đang có](../../scripts/scaffold_preflight.py).
+[preflight đang có](../../scripts/scaffold_preflight.py).
 **Đang có:** `new-generated-app.sh SLUG --preflight` kiểm archive chính thức,
 license và layout trong staging; khi policy chặn, không restore/build/publish.
 `--businessforge-starter` là nhánh riêng, không phải template upstream đã chuẩn hóa.
@@ -36,9 +36,31 @@ sang Mapster/direct DI, không cấp phép ngầm. **Nghiệm thu:** hai lần c
 fixture cho cùng layout; không đổi một byte custom trong root đã có; báo cáo
 dependency tree xác nhận không kéo package bị chặn.
 
+### Opt-in normalized Clean Architecture starter
+
+```bash
+bash scripts/new-generated-app.sh crm --normalized-cleanarchitecture
+python3 tests/Integration/normalized_scaffold_smoke.py
+```
+
+The opt-in uses the MIT 10.8.0 package digest and projects its four core
+project shells into the versioned GenerationPlan. It carries no upstream
+runtime packages, AppHost/Shared/ServiceDefaults project, targets, post-actions,
+or application source. BusinessForge emits the typed handlers and exposes
+explicit DI registrations. Generated read DTOs use pinned Mapster 10.0.14
+(MIT) with explicit field maps; navigation properties cannot leak into them.
+
+A starter can leave staging only after locked NuGet restore, dependency
+license checks for NuGet and installed npm packages, backend and frontend
+Release builds, and a bounded loopback health probe. Architecture report
+records source digests, removed references, audit counts and verification.
+The original upstream preflight and separate SDK starter remain unchanged.
+No already-existing destination is overwritten; this is not deployment or
+a production-ready business app.
+
 ## BE-02
 
-[Đặc tả](../merlin/tasks/BE-02.md) · [runtime](../../scripts/runtime_generation.py) ·
+[runtime](../../scripts/runtime_generation.py) ·
 [POST](../../scripts/validated_creation.py) · [PUT](../../scripts/validated_update.py).
 **Đang có:** bộ sinh ASP.NET Core/EF cho các shape được hỗ trợ; PUT Catalog
 dùng `If-Match`, kiểm tra atomic và trả 412 khi ETag cũ. Không suy từ slice
@@ -56,9 +78,24 @@ phiên bản domain conflict nếu không dùng HTTP precondition theo contract
 endpoint. **Nghiệm thu:** tạo Lead, list ổn định, hai update dùng cùng version
 chỉ một thành công; workspace khác không fetch được Lead.
 
+### Explicit optimistic DELETE
+
+A generated DELETE requires a declared workspace write and its own Delete
+grant. It reuses the corresponding GET/PUT route and ETag, accepts just
+the UUID route key, and will not generate deletes for mapped relationships.
+The final PostgreSQL delete compares the original candidate fields, so
+concurrent attempts cannot both delete the same row. Old/wildcard versions
+cannot skip checks. Like the existing PUT this is content-based versioning,
+not a monotonic database revision token.
+
+`python3 tests/Integration/generated_delete_smoke.py` verifies HTTP
+authentication, cross-workspace and role rejection, missing/stale If-Match,
+two competing deletes, and 404 after the winner. No DELETE is inferred for
+existing manifests, and this slice alone does not complete broader CRUD.
+
 ## BE-03
 
-[Đặc tả](../merlin/tasks/BE-03.md) · [compile/emitter đang có](../../scripts/runtime_generation.py).
+[compile/emitter đang có](../../scripts/runtime_generation.py).
 **Đang có:** `compile_actions(ir)` và `emit_action_contracts(ir, actions)`,
 request records, `IBusinessActionHandler<TRequest,TResponse>` và các interface
 theo feature được sinh. Không coi declaration là endpoint đã hoạt động.
@@ -75,9 +112,19 @@ của use case; không sinh logic tùy tiện hoặc ghi đè lớp developer-ow
 **Nghiệm thu:** hai feature dùng cùng service vẫn giữ hai opId chính xác;
 regenerate giữ nguyên custom handler; bỏ registration khiến verify thất bại.
 
+### Handler readiness preflight
+
+For each typed generated action the registration extension exposes a
+`Demand<Action>Handler(IServiceProvider)` method. It resolves the handler
+and all required invariant descriptors in a fresh DI scope without invoking
+the action. Missing or inconsistent registrations reject readiness. The
+runtime-capabilities report names the verifier. The generated scoped DI smoke
+checks both an installed fixture action and an uninstalled AssignLead.
+This does not expose a public action route or complete AssignLead behaviors.
+
 ## BE-04
 
-[Đặc tả](../merlin/tasks/BE-04.md) · [FluentValidation emitter](../../scripts/fluent_validation_emitter.py) ·
+[FluentValidation emitter](../../scripts/fluent_validation_emitter.py) ·
 [HTTP/PostgreSQL smoke](../../tests/Integration/generated_unique_validation_smoke.py).
 **Đang có:** `emit_fluent_validator(entity_type, method, rules)`, kiểm tra
 required/email và ánh xạ vi phạm unique trong các write shape được hỗ trợ.
@@ -93,9 +140,34 @@ trợ không được làm thành validator bỏ qua lỗi. **Nghiệm thu:** em
 và field required rỗng trả đúng hai lỗi, không có row; tranh chấp unique
 trả cùng business code đã công bố.
 
+### Stored entity validation by action
+
+Feature-scoped scalar rules no longer leak into the entity-wide CRUD validator.
+A bound scalar rule for a supported custom action emits a FluentValidation
+class behind `StoredBusinessActionValidation.Validate<Action>(entity)`.
+The action must call it on the authoritative entity within the same
+transaction as its mutation, after workspace and actor authorization. Rules
+surface through the original stable ID, field, code and message.
+
+The CRM assignment amount rule now has a real typed validator. Its generated
+route and generic action registry remain fail-closed until the real BE-03
+handler calls it; `storedActionValidators` reports what was emitted without
+removing the unresolved runtime rule or claiming release readiness.
+
+```bash
+python3 -m unittest tests.Unit.test_backend_features tests.Unit.test_backend_feature_emitters
+python3 tests/Integration/generated_stored_action_validation_smoke.py
+```
+
+The generated Release probe uses PostgreSQL 17 and a serializable fixture
+transaction. It rejects -1 with LEAD_AMOUNT_MIN/AMOUNT_MIN without assigning,
+accepts 0 and persists the authorized fixture mutation, and proves the rule
+does not affect unrelated entity validation. It does not use the main DB,
+expose a real route, or implement the HRM/background portions of AssignLead.
+
 ## BE-05
 
-[Đặc tả](../merlin/tasks/BE-05.md) · [transition emitter đang có](../../scripts/stateless_workflow_emitter.py).
+[transition emitter đang có](../../scripts/stateless_workflow_emitter.py).
 **Đang có:** ModelGen sinh cấu hình Stateless và DOT. Guard async dùng adapter có kiểu do caller đăng ký theo stable ID. Store PostgreSQL sinh sẵn chỉ chạy khi host gọi rõ và cung cấp policy, workspace database và expected xmin; lưu state + audit trong cùng transaction.
 
 **Đề xuất:** `WorkflowEmission Emit<TState,TTrigger>(BoundWorkflow workflow, GuardRegistry guards)`
@@ -110,7 +182,7 @@ request chạy đua chỉ có một lần đổi state.
 
 ## BE-07
 
-[Đặc tả](../merlin/tasks/BE-07.md) · [inventory/carry-forward](../../scripts/generation_artifacts.py).
+[inventory/carry-forward](../../scripts/generation_artifacts.py).
 **Đang có:** `inventory(root)`, `verify_inventory(root, record)`,
 `carry_custom_source(previous, stage, project_id)`; tạo revision ở đích mới
 và giữ original. Không đồng nghĩa có cập nhật in place an toàn.
@@ -127,7 +199,7 @@ chỉ để lại revision cũ hoặc mới đầy đủ.
 
 ## AR-03
 
-[Đặc tả](../merlin/tasks/AR-03.md) · [registry/runner](../../scripts/execution_graph.py) ·
+[registry/runner](../../scripts/execution_graph.py) ·
 [async staging](../../scripts/async_execution_graph.py).
 **Đang có:** `AdapterRegistry`, `GenerationOrchestrator` và `ProcessRunner`;
 starter đã có adapter cho các bước triển khai, không có nghĩa toàn bộ
@@ -148,7 +220,7 @@ lỗi/cancel không publish; metacharacter vẫn là argv literal.
 
 ## AR-04
 
-[Đặc tả](../merlin/tasks/AR-04.md) · [layout checker đang có](../../scripts/generation_artifacts.py).
+[layout checker đang có](../../scripts/generation_artifacts.py).
 **Đang có:** `check_layout(root, projects, references)` kiểm reference,
 source boundary, imports/dependency cấm và phát report; không phải biên dịch
 ngữ nghĩa MSBuild/Roslyn cho mọi rule.
@@ -167,7 +239,7 @@ diagnostic ổn định và block publish ngay cả khi fixture compile được
 
 ## AR-05
 
-[Đặc tả](../merlin/tasks/AR-05.md) · [worker/interface](../../src/BusinessForge.ControlApi/Workers/GenerationWorker.cs) ·
+[worker/interface](../../src/BusinessForge.ControlApi/Workers/GenerationWorker.cs) ·
 [starter executor](../../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) ·
 [artifact store](../../src/BusinessForge.ControlApi/Persistence/GenerationArtifactStore.cs).
 **Đang có và phải giữ:** `Task<IReadOnlyCollection<GenerationArtifactInput>> IGenerationExecutor.GenerateAsync(GenerationJob job, CancellationToken cancellationToken)`.
