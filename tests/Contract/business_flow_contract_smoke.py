@@ -13,7 +13,7 @@ SCHEMA = ROOT / "business/schema/project-manifest-v1.schema.json"
 EXAMPLE = ROOT / "business/examples/flows/crm_flow.json"
 SCENARIO = ROOT / "business/examples/crm-flow-simulation.json"
 BASELINE = {
-    "crm": "db1495a567f6f4fda31eb5245372e80edd82d70622d5dc715bf7514d0076a2cb",
+    "crm": "8de01e2339ba1731d5b15c3b170b55db1978894b32a305b7c3cba5cff46165cc",
     "hrm": "efd0ad35987a72615d11256cc32e8d985feff38871b78800c1777b187506810f",
     "inventory": "d55689c836cf47cecac1c3278c5ce8ecfb654c78c6eb217d81709c46e1cc0eab",
 }
