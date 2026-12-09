@@ -4,6 +4,9 @@ import { resources } from './generated/resources';
 import { queries } from './generated/queries';
 import { details } from './generated/details';
 import { ApiError, createApiClient, type Page as ApiPage } from './generated/api-client';
+import { extensionBindings } from './generated/extension-bindings';
+import { resolveExtension } from './extension-contracts';
+import { ExtensionBoundary } from './extensionRegistry';
 
 type Page = ApiPage<Record<string,unknown>>;
 function App() {
@@ -50,6 +53,15 @@ function App() {
     if (value == null) return '—';
     return typeof value === 'object' ? JSON.stringify(value) : String(value);
   }
+  const ListExtension = query ? resolveExtension(extensionBindings,query.featureId,'list') : undefined;
+  const DetailExtension = detail ? resolveExtension(extensionBindings,detail.featureId,'detail') : undefined;
+  const defaultDetail = detailData && <dl>{Object.entries(detailData).map(([key,value])=>
+    <div key={key}><dt>{key}</dt><dd>{cell(value)}</dd></div>)}</dl>;
+  const defaultList = data && <section><p>{data.total} records</p>
+        <div style={{overflowX:'auto'}}><table cellPadding={8}><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}{detailForEntity && <th>Actions</th>}</tr></thead>
+          <tbody>{data.items.map((row,i)=><tr key={i}>{columns.map(c=><td key={c}>{cell(row[c[0].toLowerCase()+c.slice(1)])}</td>)}{detailForEntity && <td><button onClick={()=>setSelectedDetail({featureId:detailForEntity.featureId,id:String(row[detailForEntity.primaryKey[0].toLowerCase()+detailForEntity.primaryKey.slice(1)])})}>View</button></td>}</tr>)}</tbody>
+        </table></div>
+      </section>;
   return <main style={{fontFamily:'system-ui',maxWidth:1100,margin:'40px auto',padding:'0 20px'}}>
     <h1>Application resources</h1>
     <p>Read-only business query starter. Mutations are not enabled.</p>
@@ -64,15 +76,24 @@ function App() {
       </select></label>
       {busy && <p role="status">Loading…</p>}
       {error && <p role="alert">{error}</p>}
-      {selectedDetail && detail && <section><button onClick={()=>setSelectedDetail(null)}>Back to results</button><h2>{detail.name}</h2>{detailBusy && <p role="status">Loading detail…</p>}{detailError && <p role="alert">{detailError}</p>}{detailData && <dl>{Object.entries(detailData).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{cell(value)}</dd></div>)}</dl>}</section>}
-      {data && !selectedDetail && <section><p>{data.total} records</p>
-        <div style={{overflowX:'auto'}}><table cellPadding={8}><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}{detailForEntity && <th>Actions</th>}</tr></thead>
-          <tbody>{data.items.map((row,i)=><tr key={i}>{columns.map(c=><td key={c}>{cell(row[c[0].toLowerCase()+c.slice(1)])}</td>)}{detailForEntity && <td><button onClick={()=>setSelectedDetail({featureId:detailForEntity.featureId,id:String(row[detailForEntity.primaryKey[0].toLowerCase()+detailForEntity.primaryKey.slice(1)])})}>View</button></td>}</tr>)}</tbody>
-        </table></div>
+      {selectedDetail && detail && <section>
+        <button onClick={()=>setSelectedDetail(null)}>Back to results</button><h2>{detail.name}</h2>
+        {detailBusy && <p role="status">Loading detail…</p>}{detailError && <p role="alert">{detailError}</p>}
+        {detailData && (DetailExtension ?
+          <ExtensionBoundary key={detail.featureId+':'+selectedDetail.id} fallback={defaultDetail}>
+            <DetailExtension resource={detail.entity} id={selectedDetail.id} row={detailData} />
+          </ExtensionBoundary> : defaultDetail)}
+      </section>}
+      {data && query && !selectedDetail && (ListExtension ?
+        <ExtensionBoundary key={query.featureId+':'+data.page} fallback={defaultList}>
+          <ListExtension resource={query.entity} columns={columns} rows={data.items} total={data.total}
+            page={data.page} pageSize={data.pageSize} />
+        </ExtensionBoundary> : defaultList)}
+      {data && !selectedDetail && <>
         <button disabled={page<=1} onClick={()=>setPage(n=>n-1)}>Previous</button>
         <span> Page {page} </span>
         <button disabled={page*25>=data.total} onClick={()=>setPage(n=>n+1)}>Next</button>
-      </section>}
+      </>}
     </section>}
     <h2>Declared entities</h2>
     <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:16}}>

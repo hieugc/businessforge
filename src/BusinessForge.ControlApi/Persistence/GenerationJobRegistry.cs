@@ -23,7 +23,7 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
     public Task<(GenerationJob Job, bool Created)> CreateAsync(
         Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
         string manifestSha256, string manifestSnapshot, CancellationToken cancellationToken = default) =>
-        CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, null, cancellationToken);
+        CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, null, null, cancellationToken);
 
     public Task<(GenerationJob Job, bool Created)> CreateAsync(
         Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
@@ -31,13 +31,24 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
         CancellationToken cancellationToken = default)
     {
         ArchitectureProfileCatalog.ValidatePinned(profile);
-        return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, profile, cancellationToken);
+        return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, profile, null, cancellationToken);
+    }
+
+    public Task<(GenerationJob Job, bool Created)> CreateAsync(
+        Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
+        string manifestSha256, string manifestSnapshot, PinnedArchitectureProfile profile,
+        PinnedGenerationOptions options, CancellationToken cancellationToken = default)
+    {
+        ArchitectureProfileCatalog.ValidatePinned(profile);
+        ArgumentNullException.ThrowIfNull(options);
+        return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion,
+            manifestSha256, manifestSnapshot, profile, options, cancellationToken);
     }
 
     private async Task<(GenerationJob Job, bool Created)> CreateCoreAsync(
         Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
         string manifestSha256, string manifestSnapshot, PinnedArchitectureProfile? profile,
-        CancellationToken cancellationToken)
+        PinnedGenerationOptions? options, CancellationToken cancellationToken)
     {
         idempotencyKey = idempotencyKey.Trim();
         if (idempotencyKey.Length is < 1 or > 200)
@@ -56,6 +67,8 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
             ? projectId + "\n" + manifestVersion + "\n" + actualDigest
             : string.Join("\n", projectId, manifestVersion, actualDigest, profile.Id,
                 profile.Version, profile.Sha256, profile.ToolchainSha256);
+        if (options is not null)
+            fingerprintInput += "\n" + options.Sha256;
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintInput))).ToLowerInvariant();
         var existing = await db.GenerationJobs.SingleOrDefaultAsync(
             job => job.WorkspaceId == workspaceId && job.IdempotencyKey == idempotencyKey,
@@ -77,6 +90,8 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
             ArchitectureProfileSha256 = profile?.Sha256,
             ToolchainSnapshot = profile?.ToolchainSnapshot,
             ToolchainSha256 = profile?.ToolchainSha256,
+            GenerationOptionsSnapshot = options?.Snapshot,
+            GenerationOptionsSha256 = options?.Sha256,
             RequestFingerprint = fingerprint
         };
         db.GenerationJobs.Add(job);

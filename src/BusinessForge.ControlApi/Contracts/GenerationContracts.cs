@@ -8,6 +8,8 @@ public sealed record GenerationJobResponse(Guid Id, string Status, string Projec
     public string? ArchitectureProfileVersion { get; init; }
     public string? ArchitectureProfileSha256 { get; init; }
     public string? ToolchainSha256 { get; init; }
+    public string? GenerationOptionsSha256 { get; init; }
+    public System.Text.Json.JsonElement? GenerationOptions { get; init; }
 
     public static GenerationJobResponse From(BusinessForge.ControlApi.Persistence.Models.GenerationJob job) => new(
         job.Id, job.Status, job.ProjectId, job.ManifestVersion, job.ManifestSha256, job.AttemptCount, job.CreatedAt,
@@ -17,6 +19,9 @@ public sealed record GenerationJobResponse(Guid Id, string Status, string Projec
         ArchitectureProfileId = job.ArchitectureProfileId,
         ArchitectureProfileVersion = job.ArchitectureProfileVersion,
         ArchitectureProfileSha256 = job.ArchitectureProfileSha256,
-        ToolchainSha256 = job.ToolchainSha256
+        ToolchainSha256 = job.ToolchainSha256,
+        GenerationOptionsSha256 = job.GenerationOptionsSha256,
+        GenerationOptions = job.GenerationOptionsSnapshot is { } snapshot
+            ? System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(snapshot) : null
     };
 }

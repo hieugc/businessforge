@@ -3,6 +3,7 @@ using BusinessForge.Application.Features.Projects;
 using System.Security.Cryptography;
 using System.Text;
 using BusinessForge.ControlApi.Persistence.Models;
+using BusinessForge.ControlApi.Persistence;
 using BusinessForge.ControlApi.Workers;
 using BusinessForge.Infrastructure.Persistence.Projects;
 
@@ -56,10 +57,36 @@ public sealed class ApplicationStarterExecutorTests
         job.ToolchainSnapshot = profile.ToolchainSnapshot;
         job.ToolchainSha256 = profile.ToolchainSha256;
 
+        var starter = PinnedGenerationOptions.From(new ProjectSettings(), starterEnabled: true);
+        job.GenerationOptionsSnapshot = starter.Snapshot;
+        job.GenerationOptionsSha256 = starter.Sha256;
+        Assert.Contains("\"effectiveBuildConfiguration\":\"Release\"", starter.Snapshot);
         ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job);
 
+        var manifestOnly = PinnedGenerationOptions.From(new ProjectSettings(), starterEnabled: false);
+        job.GenerationOptionsSnapshot = manifestOnly.Snapshot;
+        job.GenerationOptionsSha256 = manifestOnly.Sha256;
+        Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
+        job.GenerationOptionsSnapshot = starter.Snapshot + " ";
+        job.GenerationOptionsSha256 = starter.Sha256;
+        Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
+        job.GenerationOptionsSnapshot = starter.Snapshot;
+        job.GenerationOptionsSha256 = starter.Sha256;
         job.ArchitectureProfileSha256 = new string('0', 64);
         Assert.Throws<InvalidDataException>(() => ApplicationStarterGenerationExecutor.ValidatePinnedInputs(job));
+    }
+
+    [Fact]
+    public void Only_supported_provider_and_generation_components_can_be_pinned()
+    {
+        Assert.Throws<UnsupportedGenerationOptionsException>(() =>
+            PinnedGenerationOptions.From(new ProjectSettings { DatabaseProvider = "SqlServer" }, true));
+        Assert.Throws<UnsupportedGenerationOptionsException>(() =>
+            PinnedGenerationOptions.From(new ProjectSettings { GenerateFrontend = false }, true));
+        Assert.Equal(PinnedGenerationOptions.From(new ProjectSettings(), true).Sha256,
+            PinnedGenerationOptions.From(new ProjectSettings(), true).Sha256);
+        Assert.NotEqual(PinnedGenerationOptions.From(new ProjectSettings(), true).Sha256,
+            PinnedGenerationOptions.From(new ProjectSettings(), false).Sha256);
     }
 
     [Fact]

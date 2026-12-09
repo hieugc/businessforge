@@ -33,7 +33,7 @@ python3 scripts/businessforge_cli.py projects import ./existing-app \
   --manifest-relative business.json --root /tmp/bf-catalog --apply-sha256 "$reviewed_manifest_sha256"
 ```
 
-Directory preview does not write anything. Apply copies only the reviewed manifest to the separate catalog, refuses duplicates and digest drift, and does not modify the checkout. This does not reverse-engineer EF, OpenAPI, or TypeScript source into a new manifest.
+Directory preview does not write anything. Apply copies only the reviewed manifest to the separate catalog, refuses duplicates and digest drift, and does not modify the checkout. This checkout-manifest path does not reverse-engineer source code.
 
 ```bash
 python3 scripts/businessforge_cli.py generate business/projects/crm.json --output /tmp/crm-starter --verify
@@ -71,3 +71,29 @@ python3 scripts/businessforge_cli.py apply /tmp/crm-starter /tmp/crm-export \
 ```
 
 Record the `reviewSha256` returned at preview. Apply rechecks base and candidate bytes before publication and reports conflicting paths without creating the destination. Store the receipt outside the two source trees; the CLI never overwrites an existing receipt.
+
+
+### Import from local OpenAPI metadata without a BusinessForge manifest
+
+```bash
+python3 scripts/businessforge_cli.py projects import ./existing-app --slug imported_app \
+    --openapi-relative api/openapi.json --root /tmp/bf-catalog
+python3 scripts/businessforge_cli.py projects import ./existing-app --slug imported_app \
+    --openapi-relative api/openapi.json --root /tmp/bf-catalog --apply-sha256 "$reviewed_projection_sha256"
+```
+
+Use the metadata preview’s `reviewSha256`, not the input document hash. An existing
+canonical manifest takes precedence unless you explicitly pass `--openapi-relative`.
+If there is no canonical manifest and exactly one OpenAPI JSON candidate is found
+during the bounded scan, `--slug` alone selects it. Multiple candidates or a
+truncated scan require an explicit path.
+
+The preview includes the proposed JSON manifest with field/schema JSON pointers,
+assumptions, and unmapped diagnostics. Only conservative scalar fields of OpenAPI
+3.0/3.1 object schemas with required conventional UUID/integer `id` are projected;
+that key is an assumption to review, not evidence of a database constraint.
+Unsupported required fields prevent projecting that entity. References are never
+resolved, and paths, operations, authorization, workflows and relationships are
+not inferred. EF and TypeScript candidates are reported by filename only. Import
+does not execute project code, contact the network, edit the checkout, or overwrite
+a manifest.

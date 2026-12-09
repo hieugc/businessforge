@@ -138,6 +138,8 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         Assert.Equal(ArchitectureProfileCatalog.SupportedProfileVersion, body.ArchitectureProfileVersion);
         Assert.Equal(64, body.ArchitectureProfileSha256!.Length);
         Assert.Equal(64, body.ToolchainSha256!.Length);
+        Assert.Equal(64, body.GenerationOptionsSha256!.Length);
+        Assert.Equal("manifest-only", body.GenerationOptions!.Value.GetProperty("mode").GetString());
 
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
@@ -146,6 +148,8 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
             Assert.NotNull(pinned);
             Assert.NotNull(pinned!.ArchitectureProfileSnapshot);
             Assert.NotNull(pinned.ToolchainSnapshot);
+            Assert.Equal(body.GenerationOptionsSha256, pinned.GenerationOptionsSha256);
+            Assert.Equal(body.GenerationOptions.Value.GetRawText(), pinned.GenerationOptionsSnapshot);
         }
 
         using var replayRequest = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(payload) };
@@ -164,6 +168,22 @@ public sealed class GenerationJobRoutesIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await _viewer.GetAsync($"/api/generation-jobs/{body.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _otherWorkspaceViewer.GetAsync($"/api/generation-jobs/{body.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.PostAsJsonAsync(path, payload)).StatusCode);
+
+        await projects.UpdateSettingsAsync(_workspaceId, project.Id, new ProjectSettings { BuildConfiguration = "Release" });
+        using var changedOptions = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(payload) };
+        changedOptions.Headers.Add("Idempotency-Key", "route-key-1");
+        Assert.Equal(HttpStatusCode.Conflict, (await _editor.SendAsync(changedOptions)).StatusCode);
+        var stillPinned = await _viewer.GetFromJsonAsync<GenerationJobResponse>($"/api/generation-jobs/{body.Id}");
+        Assert.Equal("Debug", stillPinned!.GenerationOptions!.Value.GetProperty("requestedBuildConfiguration").GetString());
+        Assert.Equal(body.GenerationOptionsSha256, stillPinned.GenerationOptionsSha256);
+
+        await projects.UpdateSettingsAsync(_workspaceId, project.Id, new ProjectSettings { DatabaseProvider = "SQLite" });
+        using var unsupported = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(payload) };
+        unsupported.Headers.Add("Idempotency-Key", "route-unsupported-options");
+        var rejected = await _editor.SendAsync(unsupported);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rejected.StatusCode);
+        var diagnostic = await rejected.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal("UnsupportedGenerationOptions", diagnostic.GetProperty("code").GetString());
     }
 
     [Fact]

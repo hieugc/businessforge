@@ -35,6 +35,7 @@ internal static class GenerationEndpoints
             CreateGenerationJobRequest body,
             ProjectRegistry projects,
             ArchitectureProfileCatalog profileCatalog,
+            IConfiguration configuration,
             [FromServices] ProjectRevisionStore revisions,
             [FromServices] GenerationJobRegistry jobs,
             WorkspaceAccessor workspaceAccessor,
@@ -47,6 +48,7 @@ internal static class GenerationEndpoints
                 if (settings is null)
                     return Results.NotFound();
                 var profile = profileCatalog.Resolve(settings.ArchitectureProfileId, settings.ArchitectureProfileVersion);
+                var options = PinnedGenerationOptions.From(settings, configuration.GetValue<bool>("Generation:EnableStarterExecutor"));
                 var head = await revisions.GetHeadAsync(workspaceId, projectId, cancellationToken);
                 ManifestSnapshot? snapshot;
                 if (head is null)
@@ -69,11 +71,15 @@ internal static class GenerationEndpoints
                     return Results.UnprocessableEntity(new { error = "Manifest version or digest does not match the current project artifact." });
                 if (!request.Headers.TryGetValue("Idempotency-Key", out var key) || key.Count != 1)
                     return Results.BadRequest(new { error = "A single Idempotency-Key header is required." });
-                var (job, created) = await jobs.CreateAsync(workspaceId, key[0]!, projectId, snapshot.Version, snapshot.Sha256, snapshot.Content, profile, cancellationToken);
+                var (job, created) = await jobs.CreateAsync(workspaceId, key[0]!, projectId, snapshot.Version, snapshot.Sha256, snapshot.Content, profile, options, cancellationToken);
                 var location = $"/api/generation-jobs/{job.Id:D}";
                 return created
                     ? Results.Accepted(location, GenerationJobResponse.From(job))
                     : Results.Ok(GenerationJobResponse.From(job));
+            }
+            catch (UnsupportedGenerationOptionsException exception)
+            {
+                return Results.UnprocessableEntity(new { code = "UnsupportedGenerationOptions", error = exception.Message });
             }
             catch (IdempotencyConflictException)
             {

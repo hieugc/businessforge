@@ -168,6 +168,14 @@ def frontend(stage, ir, project_root, queries, details=(), creates=()):
     write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
     write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates))
     templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"
+    for template in ("extensionRegistry.tsx", "extension-contracts.ts"):
+        write(stage, project_root + "/src/" + template, (templates / template).read_text(encoding="utf-8"))
+    slots = {q["featureId"] + ".list": "list" for q in queries}
+    slots.update({d["featureId"] + ".detail": "detail" for d in details})
+    if len(slots) != len(queries) + len(details):
+        raise ValueError("Duplicate generated frontend extension slots")
+    write(stage, project_root + "/src/generated/extension-slots.ts",
+          "export const extensionSlotKinds = " + json.dumps(slots, sort_keys=True, ensure_ascii=True) + " as const;\n")
     shell = (templates / "QueryShell.tsx").read_text(encoding="utf-8")
     if creates:
         write(stage, project_root + "/src/generated/creates.ts", "export const creates = " +
@@ -180,6 +188,30 @@ def frontend(stage, ir, project_root, queries, details=(), creates=()):
         shell = shell.replace("      {busy &&", "      {token && query && data?.canCreate && <CreateForm key={query.featureId} route={query.path} token={token} onCreated={()=>setReload(n=>n+1)} />}\n      {busy &&", 1)
         shell = shell.replace("Read-only business query starter. Mutations are not enabled.", "Business starter with explicitly granted creation.", 1)
     write(stage, project_root + "/src/main.tsx", shell)
+
+def write_frontend_extension_bindings(stage, frontend_root, verify):
+    # Inspect the staged, ownership-checked copy, never execute or rewrite the
+    # previous project's custom source. A single canonical file owns bindings.
+    directory = safe_path(stage, frontend_root + "/src/Custom")
+    allowed = {"extensions.ts", "extensions.tsx"}
+    matches = sorted(p.name for p in directory.iterdir() if p.name.casefold() in allowed) if directory.is_dir() else []
+    if len(matches) > 1 or any(name not in allowed for name in matches):
+        raise ValueError("Custom UI extension entrypoint must be exactly extensions.ts or extensions.tsx")
+    if matches and not verify:
+        raise ValueError("Custom UI extension bindings require generation with --verify")
+    if matches:
+        source = (
+            "import { extensions } from '../Custom/extensions';\n"
+            "import { defineExtensions } from '../extension-contracts';\n"
+            "export const extensionBindings = defineExtensions(extensions);\n"
+        )
+    else:
+        source = (
+            "import type { ExtensionRegistry } from '../extension-contracts';\n"
+            "export const extensionBindings: ExtensionRegistry = {};\n"
+        )
+    write(stage, frontend_root + "/src/generated/extension-bindings.ts", source)
+
 
 def stage_seed_fixture(manifest, directory, seed_fixture=None):
     if seed_fixture is None and manifest.resolve().parent in (ROOT / "business/projects", ROOT / "business/internal"):
@@ -395,6 +427,8 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
         def verify_adapter(context):
             if previous is not None:
                 carry_custom_source(previous, stage, project_id)
+            frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
+            write_frontend_extension_bindings(stage, frontend_root, verify)
             architecture = check_layout(stage, state["projects"], plan["projectReferences"])
             architecture.update({
                 "planDigest": preview["digest"],
@@ -411,7 +445,6 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                   "Only explicitly generated routes are supported. Production migrations and remaining business actions are not enabled. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
             if verify:
                 run("dotnet", "build", "App.slnx", "--configuration", "Release", cwd=stage, workspace=stage)
-                frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
                 frontend_path = safe_path(stage, frontend_root)
                 run("npm", "ci", cwd=frontend_path, workspace=stage)
                 run("npm", "run", "build", cwd=frontend_path, workspace=stage)

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from execution_graph import ProcessRunner
 from generation_artifacts import inventory, verify_inventory
+from repository_import import analyze_openapi, detect_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r"\A[a-z][a-z0-9_]{0,62}\Z")
@@ -76,6 +77,10 @@ def import_manifest(source, root, *, expected_sha256=None):
     if expected_sha256 is not None and not hmac.compare_digest(
             hashlib.sha256(raw).hexdigest(), expected_sha256):
         raise ValueError("Reviewed manifest changed before apply")
+    return save_import_bytes(root, slug, raw)
+
+
+def save_import_bytes(root, slug, raw):
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     target = root / (slug + ".json")
@@ -91,7 +96,7 @@ def import_manifest(source, root, *, expected_sha256=None):
     return target
 
 
-def inspect_checkout(source, root, candidate, apply_sha256=None):
+def inspect_checkout(source, root, candidate, apply_sha256=None, *, metadata_slug=None, openapi_relative=None):
     source = Path(source)
     if source.is_symlink() or not source.is_dir():
         raise ValueError("Checkout source must be a real directory")
@@ -109,6 +114,9 @@ def inspect_checkout(source, root, candidate, apply_sha256=None):
     root = Path(root).resolve()
     if root.is_relative_to(source):
         raise ValueError("Choose a separate project catalog; the source checkout stays read-only")
+    if openapi_relative is not None or (metadata_slug is not None and not manifest_path.exists()):
+        return inspect_repository_metadata(source, root, validate_slug(metadata_slug),
+                                           openapi_relative, apply_sha256)
     raw, slug, manifest = read_manifest_for_import(manifest_path)
     digest = hashlib.sha256(raw).hexdigest()
     target = root / (slug + ".json")
@@ -121,6 +129,34 @@ def inspect_checkout(source, root, candidate, apply_sha256=None):
         status = "Conflict" if target.exists() or target.is_symlink() else "Preview"
     return {"status": status, "source": candidate.as_posix(), "project": slug,
             "entityCount": len(manifest["entities"]), "manifestSha256": digest, "path": str(target)}
+
+
+def inspect_repository_metadata(source, root, slug, openapi_relative, apply_sha256):
+    detected, truncated = detect_metadata(source)
+    candidates = detected["openApi"]
+    if openapi_relative is None and (truncated or len(candidates) != 1):
+        if apply_sha256 is not None:
+            raise ValueError("Specify one OpenAPI JSON document before applying metadata import")
+        return {"status": "MetadataSelectionRequired", "detected": detected, "scanTruncated": truncated,
+                "diagnostic": "Select --openapi-relative; EF and TypeScript candidates are not converted"}
+    spec = openapi_relative or candidates[0]
+    review = analyze_openapi(source, spec, slug)
+    raw = (json.dumps(review, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    digest = hashlib.sha256(raw).hexdigest()
+    target = root / (slug + ".json")
+    status = ("Conflict" if target.exists() or target.is_symlink() else "MetadataPreview")
+    if not review["manifest"]["entities"]:
+        status = "NoSupportedEntities"
+    if apply_sha256 is not None:
+        if not re.fullmatch(r"[0-9a-f]{64}", apply_sha256) or not hmac.compare_digest(digest, apply_sha256):
+            raise ValueError("Reviewed OpenAPI projection changed before apply")
+        if not review["manifest"]["entities"]:
+            raise ValueError("No supported entity can be imported")
+        manifest = (json.dumps(review["manifest"], ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        target = save_import_bytes(root, slug, manifest)
+        status = "Imported"
+    return {**review, "status": status, "reviewSha256": digest, "detected": detected,
+            "scanTruncated": truncated, "path": str(target)}
 
 
 def list_projects(root):
@@ -403,7 +439,9 @@ def build_parser():
     importing.add_argument("--root", type=Path, default=ROOT/"business/projects")
     importing.add_argument("--manifest-relative", type=Path, default=Path("business.json"),
                            help="Canonical manifest for a local Git checkout")
-    importing.add_argument("--apply-sha256", help="Apply a checkout preview after verifying its reviewed manifest hash")
+    importing.add_argument("--apply-sha256", help="Apply a checkout preview using its reviewed manifest or projection hash")
+    importing.add_argument("--slug", help="Project slug for an OpenAPI metadata projection")
+    importing.add_argument("--openapi-relative", type=Path, help="Explicit local OpenAPI JSON for a metadata projection")
 
     generate = commands.add_parser("generate")
     generate.add_argument("manifest", type=Path)
@@ -443,10 +481,11 @@ def main(argv=None):
             result = {"path":str(create_project_manifest(args.root,args.slug,args.name,args.description))}
         else:
             if args.source.is_dir():
-                result = inspect_checkout(args.source, args.root, args.manifest_relative, args.apply_sha256)
+                result = inspect_checkout(args.source, args.root, args.manifest_relative, args.apply_sha256,
+                                          metadata_slug=args.slug, openapi_relative=args.openapi_relative)
             else:
-                if args.apply_sha256 is not None:
-                    raise ValueError("--apply-sha256 only applies to checkout imports")
+                if any(item is not None for item in (args.apply_sha256, args.slug, args.openapi_relative)):
+                    raise ValueError("Review and metadata options apply only to checkout imports")
                 result = {"path":str(import_manifest(args.source,args.root))}
     elif args.command == "generate":
         result = run_generate(args.manifest, args.output, args.previous_source, args.verify,

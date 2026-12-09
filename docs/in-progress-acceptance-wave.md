@@ -44,3 +44,17 @@ same workspace before publishing the wave.
 | EX-01 | Callable tests, exact feature/method version binding, typed Flow ports, fixture-only graph integration; no second registry. |
 
 CLI and Flow work not named above remains open as stated in the track table.
+
+## Follow-on increments
+
+- **AR-01:** Canonical generation option snapshots join the existing pinned
+  inputs. PostgreSQL/HTTP test evidence is in the [AR-01 brief](merlin/tasks/AR-01.md).
+  An explicit metadata migration is required on deployed Control API databases.
+- **AR-02:** Structured diagnostics and typed plan references are verified against
+  three canonical sample digest fixtures. The compiler validates the graph;
+  generic execution, extra profiles and generated test execution are not claimed.
+- **C-01:** Local OpenAPI 3 import can propose scalar entities with provenance
+  without running the source. EF and TypeScript files are detected for review;
+  full inference is still open.
+- **FE-05:** List/detail custom slots survive byte-for-byte regeneration and have
+  a tested default fallback. Create/edit slots and FE-03 are still open.

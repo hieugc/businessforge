@@ -51,6 +51,7 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
 
     public static void ValidatePinnedInputs(GenerationJob job)
     {
+        PinnedGenerationOptions.ValidateForExecution(job, PinnedGenerationOptions.StarterRelease);
         try
         {
             ArchitectureProfileCatalog.ValidatePinned(

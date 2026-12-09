@@ -1,5 +1,7 @@
 """AR-01/AR-02: explicit, deterministic profile and project plan preview."""
+import hashlib
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -31,6 +33,9 @@ class GenerationPlanContracts(unittest.TestCase):
         self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
         self.assertEqual(first.stdout, second.stdout)
         plans = json.loads(first.stdout)
+        fixture = Path(__file__).parent / "fixtures/default-generation-plan-digests.json"
+        self.assertEqual({item["plan"]["projectId"]: item["digest"] for item in plans},
+                         json.loads(fixture.read_text(encoding="utf-8")))
         self.assertEqual({p["plan"]["projectId"] for p in plans}, {"crm", "hrm", "inventory"})
         for preview in plans:
             plan = preview["plan"]
@@ -53,6 +58,26 @@ class GenerationPlanContracts(unittest.TestCase):
             self.assertEqual(len(paths), len(set(paths)))
             self.assertTrue(all(not Path(p).is_absolute() and ".." not in Path(p).parts for p in paths))
             self.assertEqual(len(preview["digest"]), 64)
+            self.assertEqual(preview["digest"], hashlib.sha256(preview["canonicalJson"].encode()).hexdigest())
+            self.assertEqual(json.loads(preview["canonicalJson"]), plan)
+            self.assertTrue(all(output["stableBusinessId"] == plan["projectId"] for output in plan["outputs"]))
+            projects = {project["projectId"]: project for project in plan["projects"]}
+            self.assertEqual(projects["Web"]["templateId"], "web")
+            self.assertIsNone(projects["Tests"]["templateId"])
+            db = next(step for step in plan["steps"] if step["id"] == "database")
+            self.assertIn({"kind": "SeedFixture", "reference": plan["projectId"], "required": False}, db["inputRefs"])
+            self.assertIn({"kind": "CanonicalIr", "reference": "manifestDigest", "required": True}, db["inputRefs"])
+            targets = plan["compilerTargets"]
+            self.assertEqual([(target["targetId"], target["commandId"], target["workingDirectory"], target["dependsOn"])
+                              for target in targets],
+                             [("backendBuild", "dotnet.build-solution", ".", []),
+                              ("frontendRestore", "npm.ci", "frontend", ["backendBuild"]),
+                              ("frontendBuild", "npm.run-build", "frontend", ["frontendRestore"])])
+            self.assertTrue(all(target["configuration"] == "Release" and target["enabledWhen"] == "Verify"
+                                for target in targets))
+            self.assertEqual(plan["diagnostics"][0]["code"], "PLAN_TESTS_NOT_EXECUTABLE")
+            self.assertEqual(plan["diagnostics"][0]["severity"], "Warning")
+
 
     def test_plan_digest_is_invariant_to_manifest_object_key_order(self):
         manifest = json.loads((ROOT / "business/projects/crm.json").read_text())
@@ -76,6 +101,31 @@ class GenerationPlanContracts(unittest.TestCase):
             for key in ("manifestDigest", "profileDigest", "toolchainDigest"):
                 self.assertEqual(len(first_preview["plan"][key]), 64)
 
+    def test_unordered_contracts_sort_but_ordered_steps_change_plan_receipt(self):
+        manifest = json.loads((ROOT / "business/projects/crm.json").read_text())
+        with tempfile.TemporaryDirectory(prefix="bf-plan-order-") as tmp:
+            directory = Path(tmp)
+            data = directory / "crm.json"
+
+            def plan():
+                data.write_text(json.dumps(manifest), encoding="utf-8")
+                result = invoke(PROFILE, directory)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return json.loads(result.stdout)[0]
+
+            baseline = plan()
+            manifest["entities"].reverse()
+            for entity in manifest["entities"]:
+                entity["fields"].reverse()
+            manifest["features"].reverse()
+            reordered = plan()
+            self.assertEqual(reordered["digest"], baseline["digest"])
+            assign = next(feature for feature in manifest["features"] if feature["id"] == "CRM.LEADS.ASSIGN")
+            assign["steps"][-2:] = reversed(assign["steps"][-2:])
+            changed = plan()
+            self.assertNotEqual(changed["plan"]["manifestDigest"], baseline["plan"]["manifestDigest"])
+            self.assertNotEqual(changed["digest"], baseline["digest"])
+
     def test_unknown_profile_is_not_silently_substituted(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -86,6 +136,68 @@ class GenerationPlanContracts(unittest.TestCase):
             result = invoke(bad)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Unsupported architecture profile", result.stdout + result.stderr)
+            diagnostic = json.loads(result.stderr.split(": ", 1)[1])
+            self.assertEqual(diagnostic["code"], "PLAN_UNSUPPORTED_PROFILE")
+            self.assertEqual(diagnostic["severity"], "Error")
+            self.assertTrue(diagnostic["remediation"])
+
+    def test_pure_plan_validator_fails_closed_before_execution(self):
+        # Link the actual internal compiler in a tiny local test assembly. Only the
+        # inbound IR DTO is stubbed because these are mutations of a compiled plan.
+        with tempfile.TemporaryDirectory(prefix="bf-plan-validate-") as tmp:
+            cwd = Path(tmp)
+            shutil.copyfile(ROOT / "src/BusinessForge.ModelGen/IR/GenerationPlanCompiler.cs",
+                            cwd / "GenerationPlanCompiler.cs")
+            (cwd / "Check.csproj").write_text("""
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>
+""", encoding="utf-8")
+            shutil.copyfile(ROOT / "global.json", cwd / "global.json")
+            (cwd / "Program.cs").write_text(VALIDATOR_HARNESS, encoding="utf-8")
+            result = subprocess.run(["dotnet", "run", "--configuration", "Release"], cwd=cwd,
+                                    capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("validated 7 malformed plans", result.stdout)
+
+
+VALIDATOR_HARNESS = """
+var profile = new ArchitectureProfile("1.0", "modular-monolith-clean-ddd-vslice", "1.0.0",
+    "ModularMonolith", "CleanArchitecture", "DDDTactical", "VerticalSlice", "MinimalApi", "ReactSPA",
+    "EFCorePostgreSQL", ["REST"], ["backend", "database", "frontend", "models", "tests"]);
+var plan = GenerationPlanCompiler.Compile(new(new("receipt_sample"), new string('a', 64)), profile).Plan;
+
+void Reject(string code, GenerationPlan corrupted)
+{
+    try { GenerationPlanCompiler.Validate(corrupted); }
+    catch (PlanValidationException error) when (error.Diagnostic.Code == code && error.Diagnostic.Severity == "Error")
+    { return; }
+    throw new InvalidOperationException("Expected " + code);
+}
+
+Reject("PLAN_PROJECT_CYCLE", plan with { ProjectReferences =
+    [..plan.ProjectReferences, new("Domain", "Application", "ProjectReference")] });
+Reject("PLAN_REFERENCE_DIRECTION", plan with { ProjectReferences =
+    [..plan.ProjectReferences, new("Frontend", "Domain", "ProjectReference")] });
+Reject("PLAN_OUTPUT_OWNERSHIP", plan with { Outputs =
+    [..plan.Outputs, plan.Outputs[0] with { RelativePath = "app.slnx" }] });
+Reject("PLAN_OUTPUT_OWNERSHIP", plan with { Outputs =
+    [..plan.Outputs, plan.Outputs[0] with { RelativePath = "../bad.txt" }] });
+Reject("PLAN_INPUT_REFERENCE", plan with { Steps =
+    [plan.Steps[0] with { InputRefs = [new("Artifact", "reports/runtime-capabilities.json")] }, ..plan.Steps.Skip(1)] });
+Reject("PLAN_STEP_CYCLE", plan with { Steps =
+    [plan.Steps[0] with { DependsOn = ["verify"] }, ..plan.Steps.Skip(1)] });
+Reject("PLAN_COMPILER_TARGET", plan with { CompilerTargets =
+    [plan.CompilerTargets[0] with { WorkingDirectory = "../elsewhere" }, ..plan.CompilerTargets.Skip(1)] });
+Console.WriteLine("validated 7 malformed plans");
+
+internal sealed record BusinessIr(string ProjectId);
+internal sealed record BusinessIrSnapshot(BusinessIr Ir, string Digest);
+"""
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,6 +27,8 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.Property(item => item.ArchitectureProfileSha256).HasColumnName("architecture_profile_sha256").HasMaxLength(64);
         job.Property(item => item.ToolchainSnapshot).HasColumnName("toolchain_snapshot").HasColumnType("text");
         job.Property(item => item.ToolchainSha256).HasColumnName("toolchain_sha256").HasMaxLength(64);
+        job.Property(item => item.GenerationOptionsSnapshot).HasColumnName("generation_options_snapshot").HasColumnType("text");
+        job.Property(item => item.GenerationOptionsSha256).HasColumnName("generation_options_sha256").HasMaxLength(64);
         job.Property(item => item.RequestFingerprint).HasColumnName("request_fingerprint").HasMaxLength(64).IsRequired();
         job.Property(item => item.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         job.Property(item => item.WorkerId).HasColumnName("worker_id").HasMaxLength(200);

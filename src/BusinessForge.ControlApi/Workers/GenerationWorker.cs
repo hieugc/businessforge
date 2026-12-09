@@ -19,6 +19,7 @@ public sealed class PinnedManifestGenerationExecutor(GenerationArtifactStore art
 {
     public async Task<IReadOnlyCollection<GenerationArtifactInput>> GenerateAsync(GenerationJob job, CancellationToken cancellationToken)
     {
+        PinnedGenerationOptions.ValidateForExecution(job, PinnedGenerationOptions.ManifestOnly);
         var content = Encoding.UTF8.GetBytes(job.ManifestSnapshot);
         var artifact = await artifactStore.WriteAsync(
             job.WorkspaceId, job.Id, "manifest", "manifest.json", new MemoryStream(content), cancellationToken);

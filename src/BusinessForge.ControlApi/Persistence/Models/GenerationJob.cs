@@ -15,6 +15,8 @@ public sealed class GenerationJob
     public string? ArchitectureProfileSha256 { get; set; }
     public string? ToolchainSnapshot { get; set; }
     public string? ToolchainSha256 { get; set; }
+    public string? GenerationOptionsSnapshot { get; set; }
+    public string? GenerationOptionsSha256 { get; set; }
     public string RequestFingerprint { get; set; } = string.Empty;
     public ICollection<GenerationArtifact> Artifacts { get; set; } = new List<GenerationArtifact>();
     public string Status { get; set; } = "Pending";
