@@ -966,16 +966,16 @@
       "id": "T-01",
       "phase": "P7",
       "title": "Rule Test Case Designer + simulation",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-07"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Declared numeric simulation report is now exported with starter artifacts. Full test designer, fixture execution and workflow simulation pending. Added fixture-only --workflow-scenario CLI and typed workflow preview. Focused Release tests 3/3 and CLI 2/2; immutable IR checkpoint and expected outcome independent of actual, with unsupported fixture/case states. Non-workflow simulator, Studio UI and persistence remain. Implemented IRuleSimulator with fixture-only --rule-scenario for canonical numeric limits, workflow expected/actual and exact explicit custom fixtures. 6/6 Release and 3/3 CLI pass. No runtime handler/network/DB. Studio and versioned case persistence remain. File acceptance case store implements IAcceptanceCaseStore with injected authorized workspace, exact verified revision + IR digest, immutable retry and conflict behavior. 4/4 focused tests pass; production resolver/API and Studio case designer are still unwired.",
+      "notes": "Verified implementation 28ba15afc6837680c7e34b77a187cad8d5fed962: immutable save/read/run, exact revision IR, independent expected/actual, workspace isolation, explicit re-pin. Converted AssignLead returns LEAD_TERMINAL, changed rule causes mismatch on opt-in re-pin, missing fixture is unsupported. 10 focused Release cases, real Chromium/PostgreSQL and 38 architecture tests pass. See docs/merlin/tasks/T-01.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/T-01.md",
         "entry": "src/BusinessForge.Studio/src/features/testing/ScenarioDesigner.tsx",
-        "entryInSnapshot": false,
+        "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "Given Converted lead, AssignLead → mã từ chối theo rule; sửa implementation không âm thầm đổi expected; thiếu fixture báo unsupported."
       }
