@@ -838,17 +838,17 @@
       "id": "ST-05",
       "phase": "P5",
       "title": "Permissions and revision diff reviewer",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-06",
         "B-08"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Editor-only historical revision reads now scope project and revision by authenticated workspace. Disposable PostgreSQL test passes: current Editor reads original bytes, Viewer 403, foreign workspace and missing revision 404. Permission diff UI, digest-scoped approval and stale approval audit remain. Implemented the declared-grant comparison part of RevisionReview in the Features & rules tab; a new Update grant shows as added, scope changes have distinct labels, malformed/conflicting input fails closed. 3/3 unit and Chromium smoke pass. Effective inherited permissions and digest-guarded approval/audit remain. Scoped Admin approval checks exact current head/digest in a PostgreSQL transaction shared with revision writes; stale/forbidden leaves no receipt; exact replay returns one immutable audit row. Native effective-permission review and approval UI remain pending. Migration tested only in disposable PostgreSQL.",
+      "notes": "Studio declared diff and compiler-resolved inherited grants; exact saved head/digest approval creates one immutable receipt. Verified Chromium through real API/PostgreSQL, nine targeted Release tests including stale 409 and no audit row, ModelGen consumer and 38 architecture tests. No dev database migration applied. Verified implementation 067f67375f389237ceb2791cd0175107e187b6d6. See docs/merlin/tasks/ST-05.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-05.md",
-        "entry": "src/BusinessForge.Studio/src/features/review/PermissionDiff.tsx",
-        "entryInSnapshot": false,
+        "entry": "src/BusinessForge.Studio/src/features/review/StoredRevisionReview.tsx",
+        "entryInSnapshot": true,
         "milestone": "M3 · Rule, execution graph, Studio và kiểm thử",
         "acceptanceCase": "Viewer→Editor thêm write hiển thị đúng ô mới; head đổi giữa lúc xem và duyệt → 409, audit không ghi approved."
       }
@@ -1203,16 +1203,16 @@
       "id": "C-01",
       "phase": "P9",
       "title": "CLI create/import multiple projects",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added explicit reviewed OpenAPI 3 JSON and scalar TypeScript interface preview/import with source hashes and provenance. TypeScript preview plus hash apply and Release ModelGen validation passed; focused CLI/import 22/22. EF discovery has no mapping yet; shared .NET CLI/catalog also remains. Added reviewed EF Core scalar metadata import, including actual nonconventional key, nullability, source/pointer provenance and defensive rejection. 26/26 focused tests passed; preview + SHA apply of real EF Core 10.0.3 export passed ModelGen. Shared catalog and broader EF/TS mapping still open.",
+      "notes": "Typed LocalProjectCatalog and trusted loopback API verified. Custom checkout source hash stays unchanged; duplicate and repeated create produce one manifest; verified 32 scoped tests and real Release Control API smoke. Broader mappings are outside this acceptance. Verified implementation 7ea68489bb53f6ed18d20dae9fe6a366f3bfec65. See docs/merlin/tasks/C-01.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/C-01.md",
-        "entry": "tools/BusinessForge.Cli/ProjectCommands.cs",
-        "entryInSnapshot": false,
+        "entry": "scripts/project_catalog_cli.py",
+        "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
         "acceptanceCase": "Import repo có code custom → source ban đầu hash không đổi; tên trùng báo conflict; lặp create cùng slug không tạo file thứ hai."
       }
@@ -1240,16 +1240,16 @@
       "id": "C-03",
       "phase": "P9",
       "title": "CLI build and test",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "C-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added Release backend build plus npm ci/frontend production build. Test command fails closed when the generated application has no test project; test-profile selection and generated test projects remain open. 2026-12-09: actual required test outcomes from TRX; Release build in paths with spaces; compiler diagnostics and required skipped-suite failures verified; C-01 dependency remains. Allowlisted build/test adapter records real process exit, Blocked/127, TimedOut/124, Cancelled/130 and step receipts; verified 29 targeted tests, process-tree cancellation, actual dotnet Release in spaced path and TRX skip gate. Optional binlog/artifact hashes and C-01 dependency remain.",
+      "notes": "Typed Release build/test adapter verified 39 focused tests and real CLI smoke, compiler nonzero diagnostics, skipped required suite gate, and SDK builds in spaced paths. Genuine optional MSBuild binlog includes verified checksum/size. Verified implementation b4d49af225c748b6b7563033c851dfd506481355. See docs/merlin/tasks/C-03.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/C-03.md",
-        "entry": "tools/BusinessForge.Cli/BuildCommands.cs",
-        "entryInSnapshot": false,
+        "entry": "scripts/build_test_commands.py",
+        "entryInSnapshot": true,
         "milestone": "M2 · UI CRUD chạy với API thật",
         "acceptanceCase": "Compiler fail → CLI exit khác 0 và diagnostic file; suite required skip → gate fail; path có space vẫn build được."
       }
