@@ -61,11 +61,15 @@ def main():
         assert execution["stepOrder"] == self_ids
         assert all(step["implemented"] for step in self_plan["steps"])
         architecture = json.loads((updated / "reports/architecture-report.json").read_text())
-        assert architecture["status"] == "Passed"
+        # Generation without --verify checked layout but did not run Roslyn.
+        assert architecture["structuralStatus"] == "Passed"
+        assert architecture["status"] == "NotRun"
+        assert architecture["semanticAnalysis"]["status"] == "NotRun"
         test_report = json.loads((updated / "reports/test-report.json").read_text())
         assert test_report["status"] == "NotRun" and test_report["executed"] is False
         generation_result = json.loads((updated / "reports/generation-result.json").read_text())
         assert generation_result["status"] == "GeneratedUnverified"
+        assert generation_result["architectureConformance"] == generation_result["releaseBuild"] == "NotRun"
         assert generation_result["productionReady"] is False
         assert architecture["profileId"] == "modular-monolith-clean-ddd-vslice"
         assert len(architecture["planDigest"]) == 64
