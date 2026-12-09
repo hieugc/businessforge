@@ -107,7 +107,7 @@ def compile_details(ir, queries=()):
     return details, skipped
 
 
-def emit_detail_lines(prefix, details, updates=()):
+def emit_detail_lines(prefix, details, updates=(), *, normalized_projections=False):
     lines = []
     for detail in details:
         entity = prefix + detail["entity"]
@@ -130,10 +130,13 @@ def emit_detail_lines(prefix, details, updates=()):
                           f"                query = query.Where(e => {filters});"])
         else:
             lines.append("                return Results.Forbid();")
-        lines.extend(["            }",
-                      f'            var item = await query.Where(e => e.{detail["primaryKey"]} == businessKey)',
-                      "                .Select(e => new { " + ", ".join("e." + f for f in detail["fields"]) + " }).SingleOrDefaultAsync(ct);",
-                      "            if (item is null) return Results.NotFound();"])
+        lines.append("            }")
+        if normalized_projections:
+            lines.append(f'            var item = await {entity}ReadProjection.Project(query.Where(e => e.{detail["primaryKey"]} == businessKey)).SingleOrDefaultAsync(ct);')
+        else:
+            lines.extend([f'            var item = await query.Where(e => e.{detail["primaryKey"]} == businessKey)',
+                          "                .Select(e => new { " + ", ".join("e." + f for f in detail["fields"]) + " }).SingleOrDefaultAsync(ct);"])
+        lines.append("            if (item is null) return Results.NotFound();")
         if update:
             from validated_update import tag_values
             lines.append(f"            http.Response.Headers.ETag = RecordTag({tag_values(update, 'item')});")
@@ -176,10 +179,10 @@ def emit_resource_capabilities(queries):
     return lines
 
 
-def emit_query_endpoints(ir, queries, details=(), creates=(), updates=()):
+def emit_query_endpoints(ir, queries, details=(), creates=(), updates=(), deletes=(), *, normalized_projections=False):
     if queries and any(item["path"].rstrip("/").lower() == RESOURCE_CAPABILITIES_PATH or
                        item["operationId"].lower() == RESOURCE_CAPABILITIES_OPERATION
-                       for item in (*queries, *details, *creates, *updates)):
+                       for item in (*queries, *details, *creates, *updates, *deletes)):
         raise ValueError("Business scope uses the reserved resource capabilities route or operation ID")
     prefix = identifier(ir["projectId"])
     prefix = prefix[0].upper() + prefix[1:]
@@ -188,6 +191,8 @@ def emit_query_endpoints(ir, queries, details=(), creates=(), updates=()):
         "using BusinessForge.Generated.Models;", "using BusinessForge.Generated.Persistence;",
         "namespace App.Web;", "internal static class BusinessQueryEndpoints", "{",
         "    internal static void MapBusinessQueries(this WebApplication app, Guid workspaceId)", "    {"]
+    if normalized_projections:
+        lines.insert(1, "using App.Application.Projections;")
     lines.extend(emit_resource_capabilities(queries))
     for q in queries:
         entity = prefix + q["entity"]
@@ -213,12 +218,16 @@ def emit_query_endpoints(ir, queries, details=(), creates=(), updates=()):
         create = next((item for item in creates if item["path"] == q["path"]), None)
         capability = ", canCreate = " + " || ".join(
             f"user.IsInRole({literal(role)})" for role in create["workspaceRoles"]) if create else ""
-        lines.extend(["            }","            var total = await query.LongCountAsync(ct);",
-            f'            var items = await query.OrderBy(e => e.{q["primaryKey"]}).Skip((pageNumber - 1) * size).Take(size)',
-            "                .Select(e => new { " + ", ".join("e." + f for f in q["fields"]) + " }).ToListAsync(ct);",
-            "            return Results.Ok(new { items, total, page = pageNumber, pageSize = size" + capability + " });",
-            f'        }}).WithName({literal(q["operationId"])}).RequireAuthorization();'])
-    lines.extend(emit_detail_lines(prefix, details, updates))
+        lines.extend(["            }", "            var total = await query.LongCountAsync(ct);"])
+        page_slice = f'query.OrderBy(e => e.{q["primaryKey"]}).Skip((pageNumber - 1) * size).Take(size)'
+        if normalized_projections:
+            lines.append(f"            var items = await {entity}ReadProjection.Project({page_slice}).ToListAsync(ct);")
+        else:
+            lines.extend([f"            var items = await {page_slice}",
+                          "                .Select(e => new { " + ", ".join("e." + f for f in q["fields"]) + " }).ToListAsync(ct);"])
+        lines.extend(["            return Results.Ok(new { items, total, page = pageNumber, pageSize = size" + capability + " });",
+                      f'        }}).WithName({literal(q["operationId"])}).RequireAuthorization();'])
+    lines.extend(emit_detail_lines(prefix, details, updates, normalized_projections=normalized_projections))
     if creates:
         from validated_creation import emit_create_lines, emit_create_requests
         lines[1:1] = ["using System.Text.Json;", "using System.Text.Json.Serialization;", "using App.Application.Validation;"]
@@ -226,6 +235,9 @@ def emit_query_endpoints(ir, queries, details=(), creates=(), updates=()):
         if updates:
             from validated_update import emit_update_lines
             lines.extend(emit_update_lines(ir, updates))
+        if deletes:
+            from validated_deletion import emit_delete_lines
+            lines.extend(emit_delete_lines(ir, deletes))
         lines.append("    }")
         if updates:
             lines.extend([

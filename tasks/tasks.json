@@ -445,13 +445,13 @@
       "id": "BE-01",
       "phase": "P3",
       "title": "Clean Architecture project scaffolding",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-01",
         "F-07"
       ],
       "acceptance": "Reuse pinned CleanArchitecture MIT structure/template. Before generation, replace current upstream AutoMapper >=15 and MediatR >=13 dependencies (commercial/RPL path) with Mapster and direct DI handlers, or record explicit license approval. Preserve existing custom code and generated ownership boundaries.",
-      "notes": "Independent .NET starter scaffold from GenerationPlan using official SDK classlib/web templates; script scripts/generate_application.py, commit ac344cf5dff5ad1a06ea664368e2ffb60e63f335 and follow-up 10d38901782cb9ba01ff036dafbdf4671b8c631f. Chosen to avoid excluded AutoMapper/MediatR dependencies in upstream template. Does not claim full CleanArchitecture template parity; optional Release build and path guards unverified. 2026-12-09: official CleanArchitecture 10.8.0 preflight verified isolated repeat layout and actual package graph; blocked upstream restore due AutoMapper 16.1.1 and MediatR 14.1.0 RPL-1.5 under project policy. Verified SDK starter remains separately available. Normalizing upstream while preserving requirements remains open.",
+      "notes": "Opt-in pinned Clean Architecture 10.8.0 core normalized against GenerationPlan. No AutoMapper/MediatR, direct DI contracts, Mapster 10.0.14 typed read projections. Two independent CRM runs matched project bytes, locked restore, 27 NuGet and 69 npm package licenses, backend/frontend Release, health and existing-root preservation verified. SDK starter is unchanged.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-01.md",
         "entry": "scripts/new-generated-app.sh",

@@ -8,7 +8,7 @@ from generation_artifacts import safe_path, write
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=()):
+def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(), deletes=()):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
@@ -39,6 +39,8 @@ def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(
     from validated_creation import add_create_openapi
     from validated_update import add_update_openapi
     spec = add_update_openapi(add_create_openapi(emit_openapi_spec(ir, queries, details), ir, creates), ir, updates)
+    from validated_deletion import add_delete_openapi
+    add_delete_openapi(spec, deletes)
     write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
     write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates, updates))
     templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"

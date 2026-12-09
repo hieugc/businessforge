@@ -73,10 +73,10 @@ Console.WriteLine("PASS: generated detail/PUT auth and validation; exactly one c
 """
 
 
-def verify(source, probe_code=UPDATE_PROBE):
+def verify(source, probe_code=UPDATE_PROBE, *, expect_delete=False):
     contract = json.loads((source / "reports/openapi.json").read_text())
     detail = contract["paths"]["/api/templates/{templateId}"]
-    assert {"get", "put"} == set(detail)
+    assert ({"get", "put", "delete"} if expect_delete else {"get", "put"}) == set(detail)
     assert "ETag" in detail["get"]["responses"]["200"]["headers"]
     assert any(p["name"] == "If-Match" and p["required"] for p in detail["put"]["parameters"])
     program = "using System.Net.Http.Json;\n" + PROGRAM.replace(

@@ -100,6 +100,12 @@ Assert(log.Changed.Count == 0 && log.Checks.Count == 0, "Invalid registrations r
 await using var good = Build(services => services.AddVerifyOwnershipInvariant<ActiveOwner>().AddVerifyOwnershipInvariant<AllowedOwner>());
 await using var scope = good.CreateAsyncScope();
 var registry = scope.ServiceProvider.GetRequiredService<IBusinessActionHandlerRegistry>();
+good.DemandVerifyOwnershipHandler();
+await RejectAsync<InvalidOperationException>(() =>
+{
+    good.DemandAssignLeadHandler();
+    return Task.CompletedTask;
+});
 Assert(scope.ServiceProvider.GetService<IVerifyOwnershipHandler>() is null, "Raw handler is registered as a public bypass");
 var action = registry.GetRequired<VerifyOwnershipRequest, CrmLead>(feature);
 await RejectAsync<BusinessActionValidationException>(

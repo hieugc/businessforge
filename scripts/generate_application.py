@@ -70,7 +70,8 @@ def stage_seed_fixture(manifest, directory, seed_fixture=None):
         shutil.copyfile(seed_fixture, target)
 
 
-def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, seed_fixture=None):
+def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
+             seed_fixture=None, normalized_cleanarchitecture=False):
     from runtime_generation import (
         compile_queries, compile_details, emit_query_endpoints, emit_program,
         compile_actions, emit_action_contracts, emit_action_registration,
@@ -130,6 +131,14 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
         write(stage, "global.json", sdk_config)
 
         state = {}
+        scaffold_evidence = None
+        prepared_projects = {}
+        if normalized_cleanarchitecture:
+            from scaffold_core_projection import project_files, upstream_projects
+            verify = True
+            pin, upstream = upstream_projects()
+            prepared_projects, receipt = project_files(plan, upstream)
+            scaffold_evidence = {"origin": "normalized-cleanarchitecture", "template": pin, "projects": receipt}
 
         def scaffold_adapter(context):
             solution = create_solution_file(stage)
@@ -142,17 +151,22 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                 name = project_plan["namespaceRoot"]
                 # The SDK Web template otherwise writes randomly selected local ports.
                 template_args = ["--exclude-launch-settings"] if template == "web" else []
-                run("dotnet", "new", template, "--name", name, "--framework", "net10.0",
-                    "--no-restore", "--output", project, *template_args, cwd=stage, workspace=stage)
                 csproj = project / (name + ".csproj")
+                if prepared_projects:
+                    relative = csproj.relative_to(stage).as_posix()
+                    write(stage, relative, prepared_projects[relative])
+                else:
+                    run("dotnet", "new", template, "--name", name, "--framework", "net10.0",
+                        "--no-restore", "--output", project, *template_args, cwd=stage, workspace=stage)
                 projects[project_plan["projectId"]] = csproj
                 run("dotnet", "sln", solution, "add", csproj, cwd=stage, workspace=stage)
                 starter = project / "Class1.cs"
                 if starter.is_file():
                     starter.unlink()
-            for reference in plan["projectReferences"]:
-                run("dotnet", "add", projects[reference["fromProject"]], "reference",
-                    projects[reference["toProject"]], cwd=stage, workspace=stage)
+            if not prepared_projects:
+                for reference in plan["projectReferences"]:
+                    run("dotnet", "add", projects[reference["fromProject"]], "reference",
+                        projects[reference["toProject"]], cwd=stage, workspace=stage)
             state["projects"] = projects
             return {"solution": "App.slnx", "projects": sorted(projects)}
 
@@ -240,13 +254,24 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
             creates = compile_creates(ir, queries, details)
             from validated_update import compile_updates
             updates = compile_updates(ir, queries, details, creates)
+            from validated_deletion import compile_deletes
+            deletes = compile_deletes(ir, queries, details, creates, updates)
             detail_ids = {detail["featureId"] for detail in details + detail_skipped}
-            supported_ids = detail_ids | {item["featureId"] for item in [*creates, *updates]}
+            supported_ids = detail_ids | {item["featureId"] for item in [*creates, *updates, *deletes]}
             skipped = [feature for feature in skipped if feature["featureId"] not in supported_ids] + detail_skipped
             if queries or details:
                 add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
+            mapping_source = ""
+            if scaffold_evidence:
+                from scaffold_mapster import MAPSTER_VERSION, emit_projection
+                mapping_source = emit_projection(ir, queries, details)
+                if mapping_source:
+                    add_package(projects["Application"], "Mapster", MAPSTER_VERSION)
+                    write(stage, "src/App.Application/Projections/NormalizedReadProjection.g.cs", mapping_source)
+                    scaffold_evidence["readDtoMapper"] = {"name": "Mapster", "version": MAPSTER_VERSION}
             write(stage, "src/App.Web/BusinessQueryEndpoints.g.cs",
-                  emit_query_endpoints(ir, queries, details, creates, updates))
+                  emit_query_endpoints(ir, queries, details, creates, updates, deletes,
+                                       normalized_projections=bool(mapping_source)))
             write(stage, "src/App.Web/Program.cs",
                   emit_program(project_id, bool(queries or details), bool(actions)))
             write(stage, "reports/runtime-capabilities.json", json.dumps({
@@ -262,6 +287,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                    if ef_preview.get("workflowStores") else {}),
                 **({"creates": creates} if creates else {}),
                 **({"updates": updates} if updates else {}),
+                **({"deletes": deletes} if deletes else {}),
                 "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates),
                 "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]
             }, indent=2) + "\n")
@@ -269,11 +295,12 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
             state["details"] = details
             state["creates"] = creates
             state["updates"] = updates
+            state["deletes"] = deletes
             return {"queryCount": len(queries), "detailCount": len(details), "actionCount": len(actions)}
 
         def frontend_adapter(context):
             frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
-            frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"], state["updates"])
+            frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"], state["updates"], state["deletes"])
             return {"frontendRoot": frontend_root}
 
         def inspection_adapter(context):
@@ -292,7 +319,6 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                 "profileVersion": plan["profileVersion"],
                 "toolchainDigest": plan["toolchainDigest"]
             })
-            write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")
             if architecture["status"] != "Passed":
                 raise ValueError("Architecture conformance failed: " + str(architecture["diagnostics"]))
 
@@ -300,10 +326,26 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                   "\n\nIndependent .NET/React source. Not a production application. Explicitly granted collection and detail query endpoints are emitted when supported. "
                   "Only explicitly generated routes are supported. Production migrations and remaining business actions are not enabled. Query deployments require a dedicated database, ConnectionStrings__Application, Auth__Authority (HTTPS), Auth__Audience and Auth__WorkspaceId. Use a trusted issuer with role, sub and workspace_id claims. Never share the database across workspaces. See reports/runtime-capabilities.json.\n")
             if verify:
-                run("dotnet", "build", "App.slnx", "--configuration", "Release", cwd=stage, workspace=stage)
+                args = ["dotnet", "build", "App.slnx", "--configuration", "Release"]
+                if scaffold_evidence:
+                    from scaffold_release_checks import audit_licenses, audit_npm_licenses, smoke_health
+                    run("dotnet", "restore", "App.slnx", "--use-lock-file", cwd=stage, workspace=stage)
+                    run("dotnet", "restore", "App.slnx", "--locked-mode", cwd=stage, workspace=stage)
+                    scaffold_evidence.update(lockedRestore="Passed", nugetPackagesAudited=len(audit_licenses(stage)))
+                    args.append("--no-restore")
+                run(*args, cwd=stage, workspace=stage)
                 frontend_path = safe_path(stage, frontend_root)
-                run("npm", "ci", cwd=frontend_path, workspace=stage)
+                if scaffold_evidence:
+                    run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", cwd=frontend_path, workspace=stage)
+                    scaffold_evidence["npmPackagesAudited"] = audit_npm_licenses(frontend_path)
+                    run("npm", "rebuild", "esbuild", cwd=frontend_path, workspace=stage)
+                else:
+                    run("npm", "ci", cwd=frontend_path, workspace=stage)
                 run("npm", "run", "build", cwd=frontend_path, workspace=stage)
+                if scaffold_evidence:
+                    smoke_health(stage)
+                    scaffold_evidence.update(backendRelease="Passed", frontendRelease="Passed", health="Passed")
+                    architecture["scaffold"] = scaffold_evidence
                 write(stage, "reports/release-build.json", json.dumps({
                     "configuration": "Release", "backend": "passed", "frontend": "passed", "scope": "starter"
                 }, indent=2) + "\n")
@@ -314,6 +356,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *, 
                         path = project.parent / name
                         if path.is_dir():
                             shutil.rmtree(path)
+            write(stage, "reports/architecture-report.json", json.dumps(architecture, indent=2) + "\n")
             # No generated test project exists yet; report this gap explicitly instead of claiming tests passed.
             write(stage, "reports/test-report.json", json.dumps({
                 "status": "NotRun",
@@ -372,11 +415,13 @@ def main():
     parser.add_argument("--verify", action="store_true", help="Build the generated starter locally")
     parser.add_argument("--profile", type=Path, default=PROFILE, help="Exact versioned architecture profile snapshot")
     parser.add_argument("--previous-source", type=Path, help="Trusted previous starter; carry developer-owned C# Custom directories into fresh output")
+    parser.add_argument("--normalized-cleanarchitecture", action="store_true",
+                        help="Use the pinned, dependency-normalized Clean Architecture core; requires verification")
     parser.add_argument("--seed-fixture", type=Path, help="Optional project fixture JSON for demo and test data")
     args = parser.parse_args()
     try:
         print(generate(args.manifest.resolve(), args.output.absolute(), args.verify, args.previous_source, args.profile,
-                       seed_fixture=args.seed_fixture))
+                       seed_fixture=args.seed_fixture, normalized_cleanarchitecture=args.normalized_cleanarchitecture))
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.stdout + error.stderr) from error
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 usage() {
-  echo "Usage: bash scripts/new-generated-app.sh PROJECT [--preflight|--businessforge-starter]"
+  echo "Usage: bash scripts/new-generated-app.sh PROJECT [--preflight|--businessforge-starter|--normalized-cleanarchitecture]"
 }
 if [[ "${1:-}" == --help ]]; then usage; exit 0; fi
 if [[ $# -lt 1 || $# -gt 2 ]]; then usage >&2; exit 2; fi
@@ -18,6 +18,11 @@ cd "$ROOT"
 case "$mode" in
   --preflight)
     exec python3 scripts/scaffold_preflight.py
+    ;;
+  --normalized-cleanarchitecture)
+    source scripts/quality/node22.sh
+    bf_select_node22
+    exec python3 scripts/generate_application.py "$manifest" --output "$target" --normalized-cleanarchitecture
     ;;
   --businessforge-starter)
     # This is the separate SDK starter and not upstream CleanArchitecture source.
