@@ -11,6 +11,26 @@
       "id": "BF-STYLE-01",
       "kind": "fullstack",
       "directory": "docs/specs/BF-STYLE-01"
+    },
+    {
+      "id": "BF-FACTORY-CRM",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-FACTORY-CRM"
+    },
+    {
+      "id": "BF-FACTORY-HRM",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-FACTORY-HRM"
+    },
+    {
+      "id": "BF-FACTORY-INVENTORY",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-FACTORY-INVENTORY"
+    },
+    {
+      "id": "BF-THEME-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-THEME-01"
     }
   ],
   "tools": {

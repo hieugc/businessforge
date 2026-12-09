@@ -78,6 +78,16 @@ browser readiness is not inferred from a manifest or a UI screenshot.
   internal Git integration contracts; use its own schema. See
   [Git/CLI feature contracts](../contracts/git-cli.md).
 
+## UI maintainability and presentation scope
+
+Studio should retain feature ownership, explicit UI contracts and reusable
+accessible components. An independently built starter should be able to
+consume a versioned presentation snapshot without Studio runtime. One
+canonical semantic source, stable component roles and separate browser
+acceptance are user-facing quality requirements, not a mandate to install
+a UI library or rearrange all files. See the [reference and migration review](../specs/studio-reference-review.md)
+and [draft token spec](../specs/BF-THEME-01/README.md).
+
 ## Reference material, not dependencies by default
 
 The [dependency policy](../../config/dependencies/dependency-policy.json), central version

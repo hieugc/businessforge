@@ -102,7 +102,7 @@
   "activeEntryPoints": [
     "src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj",
     "src/BusinessForge.Studio/package.json",
-    "src/BusinessForge.Studio/src/app/main.tsx",
+    "src/BusinessForge.Studio/src/app/bootstrap/main.tsx",
     "src/BusinessForge.ControlApi/Program.cs",
     "src/BusinessForge.Engine/Program.cs"
   ],

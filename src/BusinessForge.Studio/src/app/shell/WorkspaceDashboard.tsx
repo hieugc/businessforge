@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Project, Session } from '../shared/api/session-api';
-import { GenerationExplorer } from '../features/generation/GenerationExplorer';
-import { FactoryViewsInventory } from '../features/factory-views/FactoryViewsInventory';
-import { TemplateCatalogPanel } from '../features/template-catalog/TemplateCatalogPanel';
-import { ProjectWorkbench } from '../features/business-definition/ProjectWorkbench';
-import { UserGuideWorkbench } from '../features/guide/UserGuideWorkbench';
-import { describeRepositoryBinding } from '../features/projects/project-catalog';
-import { useProjectCatalog } from '../features/projects/useProjectCatalog';
-import { ProjectCreateForm } from '../features/projects/ProjectCreateForm';
-import { ProjectCatalogView } from '../features/projects/ProjectCatalogView';
+import type { Project, Session } from '../../shared/api/session-api';
+import { GenerationExplorer } from '../../features/generation/GenerationExplorer';
+import { FactoryViewsInventory } from '../../features/factory-views/FactoryViewsInventory';
+import { TemplateCatalogPanel } from '../../features/template-catalog/TemplateCatalogPanel';
+import { ProjectWorkbench } from '../../features/business-definition/ProjectWorkbench';
+import { UserGuideWorkbench } from '../../features/guide/UserGuideWorkbench';
+import { describeRepositoryBinding } from '../../features/projects/project-catalog';
+import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
+import { ProjectCreateForm } from '../../features/projects/ProjectCreateForm';
+import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 
 export function WorkspaceDashboard({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const { projects, loading, error, reload } = useProjectCatalog(session, onSignOut);

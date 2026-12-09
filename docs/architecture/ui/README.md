@@ -14,6 +14,7 @@
 | [08 Component contracts](08-component-contracts.md) | Shared primitives, interfaces and feature owners |
 | [09 Accessibility and responsive](09-accessibility-responsive.md) · [10 Quality gates](10-ui-quality-gates.md) | Verification matrix, fixtures and evidence |
 | [11 Implementation handoff](11-implementation-handoff.md) | Dependency order, traceability and review gates |
+| [Reference audit and migration](../../specs/studio-reference-review.md) | Ownership, dependency evidence, future-only migration plan |
 
 [Business baseline](../business-baseline.md), [Engine blueprint](../engine-blueprint.md), [Studio contracts](../../contracts/frontend-studio.md) and [Visualization](../platform/visualization.md) retain ownership of business and API behavior. Capture task-specific details using the existing [frontend specification template](../../../config/agent-pipeline/templates/frontend-spec.md). [ADR 0004](../../../architecture/adr/0004-ui-design-system-boundaries.md) is proposed, not accepted.
 

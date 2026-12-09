@@ -1,7 +1,7 @@
 import {useCallback,useState} from 'react';
 import type {Session} from '../shared/api/session-api';
 import {SignIn} from '../features/auth/SignIn';
-import {WorkspaceDashboard} from './WorkspaceDashboard';
+import {WorkspaceDashboard} from './shell/WorkspaceDashboard';
 export function App() {
   // Keep bearer in memory only; refresh requires a fresh login.
   const [session, setSession] = useState<Session | null>(null);

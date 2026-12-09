@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const tokensPath = path.resolve(__dirname, '../../src/shared/styles/tokens.css');
+const tokensPath = path.resolve(__dirname, '../../src/shared/design-system/tokens.css');
 
 test('tokens.css defines required DS-01 v1 light baseline variables', () => {
   const css = fs.readFileSync(tokensPath, 'utf8');
