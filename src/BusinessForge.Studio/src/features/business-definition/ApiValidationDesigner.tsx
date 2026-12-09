@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ContractDiagnostic} from '../../shared/contracts/generated-frontend';
 import type {RevisionValidationResult} from '../../shared/contracts/studio-authoring';
-import {commitProjectRevision, type ProjectManifest, type Session} from '../../shared/session-api';
+import {commitProjectRevision, type ProjectManifest, type Session} from '../../shared/api/session-api';
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import type {ManifestDraft} from '../entity-designer/model-draft';
 import {

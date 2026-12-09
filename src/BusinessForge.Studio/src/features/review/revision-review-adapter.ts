@@ -1,4 +1,4 @@
-import {approveProjectRevision} from '../../shared/session-api';
+import {approveProjectRevision} from '../../shared/api/session-api';
 import type {RevisionReview} from '../../shared/contracts/studio-authoring';
 import {compareDeclaredPermissions} from './permission-diff';
 

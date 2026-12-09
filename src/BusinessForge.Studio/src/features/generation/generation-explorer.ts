@@ -1,5 +1,5 @@
 import type {ArtifactPreview, GenerationExplorerGateway, GenerationJobView, OpenArtifactRequest} from '../../shared/contracts/studio-authoring';
-import type {ArtifactRef, GenerationJob, Session} from '../../shared/session-api';
+import type {ArtifactRef, GenerationJob, Session} from '../../shared/api/session-api';
 
 export const MAX_INLINE_PREVIEW_BYTES = 2 * 1024 * 1024;
 const TERMINAL_STATUSES = new Set(['completed', 'succeeded', 'failed', 'cancelled', 'timedout', 'blocked']);

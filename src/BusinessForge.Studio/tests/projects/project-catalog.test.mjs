@@ -5,8 +5,8 @@ import {
   describeRepositoryBinding,
   loadRepositoryBinding,
   saveRepositoryBinding,
-} from '../src/features/projects/project-catalog.ts';
-import {ApiError} from '../src/shared/session-api.ts';
+} from '../../src/features/projects/project-catalog.ts';
+import {ApiError} from '../../src/shared/api/session-api.ts';
 
 function deferred() {
   let resolve, reject;

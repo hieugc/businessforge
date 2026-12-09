@@ -3,7 +3,7 @@
 ## Boundary declaration
 | ID | Interface/type | Namespace/module | Owning layer | Source file | EXISTING/NEW/PROPOSED |
 | --- | --- | --- | --- | --- | --- |
-| UIX04-IF01 | `Session`, `Project`, `ProjectDraft` | Studio shared session transport | UI boundary | `src/BusinessForge.Studio/src/shared/session-api.ts` | EXISTING |
+| UIX04-IF01 | `Session`, `Project`, `ProjectDraft` | Studio shared session transport | UI boundary | `src/BusinessForge.Studio/src/shared/api/session-api.ts` | EXISTING |
 | UIX04-IF02 | `ProjectCatalogController` | Studio projects feature | UI state | `src/BusinessForge.Studio/src/features/projects/project-catalog.ts` | EXISTING |
 | UIX04-IF03 | `CreateProjectRequest`, `ProjectSummary` | `BusinessForge.Application.Features.Projects` | Application contracts | `src/BusinessForge.Application/Features/Projects/ProjectContracts.cs` | EXISTING |
 | UIX04-IF04 | `SignIn` and `WorkspaceDashboard` props | Studio app | UI composition | `src/BusinessForge.Studio/src/app/` | EXISTING; no new public signature |

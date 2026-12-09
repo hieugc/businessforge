@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
 import { useApp, useHostStyles } from '@modelcontextprotocol/ext-apps/react';
-
-type Descriptor = {
-  project: { workspace_id: string; project_id: string };
-  manifest_sha256: string;
-  entity_count: number;
-  task_ids: string[];
-};
+import { parseDescriptor, type Descriptor } from './descriptor-guard';
 
 export function FactoryApp() {
   const [descriptor, setDescriptor] = useState<Descriptor | null>(null);
@@ -19,10 +13,13 @@ export function FactoryApp() {
     onAppCreated: (created) => {
       created.ontoolinput = () => setStatus('Running factory tool…');
       created.ontoolresult = (result) => {
-        const data = result.structuredContent as Descriptor | undefined;
-        if (data?.project) {
+        const data = parseDescriptor(result.structuredContent);
+        if (data) {
           setDescriptor(data);
           setStatus(`Loaded ${data.project.project_id}`);
+        } else {
+          setDescriptor(null);
+          setStatus('Rejected unknown structured tool result.');
         }
       };
     },

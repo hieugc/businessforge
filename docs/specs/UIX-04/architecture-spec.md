@@ -2,7 +2,7 @@
 
 ## Placement and verification
 - Shared implementation standard: [code style](../../guides/code-style.md).
-- Owning source folder / feature, allowed file set: proposed paths for reviewed implementation are `src/BusinessForge.Studio/src/app/{App,SignIn,WorkspaceDashboard}.tsx`, `src/BusinessForge.Studio/src/app/style.css` and scoped Studio tests only. For this draft only docs may change. Shared primitives/tokens belong to prerequisite UIX-02/03, not a duplicate local implementation.
+- Owning source folder / feature, allowed file set: proposed paths for reviewed implementation are `src/BusinessForge.Studio/src/app/{App,WorkspaceDashboard}.tsx`, `src/BusinessForge.Studio/src/features/auth/SignIn.tsx`, `src/BusinessForge.Studio/src/app/style.css` and scoped Studio tests only. For this draft only docs may change. Shared primitives/tokens belong to prerequisite UIX-02/03, not a duplicate local implementation.
 - Relevant automatic gate and task-specific proof: `scripts/quality/frontend-lint.sh`, Studio build, and UIX04 acceptance in [test spec](test-spec.md).
 
 ## Actual project graph
@@ -31,7 +31,7 @@ This is the relevant existing slice, not the whole solution graph; [blueprint](.
 | Path/pattern | Generated / Handwritten / Custom | Owner | Generator | Edit policy | Preservation test |
 | --- | --- | --- | --- | --- | --- |
 | `src/BusinessForge.Studio/src/app/` | Handwritten | Studio app | None | Approved visual slice only | Existing behavior and session tests |
-| `src/BusinessForge.Studio/src/shared/session-api.ts` | Handwritten | Shared transport | None | Reuse; no copy/new endpoint | Current contract tests |
+| `src/BusinessForge.Studio/src/shared/api/session-api.ts` | Handwritten | Shared transport | None | Reuse; no copy/new endpoint | Current contract tests |
 | `src/BusinessForge.Studio/src/generated/` | Generated | ModelGen | Existing emitter | No manual edits | Staged diff excludes path |
 | Workspace state | Runtime/custom | Authorized workspace | None | Test with ephemeral fixtures; no real account changes | Snapshots by workspace |
 

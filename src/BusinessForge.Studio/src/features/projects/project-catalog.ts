@@ -1,6 +1,6 @@
 import type {ContractDiagnostic, ContractResult} from '../../shared/contracts/generated-frontend';
 import type {ProjectCatalogState, RepositoryBinding, Versioned} from '../../shared/contracts/studio-authoring';
-import type {Project, ProjectDraft, Session} from '../../shared/session-api';
+import type {Project, ProjectDraft, Session} from '../../shared/api/session-api';
 
 export interface ProjectCatalogSnapshot {
   readonly workspaceId: string | null;

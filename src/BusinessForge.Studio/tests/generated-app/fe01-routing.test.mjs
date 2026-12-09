@@ -7,7 +7,7 @@ import {
   parseInternalFragment,
   sanitizeReturnRoute,
   savePendingReturnRoute,
-} from '../../BusinessForge.ModelGen/templates/frontend/resource-routing.ts';
+} from '../../../BusinessForge.ModelGen/templates/frontend/resource-routing.ts';
 
 const resources = [
   {

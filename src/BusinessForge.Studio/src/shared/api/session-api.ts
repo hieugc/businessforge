@@ -1,5 +1,5 @@
-import type {CaseDraft,CaseRun,SavedCase} from './contracts/acceptance-cases';
-import type {ApprovalReceipt,ApprovalRequest,StoredPermissionReview} from './contracts/studio-authoring';
+import type {CaseDraft,CaseRun,SavedCase} from '../contracts/acceptance-cases';
+import type {ApprovalReceipt,ApprovalRequest,StoredPermissionReview} from '../contracts/studio-authoring';
 
 export type Project = { id: string; name: string; description: string; entityCount: number; file: string };
 export type Session = { token: string; userId: string; workspaceId: string; role: string };

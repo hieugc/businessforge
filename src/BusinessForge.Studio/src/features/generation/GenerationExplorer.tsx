@@ -1,7 +1,7 @@
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ApiError,artifactDownload,getArtifactJson,getGenerationJob} from '../../shared/session-api';
-import type {ArtifactRef,GenerationJob,Session} from '../../shared/session-api';
+import {ApiError,artifactDownload,getArtifactJson,getGenerationJob} from '../../shared/api/session-api';
+import type {ArtifactRef,GenerationJob,Session} from '../../shared/api/session-api';
 import {
   createGenerationExplorerGateway,
   isTextArtifactPath,

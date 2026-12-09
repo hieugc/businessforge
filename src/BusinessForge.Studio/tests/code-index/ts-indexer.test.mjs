@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {indexTypeScript, mapResource} from '../../../tools/BusinessForge.TypeScriptIndex/index.ts';
+import {indexTypeScript, mapResource} from '../../../../tools/BusinessForge.TypeScriptIndex/index.ts';
 
 const revision = {
   projectId: 'crm',

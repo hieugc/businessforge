@@ -7,9 +7,9 @@ import {
   buildOperationPreview,
   createApiValidationDesigner,
   validateSamplePayload,
-} from '../src/features/business-definition/api-validation-designer.ts';
+} from '../../src/features/business-definition/api-validation-designer.ts';
 
-const crmModel = JSON.parse(readFileSync(new URL('../../../business/projects/crm.json', import.meta.url), 'utf8'));
+const crmModel = JSON.parse(readFileSync(new URL('../../../../business/projects/crm.json', import.meta.url), 'utf8'));
 
 test('ST-04 buildOperationPreview projects path and body inputs plus validation error schemas', () => {
   const result = buildOperationPreview(crmModel, 'CRM.LEADS.ASSIGN');

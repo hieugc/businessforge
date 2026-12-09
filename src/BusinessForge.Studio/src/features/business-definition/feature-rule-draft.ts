@@ -1,4 +1,4 @@
-import type {commitProjectRevision} from '../../shared/session-api';
+import type {commitProjectRevision} from '../../shared/api/session-api';
 import type {ContractDiagnostic, ContractResult} from '../../shared/contracts/generated-frontend';
 import type {FeatureRuleEditor, RuleDraft, RuleEdit, RuleSelection} from '../../shared/contracts/studio-authoring';
 import type {Entity, Field, ManifestDraft} from '../entity-designer/model-draft';

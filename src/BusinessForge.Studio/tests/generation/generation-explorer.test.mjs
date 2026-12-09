@@ -6,7 +6,7 @@ import {
   MAX_INLINE_PREVIEW_BYTES,
   parseBuildTestReport,
   StaleArtifactError,
-} from '../src/features/generation/generation-explorer.ts';
+} from '../../src/features/generation/generation-explorer.ts';
 
 const session = {token: 'tok-1', userId: 'u1', workspaceId: 'ws-1', role: 'Viewer'};
 const job1 = '11111111-1111-4111-8111-111111111111';

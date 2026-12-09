@@ -6,13 +6,13 @@ import {
   createApiTransport,
   createOpenApiClientGenerator,
   parseProblemResponse,
-} from '../../BusinessForge.ModelGen/templates/frontend/openapi-client-gen.ts';
+} from '../../../BusinessForge.ModelGen/templates/frontend/openapi-client-gen.ts';
 import {
   encodeWritablePayload,
   mapMutationOutcome,
-} from '../../BusinessForge.ModelGen/templates/frontend/resource-screen-model.ts';
-import {createPermissionActions} from '../../BusinessForge.ModelGen/templates/frontend/permission-actions-model.ts';
-import {createFrontendExtensionPolicy} from '../../BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts';
+} from '../../../BusinessForge.ModelGen/templates/frontend/resource-screen-model.ts';
+import {createPermissionActions} from '../../../BusinessForge.ModelGen/templates/frontend/permission-actions-model.ts';
+import {createFrontendExtensionPolicy} from '../../../BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts';
 
 function sha256(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex');

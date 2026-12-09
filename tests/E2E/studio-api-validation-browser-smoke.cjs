@@ -9,7 +9,7 @@ async function verifyStudioApiValidation(page) {
   };
   page.on('request',inspect);
   try {
-    await page.getByRole('button',{name:'JSON source',exact:true}).click();
+    await page.getByRole('tab',{name:'JSON source',exact:true}).click();
     const json=page.getByRole('textbox',{name:'Canonical Business Definition',exact:true});
     const original=await json.inputValue();
     const changed=JSON.parse(original);
@@ -17,7 +17,7 @@ async function verifyStudioApiValidation(page) {
     await json.fill(JSON.stringify(changed,null,2));
 
     async function validateDraft(expectedHttp) {
-      await page.getByRole('button',{name:'Features & rules',exact:true}).click();
+      await page.getByRole('tab',{name:'Features & rules',exact:true}).click();
       const designer=page.getByRole('region',{name:'API & validation designer',exact:true});
       const response=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===revisions+'/validate');
       await designer.getByRole('button',{name:'Validate contract',exact:true}).click();
@@ -33,14 +33,14 @@ async function verifyStudioApiValidation(page) {
     await accepted.designer.getByText('Validation status: accepted',{exact:true}).waitFor();
     const headers={authorization:accepted.actual.request().headers().authorization};
     assert.equal((await page.request.get(new URL(revisions+'/head',page.url()).href,{headers})).status(),204);
-    await page.getByRole('button',{name:'JSON source',exact:true}).click();
+    await page.getByRole('tab',{name:'JSON source',exact:true}).click();
     changed.entities[0].fields[0].type='NoSuchType';
     await json.fill(JSON.stringify(changed,null,2));
     const rejected=await validateDraft(422);
     await rejected.designer.getByRole('alert').filter({hasText:'NoSuchType'}).waitFor();
     assert.equal((await page.request.get(new URL(revisions+'/head',page.url()).href,{headers})).status(),204);
     assert.equal(commits,0);
-    await page.getByRole('button',{name:'JSON source',exact:true}).click();
+    await page.getByRole('tab',{name:'JSON source',exact:true}).click();
     assert.match(await json.inputValue(),/NoSuchType/);
     await json.fill(original);
   } finally {page.off('request',inspect);}

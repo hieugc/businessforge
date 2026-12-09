@@ -9,10 +9,10 @@ import {
   buildRuleDraft,
   createFeatureRuleEditor,
   featureRuleEditor,
-} from '../src/features/business-definition/feature-rule-draft.ts';
+} from '../../src/features/business-definition/feature-rule-draft.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const crmFixturePath = path.resolve(__dirname, '../../../business/projects/crm.json');
+const crmFixturePath = path.resolve(__dirname, '../../../../business/projects/crm.json');
 const loadCrmManifest = () => JSON.parse(fs.readFileSync(crmFixturePath, 'utf8'));
 
 function createSampleManifest() {

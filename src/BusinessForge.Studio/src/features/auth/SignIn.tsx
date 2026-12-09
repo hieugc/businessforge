@@ -1,8 +1,8 @@
-import {StatusMessage} from '../shared/ui/StatusMessage';
+import {StatusMessage} from '../../shared/ui/StatusMessage';
 import {useEffect,useRef,useState} from 'react';
 import type {FormEvent} from 'react';
-import {ApiError,login} from '../shared/session-api';
-import type {Session} from '../shared/session-api';
+import {ApiError,login} from '../../shared/api/session-api';
+import type {Session} from '../../shared/api/session-api';
 export function SignIn({ onLogin }: { onLogin: (session: Session) => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -30,10 +30,10 @@ export function SignIn({ onLogin }: { onLogin: (session: Session) => void }) {
   }
   return <section className="panel login-panel">
     <h1>Đăng nhập</h1><p>Truy cập project thuộc workspace được cấp quyền.</p>
-    <form onSubmit={submit}>
+    <form onSubmit={submit} aria-busy={busy}>
       <label>Tên đăng nhập<input autoComplete="username" required value={username} onChange={e => setUsername(e.target.value)} /></label>
       <label>Mật khẩu<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
-      <button disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
+      <button type="submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
     </form>
     <StatusMessage kind="error" message={error} />
   </section>;

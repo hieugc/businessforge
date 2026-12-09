@@ -23,7 +23,7 @@ const {serveFixture} = require('./generated-frontend-fixture.cjs');
         if (new URL(response.url()).pathname.startsWith('/api/')) diagnostics.push(response.status()+' '+new URL(response.url()).pathname);
       });
       page.on('requestfailed', request => diagnostics.push(request.url()+': '+request.failure()?.errorText));
-      await page.route('**/api/**', async route => {
+      await page.route((url) => url.pathname.startsWith('/api/'), async route => {
         const url = new URL(route.request().url());
         if (url.origin !== new URL(base).origin) return route.abort();
         if (url.pathname === '/api/_businessforge/resource-capabilities') {

@@ -102,10 +102,10 @@ generator and generated projections are support projects, not extra layers.
 | `BusinessForge.Application` | `Features/{Projects,Generation,Execution,Workflows,Catalog}`: use-case contracts; `Abstractions`: shared ports. Put feature-specific contracts next to the feature. | Domain |
 | `BusinessForge.Infrastructure` | `Persistence/{Projects,Outbox,Testing}`, `Git`, `Templates`, `ProcessExecution`, `Execution`, `Validation`: adapters, storage and external effects. | Application, ModelGen (compiler adapters and typed external-call contracts) |
 | `BusinessForge.ControlApi` | `Endpoints`, `Contracts`, `Composition`: HTTP/wiring; `Auth`: host auth; `Workers`: jobs. `Persistence`, `GitHub`, `Generated` also contain host-coupled implementation. | Domain, Application, Infrastructure, Engine, GeneratedModels |
-| `BusinessForge.ModelGen` | `Cli`, `Parsing`, `Validation`, `Binding`, `IR`, `Compilation`: manifest-to-IR/plan; `Emitters`, `Output`: compiler outputs; `Execution`: graph/simulation; `templates`: versioned render inputs. `Program.cs` is only an entrypoint. | None |
+| `BusinessForge.ModelGen` | `Cli`, `Parsing`, `Validation`, `Binding`, `IR`, `Compilation`: manifest-to-IR/plan; `Emitters`, `Output`: compiler outputs; `Execution`: graph/simulation; `templates`: versioned render inputs (including standalone `frontend/tokens.css`). `Program.cs` is only an entrypoint. | None |
 | `BusinessForge.Engine` | `Cli`, `Registry`: local commands; `Generation`: start, stage, emit and verify standalone source; `Quality`: verification scope; `Mcp`: adapter using the same Engine. Do not reimplement schema binding here. | ModelGen |
 | `BusinessForge.GeneratedModels` | `Generated`: C#, EF contexts and catalog projections. Edit canonical inputs, not these files by hand. | None |
-| `BusinessForge.Studio` | `src/app`: composition; `src/features`: vertical slices; `src/shared`: session client, reusable contracts/UI; `src/generated`: generated models; `tests`: Studio verification. | HTTP through the Control API; no .NET project reference |
+| `BusinessForge.Studio` | `src/app`: shell, session and workspace composition; `src/features/auth`: Sign In; other `src/features`: feature state and views; `src/shared/styles`: tokens; `src/shared/ui`: reusable components; `src/shared/api`: HTTP client; `src/shared/contracts`: typed boundaries; `src/generated`: compiler-owned output; `tests/<feature>`: Node verification. | HTTP through Control API; no .NET project reference |
 
 Shared application ports belong in Application; business invariants belong in
 Domain or the canonical manifest. Prefer existing Infrastructure adapters for
@@ -135,7 +135,7 @@ commands live under bootstrap, generation, quality or operations.
 Shared repository resolution lives in `scripts/lib/`. Domain rules
 and test selection remain in their .NET owners.
 
-[Proposed UI architecture and design system](ui/README.md) extends this blueprint for the three separate presentation surfaces; it does not replace the runtime or generator contracts.
+[Studio layout and UI design](ui/README.md) distinguish the current local Studio layout from proposed design-system rollout, generated UI and MCP work. They do not replace the runtime or generator contracts.
 
 ## 5. First supported architecture profile
 

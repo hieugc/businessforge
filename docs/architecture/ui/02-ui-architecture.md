@@ -89,6 +89,91 @@ flowchart LR
     M -. allowlisted tool bridge .-> C[MCP adapter]
 ~~~
 
+## D. Maintainability patterns for Studio (proposed extension)
+
+Extend [ADR 0003](../../../architecture/adr/0003-studio-feature-boundaries.md);
+do not replace it with a new framework or copy the .NET layers into React.
+The public boundary remains the existing Control API. Screens keep their
+URLs, roles, stable IDs and business rules. These patterns are for the Studio
+control plane, not conventions to impose on generated apps or MCP hosts.
+
+| Pattern | What it owns | Existing example and next split |
+| --- | --- | --- |
+| Composition root | Mount, session lifetime and screen composition | `app/App.tsx` owns the in-memory session. Keep it thin; do not move workbench state into a global store. |
+| Container / Presenter | A container maps feature state and actions; a presenter receives props, renders and emits user intent | `WorkspaceDashboard` currently mixes composition with list rendering. When changing Projects, extract a feature-owned catalog presenter; keep `ProjectCreateForm` if present rather than making a second form. |
+| Feature controller hook | Coordinates reads, effects, messages and cancellation; exposes a screen-facing view model | Reuse `useProjectCatalog` and `useProjectDraft`. Extract reducer state only where transitions (history, busy, conflict) warrant it; keep network effects outside the reducer. |
+| Command + pure model functions | Typed edits and transition rules; receives values, returns a new value or a diagnostic | `applyModelEdit` already owns draft transformations. Graphs remain projections of the parsed definition, not a second editable model. |
+| Port / Adapter | The feature owns the contract; the adapter delegates to typed HTTP transport | Keep `ProjectRevisionGateway` and its injected implementation. Do not create another DTO, generic Repository, event bus or DI framework. |
+| Composition + semantic tokens | Reusable visual primitives, no network or permissions | `shared/ui` owns tokens, labels, focus and primitives. Feature owns forms and business permission display. A primitive may have local presentation state, not workspace or draft persistence. |
+
+~~~mermaid
+flowchart LR
+  Shell["App / session"] --> Container["Workbench container"]
+  Container --> Hook["useProjectDraft"]
+  Container --> View["Workbench presenter"]
+  View --> UI["shared/ui + tokens"]
+  Hook --> Model["Pure draft commands / guards"]
+  Hook --> Port["ProjectRevisionGateway"]
+  Port --> Adapter["Typed session-api adapter"]
+  Adapter --> API["Control API: authoritative rules"]
+~~~
+
+### Studio layout: shell, standards, and feature ownership
+
+| Location | Owner and responsibility |
+| --- | --- |
+| `app/` | Mount, session lifetime, global CSS and cross-feature composition. |
+| `features/auth/` | Sign In interaction and form state. Other screens stay with their owning feature; the workspace dashboard composes them. |
+| `shared/styles/` | Canonical Studio CSS tokens, typography and theme values; load once in the shell. |
+| `shared/ui/` | Primitives, composites and feedback that implement the design system; no HTTP imports. |
+| `shared/api/` and `shared/contracts/` | Common transport and typed boundaries; a feature's business adapter stays with that feature. |
+| `generated/` | Compiler-owned output only. |
+| `features/<feature>/assets/` or `shared/assets/` | Add only for assets with a real consumer; don't mix uploads or generated output with handwritten assets. |
+
+State stays with its owner; there is no new global Infrastructure/State store.
+Load the same existing token stylesheet before app CSS. This move does not
+approve new themes, routes, a package, or a styling framework.
+
+### Example: one Workbench change without moving the whole tree
+
+Names marked proposed below are optional additions within the existing
+`features/business-definition/` folder. No empty layer folders, barrel
+exports, or sweeping renames. Start with one screen and preserve imports
+that already obey the dependency policy.
+
+| File / symbol | Responsibility | Test boundary |
+| --- | --- | --- |
+| `ProjectWorkbench.tsx` (existing) | Container: select tab, compose existing panels, wire save/generate/leave intent | Browser: dirty Back cancels or leaves only on explicit discard. |
+| `WorkbenchView.tsx` (proposed, only if the container remains dense) | Render visible state and callbacks; no HTTP, token or policy calculation | Component/browser: selected tab has focus and an associated panel. |
+| `useProjectDraft.ts` (existing) | Own the loaded revision, draft, undo/redo, busy/conflict and mutations. Cancel stale effects on workspace/actor/project change. | Hook/adapter fixture: stale reply cannot replace the next project's state; conflict preserves draft. |
+| `workbench-state.ts` (proposed) | Pure event transitions only if needed; never store duplicate derived flags. | Table-driven tests: cancel, discard, invalid draft, save pending, and conflict. |
+| `project-revision-gateway.ts` (existing) | Keep `load`, `commit` and `enqueue` signatures; use a fake at the test boundary | Adapter/contract test: existing typed inputs, cancellation, revision/digest and idempotency key remain intact. |
+
+### Invariants and migration order
+
+- One owner per state: App owns session; catalog owns project-query state;
+  Workbench owns project revision and draft; visual components own only visual
+  controls. Derive `canGenerate` and dirty indicators instead of storing copies.
+  UI permissions are affordances; Control API still authorizes every mutation.
+- Cancel stale reads and ignore late results for another scope. Save and
+  generate are explicit commands; never auto-retry a write after an ambiguous
+  response. Keep the existing conflict/reload flow.
+- Preserve `app → features → shared`. Feature-to-feature dependencies require
+  a reviewed edge in [scaffold policy](../../../architecture/rules/scaffold.json);
+  no new imports in the opposite direction. Keep pure modules and presenters
+  off the transport; current ESLint verifies architectural edges, not every
+  within-feature presenter rule. Add a negative fixture before claiming the
+  stronger rule is enforced.
+- First protect dirty Back/Reload and fix tab focus in the existing Workbench
+  slice ([UIX-05](11-implementation-handoff.md)); then extract presentation from
+  Projects when [UIX-04](../../specs/UIX-04/README.md) is in scope. Change tokens
+  or integrate a styling library separately, not during a behavior refactor.
+- Acceptance: run the relevant Workbench/Projects tests, `frontend-lint.sh`,
+  and TypeScript. Then run a focused real-browser fixture covering
+  Cancel → keep draft, Discard → leave, keyboard tab traversal, and viewer
+  restrictions. Unit tests alone are not browser acceptance. No new package,
+  router, endpoint or migration is needed for this design.
+
 ## Diagram detail: from component boundaries to publication
 
 ### Runtime containers and network boundaries

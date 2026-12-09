@@ -1,0 +1,55 @@
+:root {
+  /* Theme: businessforge-light v1.0.0 */
+  --bf-color-bg: #f5f7fb;
+  --bf-color-surface: #ffffff;
+  --bf-color-text: #162239;
+  --bf-color-text-muted: #56657b;
+  --bf-color-border: #dfe5ee;
+  --bf-color-control-border: #6b7c94;
+  --bf-color-primary: #3157a7;
+  --bf-color-primary-hover: #244b9a;
+  --bf-color-on-primary: #ffffff;
+  --bf-color-selected: #eaf1ff;
+  --bf-color-error: #b42318;
+  --bf-color-success: #067647;
+  --bf-color-warning: #8f4b00;
+  --bf-color-focus: #3157a7;
+  --bf-color-disabled-text: #56657b;
+  --bf-color-disabled-bg: #eef2f7;
+
+  --bf-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --bf-font-mono: ui-monospace, SFMono-Regular, monospace;
+
+  --bf-type-xs: 12px;
+  --bf-type-sm: 14px;
+  --bf-type-body: 16px;
+  --bf-type-title: 20px;
+  --bf-type-heading: 28px;
+  --bf-type-display: 36px;
+
+  --bf-space-1: 4px;
+  --bf-space-2: 8px;
+  --bf-space-3: 12px;
+  --bf-space-4: 16px;
+  --bf-space-5: 20px;
+  --bf-space-6: 24px;
+  --bf-space-8: 32px;
+  --bf-space-10: 40px;
+  --bf-space-12: 48px;
+
+  --bf-radius-sm: 6px;
+  --bf-radius-md: 8px;
+  --bf-radius-lg: 12px;
+  --bf-radius-pill: 999px;
+
+  --bf-shadow-1: 0 4px 12px rgb(21 41 68 / 8%);
+  --bf-shadow-2: 0 8px 24px rgb(21 41 68 / 14%);
+
+  --bf-z-sticky: 10;
+  --bf-z-overlay: 30;
+  --bf-z-dialog: 40;
+  --bf-z-feedback: 50;
+
+  --bf-motion-fast: 120ms ease-out;
+  --bf-motion-normal: 180ms ease-out;
+}

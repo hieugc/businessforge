@@ -10,6 +10,7 @@ has a canonical path.
 | Run the local demo | `scripts/run-demo.sh` |
 | Generate a starter from a business manifest | `scripts/run-feature.sh` |
 | Verify the workspace | `scripts/verify.sh` |
+| Test all or selected Studio feature groups | `scripts/quality/studio-tests.sh` |
 | Coordinate agent tasks and quality receipts | `scripts/bf-pipeline.sh` |
 
 | Directory | Specialized scripts |

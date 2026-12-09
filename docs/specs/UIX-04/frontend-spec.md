@@ -2,7 +2,7 @@
 
 ## 1. Screen and route
 - BusinessForge Studio; ST-UI-001 Sign In and ST-UI-002 Projects. Current SPA entry is `/` with selection driven by in-memory state, not two new routes.
-- Owners: `src/BusinessForge.Studio/src/app/SignIn.tsx` and `WorkspaceDashboard.tsx`. Reuse `App`, `StatusMessage` and `useProjectCatalog`. Workbench is navigation target only.
+- Owners: `src/BusinessForge.Studio/src/features/auth/SignIn.tsx` and `WorkspaceDashboard.tsx`. Reuse `App`, `StatusMessage` and `useProjectCatalog`. Workbench is navigation target only.
 - Evidence baseline: `9eb1393`. Existing flow is wired; typography, layout and accessibility improvements are proposed, not implemented here.
 - Layout: [L1/L2](../../architecture/ui/05-studio-screen-specifications.md). At 1440px Sign In card centered, max 440px, padding 24px, gap 16px under 64px shell. At 390px use 16px outer gutter and full-width 44px submit. Projects shows 3/2/1 columns at 1200+/768–1199/<768, gaps 16px, cards min 168px and padding 20px. Use [tokens](../../architecture/ui/03-design-system.md). Proposed screenshot IDs UIX04-V01/02 at 1440×900 and 390×844.
 
@@ -96,4 +96,11 @@ Capture console/network errors and approved screenshot diffs; do not capture tok
 | StatusMessage | shared/ui | Reuse | Reusable announcement point | Existing shared UI |
 
 ## 11. Non-goals and unresolved questions
-No UI changes in this draft, router, storage, new controls library, additional Guide changes or API changes. Reviewer must approve copy/locale, palette/layout and fixture evidence before implementation.
+No UI implementation in this draft; no router, storage, Guide/3D or API changes.
+
+### Modern style pilot (proposed, not approved)
+- Keep React/Vite, the existing API and hooks, and one semantic token source. Map the existing color, font, spacing, radius, and focus tokens into Tailwind CSS v4 using the Vite bridge. Do not introduce a global reset into the legacy views during the pilot.
+- Reuse `StatusMessage`; evaluate only the shadcn/ui Button, Input, Label and Card source as shared components for Sign In first. Keep the Projects screen, shared shell and Guide/3D unchanged until file ownership is clear and the pilot is reviewed.
+- Test with keyboard and visible focus, validation/error announcement, and busy state; compare 390×844 and 1440×900. Require frozen pnpm install, targeted Studio lint/build, and existing login/scoping checks. Verify no style spill into existing authenticated views.
+- Review the dependency and lockfile diff first. If a native install script is blocked, expose it as a separate policy decision; do not enable all lifecycle scripts.
+- Reviewer to confirm pilot scope, token mapping, package/license evidence, and visual acceptance before editing production UI.

@@ -26,7 +26,7 @@
 - Command/receipt: pending. Capture browser report, redacted screenshot/network, and project-file equality assertions. Never weaken an assertion merely to pass.
 
 ## Regression and independence
-- `node --test --experimental-strip-types src/BusinessForge.Studio/tests/session-api.test.mjs src/BusinessForge.Studio/tests/project-catalog.test.mjs`.
+- `node --test --experimental-strip-types src/BusinessForge.Studio/tests/auth/session-api.test.mjs src/BusinessForge.Studio/tests/projects/project-catalog.test.mjs`.
 - `dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --filter 'FullyQualifiedName~LoginEndpointTests|FullyQualifiedName~ProjectRegistryWorkspaceScopeTests' -nodeReuse:false`.
 - `bash scripts/quality/frontend-lint.sh` and `pnpm --dir src/BusinessForge.Studio run build`, plus focused Browser/E2E, not a fresh agent-written mock claiming persistence.
 - Deterministic regeneration: not applicable; generated files must remain unchanged. Never point tests at actual workspace credentials/data.

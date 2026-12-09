@@ -1,4 +1,4 @@
-import type {ProjectManifest} from '../../shared/session-api';
+import type {ProjectManifest} from '../../shared/api/session-api';
 
 const PREVIEW_CHARACTERS = 12000;
 function preview(value:string) {

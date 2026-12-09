@@ -1,13 +1,23 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {computeReverseImpact, loadPinnedSourceSpan} from '../src/features/graph/impact-analysis.ts';
-import {reconcileSelection, renderSequence} from '../src/features/graph/graph-views.ts';
-import {projectManifestToGraph} from '../src/features/graph/manifest-to-graph.ts';
+import {computeReverseImpact, loadPinnedSourceSpan} from '../../src/features/graph/impact-analysis.ts';
+import {reconcileSelection, renderSequence} from '../../src/features/graph/graph-views.ts';
+import {projectManifestToGraph} from '../../src/features/graph/manifest-to-graph.ts';
 
-const crmModel = JSON.parse(readFileSync(new URL('../../../business/projects/crm.json', import.meta.url), 'utf8'));
-const hrmModel = JSON.parse(readFileSync(new URL('../../../business/projects/hrm.json', import.meta.url), 'utf8'));
-const inventoryModel = JSON.parse(readFileSync(new URL('../../../business/projects/inventory.json', import.meta.url), 'utf8'));
+const crmModel = JSON.parse(readFileSync(new URL('../../../../business/projects/crm.json', import.meta.url), 'utf8'));
+const hrmModel = JSON.parse(readFileSync(new URL('../../../../business/projects/hrm.json', import.meta.url), 'utf8'));
+const inventoryModel = JSON.parse(readFileSync(new URL('../../../../business/projects/inventory.json', import.meta.url), 'utf8'));
+
+// Canonical CRM uses workspace membership, not an HRM request. Synthetic
+// declared steps keep graph integration/call projection covered independently.
+function crmGraphFixture() {
+  const model = structuredClone(crmModel);
+  const assign = model.features.find((feature) => feature.id === 'CRM.LEADS.ASSIGN');
+  assert.ok(assign, 'fixture must have an AssignLead feature');
+  assign.steps.push('external-api:HRM', 'call-feature:EnsureLeadAssignable');
+  return model;
+}
 
 const rev = {
   projectId: 'crm',
@@ -71,8 +81,8 @@ test('V-05 openPinnedSourceSpan rejects path traversal and reports missing pinne
   assert.match(missingSha.reason ?? '', /Reindex required/i);
 });
 
-test('V-04/V-05 projectManifestToGraph projects Lead-Contact one-to-many ERD and AssignLead steps from crm.json', () => {
-  const graph = projectManifestToGraph(crmModel, rev);
+test('V-04/V-05 projectManifestToGraph projects ERD and explicitly declared call/integration edges', () => {
+  const graph = projectManifestToGraph(crmGraphFixture(), rev);
   assert.equal(graph.partial, true);
   assert.ok(graph.nodes.some((n) => n.stableId === 'CRM.LEADS.ASSIGN' && n.kind === 'Feature'));
   assert.ok(graph.edges.some((e) => e.cardinality === 'one-to-many' && e.fromId.endsWith('Lead') && e.toId.endsWith('Contact')));
@@ -118,7 +128,7 @@ test('V-04/V-05 projectManifestToGraph projects hrm.json and inventory.json enti
 });
 
 test('V-04 renderSequence projects CRM.LEADS.ASSIGN interactions and reconcileSelection retains selection across tabs', () => {
-  const graph = projectManifestToGraph(crmModel, rev);
+  const graph = projectManifestToGraph(crmGraphFixture(), rev);
   const seq = renderSequence('CRM.LEADS.ASSIGN', graph);
   assert.equal(seq.errorCode, undefined);
   assert.match(seq.mermaidText ?? '', /validates \(declared\)/);
@@ -155,4 +165,11 @@ test('V-04 renderSequence projects CRM.LEADS.ASSIGN interactions and reconcileSe
   assert.deepEqual(twoHopSeq.evidenceKinds, ['declared', 'static']);
   const staticLines = (twoHopSeq.mermaidText ?? '').split('\n').filter((line) => line.includes('validates (static)'));
   assert.equal(staticLines.length, 1);
+});
+
+test('canonical CRM does not project an undeclared AssignLead HRM call', () => {
+  const graph = projectManifestToGraph(crmModel, rev);
+  const sequence = renderSequence('CRM.LEADS.ASSIGN', graph);
+  assert.equal(sequence.errorCode, undefined);
+  assert.doesNotMatch(sequence.mermaidText ?? '', /external-api:HRM/);
 });

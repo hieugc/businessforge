@@ -25,10 +25,6 @@ dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.
 dotnet msbuild BusinessForge.Build.proj -t:FullBuild -p:Configuration=Release
 bash scripts/generation/factory-views.sh --check
 bash scripts/generation/generate-template-catalog.sh --check
-node --experimental-strip-types --test \
-  src/BusinessForge.Studio/tests/session-api.test.mjs \
-  src/BusinessForge.Studio/tests/generation-api.test.mjs \
-  src/BusinessForge.Studio/tests/model-draft.test.mjs \
-  src/BusinessForge.Studio/tests/permission-diff.test.mjs \
-  src/BusinessForge.Studio/tests/feature-rule-draft.test.mjs \
-  src/BusinessForge.Studio/tests/api-validation-designer.test.mjs
+bash scripts/quality/studio-tests.sh all
+node --experimental-strip-types --test tools/BusinessForge.Mcp/app/descriptor-guard.test.mjs
+pnpm --dir src/BusinessForge.Studio run guide:check

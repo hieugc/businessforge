@@ -35,7 +35,7 @@ async function main(){
     }
     const a=await openEditor(),b=await openEditor();
     await verifyStudioApiValidation(a);
-    await a.getByRole('button',{name:'JSON source',exact:true}).click();
+    await a.getByRole('tab',{name:'JSON source',exact:true}).click();
     const json=a.getByRole('textbox',{name:'Canonical Business Definition',exact:true});
     const valid=await json.inputValue();
     const invalid=JSON.parse(valid);
@@ -48,7 +48,7 @@ async function main(){
     await a.getByRole('alert').filter({hasText:'NoSuchType'}).waitFor();
     assert.match(await json.inputValue(),/NoSuchType/);
     await json.fill(valid);
-    await a.getByRole('button',{name:'Data model',exact:true}).click();
+    await a.getByRole('tab',{name:'Data model',exact:true}).click();
     const drafts=[{page:a,name:'BuyerName'},{page:b,name:'CustomerName'}];
     for(const {page,name} of drafts){
       await page.getByRole('button',{name:'Đổi tên Lead.Name',exact:true}).click();
@@ -82,7 +82,7 @@ async function main(){
     const reader=await openEditor();
     await reader.getByRole('button',{name:'Đổi tên Lead.'+winner.name,exact:true}).waitFor();
     assert.equal(await reader.getByRole('button',{name:'Đổi tên Lead.'+loser.name,exact:true}).count(),0);
-    await reader.getByRole('button',{name:'Features & rules',exact:true}).click();
+    await reader.getByRole('tab',{name:'Features & rules',exact:true}).click();
     const review=reader.getByRole('region',{name:'Quyền hiệu lực của revision',exact:true});
     await review.getByRole('button',{name:'Tải quyền hiệu lực',exact:true}).click();
     const approve=review.getByRole('button',{name:'Duyệt đúng revision này',exact:true});
@@ -92,7 +92,7 @@ async function main(){
     assert.equal((await approval).status(),200);
     await review.getByText('Đã duyệt revision '+stored.id,{exact:true}).waitFor();
     assert.equal(await approve.isDisabled(),true);
-    await reader.getByRole('button',{name:'Rule tests',exact:true}).click();
+    await reader.getByRole('tab',{name:'Rule tests',exact:true}).click();
     const designer=reader.getByRole('region',{name:'Rule test cases',exact:true});
     await designer.getByLabel('Mã test case').fill('converted-assignment-browser');
     const saveCase=designer.getByRole('button',{name:'Lưu test case',exact:true});

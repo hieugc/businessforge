@@ -2,7 +2,7 @@
 
 > Historical implementation notes below may refer to retired Python tools. Use the current [CLI reference](../guides/cli.md) and check source before running older examples.
 
-Frontend trong starter React/Vite (`FE`) khác Studio điều khiển (`ST`). **Hiện có** là chữ ký hoặc hành vi trong source; **Đề xuất** chỉ là interface để triển khai, không phải endpoint hoặc package đã có. `ManifestV1` bên dưới là alias tài liệu cho [schema nguồn](../../business/schema/project-manifest-v1.schema.json); không tạo DTO thứ hai. Với Studio, dùng lại các kiểu `Session`, `Project`, `ProjectManifest`, `ProjectRevision`, `GenerationJob` và `ArtifactRef` từ [session-api.ts](../../src/BusinessForge.Studio/src/shared/session-api.ts). Request mạng nhận `AbortSignal`; không cập nhật UI bằng response của phiên/workspace đã đổi. Quyền ghi luôn do server kiểm tra.
+Frontend trong starter React/Vite (`FE`) khác Studio điều khiển (`ST`). **Hiện có** là chữ ký hoặc hành vi trong source; **Đề xuất** chỉ là interface để triển khai, không phải endpoint hoặc package đã có. `ManifestV1` bên dưới là alias tài liệu cho [schema nguồn](../../business/schema/project-manifest-v1.schema.json); không tạo DTO thứ hai. Với Studio, dùng lại các kiểu `Session`, `Project`, `ProjectManifest`, `ProjectRevision`, `GenerationJob` và `ArtifactRef` từ [session-api.ts](../../src/BusinessForge.Studio/src/shared/api/session-api.ts). Request mạng nhận `AbortSignal`; không cập nhật UI bằng response của phiên/workspace đã đổi. Quyền ghi luôn do server kiểm tra.
 
 ## FE-01
 
@@ -46,7 +46,7 @@ Frontend trong starter React/Vite (`FE`) khác Studio điều khiển (`ST`). **
 
 ## ST-01
 
-[Studio session API](../../src/BusinessForge.Studio/src/shared/session-api.ts) · [Project endpoints](../../src/BusinessForge.ControlApi/Endpoints/ProjectEndpoints.cs) · [Settings contract](../../src/BusinessForge.Application/Features/Projects/ProjectContracts.cs).
+[Studio session API](../../src/BusinessForge.Studio/src/shared/api/session-api.ts) · [Project endpoints](../../src/BusinessForge.ControlApi/Endpoints/ProjectEndpoints.cs) · [Settings contract](../../src/BusinessForge.Application/Features/Projects/ProjectContracts.cs).
 
 - **Hiện có:** `login(username, password, signal?, fetcher?): Promise<Session>`, `listProjects(token, signal?, fetcher?): Promise<Project[]>`, `createProject(token, draft, signal?, fetcher?): Promise<Project>`. Settings `GET/PUT /api/projects/{projectId}/settings` dùng `ProjectSettings`; settings này chưa chứa repository binding hoặc CAS.
 - **Đề xuất:** `useProjectCatalog(session: Session, signal?: AbortSignal): ProjectCatalogState` gồm projects, loading, lỗi, reload; `loadRepositoryBinding(projectId: string, signal): Promise<Versioned<RepositoryBinding> | null>`; `saveRepositoryBinding(projectId: string, binding: RepositoryBinding, expectedVersion: string, signal): Promise<Versioned<RepositoryBinding>>`. Binding tái dùng contract Git của G-02; không lưu token trong project settings.

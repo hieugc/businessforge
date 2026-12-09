@@ -81,6 +81,18 @@ task, instead of loading the full registry. Use the existing claim and
 review process before implementation. If the queue is empty, check
 [the UI handoff](../architecture/ui/11-implementation-handoff.md) when relevant.
 
+## One scope decision, not one per stage
+
+For an implementation request, reuse the genuine approval for the exact
+task/phase and go from `ready` through typed contract, RED/GREEN, focused
+checks, validation and handoff without asking permission at each step.
+If approval is missing, prepare the named scope and ask once for that
+scope or batch. An approved dependency or policy decision is not asked
+again unless it changes. When the user requests specs only, finish the
+specs; don't ask to approve implementation or turn other proposals into
+tasks. Stop only for a concrete blocker or an unapproved scope change.
+Commit/push only when authorized and follow existing release checks.
+
 ## Gate 1: before editing production source
 
 1. Record the task ID, baseline, owner, business authority and seams. Create a

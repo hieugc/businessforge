@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {ApiError,loadStoredPermissionReview} from '../../shared/session-api';
-import type {Session} from '../../shared/session-api';
+import {ApiError,loadStoredPermissionReview} from '../../shared/api/session-api';
+import type {Session} from '../../shared/api/session-api';
 import type {ApprovalReceipt,EffectiveScope,StoredPermissionReview} from '../../shared/contracts/studio-authoring';
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import {revisionReviewAdapter} from './revision-review-adapter';

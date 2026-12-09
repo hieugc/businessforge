@@ -1,7 +1,7 @@
 import type {
   artifactDownload, commitProjectRevision, createProject, getArtifactJson, getGenerationJob, listProjects,
   ArtifactRef, GenerationJob, Project, ProjectManifest, Session,
-} from '../session-api';
+} from '../api/session-api';
 import type {ContractDiagnostic, ContractResult, GrantAction, StructuredValue} from './generated-frontend';
 
 // Tasks: ST-01

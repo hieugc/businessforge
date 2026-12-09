@@ -27,6 +27,10 @@ const examples = [
   ['inline import type', 'shared/ui/sample.ts', 'type A = import("../../app/App").A;', ['shared']],
   ['TypeScript require declaration', 'shared/ui/sample.ts', 'import A = require("../../app/App");', ['shared']],
   ['CommonJS require', 'shared/ui/sample.ts', 'const A = require("../../app/App");', ['shared']],
+  ['entity presenter cannot import the grouped API', 'features/entity-designer/sample.ts', 'import "../../shared/api/session-api.ts";', ['transport']],
+  ['shared UI cannot import the grouped API', 'shared/ui/sample.ts', 'import "../api/session-api";', ['transport']],
+  ['shared UI can import tokens', 'shared/ui/sample.ts', 'import "../styles/tokens.css";', []],
+  ['feature gateway can use shared transport', 'features/business-definition/sample.ts', 'import "../../shared/api/session-api";', []],
   ['presenter cannot import API', 'features/entity-designer/sample.ts', 'import "../../shared/session-api.ts";', ['transport']],
 ];
 

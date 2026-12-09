@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyModelEdit,dependentEntity,editField,parseDraft} from '../src/features/entity-designer/model-draft.ts';
+import {applyModelEdit,dependentEntity,editField,parseDraft} from '../../src/features/entity-designer/model-draft.ts';
 
 const manifest = () => ({
   schemaVersion:'1.0',project:'crm',

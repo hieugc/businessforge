@@ -26,7 +26,7 @@ export const studioBoundaries = {
       shared: 'Shared Studio code must not import app or feature modules.',
       app: 'A Studio feature must not import the app shell.',
       edge: 'Cross-feature import {{from}} → {{to}} is not allowed by architecture/rules/scaffold.json.',
-      transport: 'Entity Designer uses typed draft callbacks, not the session transport.',
+      transport: 'Studio presenters use typed props and callbacks, not HTTP transport.',
       dynamic: 'Use an explicit module path so Studio architecture can verify this dependency.',
     },
   },
@@ -45,7 +45,13 @@ export const studioBoundaries = {
       const to = owner(resolve(dirname(filename), specifier.split(/[?#]/, 1)[0]));
       if (!to) return;
 
-      if (from[0] === 'shared' && ['app', 'features'].includes(to[0])) {
+      const transport = to[0] === 'shared' &&
+        (to[1] === 'api' || to[1] === 'session-api' || /^session-api\.[cm]?[jt]sx?$/.test(to[1] ?? ''));
+      const presenter = (from[0] === 'shared' && from[1] === 'ui')
+        || (from[0] === 'features' && from[1] === 'entity-designer');
+      if (transport && presenter) {
+        context.report({ node, messageId: 'transport' });
+      } else if (from[0] === 'shared' && ['app', 'features'].includes(to[0])) {
         context.report({ node, messageId: 'shared' });
       } else if (from[0] === 'features') {
         if (to[0] === 'app') {
@@ -53,9 +59,6 @@ export const studioBoundaries = {
         } else if (to[0] === 'features' && from[1] !== to[1] &&
           !(Object.hasOwn(approvedEdges, from[1]) && approvedEdges[from[1]].includes(to[1]))) {
           context.report({ node, messageId: 'edge', data: { from: from[1], to: to[1] } });
-        } else if (from[1] === 'entity-designer' && to[0] === 'shared' &&
-          (to[1] === 'session-api' || /^session-api\.[cm]?[jt]sx?$/.test(to[1] ?? ''))) {
-          context.report({ node, messageId: 'transport' });
         }
       }
     }

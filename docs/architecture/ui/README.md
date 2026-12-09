@@ -1,11 +1,11 @@
 # BusinessForge UI specification
 
-**Status: proposed for review.** This package describes the observed source and defines the target. It does not implement UI or change business, API, data or generation contracts.
+**Status: current Studio layout plus proposed design targets.** Read [Studio layout](02-ui-architecture.md#studio-layout-shell-standards-and-feature-ownership) for the local feature-first layout and [current-state audit](01-current-state-audit.md) for evidence boundaries. Unapproved theme rollout, generated frontend and MCP plans remain proposals. No business, API, data or generation contract changed here.
 
 | Start here | Purpose |
 | --- | --- |
 | [01 Current-state audit](01-current-state-audit.md) | What is wired, partial, prototype or not available |
-| [02 UI architecture](02-ui-architecture.md) | Project boundaries, call paths and diagrams |
+| [02 UI architecture](02-ui-architecture.md) | Project boundaries, call paths, and [Studio maintainability patterns](02-ui-architecture.md#d-maintainability-patterns-for-studio-proposed-extension) |
 | [03 Design system](03-design-system.md) | Canonical token values and per-surface ownership |
 | [04 Studio information architecture](04-studio-information-architecture.md) | Navigation, screen inventory and permissions |
 | [UIX-04 filled pipeline spec](../../specs/UIX-04/README.md) | Seven real templates filled for Sign In/Projects; DRAFT for review |

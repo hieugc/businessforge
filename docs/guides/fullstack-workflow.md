@@ -15,7 +15,7 @@ Start with the task in the [registry](../../tasks/tasks.json) and its [feature c
 
 | Step | Source | Boundary |
 | --- | --- | --- |
-| Studio | [ProjectWorkbench](../../src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx) → [session API](../../src/BusinessForge.Studio/src/shared/session-api.ts) | `generate()` calls `enqueueGeneration()` with the manifest version and digest. |
+| Studio | [ProjectWorkbench](../../src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx) → [session API](../../src/BusinessForge.Studio/src/shared/api/session-api.ts) | `generate()` calls `enqueueGeneration()` with the manifest version and digest. |
 | Control API | [GenerationEndpoints](../../src/BusinessForge.ControlApi/Endpoints/GenerationEndpoints.cs) → [GenerationJobRegistry](../../src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs) | Editor POST validates manifest and workspace scope and stores an idempotent job; Viewer reads job/artifact routes. |
 | Worker | [Program](../../src/BusinessForge.ControlApi/Program.cs) → [GenerationWorker](../../src/BusinessForge.ControlApi/Workers/GenerationWorker.cs) | When worker services are configured, the default executor emits the pinned manifest. The starter executor is opt-in. |
 | Starter generation | [ApplicationStarterGenerationExecutor](../../src/BusinessForge.ControlApi/Workers/ApplicationStarterGenerationExecutor.cs) → [ApplicationGenerator](../../src/BusinessForge.Engine/Generation/ApplicationGenerator.cs) → [ModelGen](../../src/BusinessForge.ModelGen/BusinessForge.ModelGen.csproj) | The starter path calls ModelGen and packages application source; it is not a general production-ready factory. |

@@ -11,10 +11,10 @@ import {
   createOpenApiClientGenerator,
   isAbortError,
   parseProblemResponse,
-} from '../../BusinessForge.ModelGen/templates/frontend/openapi-client-gen.ts';
-import * as resourceScreenModel from '../../BusinessForge.ModelGen/templates/frontend/resource-screen-model.ts';
-import {createPermissionActions, PermissionActionError} from '../../BusinessForge.ModelGen/templates/frontend/permission-actions-model.ts';
-import {createFrontendExtensionPolicy} from '../../BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts';
+} from '../../../BusinessForge.ModelGen/templates/frontend/openapi-client-gen.ts';
+import * as resourceScreenModel from '../../../BusinessForge.ModelGen/templates/frontend/resource-screen-model.ts';
+import {createPermissionActions, PermissionActionError} from '../../../BusinessForge.ModelGen/templates/frontend/permission-actions-model.ts';
+import {createFrontendExtensionPolicy} from '../../../BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts';
 
 const {
   buildFieldView,
@@ -30,7 +30,7 @@ const {
 const studioRequire = createRequire(import.meta.url);
 
 function loadResourceScreens() {
-  const source = readFileSync(new URL('../../BusinessForge.ModelGen/templates/frontend/ResourceScreens.tsx', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../../BusinessForge.ModelGen/templates/frontend/ResourceScreens.tsx', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true},
   });

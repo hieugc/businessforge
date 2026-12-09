@@ -33,6 +33,12 @@ public sealed class QualityAndRegistryTests
         ScopePlanner.ClassifyLocal([".githooks/pre-push"]).Mode.Should().Be("quality");
         ScopePlanner.ClassifyLocal(["src/BusinessForge.Studio/src/features/generation/Api.ts"]).Mode.Should().Be("studio");
         ScopePlanner.ClassifyLocal(["src/BusinessForge.ControlApi/Program.cs"]).Mode.Should().Be("full");
+        ScopePlanner.ClassifyStudio(["src/BusinessForge.Studio/tests/workbench/model-draft.test.mjs"])
+            .Features.Should().Equal("studio-model");
+        ScopePlanner.ClassifyStudio(["src/BusinessForge.Studio/tests/generation/generation-api.test.mjs"])
+            .Features.Should().Equal("studio-generation");
+        ScopePlanner.ClassifyStudio(["src/BusinessForge.Studio/tests/shared-ui/shared-ui.test.mjs"])
+            .Mode.Should().Be("full");
     }
 
     [Fact]

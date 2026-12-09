@@ -5,7 +5,7 @@ import {
   reconcileSelection,
   renderSequence,
   toFlowGraph,
-} from '../src/features/graph/graph-views.ts';
+} from '../../src/features/graph/graph-views.ts';
 
 const rev1 = {projectId: 'crm', repositoryId: 'r1', commitSha: 'a'.repeat(40), manifestSha256: '1'.repeat(64)};
 const rev2 = {projectId: 'crm', repositoryId: 'r1', commitSha: 'b'.repeat(40), manifestSha256: '2'.repeat(64)};

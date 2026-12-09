@@ -5,7 +5,7 @@ import type {
   RevisionValidationInput,
   RevisionValidationResult,
 } from '../../shared/contracts/studio-authoring';
-import type {commitProjectRevision, Session} from '../../shared/session-api';
+import type {commitProjectRevision, Session} from '../../shared/api/session-api';
 import type {ManifestDraft} from '../entity-designer/model-draft';
 
 type RecordLike = Record<string, unknown>;

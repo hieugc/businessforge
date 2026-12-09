@@ -16,6 +16,8 @@ concrete spec-review or audit step rather than reopening a task, starting
 implementation, or asking an ungrounded “what next?”.
 Before editing production source, the named task must have independently
 reviewed specs, an owner with reserved paths, and a passing `ready` result.
+Reuse scope approval once recorded; continue through implementation, focused
+checks and handoff without asking again at each gate. Spec-only stays spec-only.
 
 ## Prefer tools; limit what you load
 

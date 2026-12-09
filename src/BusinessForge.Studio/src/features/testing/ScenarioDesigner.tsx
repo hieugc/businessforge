@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {CaseDraft,CaseRun,SavedCase} from '../../shared/contracts/acceptance-cases';
-import {ApiError,loadCase,runCase,saveCase} from '../../shared/session-api';
-import type {Session} from '../../shared/session-api';
+import {ApiError,loadCase,runCase,saveCase} from '../../shared/api/session-api';
+import type {Session} from '../../shared/api/session-api';
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 
 type Props={session:Session;projectId:string;revisionId:string;digest:string;onSignOut:()=>void};

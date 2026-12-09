@@ -106,6 +106,7 @@ For fast local feedback:
 
 ```bash
 bash scripts/quality/frontend-lint.sh
+bash scripts/quality/studio-tests.sh workbench,graph  # Node tests only
 bash scripts/quality/verify-studio-scope.sh studio-model
 # Or: bash scripts/quality/verify-studio-scope.sh studio-generation
 ```

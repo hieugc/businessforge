@@ -1,5 +1,5 @@
-import {commitProjectRevision,enqueueGeneration,getProjectManifest} from '../../shared/session-api';
-import type {GenerationJob,ProjectManifest,ProjectRevision} from '../../shared/session-api';
+import {commitProjectRevision,enqueueGeneration,getProjectManifest} from '../../shared/api/session-api';
+import type {GenerationJob,ProjectManifest,ProjectRevision} from '../../shared/api/session-api';
 
 export interface ProjectRevisionGateway {
   load(token:string,projectId:string,signal:AbortSignal):Promise<ProjectManifest>;

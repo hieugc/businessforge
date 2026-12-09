@@ -1,0 +1,23 @@
+:root {
+  /* Generated app standalone theme: businessforge-light v1.0.0 */
+  --bf-color-bg: #f5f7fb;
+  --bf-color-surface: #ffffff;
+  --bf-color-text: #162239;
+  --bf-color-text-muted: #56657b;
+  --bf-color-border: #dfe5ee;
+  --bf-color-control-border: #6b7c94;
+  --bf-color-primary: #3157a7;
+  --bf-color-primary-hover: #244b9a;
+  --bf-color-on-primary: #ffffff;
+  --bf-color-selected: #eaf1ff;
+  --bf-color-error: #b42318;
+  --bf-color-success: #067647;
+  --bf-color-warning: #8f4b00;
+  --bf-color-focus: #3157a7;
+  --bf-color-disabled-text: #56657b;
+  --bf-color-disabled-bg: #eef2f7;
+  --bf-radius-md: 8px;
+  --bf-radius-lg: 12px;
+  --bf-space-4: 16px;
+  --bf-space-6: 24px;
+}

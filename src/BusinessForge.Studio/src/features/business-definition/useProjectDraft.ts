@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ApiError} from '../../shared/session-api';
-import type {GenerationJob,Project,ProjectManifest,Session} from '../../shared/session-api';
+import {ApiError} from '../../shared/api/session-api';
+import type {GenerationJob,Project,ProjectManifest,Session} from '../../shared/api/session-api';
 import {applyModelEdit,parseDraft} from '../entity-designer/model-draft';
 import type {ManifestDraft,ModelEdit} from '../entity-designer/model-draft';
 import type {FieldRename} from '../entity-designer/EntityDesigner';

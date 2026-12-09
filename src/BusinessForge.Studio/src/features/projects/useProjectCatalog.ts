@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {ProjectCatalogState} from '../../shared/contracts/studio-authoring';
-import {listProjects} from '../../shared/session-api';
-import type {Session} from '../../shared/session-api';
+import {listProjects} from '../../shared/api/session-api';
+import type {Session} from '../../shared/api/session-api';
 import {createProjectCatalogController} from './project-catalog';
 import type {ProjectCatalogController, ProjectCatalogSnapshot} from './project-catalog';
 

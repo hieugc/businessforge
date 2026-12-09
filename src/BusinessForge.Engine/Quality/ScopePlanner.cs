@@ -19,12 +19,6 @@ public static partial class ScopePlanner
         Studio + "src/features/entity-designer/",
         Studio + "src/features/review/",
     ];
-    private static readonly HashSet<string> ModelFiles = new(
-        [Studio + "tests/model-draft.test.mjs", Studio + "tests/permission-diff.test.mjs"],
-        StringComparer.Ordinal);
-    private static readonly HashSet<string> GenerationFiles = new(
-        [Studio + "tests/generation-api.test.mjs"],
-        StringComparer.Ordinal);
     private static readonly HashSet<string> LocalSourceSuffixes = new([".ts", ".tsx", ".css"], StringComparer.Ordinal);
     private static readonly HashSet<string> CrmSlice = new(
     [
@@ -121,12 +115,17 @@ public static partial class ScopePlanner
 
     private static string? FeatureGroup(string path)
     {
-        if (ModelFiles.Contains(path)) return "studio-model";
-        if (GenerationFiles.Contains(path)) return "studio-generation";
         var ext = Path.GetExtension(path);
         var parts = path.Split('/');
-        if (!LocalSourceSuffixes.Contains(ext) || parts.Contains("generated") || Path.GetFileName(path).Contains(".generated.", StringComparison.Ordinal) || parts.Contains(".."))
+        if (parts.Contains("generated") || Path.GetFileName(path).Contains(".generated.", StringComparison.Ordinal) || parts.Contains(".."))
             return null;
+        if (path.EndsWith(".test.mjs", StringComparison.Ordinal))
+        {
+            if (path.StartsWith(Studio + "tests/workbench/", StringComparison.Ordinal)
+                || path.StartsWith(Studio + "tests/graph/", StringComparison.Ordinal)) return "studio-model";
+            if (path.StartsWith(Studio + "tests/generation/", StringComparison.Ordinal)) return "studio-generation";
+        }
+        if (!LocalSourceSuffixes.Contains(ext)) return null;
         if (ModelPrefixes.Any(p => path.StartsWith(p, StringComparison.Ordinal))) return "studio-model";
         if (path.StartsWith(Studio + "src/features/generation/", StringComparison.Ordinal)) return "studio-generation";
         return null;

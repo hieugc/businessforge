@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getGenerationJob, getArtifactJson, artifactDownload } from '../src/shared/session-api.ts';
+import { getGenerationJob, getArtifactJson, artifactDownload } from '../../src/shared/api/session-api.ts';
 
 const job = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const artifact = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';

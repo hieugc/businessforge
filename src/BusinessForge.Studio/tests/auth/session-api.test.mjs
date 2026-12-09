@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { login, listProjects, createProject, getProjectManifest, commitProjectRevision, enqueueGeneration, ApiError } from '../src/shared/session-api.ts';
+import { login, listProjects, createProject, getProjectManifest, commitProjectRevision, enqueueGeneration, ApiError } from '../../src/shared/api/session-api.ts';
 
 test('login verifies the authenticated workspace using the issued bearer', async () => {
   const calls = [];
