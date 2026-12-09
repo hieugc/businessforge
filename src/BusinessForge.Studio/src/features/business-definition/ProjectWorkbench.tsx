@@ -9,6 +9,7 @@ import {PermissionDiff} from '../review/PermissionDiff';
 import {StoredRevisionReview} from '../review/StoredRevisionReview';
 import {ScenarioDesigner} from '../testing/ScenarioDesigner';
 import {compareDeclaredPermissions} from '../review/permission-diff';
+import {ApiValidationDesigner} from './ApiValidationDesigner';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut
@@ -49,6 +50,7 @@ export function ProjectWorkbench({
         </div>
         <p className="muted">Feature and rule editing is available in JSON source in this increment; typed visual editors are still being built.</p>
       </section>}
+      {tab==='features'&&parsed&&<ApiValidationDesigner session={session} manifest={manifest} draftModel={parsed} canEdit={canEdit} onCommit={save} />}
       {tab==='features'&&baseDraft&&parsed&&
         <PermissionDiff before={baseDraft} after={parsed} compare={compareDeclaredPermissions} />}
       {tab==='features'&&manifest.revisionId&&!isDirty&&['editor','admin'].includes(session.role.toLowerCase())&&

@@ -29,6 +29,21 @@ function readRoute(): Route | null {
 function resourceUrl(featureId:string,id?:string, edit=false) {
   return '#/resources/'+encodeURIComponent(featureId)+(id === undefined ? '' : '/'+encodeURIComponent(id)+(edit ? '/edit' : ''));
 }
+const RETURN_ROUTE_KEY = 'businessforge.returnRoute';
+function saveReturnRoute(current: Route | null) {
+  if (!current || !current.featureId) return;
+  const href = current.create ? resourceUrl(current.featureId, 'new') : resourceUrl(current.featureId, current.id, current.edit === true);
+  try { sessionStorage.setItem(RETURN_ROUTE_KEY, href); } catch {}
+}
+function restoreReturnRoute() {
+  try {
+    const raw = sessionStorage.getItem(RETURN_ROUTE_KEY);
+    sessionStorage.removeItem(RETURN_ROUTE_KEY);
+    if (!raw || !raw.startsWith('#/resources/')) return;
+    const saved = /^#\/resources\/([^/]+)(?:\/([^/]+)(\/edit)?)?$/.exec(raw);
+    if (saved) window.location.hash = raw;
+  } catch {}
+}
 function readCapabilities(value:unknown): ResourceCapabilitySnapshot {
   if (!value || typeof value !== 'object' || !('workspaceId' in value) || typeof value.workspaceId !== 'string' ||
       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value.workspaceId) ||
@@ -57,7 +72,7 @@ function App() {
       .then(snapshot=>{if(!controller.signal.aborted) setCapabilities({token,snapshot});})
       .catch(error=>{
         if (controller.signal.aborted) return;
-        if (error instanceof ApiError && error.status === 401) setToken('');
+        if (error instanceof ApiError && error.status === 401) { saveReturnRoute(route); setToken(''); }
         else setCapabilityError('Could not load resource permissions.');
       });
     return ()=>controller.abort();
@@ -105,7 +120,7 @@ function App() {
       .then(result => {if(!controller.signal.aborted) setListResult({featureId:query.featureId,page,data:result});})
       .catch(err => {
         if (controller.signal.aborted) return;
-        if (err instanceof ApiError && err.status === 401) setToken('');
+        if (err instanceof ApiError && err.status === 401) { saveReturnRoute(route); setToken(''); }
         else if (err instanceof ApiError && err.status === 403) {
           setCapabilities(null);
           setCapabilityError('Resource access changed. Refresh permissions to continue.');
@@ -130,7 +145,7 @@ function App() {
     });
     client.request<Record<string,unknown>>(path, {method:'GET'}, controller.signal)
       .then(result => {if(!controller.signal.aborted) setDetailResult({featureId:detail.featureId,id,data:result,etag,canUpdate});})
-      .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) setToken(''); setDetailError(String(err)); }})
+      .catch(err => {if(!controller.signal.aborted) { if (err instanceof ApiError && err.status === 401) { saveReturnRoute(route); setToken(''); } setDetailError(String(err)); }})
       .finally(() => {if(!controller.signal.aborted) setDetailBusy(false);});
     return () => controller.abort();
   },[token,id,detail,detailBlocked]);
@@ -184,7 +199,7 @@ function App() {
     {notFound && <section><h2>Resource not found</h2><a href="#/">Back to resources</a></section>}
     {queries.length>0 && <section>
       {token ? <button onClick={()=>{setToken('');setListResult(null);setCapabilities(null);}}>Sign out</button> :
-      <form onSubmit={e=>{e.preventDefault();setToken(draft.trim());setCapabilities(null);setDraft('');setPage(1);}}>
+      <form onSubmit={e=>{e.preventDefault();restoreReturnRoute();setToken(draft.trim());setCapabilities(null);setDraft('');setPage(1);}}>
         <label>Access token from configured identity provider <input type="password" value={draft} onChange={e=>setDraft(e.target.value)} required autoComplete="off"/></label>
         <button>Connect</button>
       </form>}

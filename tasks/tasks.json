@@ -673,7 +673,7 @@
       "id": "FE-01",
       "phase": "P4",
       "title": "React template with routing and layouts",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-01"
       ],
@@ -728,7 +728,7 @@
       "id": "FE-04",
       "phase": "P4",
       "title": "Role-based navigation and workflow actions",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "FE-01",
         "B-06"
@@ -765,7 +765,7 @@
       "id": "ST-01",
       "phase": "P5",
       "title": "Multi-project dashboard and repository binding",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "F-03"
       ],
@@ -801,7 +801,7 @@
       "id": "ST-03",
       "phase": "P5",
       "title": "Feature and Business Rule editor",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "B-04"
       ],
@@ -819,7 +819,7 @@
       "id": "ST-04",
       "phase": "P5",
       "title": "API and validation designer",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "B-07",
         "BE-03"
@@ -857,7 +857,7 @@
       "id": "ST-06",
       "phase": "P5",
       "title": "Code explorer and build/test result views",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "ST-01"
       ],
@@ -875,7 +875,7 @@
       "id": "V-01",
       "phase": "P6",
       "title": "MSBuild/Roslyn C# symbol index",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "BE-01"
       ],
@@ -893,7 +893,7 @@
       "id": "V-02",
       "phase": "P6",
       "title": "React/TypeScript source mapping",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "FE-01"
       ],
@@ -930,7 +930,7 @@
       "id": "V-04",
       "phase": "P6",
       "title": "React Flow, ERD, Mermaid sequence views",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "V-03"
       ],
@@ -948,7 +948,7 @@
       "id": "V-05",
       "phase": "P6",
       "title": "Click to source and impact analysis",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "V-03"
       ],
@@ -984,7 +984,7 @@
       "id": "T-02",
       "phase": "P7",
       "title": "Generate NUnit domain/unit tests",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "BE-04"
       ],
@@ -1020,7 +1020,7 @@
       "id": "T-04",
       "phase": "P7",
       "title": "Playwright end-to-end tests",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "FE-01",
         "BE-02"
@@ -1076,7 +1076,7 @@
       "id": "G-01",
       "phase": "P8",
       "title": "GitHub App connections and scoped tokens",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "F-03"
       ],
@@ -1094,7 +1094,7 @@
       "id": "G-02",
       "phase": "P8",
       "title": "Project-to-repository mapping",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "G-01"
       ],
@@ -1112,7 +1112,7 @@
       "id": "G-03",
       "phase": "P8",
       "title": "Fetch main and generation job lock",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "G-02"
       ],
@@ -1130,7 +1130,7 @@
       "id": "G-04",
       "phase": "P8",
       "title": "Isolated snapshot generation from main",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "G-03"
       ],
@@ -1148,7 +1148,7 @@
       "id": "G-05",
       "phase": "P8",
       "title": "Generation ID, commit and audit metadata",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "G-03"
       ],
@@ -1166,7 +1166,7 @@
       "id": "G-06",
       "phase": "P8",
       "title": "Push main fast-forward only, conflict handling",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "G-03",
         "G-05"
@@ -1185,7 +1185,7 @@
       "id": "G-07",
       "phase": "P8",
       "title": "Remote SHA verification/retry/status",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "G-06"
       ],
@@ -1258,7 +1258,7 @@
       "id": "C-04",
       "phase": "P9",
       "title": "Aspire demo, seed and artifacts",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "C-01",
         "FE-01"
@@ -1277,7 +1277,7 @@
       "id": "C-05",
       "phase": "P9",
       "title": "MacbookLocal MCP adapter",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "C-01"
       ],
@@ -1295,7 +1295,7 @@
       "id": "C-06",
       "phase": "P9",
       "title": "Acceptance tests across CRM, Inventory, HRM and release",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "depends_on": [
         "C-02",
         "T-06"

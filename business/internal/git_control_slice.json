@@ -1,0 +1,175 @@
+{
+  "schemaVersion": "1.0",
+  "namespace": "BusinessForge.ControlApi.Generated.GitHub",
+  "applicationNamespace": "BusinessForge.Application.Abstractions.Git",
+  "forbiddenSecretFields": [
+    "token",
+    "accessToken",
+    "secret",
+    "secretRef",
+    "secretReference",
+    "privateKey",
+    "pem"
+  ],
+  "slices": [
+    {
+      "taskId": "G-01",
+      "name": "GitHubConnections",
+      "route": "/api/github/connections",
+      "method": "POST",
+      "policy": "RequireAdmin",
+      "portInterface": "IInstallationConnectionPort",
+      "portMethod": "BindAsync",
+      "requestRecord": "BindInstallationHttpRequest",
+      "responseRecord": "RepositoryConnectionHttpResponse",
+      "requestFields": [
+        { "name": "InstallationId", "type": "long" },
+        { "name": "SecretReference", "type": "string" }
+      ],
+      "responseFields": [
+        { "name": "ConnectionId", "type": "Guid" },
+        { "name": "WorkspaceId", "type": "Guid" },
+        { "name": "InstallationId", "type": "long" },
+        { "name": "Account", "type": "string" },
+        { "name": "State", "type": "string" }
+      ]
+    },
+    {
+      "taskId": "G-02",
+      "name": "RepositoryBindings",
+      "route": "/api/projects/{projectId}/repository-binding",
+      "method": "PUT",
+      "policy": "RequireAdmin",
+      "portInterface": "IRepositoryBindingPort",
+      "portMethod": "BindAsync",
+      "requestRecord": "BindRepositoryHttpRequest",
+      "responseRecord": "RepositoryBindingHttpResponse",
+      "requestFields": [
+        { "name": "ConnectionId", "type": "Guid" },
+        { "name": "RepositoryId", "type": "long" },
+        { "name": "ExpectedVersion", "type": "long?" }
+      ],
+      "responseFields": [
+        { "name": "ProjectId", "type": "string" },
+        { "name": "ConnectionId", "type": "Guid" },
+        { "name": "RepositoryId", "type": "long" },
+        { "name": "DisplayName", "type": "string" },
+        { "name": "Origin", "type": "string" },
+        { "name": "MainRef", "type": "string" },
+        { "name": "Version", "type": "long" }
+      ]
+    },
+    {
+      "taskId": "G-03",
+      "name": "RepositoryLeases",
+      "route": "/api/projects/{projectId}/repository-lease/acquire",
+      "method": "POST",
+      "policy": "RequireEditor",
+      "portInterface": "IRepositoryLeasePort",
+      "portMethod": "AcquireAsync",
+      "requestRecord": "AcquireRepositoryLeaseHttpRequest",
+      "responseRecord": "RepositoryLeaseHttpResponse",
+      "requestFields": [
+        { "name": "JobId", "type": "Guid" },
+        { "name": "TtlSeconds", "type": "int" }
+      ],
+      "responseFields": [
+        { "name": "ProjectId", "type": "string" },
+        { "name": "RepositoryId", "type": "long" },
+        { "name": "Ref", "type": "string" },
+        { "name": "JobId", "type": "Guid" },
+        { "name": "Fence", "type": "long" },
+        { "name": "ExpiresAtUtc", "type": "DateTimeOffset" }
+      ]
+    },
+    {
+      "taskId": "G-04",
+      "name": "RepositorySnapshots",
+      "route": "/api/projects/{projectId}/repository-snapshots",
+      "method": "POST",
+      "policy": "RequireEditor",
+      "portInterface": "IRepositorySnapshotPort",
+      "portMethod": "CreateAsync",
+      "requestRecord": "CreateRepositorySnapshotHttpRequest",
+      "responseRecord": "RepositorySnapshotHttpResponse",
+      "requestFields": [
+        { "name": "JobId", "type": "Guid" },
+        { "name": "AttemptId", "type": "Guid" },
+        { "name": "CommitSha", "type": "string" }
+      ],
+      "responseFields": [
+        { "name": "SnapshotId", "type": "Guid" },
+        { "name": "AttemptId", "type": "Guid" },
+        { "name": "CommitSha", "type": "string" }
+      ]
+    },
+    {
+      "taskId": "G-05",
+      "name": "GenerationAudits",
+      "route": "/api/projects/{projectId}/generation-audits/reserve",
+      "method": "POST",
+      "policy": "RequireEditor",
+      "portInterface": "IGenerationCommitAuditPort",
+      "portMethod": "ReserveIdAsync",
+      "requestRecord": "ReserveGenerationAuditIdHttpRequest",
+      "responseRecord": "GenerationAuditIdHttpResponse",
+      "requestFields": [
+        { "name": "JobId", "type": "Guid" },
+        { "name": "IdempotencyKey", "type": "string" },
+        { "name": "RequestSha256", "type": "string" }
+      ],
+      "responseFields": [
+        { "name": "GenerationId", "type": "string" }
+      ]
+    },
+    {
+      "taskId": "G-06",
+      "name": "MainPublications",
+      "route": "/api/projects/{projectId}/main-publications",
+      "method": "POST",
+      "policy": "RequireAdmin",
+      "portInterface": "IMainPublisherPort",
+      "portMethod": "PushAsync",
+      "requestRecord": "PushMainHttpRequest",
+      "responseRecord": "RemotePublicationHttpResponse",
+      "requestFields": [
+        { "name": "PermitId", "type": "Guid" },
+        { "name": "CandidateSha", "type": "string" }
+      ],
+      "responseFields": [
+        { "name": "State", "type": "string" },
+        { "name": "RepositoryId", "type": "long" },
+        { "name": "Ref", "type": "string" },
+        { "name": "BaseSha", "type": "string" },
+        { "name": "CandidateSha", "type": "string" },
+        { "name": "ObservedMainSha", "type": "string?" },
+        { "name": "Attempt", "type": "int" },
+        { "name": "ObservedAtUtc", "type": "DateTimeOffset" }
+      ]
+    },
+    {
+      "taskId": "G-07",
+      "name": "PublicationVerification",
+      "route": "/api/projects/{projectId}/main-publications/{jobId:guid}/retry",
+      "method": "POST",
+      "policy": "RequireAdmin",
+      "portInterface": "IRemoteReceiptVerifierPort",
+      "portMethod": "RetryAsync",
+      "requestRecord": "RetryPublicationHttpRequest",
+      "responseRecord": "RemotePublicationHttpResponse",
+      "requestFields": [
+        { "name": "JobId", "type": "Guid" }
+      ],
+      "responseFields": [
+        { "name": "State", "type": "string" },
+        { "name": "RepositoryId", "type": "long" },
+        { "name": "Ref", "type": "string" },
+        { "name": "BaseSha", "type": "string" },
+        { "name": "CandidateSha", "type": "string" },
+        { "name": "ObservedMainSha", "type": "string?" },
+        { "name": "Attempt", "type": "int" },
+        { "name": "ObservedAtUtc", "type": "DateTimeOffset" }
+      ]
+    }
+  ]
+}
