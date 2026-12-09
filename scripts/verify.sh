@@ -37,6 +37,10 @@ python3 tests/Contract/relationship_contract_smoke.py
 python3 tests/Contract/seed_fixture_contract_smoke.py
 node --experimental-strip-types --test src/BusinessForge.Studio/tests/session-api.test.mjs src/BusinessForge.Studio/tests/generation-api.test.mjs src/BusinessForge.Studio/tests/model-draft.test.mjs src/BusinessForge.Studio/tests/permission-diff.test.mjs
 python3 tests/E2E/api_smoke.py
+python3 tests/E2E/swagger_ui_smoke.py
+if [[ -n "${BF_SMOKE_PLAYWRIGHT_MODULE:-}" ]]; then
+  python3 tests/E2E/studio_revision_real_smoke.py
+fi
 
 # The real EF scaffolding smoke uses isolated temporary generated source and
 # a pinned local tool install; never applies a migration or connects to a DB.

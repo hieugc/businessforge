@@ -28,6 +28,18 @@ bash scripts/run-demo.sh                  # Ctrl+C to stop
 
 React Studio: http://127.0.0.1:5173 | API health: http://127.0.0.1:5070/health
 
+## Control API Swagger UI (Development)
+
+With your normal local bootstrap settings, start the demo as Development:
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development bash scripts/run-demo.sh
+```
+
+Open [Swagger UI](http://127.0.0.1:5070/swagger) or [OpenAPI JSON](http://127.0.0.1:5070/openapi/v1.json).
+Use `POST /api/auth/login` and paste the returned token (without the `Bearer ` prefix) into **Authorize** for protected routes.
+Both documentation routes are disabled in Production. Swagger does not change API permissions.
+
 ## Model → .NET + TypeScript using MSBuild
 
 ```bash

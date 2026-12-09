@@ -197,6 +197,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
 
 // ---- Application ----------------------------------------------------------
 builder.AddNativeTemplateCatalog();
+builder.AddDevelopmentApiDocs();
 var app = builder.Build();
 
 if (args.Contains("--migrate-metadata", StringComparer.Ordinal))
@@ -220,4 +221,5 @@ if (bootstrapAdmin is not null)
 }
 
 app.MapControlApiRoutes();
+app.UseDevelopmentApiDocs();
 app.Run();
