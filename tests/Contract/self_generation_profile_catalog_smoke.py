@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from businessforge_cli import apply_snapshot
 from generate_application import generate
+from runtime_api_contracts import RESOURCE_CAPABILITIES_OPERATION, RESOURCE_CAPABILITIES_PATH
 
 MANIFEST = ROOT / "business/internal/forge_profile_catalog.json"
 PROJECT = "forge_profile_catalog"
@@ -29,8 +30,13 @@ def check_output(app):
         return json.loads((app / name).read_text(encoding="utf-8"))
 
     api = read_json("reports/openapi.json")
-    require(set(api["paths"]) == {ROUTE}, "Unexpected generated API paths")
-    require(set(api["paths"][ROUTE]) == {"get"}, "The pilot must not generate write endpoints")
+    paths = api["paths"]
+    require(set(paths) == {ROUTE, RESOURCE_CAPABILITIES_PATH}, "Unexpected generated API paths")
+    require(all(set(methods) == {"get"} for methods in paths.values()),
+            "The pilot must not generate write endpoints")
+    grants = paths[RESOURCE_CAPABILITIES_PATH]["get"]
+    require(grants["operationId"] == RESOURCE_CAPABILITIES_OPERATION and grants["security"],
+            "The navigation grants endpoint must keep its stable ID and require authentication")
     operation = api["paths"][ROUTE]["get"]
     require(operation["operationId"] == OPERATION and operation["security"],
             "GET must keep its stable operation ID and require authentication")

@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from generate_application import generate
+from runtime_api_contracts import RESOURCE_CAPABILITIES_OPERATION, RESOURCE_CAPABILITIES_PATH
 
 MANIFEST = ROOT / "business/internal/forge_template_catalog.json"
 ROUTE = "/api/templates"
@@ -19,7 +20,10 @@ def check_output(app):
         return json.loads((app / path).read_text(encoding="utf-8"))
 
     paths = read_json("reports/openapi.json")["paths"]
-    assert set(paths) == {ROUTE} and set(paths[ROUTE]) == {"get"}
+    assert set(paths) == {ROUTE, RESOURCE_CAPABILITIES_PATH}
+    assert all(set(methods) == {"get"} for methods in paths.values())
+    grants = paths[RESOURCE_CAPABILITIES_PATH]["get"]
+    assert grants["operationId"] == RESOURCE_CAPABILITIES_OPERATION and grants["security"]
     assert paths[ROUTE]["get"]["operationId"] == OPERATION and paths[ROUTE]["get"]["security"]
     result = read_json("reports/generation-result.json")
     assert result["projectId"] == "forge_template_catalog"
