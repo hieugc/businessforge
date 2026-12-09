@@ -54,3 +54,29 @@ Upstream references: [Git hooks](https://git-scm.com/docs/githooks),
 [ESLint configuration](https://eslint.org/docs/latest/use/configure/configuration-files),
 [typescript-eslint](https://typescript-eslint.io/getting-started/),
 and the [React Hooks plugin](https://github.com/facebook/react/tree/main/packages/eslint-plugin-react-hooks).
+
+## Source size and architecture review
+
+Pre-commit checks the staged index; pre-push and CI check the exact commit;
+`scripts/verify.sh` checks the current workspace. The limit is **400 physical
+code lines** in a handwritten source file, excluding blank lines and comments.
+A line with both code and a comment counts; required multiline literals and
+here-document payloads count as code. Python module/class/function docstrings
+are treated as documentation. These rules do not count Markdown as source.
+
+For a cohesive feature that cannot be reasonably split, add a reviewed exact
+path, reason and ceiling of **401–420** to `architecture/rules/source-size.json`.
+Existing oversized files are temporarily pinned by byte digest: they pass
+only unchanged. On touching one, split it by responsibility or bring it
+under the normal ceiling; do not refresh its legacy hash. Only the listed,
+marked generator-owned outputs are exempt; handwritten generator templates
+still count.
+
+Before changing code, map layer/feature ownership and the intended call chain,
+then run `python3 -m unittest tests.Architecture.test_scaffold`. Comment the
+reason for non-obvious contracts, boundary checks or generated output; do not
+pad short files with comments or narrate routine statements. Prefer typed
+constants for shared tokens and versioned templates for longer emitter
+fragments. Reuse the pinned SDK and checked package references/lockfiles for
+DLLs rather than copying loose binaries; re-run dependency and Release gates
+when a library version changes.

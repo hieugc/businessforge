@@ -1,0 +1,16 @@
+{
+  "exceptions": {},
+  "legacy": {
+    ".specify/scripts/bash/common.sh": "53cb1c23e349db4586c272436ce35c6e2f36a9c0b5351a85e0b216d9887a26b7",
+    ".specify/scripts/bash/create-new-feature.sh": "1e422acb000ab106b63ba1f9f9258bbcdc5b5c93f4e9f88588c0e671ad61b872",
+    "scripts/businessforge_cli.py": "eee0b71d40fd2c3919eb29730eefa6c193534e06bc1bc660628336455b5b8cfd",
+    "scripts/generate_application.py": "c40d88eaffa53a98d6c80e48c6cf5ad818fb060f7c1f70ce18f09a2c553c9b1f",
+    "scripts/migration_safety.py": "89311a3f285706f1fced80212fdba339edf3f2399e958288565b528145fc72dd",
+    "scripts/runtime_generation.py": "1791746fde719151bd454f7161a16bfe483700e582b2cbfae895b4a414a60393",
+    "src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs": "bc3baf2a5bec53b003de193b702886e2b8dd50419c3508d2fa0e2a76a8e0e0bd",
+    "src/BusinessForge.ModelGen/Program.cs": "0b1c559e262a2287ba72a3ded20aff63a4d3fa0b658dcd5924415054f7499d2d"
+  },
+  "generated": [
+    "src/BusinessForge.Studio/src/features/factory-views/factory-views.generated.ts"
+  ]
+}

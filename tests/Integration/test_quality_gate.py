@@ -50,6 +50,9 @@ class QualityGateTests(unittest.TestCase):
     def test_real_commit_is_blocked_by_pre_commit_hook(self):
         self.copy(".githooks/pre-commit")
         self.copy("scripts/quality/fast.py")
+        self.copy("scripts/quality/source_size.py")
+        self.copy("architecture/rules/source-size.json")
+        self.run_git("add", "scripts/quality/source_size.py", "architecture/rules/source-size.json")
         self.run_git("config", "core.hooksPath", ".githooks")
         p = self.repo / "broken.py"
         p.write_text("if\n")
@@ -64,6 +67,9 @@ class QualityGateTests(unittest.TestCase):
     def test_pre_push_verifies_committed_tree_and_blocks_local_bare_remote(self):
         self.copy(".githooks/pre-push")
         self.copy("scripts/quality/fast.py")
+        self.copy("scripts/quality/source_size.py")
+        self.copy("architecture/rules/source-size.json")
+        self.run_git("add", "scripts/quality/source_size.py", "architecture/rules/source-size.json")
         full = self.repo / "scripts/quality/full.sh"
         full.write_text('#!/usr/bin/env bash\nset -eu\ntest ! -e .git\n'
                         'test "$(cat probe.txt)" = expected-commit\n'
@@ -94,6 +100,24 @@ class QualityGateTests(unittest.TestCase):
         self.assertIn("non-fast-forward main", rewind.stderr)
         self.assertEqual((remote / "refs/heads/main").read_text().strip(),
                          self.run_git("rev-parse", "HEAD").strip())
+
+    def test_size_hook_checks_index_not_worktree_and_ignores_comments(self):
+        self.copy(".githooks/pre-commit")
+        self.copy("scripts/quality/fast.py")
+        self.copy("scripts/quality/source_size.py")
+        self.copy("architecture/rules/source-size.json")
+        self.run_git("add", "scripts/quality/source_size.py", "architecture/rules/source-size.json")
+        self.run_git("config", "core.hooksPath", ".githooks")
+        path = self.repo / "candidate.py"
+        path.write_text("value = 1\n" * 401)
+        self.run_git("add", "candidate.py")
+        # A fixed worktree cannot hide an oversized staged blob.
+        path.write_text("# explanation\n" * 450 + "value = 1\n" * 400)
+        rejected = self.invoke("git", "commit", "-qm", "oversize staged candidate")
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("candidate.py: 401 code lines exceed 400", rejected.stderr)
+        self.run_git("add", "candidate.py")
+        self.run_git("commit", "-qm", "400 code lines plus comments")
 
     def test_installer_preserves_existing_hook_configuration(self):
         self.copy(".githooks/pre-commit")

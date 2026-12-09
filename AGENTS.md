@@ -28,6 +28,13 @@ For a reusable template, specify its stable ID and version, pinned engine and de
 - No duplicate hand-maintained C# DTO, TypeScript DTO, HTTP client or database schema when it can derive from a canonical contract.
 - MSBuild *orchestrates* generation/build/test. It is not a business compiler. Existing implemented targets are `ValidateBusiness`, `GenerateModels`, `BuildBackend`, `BuildFrontend`, and `FullBuild`. Other targets described in docs are proposed until added, tested and verified.
 
+## Architecture and source size
+
+- Before coding, review the relevant architecture boundary, dependency direction and existing interface. Record the affected source/adapter and contract, then run the architecture gate after changes.
+- For a new cross-layer boundary, define the interface, expected outcomes, dependency direction and call sites before writing the implementation. Do not register placeholder adapters or switch a live call site until its implementation and tests exist. See [the Catalog port example](docs/catalog-interfaces.md).
+- Keep handwritten source to 400 physical code lines (blank lines and comments excluded), or a reviewed 401–420 exception. Split existing frozen files when touching them. Explain non-obvious decisions and constraints in comments; do not restate obvious code.
+- Put reusable fixed emitter text in constants or templates, and keep only dynamic substitutions in emitter logic. Manage referenced DLLs from the pinned SDK and explicit package references/lockfiles. Do not add copied binary dependencies.
+
 ## Changes to generated output
 
 - Never manually edit files marked generated or overwrite custom-owned source.

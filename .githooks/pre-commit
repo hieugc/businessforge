@@ -2,4 +2,5 @@
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
-exec python3 scripts/quality/fast.py --staged
+python3 scripts/quality/fast.py --staged
+exec python3 scripts/quality/source_size.py --staged

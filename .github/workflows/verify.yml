@@ -28,6 +28,8 @@ jobs:
           node-version: '22'
       - name: Fast checks on the checked-out revision
         run: python3 scripts/quality/fast.py --tree HEAD
+      - name: Enforce handwritten source size
+        run: python3 scripts/quality/source_size.py --tree HEAD
       - name: Install locked lint tools
         run: npm --prefix quality/frontend ci --no-audit --no-fund
       - name: Lint Studio source

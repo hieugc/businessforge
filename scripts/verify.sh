@@ -8,6 +8,7 @@ bf_select_node22
   echo 'Install locked Studio and quality dependencies with: bash scripts/init.sh' >&2
   exit 1
 }
+python3 scripts/quality/source_size.py --workspace
 bash scripts/quality/frontend-lint.sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 scripts/audit_dependencies.py

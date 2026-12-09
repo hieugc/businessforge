@@ -22,6 +22,10 @@ while read -r local_ref local_oid remote_ref remote_oid; do
   seen="$seen$local_oid:"
   printf 'BusinessForge pre-push: verifying %s (%s)\n' "$remote_ref" "$local_oid"
   python3 scripts/quality/fast.py --tree "$local_oid" </dev/null
+  # Historical commits predate the source-size policy; verify their existing gates.
+  if git cat-file -e "$local_oid:architecture/rules/source-size.json" 2>/dev/null; then
+    python3 scripts/quality/source_size.py --tree "$local_oid" </dev/null
+  fi
   if ! (
     set -euo pipefail
     umask 077
