@@ -15,7 +15,24 @@ permissions:
   contents: read
 
 jobs:
+  callable-tests:
+    name: Callable registry contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.100'
+
+      - name: Test callable registry contracts
+        run: dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --configuration Release --filter FullyQualifiedName~FeatureMethodRegistryTests
+
   check:
+    needs: callable-tests
     name: Build and verify on MacBook M3
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
@@ -46,9 +63,6 @@ jobs:
           dotnet --info
           node --version
           npm --version
-
-      - name: Run callable registry unit tests before model generation
-        run: dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --configuration Release --filter FullyQualifiedName~FeatureMethodRegistryTests
 
       - name: Bootstrap dependencies and solution
         run: bash scripts/init.sh
