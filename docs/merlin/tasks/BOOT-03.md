@@ -68,3 +68,7 @@ Hardened `scripts/link-project.sh` for local Git links and remote clone sources.
 Added `tests/test_link_project.py` with temporary local Git repositories, duplicate binding, non-Git directory, missing local path, invalid slug and invalid registry cases, plus concurrent different-slug and same-slug link attempts. Remote clone providers are intentionally not exercised in CI; the local-link path is the deterministic acceptance proof.
 
 [Tiến độ và thứ tự thi công](../README.md) · [Hợp đồng chung](../CONTRACTS.md)
+
+## Local acceptance (2026-12-09)
+
+Verified on the Mac against source baseline `6185517`: `python3 -m unittest discover -s tests -p test_link_project.py -v` passed 6/6. Temporary Git fixtures verified the symlink, registry worktree and HEAD, duplicate rejection, invalid inputs, and simultaneous links. The actual BusinessForge project registry and external repositories were not modified. Remote clone authentication was not part of this fixture gate.

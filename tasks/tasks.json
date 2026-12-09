@@ -1472,10 +1472,10 @@
       "id": "BOOT-03",
       "phase": "BOOT",
       "title": "Link an existing external project",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "Review actual execution result; do not mark DONE without evidence",
-      "notes": "Bootstrap tasks represent locally prepared source; machine-specific steps remain unexecuted.",
+      "notes": "Local-link acceptance passed on Mac at baseline 6185517: 6/6 LinkProjectTests, covering recorded Git HEAD and registry, duplicate/invalid inputs with no mutation, and concurrent claims. Uses Bash, Git and Python standard library; no new dependencies. No external repository was onboarded and the remote clone routes were not exercised.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BOOT-03.md",
         "entry": "scripts/link-project.sh",
