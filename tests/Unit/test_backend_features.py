@@ -104,8 +104,11 @@ class WorkflowEmitterTests(unittest.TestCase):
         ir = rich_ir()
         ir["workflows"][0]["transitions"][0]["guardIds"] = ["CRM.CHECK"]
         emitted = emit_workflow_code(ir)
-        self.assertEqual(emitted["sources"], [])
-        self.assertEqual(emitted["unsupported"][0]["reason"], "UNSUPPORTED_WORKFLOW_GUARD")
+        source, = emitted["sources"]
+        self.assertIn("WORKFLOW_GUARD_REQUIRED", source)
+        self.assertIn("WORKFLOW_GUARD_NOT_REGISTERED", source)
+        self.assertIn("approvedTransition == ", source)
+        self.assertEqual(emitted["unsupported"][0]["reason"], "WORKFLOW_GUARD_REGISTRY_NOT_WIRED")
 
 
 if __name__ == "__main__":
