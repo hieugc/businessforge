@@ -98,6 +98,34 @@ class FeatureMethodRegistryContracts(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Duplicate callable ID/version", result.stdout + result.stderr)
 
+    def test_semver_prerelease_and_build_metadata_are_accepted_by_manifest(self):
+        manifest = manifest_with_reused_method()
+        version = "1.0.0-alpha.1+build.5"
+        manifest["features"][0]["version"] = version
+        manifest["methods"][0]["version"] = version
+        for feature in manifest["features"]:
+            feature["steps"] = [
+                f"call-feature:EnsureLeadAssignable@{version}"
+                if step == "call-feature:EnsureLeadAssignable"
+                else step
+                for step in feature["steps"]
+            ]
+
+        result = self.invoke(manifest)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        snapshots = json.loads(result.stdout)
+        method = next(
+            item for item in snapshots[0]["ir"]["callables"]
+            if item["id"] == "EnsureLeadAssignable"
+        )
+        self.assertEqual(method["version"], version)
+
+    def test_manifest_rejects_semver_core_with_leading_zero(self):
+        manifest = manifest_with_reused_method()
+        manifest["methods"][0]["version"] = "01.0.0"
+        result = self.invoke(manifest)
+        self.assertNotEqual(result.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
