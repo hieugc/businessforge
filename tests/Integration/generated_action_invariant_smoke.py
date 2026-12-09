@@ -24,8 +24,24 @@ PROJECT = """<Project Sdk="Microsoft.NET.Sdk">
   </ItemGroup>
 </Project>
 """
+CUSTOM_PATH = Path("src/App.Application/Custom/CarriedVerifyOwnershipHandler.cs")
+CUSTOM_HANDLER = """using App.Application.Features.Actions;
+using BusinessForge.Generated.Models;
+namespace App.Application.Custom;
+
+public sealed class CarriedVerifyOwnershipHandler : IVerifyOwnershipHandler
+{
+    public Task<CrmLead> HandleAsync(VerifyOwnershipRequest request, BusinessActionContext context, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(new CrmLead { Id = request.LeadId, Name = "Carried custom handler" });
+    }
+}
+"""
+
 PROBE = r"""
 using App.Application.Features.Actions;
+using App.Application.Custom;
 using App.Web.Generated;
 using BusinessForge.Generated.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,9 +80,11 @@ async Task RejectRegistration(Action<IServiceCollection> registration)
 {
     await using var provider = Build(registration);
     await using var scope = provider.CreateAsyncScope();
-    var registry = scope.ServiceProvider.GetRequiredService<IBusinessActionHandlerRegistry>();
     await RejectAsync<InvalidOperationException>(async () =>
-        await registry.GetRequired<VerifyOwnershipRequest, CrmLead>(feature).HandleAsync(input, context, default));
+    {
+        var registry = scope.ServiceProvider.GetRequiredService<IBusinessActionHandlerRegistry>();
+        await registry.GetRequired<VerifyOwnershipRequest, CrmLead>(feature).HandleAsync(input, context, default);
+    });
 }
 
 await RejectRegistration(services => services.AddVerifyOwnershipInvariant<AllowedOwner>());
@@ -75,6 +93,8 @@ await RejectRegistration(services => services.AddVerifyOwnershipInvariant<Allowe
 await RejectRegistration(services => services.AddVerifyOwnershipInvariant<AllowedOwner>().AddVerifyOwnershipInvariant<UnexpectedRule>());
 await RejectRegistration(services => services.AddVerifyOwnershipInvariant<AllowedOwner>().AddVerifyOwnershipInvariant<ActiveOwner>()
     .AddVerifyOwnershipInvariant<UnexpectedRule>());
+await RejectRegistration(services => services.AddVerifyOwnershipInvariant<AllowedOwner>()
+    .AddVerifyOwnershipInvariant<ActiveOwner>().AddVerifyOwnershipHandler<CarriedVerifyOwnershipHandler>());
 Assert(log.Changed.Count == 0 && log.Checks.Count == 0, "Invalid registrations reached runtime checks/handler");
 
 await using var good = Build(services => services.AddVerifyOwnershipInvariant<ActiveOwner>().AddVerifyOwnershipInvariant<AllowedOwner>());
@@ -105,7 +125,21 @@ await RejectAsync<InvalidOperationException>(async () =>
     await registry.GetRequired<QualifyRequest, CrmLead>("CRM.LEADS.QUALIFY")
         .HandleAsync(new QualifyRequest(input.LeadId), context, default));
 Assert(log.Changed.Count == 1, "Unimplemented policy ran a handler");
-Console.WriteLine("PASS: generated async action interfaces and scoped DI; only validated input reached custom handler.");
+await RejectAsync<BusinessActionValidationException>(() =>
+    action.HandleAsync(input, context with { WorkspaceId = Guid.NewGuid() }, default));
+Assert(log.Changed.Count == 1, "A foreign-workspace invocation reached the custom handler.");
+
+var carriedServices = new ServiceCollection();
+carriedServices.AddSingleton(log);
+carriedServices.AddBusinessActionHandlers().AddVerifyOwnershipHandler<CarriedVerifyOwnershipHandler>()
+    .AddVerifyOwnershipInvariant<AllowedOwner>().AddVerifyOwnershipInvariant<ActiveOwner>();
+await using var carriedProvider = carriedServices.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+await using var carriedScope = carriedProvider.CreateAsyncScope();
+var carried = carriedScope.ServiceProvider.GetRequiredService<IBusinessActionHandlerRegistry>()
+    .GetRequired<VerifyOwnershipRequest, CrmLead>(feature);
+var proof = await carried.HandleAsync(input, context, default);
+Assert(proof.Name == "Carried custom handler", "Regenerated app did not execute the developer-owned handler.");
+Console.WriteLine("PASS: generated async action interfaces, scoped DI, rejection without side effects, and carried custom handler.");
 
 sealed record EffectLog(Guid Workspace, Guid Actor, Guid AllowedOwner)
 {
@@ -191,9 +225,14 @@ def main():
         assert [rule["id"] for rule in policy["invariantRules"]] == ["CRM.ASSIGN.OWNER_ACTIVE", "CRM.ASSIGN.OWNER_ALLOWED"]
         assert policy["endpointEnabled"] is False and info["releaseReady"] is False
         assert "/api/leads/{leadId}/verify-ownership" not in json.loads((app / "reports/openapi.json").read_text())["paths"]
+        custom = app / CUSTOM_PATH
+        custom.parent.mkdir(parents=True)
+        custom.write_bytes(CUSTOM_HANDLER.encode("utf-8"))
+        regenerated = generate(definition, root / "regenerated", previous=app)
+        assert (regenerated / CUSTOM_PATH).read_bytes() == custom.read_bytes()
         probe = root / "probe"
         probe.mkdir()
-        (probe / "Probe.csproj").write_text(PROJECT)
+        (probe / "Probe.csproj").write_text(PROJECT.replace("../app/", "../regenerated/"))
         (probe / "Program.cs").write_text(PROBE)
         subprocess.run(["dotnet", "run", "--configuration", "Release", "--project", "Probe.csproj"],
                        cwd=probe, check=True, timeout=180)
