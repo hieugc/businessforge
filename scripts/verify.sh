@@ -35,7 +35,7 @@ python3 tests/Contract/generation_plan_contract_smoke.py
 python3 tests/Contract/business_inspection_contract_smoke.py
 python3 tests/Contract/relationship_contract_smoke.py
 python3 tests/Contract/seed_fixture_contract_smoke.py
-node --experimental-strip-types --test src/BusinessForge.Studio/tests/session-api.test.mjs src/BusinessForge.Studio/tests/generation-api.test.mjs src/BusinessForge.Studio/tests/model-draft.test.mjs
+node --experimental-strip-types --test src/BusinessForge.Studio/tests/session-api.test.mjs src/BusinessForge.Studio/tests/generation-api.test.mjs src/BusinessForge.Studio/tests/model-draft.test.mjs src/BusinessForge.Studio/tests/permission-diff.test.mjs
 python3 tests/E2E/api_smoke.py
 
 # The real EF scaffolding smoke uses isolated temporary generated source and

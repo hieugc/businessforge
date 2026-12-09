@@ -19,7 +19,7 @@ internal static class CommandLineOptions
 
     private static readonly string[] PreviewOperations =
     [
-        "flow-simulate", "workflow-preview", "workflow-scenario", "permissions-preview", "permission-role",
+        "flow-simulate", "workflow-preview", "workflow-scenario", "rule-scenario", "permissions-preview", "permission-role",
         "rules-preview", "ir-preview", "ir-diff", "ef-preview", "plan-preview",
         "inspection-preview", "migration-review", "seed-preview"
     ];

@@ -11,9 +11,11 @@ STUDIO = "src/BusinessForge.Studio/"
 MODEL_PREFIXES = (
     STUDIO + "src/features/business-definition/",
     STUDIO + "src/features/entity-designer/",
+    STUDIO + "src/features/review/",
 )
 MODEL_FILES = {
     STUDIO + "tests/model-draft.test.mjs",
+    STUDIO + "tests/permission-diff.test.mjs",
 }
 GENERATION_PREFIX = STUDIO + "src/features/generation/"
 GENERATION_FILES = {STUDIO + "tests/generation-api.test.mjs"}

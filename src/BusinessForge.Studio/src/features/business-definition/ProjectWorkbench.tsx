@@ -5,13 +5,15 @@ import {GenerationExplorer} from '../generation/GenerationExplorer';
 import {EntityDesigner} from '../entity-designer/EntityDesigner';
 import {useProjectDraft} from './useProjectDraft';
 import {RevisionComparison} from './RevisionComparison';
+import {PermissionDiff} from '../review/PermissionDiff';
+import {compareDeclaredPermissions} from '../review/permission-diff';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut
 }:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void}) {
   const [tab,setTab]=useState<'model'|'json'|'features'>('model');
   const {
-    manifest,draft,loading,busy,error,notice,parsed,isDirty,parseError,canEdit,renaming,setRenaming,job,
+    manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
   }=useProjectDraft(session,project,onSignOut);
   return <section className="workbench">
@@ -44,6 +46,8 @@ export function ProjectWorkbench({
         </div>
         <p className="muted">Feature and rule editing is available in JSON source in this increment; typed visual editors are still being built.</p>
       </section>}
+      {tab==='features'&&baseDraft&&parsed&&
+        <PermissionDiff before={baseDraft} after={parsed} compare={compareDeclaredPermissions} />}
       {tab==='json'&&<section className="panel designer-panel">
         <label>Canonical Business Definition<textarea className="json-editor" spellCheck={false} value={draft} readOnly={!canEdit} onChange={e=>recordDraft(e.target.value)} /></label>
         <StatusMessage kind="error" message={parseError} />

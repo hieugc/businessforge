@@ -1,6 +1,7 @@
 
 using System.Text.Json;
 using BusinessForge.ModelGen.Compilation;
+using BusinessForge.ModelGen.Execution.Contracts;
 using BusinessForge.ModelGen.IR;
 using static BusinessForge.ModelGen.Parsing.CommandLineOptions;
 
@@ -35,6 +36,29 @@ internal sealed class PreviewCommand(IManifestCompiler compiler)
             {
                 Console.CancelKeyPress -= onCancel;
             }
+        }
+        else if (argsMap.TryGetValue("rule-scenario", out var ruleScenarioPath))
+        {
+            var request = WorkflowScenarioFile.ReadCase<RuleScenarioRequest>(ruleScenarioPath);
+            var scenario = request.Scenario;
+            if (scenario.WorkflowPreview is { } preview)
+                WorkflowScenarioFile.Validate(preview);
+            if (string.IsNullOrWhiteSpace(scenario.CaseId) || scenario.IrDigest.Length != 64 ||
+                !scenario.IrDigest.All(Uri.IsHexDigit) || scenario.RuleIds.Any(string.IsNullOrWhiteSpace) ||
+                scenario.FixtureRefs.Any(string.IsNullOrWhiteSpace))
+                throw new InvalidOperationException("Rule scenario contains invalid case ID, digest, rule ID or fixture ref");
+            var snapshot = batch.Snapshots.SingleOrDefault(item => item.Ir.ProjectId == request.Project)
+                ?? throw new InvalidOperationException($"Unknown project: {request.Project}");
+            IRuleSimulator simulator = new RuleSimulator();
+            var report = simulator.Run(scenario, snapshot, new RuleFixtureSet(request.Fixtures));
+            WriteJson(new
+            {
+                mode = "fixture-only-rule-preview",
+                report.CaseId,
+                status = report.Status.ToString().ToLowerInvariant(),
+                report.Trace,
+                report.Diagnostics
+            }, CamelCase);
         }
         else if (argsMap.TryGetValue("workflow-scenario", out var workflowScenarioPath))
         {

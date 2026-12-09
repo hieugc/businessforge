@@ -22,7 +22,7 @@ for feature in "${features[@]}"; do
     *) printf 'Unknown Studio test scope: %s\n' "$feature" >&2; exit 2 ;;
   esac
 done
-if [[ "$model" == true ]]; then tests+=("$studio/tests/model-draft.test.mjs"); fi
+if [[ "$model" == true ]]; then tests+=("$studio/tests/model-draft.test.mjs" "$studio/tests/permission-diff.test.mjs"); fi
 npm --prefix "$studio" ci --no-audit --no-fund
 npm --prefix "$studio" run build
 node --experimental-strip-types --test "${tests[@]}"

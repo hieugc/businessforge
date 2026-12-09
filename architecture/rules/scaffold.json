@@ -117,7 +117,8 @@
   "allowedStudioFeatureImports": {
     "business-definition": [
       "entity-designer",
-      "generation"
+      "generation",
+      "review"
     ]
   },
   "httpRoutes": [

@@ -59,6 +59,40 @@ class WorkflowScenarioCliTests(unittest.TestCase):
                     self.assertEqual("LEAD_TERMINAL", payload["actual"]["errorCode"])
                     self.assertEqual(self.scenario["expected"], payload["expected"])
 
+    def test_rule_scenario_runs_crm_numeric_rule_and_preserves_expected(self):
+        scenario = {
+            "caseId": "crm-amount",
+            "featureId": self.scenario["featureId"],
+            "irDigest": self.scenario["irDigest"],
+            "ruleIds": ["LEAD_AMOUNT_MIN"],
+            "given": {},
+            "input": {"lead-amount": -1},
+            "expected": {"LEAD_AMOUNT_MIN": "AMOUNT_MIN"},
+            "fixtureRefs": [],
+            "profile": "fixture-only",
+        }
+
+        def preview():
+            self.path.write_text(json.dumps({"project": "crm", "scenario": scenario, "fixtures": {}}), encoding="utf-8")
+            result = run("--validate-only", "true", "--rule-scenario", str(self.path))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+
+        observed = preview()
+        self.assertEqual("fixture-only-rule-preview", observed["mode"])
+        self.assertEqual("passed", observed["status"])
+        self.assertEqual("AMOUNT_MIN", observed["trace"][0]["actual"])
+        scenario["input"]["lead-amount"] = 0
+        mismatch = preview()
+        self.assertEqual("failed", mismatch["status"])
+        self.assertIsNone(mismatch["trace"][0]["actual"])
+        self.assertEqual("AMOUNT_MIN", mismatch["trace"][0]["expected"])
+        scenario["input"]["lead-amount"] = "0"
+        unsupported = preview()
+        self.assertEqual("unsupported", unsupported["status"])
+        self.assertEqual("UNSUPPORTED_RULE_VALUE", unsupported["diagnostics"][0]["code"])
+        self.assertEqual([], unsupported["trace"])
+
     def test_preview_is_exclusive_and_rejects_invalid_or_oversize_documents(self):
         self.path.write_text(json.dumps(self.scenario), encoding="utf-8")
         result = run("--workflow-scenario", str(self.path))

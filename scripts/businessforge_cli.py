@@ -9,10 +9,12 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from execution_graph import ProcessRunner
+from cli_project_tool import ProjectToolRunner as ProcessRunner
+from execution_graph import ProcessRunner as GenerationProcessRunner
 from generation_artifacts import inventory, verify_inventory
 from project_catalog_cli import (create_project_manifest, import_manifest, inspect_checkout,
                                  list_projects, validate_slug)
@@ -157,7 +159,7 @@ def run_generate(manifest, output, previous=None, verify=False, *, seed_fixture=
         arguments.extend(["--seed-fixture", str(Path(seed_fixture).absolute())])
     if verify:
         arguments.append("--verify")
-    result = ProcessRunner().run("python3", arguments, cwd=ROOT, workspace=ROOT)
+    result = GenerationProcessRunner().run("python3", arguments, cwd=ROOT, workspace=ROOT)
     if result["exitCode"] != 0:
         raise RuntimeError(result["stderr"] or result["stdout"] or "Generation failed")
     return {"status":"Generated","output":str(Path(output).absolute()),"stdout":result["stdout"]}
@@ -183,23 +185,30 @@ def run_project_tool(command, app, *, profile="all"):
     app = generated_directory(app)
     runner = ProcessRunner()
     steps = []
+    started = time.monotonic()
 
     def execute(step_name, executable, arguments, cwd=app):
+        beginning = time.monotonic()
         result = runner.run(executable, arguments, cwd=cwd, workspace=app)
         step = {
             "name": step_name,
             "command": [executable, *arguments],
             "exitCode": result["exitCode"],
+            "status": result.get("status", "Passed" if result["exitCode"] == 0 else "Failed"),
+            "durationMs": round((time.monotonic() - beginning) * 1000),
             "stdout": result["stdout"],
             "stderr": result["stderr"],
         }
         steps.append(step)
         return result
 
-    def failed(result):
+    def receipt(result):
         return {
-            "status": "Failed",
+            "status": result.get("status", "Passed" if result["exitCode"] == 0 else "Failed"),
             "command": command,
+            "configuration": "Release",
+            **({"profile": profile} if command == "test" else {}),
+            "durationMs": round((time.monotonic() - started) * 1000),
             "exitCode": result["exitCode"],
             "stdout": result["stdout"],
             "stderr": result["stderr"],
@@ -210,16 +219,16 @@ def run_project_tool(command, app, *, profile="all"):
         result = execute("backend-release-build", "dotnet",
                          ["build", "App.slnx", "--configuration", "Release"])
         if result["exitCode"] != 0:
-            return failed(result)
+            return receipt(result)
 
         frontend = app / "frontend"
         if (frontend / "package.json").is_file():
             result = execute("frontend-dependencies", "npm", ["ci"], cwd=frontend)
             if result["exitCode"] != 0:
-                return failed(result)
+                return receipt(result)
             result = execute("frontend-release-build", "npm", ["run", "build"], cwd=frontend)
             if result["exitCode"] != 0:
-                return failed(result)
+                return receipt(result)
     else:
         if profile not in ("all", "unit", "integration"):
             raise ValueError("Unsupported test profile")
@@ -228,14 +237,11 @@ def run_project_tool(command, app, *, profile="all"):
             raise ValueError("Test directory must be inside the generated application")
         tests = sorted(test_root.rglob("*.csproj")) if test_root.is_dir() else []
         if not tests:
-            return {
-                "status": "Failed",
-                "command": command,
+            return receipt({
                 "exitCode": 2,
                 "stdout": "",
                 "stderr": "No generated test project is available; test gate cannot pass",
-                "steps": [],
-            }
+            })
         with tempfile.TemporaryDirectory(prefix="bf-cli-trx-") as logs:
             for index, test in enumerate(tests):
                 if test.is_symlink() or not test.resolve(strict=True).is_relative_to(test_root):
@@ -248,22 +254,17 @@ def run_project_tool(command, app, *, profile="all"):
                     arguments.extend(["--filter", "Category=" + profile.capitalize()])
                 result = execute("release-tests:" + item, "dotnet", arguments)
                 if result["exitCode"] != 0:
-                    return failed(result)
+                    return receipt(result)
                 try:
                     steps[-1]["tests"] = successful_test_counts(Path(logs) / log_name)
                 except ValueError as error:
                     result = {"exitCode": 2, "stdout": result["stdout"], "stderr": str(error) + ": " + item}
-                    steps[-1].update(exitCode=2, stderr=result["stderr"])
-                    return failed(result)
+                    steps[-1].update(exitCode=2, status="Failed", stderr=result["stderr"])
+                    return receipt(result)
 
-    return {
-        "status": "Passed",
-        "command": command,
-        "exitCode": 0,
-        "stdout": "\n".join(step["stdout"] for step in steps),
-        "stderr": "",
-        "steps": steps,
-    }
+    return receipt({
+        "exitCode": 0, "stdout": "\n".join(step["stdout"] for step in steps), "stderr": "",
+    })
 
 
 def build_parser():

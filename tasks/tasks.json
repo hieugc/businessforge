@@ -844,7 +844,7 @@
         "B-08"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Editor-only historical revision reads now scope project and revision by authenticated workspace. Disposable PostgreSQL test passes: current Editor reads original bytes, Viewer 403, foreign workspace and missing revision 404. Permission diff UI, digest-scoped approval and stale approval audit remain.",
+      "notes": "Editor-only historical revision reads now scope project and revision by authenticated workspace. Disposable PostgreSQL test passes: current Editor reads original bytes, Viewer 403, foreign workspace and missing revision 404. Permission diff UI, digest-scoped approval and stale approval audit remain. Implemented the declared-grant comparison part of RevisionReview in the Features & rules tab; a new Update grant shows as added, scope changes have distinct labels, malformed/conflicting input fails closed. 3/3 unit and Chromium smoke pass. Effective inherited permissions and digest-guarded approval/audit remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-05.md",
         "entry": "src/BusinessForge.Studio/src/features/review/PermissionDiff.tsx",
@@ -971,7 +971,7 @@
         "B-07"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Declared numeric simulation report is now exported with starter artifacts. Full test designer, fixture execution and workflow simulation pending. Added fixture-only --workflow-scenario CLI and typed workflow preview. Focused Release tests 3/3 and CLI 2/2; immutable IR checkpoint and expected outcome independent of actual, with unsupported fixture/case states. Non-workflow simulator, Studio UI and persistence remain.",
+      "notes": "Declared numeric simulation report is now exported with starter artifacts. Full test designer, fixture execution and workflow simulation pending. Added fixture-only --workflow-scenario CLI and typed workflow preview. Focused Release tests 3/3 and CLI 2/2; immutable IR checkpoint and expected outcome independent of actual, with unsupported fixture/case states. Non-workflow simulator, Studio UI and persistence remain. Implemented IRuleSimulator with fixture-only --rule-scenario for canonical numeric limits, workflow expected/actual and exact explicit custom fixtures. 6/6 Release and 3/3 CLI pass. No runtime handler/network/DB. Studio and versioned case persistence remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/T-01.md",
         "entry": "src/BusinessForge.Studio/src/features/testing/ScenarioDesigner.tsx",
@@ -1245,7 +1245,7 @@
         "C-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added Release backend build plus npm ci/frontend production build. Test command fails closed when the generated application has no test project; test-profile selection and generated test projects remain open. 2026-12-09: actual required test outcomes from TRX; Release build in paths with spaces; compiler diagnostics and required skipped-suite failures verified; C-01 dependency remains.",
+      "notes": "Added Release backend build plus npm ci/frontend production build. Test command fails closed when the generated application has no test project; test-profile selection and generated test projects remain open. 2026-12-09: actual required test outcomes from TRX; Release build in paths with spaces; compiler diagnostics and required skipped-suite failures verified; C-01 dependency remains. Allowlisted build/test adapter records real process exit, Blocked/127, TimedOut/124, Cancelled/130 and step receipts; verified 29 targeted tests, process-tree cancellation, actual dotnet Release in spaced path and TRX skip gate. Optional binlog/artifact hashes and C-01 dependency remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/C-03.md",
         "entry": "tools/BusinessForge.Cli/BuildCommands.cs",

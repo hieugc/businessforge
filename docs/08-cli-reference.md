@@ -160,3 +160,15 @@ python3 scripts/businessforge_cli.py projects import ./existing-app --slug custo
 
 As with OpenAPI and TypeScript imports, only the reviewed hash can apply the
 preview to a separate catalog. The CLI never overwrites the source or target.
+
+### Build/test interruption and tool prerequisites
+
+For these commands, use a generated application from a trusted source: builds
+and tests can run project code and package build scripts. The process adapter
+allows only fixed `dotnet` and `npm` tool IDs, runs Release, and records each
+executed step's status and duration. On macOS/Linux, Ctrl-C stops the current
+tool process group and produces a partial `Cancelled` receipt (130); a tool
+timeout is `TimedOut` (124), and an unavailable required tool is `Blocked`
+(127). A normal compiler/test failure retains its exit code. To keep these
+diagnostics, pass `--report` with a new filename. Unit/integration are generated
+.NET test filters; neither is a complete integration or production release gate.

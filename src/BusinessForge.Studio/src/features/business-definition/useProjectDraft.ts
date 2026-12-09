@@ -148,7 +148,7 @@ export function useProjectDraft(
   }
 
   return {
-    manifest,draft,loading,busy,error,notice,parsed,isDirty,parseError,canEdit,renaming,setRenaming,job,
+    manifest,draft,loading,busy,error,notice,parsed,baseDraft:loaded,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo:undo.length>0,canRedo:redo.length>0,recordDraft,moveHistory,editModel,save,generate,reload,
   };
 }

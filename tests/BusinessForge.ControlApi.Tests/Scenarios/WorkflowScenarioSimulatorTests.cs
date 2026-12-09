@@ -92,7 +92,7 @@ public sealed class WorkflowScenarioSimulatorTests
             JsonSerializer.SerializeToElement(input), expected, []);
     }
 
-    private static BusinessIrSnapshot Compile(bool guarded = false, bool changeTerminalCode = false)
+    internal static BusinessIrSnapshot Compile(bool guarded = false, bool changeTerminalCode = false, bool contactFixture = false)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         FileInfo? source = null;
@@ -117,6 +117,11 @@ public sealed class WorkflowScenarioSimulatorTests
             var terminal = workflow["states"]!.AsArray().Single(item => (string?)item!["id"] == "Converted")!;
             terminal["terminalErrorCode"] = "LEAD_CLOSED";
         }
+        if (contactFixture)
+            manifest["features"]!.AsArray().Add(JsonNode.Parse("""
+                {"id":"CRM.CONTACTS.CREATE","name":"CreateContact","entityId":"Contact","kind":"action",
+                 "implementation":"custom","steps":["validate","save"]}
+                """));
         var json = JsonSerializer.SerializeToElement(manifest);
         return BusinessIrCompiler.Compile(json, BusinessManifestValidator.ValidateSemantics(json, source.FullName, []));
     }
