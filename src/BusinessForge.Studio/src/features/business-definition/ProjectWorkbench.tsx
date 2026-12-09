@@ -1,6 +1,6 @@
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import {Tabs} from '../../shared/ui/Tabs';
-import {useId,useMemo,useState} from 'react';
+import {useEffect,useId,useMemo,useState} from 'react';
 import {DraftDiscardDialog} from './DraftDiscardDialog';
 import type {Project,Session} from '../../shared/api/session-api';
 import {GenerationExplorer} from '../generation/GenerationExplorer';
@@ -15,12 +15,15 @@ import {ApiValidationDesigner} from './ApiValidationDesigner';
 import {GraphViews} from '../graph/GraphViews';
 import {projectManifestToGraph} from '../graph/manifest-to-graph';
 
+type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing';
+
 export function ProjectWorkbench({
-  session,project,onBack,onSignOut
-}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void}) {
+  session,project,onBack,onSignOut,initialTab='model'
+}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab}) {
   const tabsId=useId();
   const [pendingDiscard,setPendingDiscard]=useState<'back'|'reload'|null>(null);
-  const [tab,setTab]=useState<'model'|'json'|'features'|'graph'|'testing'>('model');
+  const [tab,setTab]=useState<WorkbenchTab>(initialTab);
+  useEffect(()=>{setTab(initialTab);},[initialTab]);
   const {
     manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
