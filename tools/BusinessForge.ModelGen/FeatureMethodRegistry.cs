@@ -32,8 +32,9 @@ public sealed class FeatureMethodRegistry
     private static readonly Regex StableIdPattern = new(
         @"^[A-Za-z][A-Za-z0-9_.-]*$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    // Semantic Versioning 2.0.0. Numeric prerelease identifiers cannot contain leading zeroes.
     private static readonly Regex VersionPattern = new(
-        @"^d+.d+.d+(?:-[0-9A-Za-z.-]+)?$",
+        @"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly HashSet<string> SideEffects = new(StringComparer.Ordinal)
     {
