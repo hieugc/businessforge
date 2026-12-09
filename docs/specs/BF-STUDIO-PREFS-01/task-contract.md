@@ -1,7 +1,7 @@
 # Task Contract — BF-STUDIO-PREFS-01
 
 ## 1. Metadata
-Status: DRAFT
+Status: DONE
 
 - Kind: fullstack; owner đề xuất Dot. Thay đổi Studio, không đổi Business IR.
 - Khác [BF-THEME-01](../BF-THEME-01/README.md): task này thêm lựa chọn cá nhân Studio, không sinh theme cho app độc lập.

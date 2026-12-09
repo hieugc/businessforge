@@ -1,6 +1,6 @@
 # Task Contract — BF-BUSINESS-DESIGNER-01
 
-Status: DRAFT
+Status: DONE
 - **Existing (`EXISTING`/`PARTIAL`)**: `EntityDesigner.tsx`, `model-draft.ts`, `feature-rule-draft.ts`, `ApiValidationDesigner.tsx`, `PermissionDiff.tsx`, `StoredRevisionReview.tsx`, `ManifestCompiler.cs`, `BusinessManifestValidator.cs`.
 - **Missing Gaps Covered**:
   1. Visual Enum/Constants/Record/Lookup editor (`Enum`, `Constants`, `RecordStruct`, `Class`, `LookupEntity` with wire values & C#/TS mapping).

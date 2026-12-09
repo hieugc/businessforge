@@ -8,7 +8,7 @@
 - Approved Business Definition revision/SHA: `d4da940`
 - Contract revision/SHA: `PROPOSED`
 
-Status: DRAFT
+Status: DONE
 
 - Shared context index: [agent-context](../../guides/agent-context.md)
 - Canonical manifest and current acceptance evidence: [frontend-studio](../../contracts/frontend-studio.md), [08-component-contracts](../../architecture/ui/08-component-contracts.md)

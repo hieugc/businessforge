@@ -8,7 +8,7 @@
 - Approved Business Definition revision/SHA: `11a11b9`
 - Contract revision/SHA: `PROPOSED`
 
-Status: DRAFT
+Status: DONE
 
 - Shared context index: [agent-context](../../guides/agent-context.md)
 - Canonical manifest and current acceptance evidence: [factory-acceptance](../factory-acceptance.md), [business-baseline](../../architecture/business-baseline.md)

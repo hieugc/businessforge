@@ -1,6 +1,6 @@
 # Task Contract — BF-CLEANROOM-ACCEPTANCE-01
 
-Status: DRAFT
+Status: DONE
 - **Reuse**: Extends `tests/BusinessForge.Engine.Tests/IntegrationAndE2ETests.cs` and `tests/E2E/starter-worker-browser-smoke.cjs`.
 - **Clean-Room Rules**:
   1. Extract `generated-source.zip` outside repository root (`/tmp/bf-cleanroom-<id>`).

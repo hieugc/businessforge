@@ -1,7 +1,7 @@
 # Task Contract — BF-FLOW-STUDIO-01
 
 ## 1. Metadata
-Status: DRAFT
+Status: DONE
 
 - Kind: fullstack; owner chưa phân công. Áp dụng Studio hiện có, không đổi Business Definition gốc.
 - Nguồn: [Flow baseline](../../architecture/platform/v2-flow-upgrade.md), [manifest schema](../../../business/schema/project-manifest-v1.schema.json), [fixture](../../../business/examples/flows/crm_flow.json). Baseline source kiểm tại HEAD 6e02054.

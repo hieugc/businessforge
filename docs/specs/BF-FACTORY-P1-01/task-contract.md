@@ -8,7 +8,7 @@
 - Approved Business Definition revision/SHA: `11a11b9`
 - Contract revision/SHA: `PROPOSED`
 
-Status: DRAFT
+Status: DONE
 
 - Shared context index: [agent-context](../../guides/agent-context.md)
 - Canonical manifest and current acceptance evidence: [v2-flow-upgrade](../../architecture/platform/v2-flow-upgrade.md), [git-cli](../../contracts/git-cli.md), [ui-quality-gates](../../architecture/ui/10-ui-quality-gates.md)

@@ -4,3 +4,5 @@
 
 - [task-contract.md](task-contract.md)
 - [test-spec.md](test-spec.md)
+
+- [Ca blank project chạy độc lập](acceptance-handoff.md)

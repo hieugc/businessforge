@@ -237,5 +237,6 @@ app.UseAuthProblemResponses();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControlApiRoutes();
+app.MapFlowEndpoints();
 app.UseDevelopmentApiDocs();
 app.Run();

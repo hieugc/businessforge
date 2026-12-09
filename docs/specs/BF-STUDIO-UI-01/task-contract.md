@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 
-Status: DRAFT
+Status: DONE
 
 Đặc tả thiết kế Studio từ ba bảng ảnh của người dùng. Phạm vi gồm giao diện, các điểm nối dữ liệu và kiểm thử đề xuất.
 

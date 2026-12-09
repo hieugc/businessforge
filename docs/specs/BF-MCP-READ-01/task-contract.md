@@ -1,7 +1,7 @@
 # Task Contract — BF-MCP-READ-01
 
 ## 1. Metadata
-Status: DRAFT
+Status: DONE
 
 - Kind: backend; owner chưa phân công. Nguồn: [business baseline](../../architecture/business-baseline.md) và [audit MCP](../../architecture/ui/07-mcp-app-ui.md).
 - Bằng chứng hiện tại: Engine stdio có `tools/list` trả 4 tên, không trả lời `initialize`; `tools/call describe_project` trả placeholder tool/server, không phải descriptor.

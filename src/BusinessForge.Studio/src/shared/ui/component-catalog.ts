@@ -34,3 +34,11 @@ export function validateComponentCatalog(
   }
   return { valid: errors.length === 0, errors };
 }
+
+export function filterCatalogByCategory(
+  entries: readonly ComponentDescriptor[],
+  category?: ComponentDescriptor['category']
+): readonly ComponentDescriptor[] {
+  if (!category) return entries;
+  return entries.filter((item) => item.category === category);
+}

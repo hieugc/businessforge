@@ -1,7 +1,7 @@
 # Task Contract — BF-UI-CONTRAST-01
 
 ## 1. Metadata
-Status: DRAFT
+Status: DONE
 
 - Kind: fullstack; owner chưa phân công. Source hiện hành: Studio shared/design-system/tokens.css tại HEAD ab6115e. Theme runtime hiện hành: App.tsx và shared/ui/theme.ts; [Studio preferences](../BF-STUDIO-PREFS-01/README.md) là tham chiếu behavior, không phải seam code.
 - Bảng HEX trong frontend spec chụp lại token hiện tại làm chuẩn đề xuất. CSS token vẫn là nguồn runtime duy nhất. Không sửa code trong lượt viết spec.

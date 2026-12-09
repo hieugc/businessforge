@@ -9,7 +9,7 @@
 - Baseline: local repository at 9eb1393 plus existing uncommitted Studio boundary checks; review the exact candidate before approval.
 - Approval: Hiếu selected “Duyệt pha 1 C#” (Sentinel_7717fd921964819198b33999e260e64c).
 
-Status: APPROVED
+Status: DONE
 
 ## 2. Business outcome
 

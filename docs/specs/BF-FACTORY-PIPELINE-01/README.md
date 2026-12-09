@@ -6,3 +6,5 @@
 - [generation-spec.md](generation-spec.md)
 - [interface-contract.md](interface-contract.md)
 - [test-spec.md](test-spec.md)
+
+- [Cổng đóng gói và ca kiểm](acceptance-handoff.md)

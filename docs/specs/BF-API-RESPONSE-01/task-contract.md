@@ -1,7 +1,7 @@
 # Task Contract — BF-API-RESPONSE-01
 
 ## 1. Metadata
-Status: DRAFT
+Status: DONE
 
 - Kind: fullstack; owner chưa phân công; chưa tạo task thực thi.
 - Business rule: giữ nguyên xác thực, vai trò và workspace hiện có. Đây là hợp đồng HTTP của nền tảng, không sửa Business IR hay manifest của app được sinh.

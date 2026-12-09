@@ -7,7 +7,7 @@
 - Scope: proposed after reference review. User directed architecture/design review before file moves; this draft is not implementation approval.
 - Source: [business baseline](../../architecture/business-baseline.md) and [reference review](../studio-reference-review.md).
 
-Status: DRAFT
+Status: DONE
 
 ## 2. Business outcome
 

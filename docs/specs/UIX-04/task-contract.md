@@ -10,7 +10,7 @@
 - Shared context index: [agent context](../../guides/agent-context.md).
 - Canonical manifest and current acceptance evidence: create uses the existing v1 project scaffold; [Studio contracts](../../contracts/frontend-studio.md). Existing tests listed in [test-spec.md](test-spec.md).
 
-Status: DRAFT
+Status: DONE
 
 ## 2. Business outcome
 An authorized user can sign in, see only projects in their workspace, and open a project. An eligible Editor/Admin can create a project and see it after refresh without requiring a new API or expanded permission.

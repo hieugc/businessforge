@@ -7,7 +7,7 @@
 - Owner: propose a named fixture/test owner after review; no reservation in this draft.
 - Source for this run is the selected workspace database project, its saved revision and any selected sample rows. Record their identifiers and digests at enqueue. The [example definition](../../../business/projects/crm.json) and [example seed](../../../business/fixtures/crm.json) serve only as optional inputs for disposable database setup. [Database acceptance cases](../factory-acceptance.md#manifest-driven-acceptance)
 
-Status: DRAFT
+Status: DONE
 
 ## 2. Business outcome
 
