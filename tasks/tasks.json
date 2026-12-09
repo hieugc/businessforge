@@ -1039,12 +1039,12 @@
       "id": "T-05",
       "phase": "P7",
       "title": "Test profile switching and quality gates",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "T-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Starter worker requires Release backend/frontend and direct reference conformance receipts before exporting successful starter artifacts. Test profile configuration and business acceptance gates are not implemented.",
+      "notes": "Bounded unit, integration and full profiles share the Application port from CLI and MSBuild. A clean full profile with Chromium and disposable PostgreSQL passed at a011a1a; 199 .NET tests passed. A dirty checkout and missing required capabilities cannot pass release. No change to existing publication permissions or hooks.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/T-05.md",
         "entry": "tools/BusinessForge.TestGen/TestProfileRunner.cs",
