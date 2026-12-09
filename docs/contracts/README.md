@@ -1,9 +1,9 @@
 # Hợp đồng triển khai cho 48 task BusinessForge
 
 Mốc kiểm kê: backlog tại commit `3693f5e`, ngày 2026-12-09:
-31 `IN_PROGRESS` và 17 `TODO`. Bảng này là thiết kế giao tiếp, không đổi
-trạng thái task và không có nghĩa interface, API, lệnh hay artifact đề xuất
-đã xuất hiện trong code. Trạng thái thực tế đọc từ [task registry](../../tasks/tasks.json).
+31 `IN_PROGRESS` và 17 `TODO`. Bộ này chứa hợp đồng giao tiếp và khai báo
+có kiểu trong source; chưa triển khai API, lệnh, adapter hoặc bước sinh artifact
+được đề xuất. Trạng thái thực tế đọc từ [task registry](../../tasks/tasks.json).
 
 ## Cách đọc và triển khai
 
@@ -19,6 +19,20 @@ trạng thái task và không có nghĩa interface, API, lệnh hay artifact đ�
   hoặc policy, ghi lý do và cập nhật caller, contract test và tài liệu cùng lúc.
 - BE-01 vẫn giữ tiêu chí hiện tại trong backlog. Starter SDK đã có không được
   xem là thay thế được phê duyệt cho template upstream chỉ vì đã build thành công.
+
+## Khai báo trong source
+
+Các chữ ký giờ có khai báo biên dịch được; `// Tasks:` hoặc `# Tasks:` nối
+từng khai báo với ID trong bảng bên dưới. Phần nghiệp vụ còn mở vẫn là
+hợp đồng, chưa có adapter mới, đăng ký DI hay thay đổi luồng runtime.
+
+| Nhóm | File khai báo |
+| --- | --- |
+| BE/AR | [Backend emitter](../../src/BusinessForge.ModelGen/Emitters/BackendEmissionPorts.cs), [generation runner](../../src/BusinessForge.ModelGen/Execution/BackendGenerationPorts.cs), [quyền sở hữu output](../../src/BusinessForge.ModelGen/Output/GenerationOwnershipPorts.cs), [Application ports](../../src/BusinessForge.Application/Abstractions/Generation/GeneratedBackendPorts.cs) |
+| FE/ST | [Frontend sinh tự động](../../src/BusinessForge.Studio/src/shared/contracts/generated-frontend.ts), [Studio authoring](../../src/BusinessForge.Studio/src/shared/contracts/studio-authoring.ts) |
+| V | [Source-analysis ports](../../src/BusinessForge.Application/Abstractions/SourceAnalysis/SourceAnalysisContracts.cs) |
+| EX/T | [Compiler contracts](../../src/BusinessForge.ModelGen/Execution/Contracts/ExecutionCompilerContracts.cs), [execution ports](../../src/BusinessForge.Application/Abstractions/Execution/ExecutionRuntimePorts.cs), [test ports](../../src/BusinessForge.Application/Abstractions/Execution/TestingPorts.cs) |
+| G/C | [Repository ports](../../src/BusinessForge.Application/Abstractions/Git/RepositoryPublicationPorts.cs), [CLI Protocols](../../scripts/contracts/git_cli.py) |
 
 ## Ranh giới dùng chung
 
