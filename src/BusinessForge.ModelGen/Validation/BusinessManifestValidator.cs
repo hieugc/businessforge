@@ -1,3 +1,4 @@
+using BusinessForge.ModelGen.Validation;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -296,7 +297,7 @@ internal static class BusinessManifestValidator
     private static void RequireIdentifier(string name, string context)
     {
         if (!Regex.IsMatch(name, @"^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant) ||
-            Keywords.Values.Contains(name))
+            LanguageIdentifiers.IsReserved(name))
             throw new InvalidOperationException($"Invalid {context} identifier: {name}");
     }
 }

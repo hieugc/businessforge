@@ -182,10 +182,10 @@ class ProjectSchemaTests(unittest.TestCase):
         self.assertTrue((ROOT / "business" / "schema" / "project-manifest-v1.schema.json").is_file())
         self.assertIn('BusinessForge.GeneratedModels/Generated', msbuild)
         self.assertIn('src/BusinessForge.Studio/src/generated', msbuild)
-        cs = (ROOT/'src'/'BusinessForge.ModelGen'/'Program.cs').read_text()
-        self.assertIn('WriteIfChanged', cs)
-        self.assertIn('CsFieldType', cs)
-        self.assertIn('TsFieldType', cs)
+        entry = (ROOT / 'src' / 'BusinessForge.ModelGen' / 'Program.cs').read_text()
+        self.assertIn('ModelGenCommand', entry)
+        self.assertNotIn('WriteIfChanged', entry)
+        self.assertNotIn('JsonDocument', entry)
 
 
 class FoundationScaffoldTests(unittest.TestCase):

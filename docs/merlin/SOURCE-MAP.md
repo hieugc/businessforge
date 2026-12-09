@@ -552,29 +552,11 @@ Trang này ghi lại cấu trúc source trong gói ZIP ban đầu. Dùng mã ngu
 - `private static void RequireIdentifier(string name, string context)` · [src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs · L245](../../src/BusinessForge.ModelGen/Validation/BusinessManifestValidator.cs#L245)
 
 
-## src/BusinessForge.ModelGen/Program.cs
+## BusinessForge.ModelGen CLI
 
-[src/BusinessForge.ModelGen/Program.cs · L1](../../src/BusinessForge.ModelGen/Program.cs#L1)
-
-**Types**
-
-- `internal static class Keywords`
-- `internal sealed record NavigationProperty(string Name, string TargetEntity, bool IsCollection, bool Required)`
-
-**Chữ ký method / hàm local có khai báo**
-
-- `static Dictionary<string, string> ParseArgs(string[] args)` · [src/BusinessForge.ModelGen/Program.cs · L175](../../src/BusinessForge.ModelGen/Program.cs#L175)
-- `static string Required(Dictionary<string, string> args, string name)` · [src/BusinessForge.ModelGen/Program.cs · L187](../../src/BusinessForge.ModelGen/Program.cs#L187)
-- `static string GetString(JsonElement obj, string name)` · [src/BusinessForge.ModelGen/Program.cs · L190](../../src/BusinessForge.ModelGen/Program.cs#L190)
-- `static JsonElement[] ReadArray(JsonElement obj, string name)` · [src/BusinessForge.ModelGen/Program.cs · L191](../../src/BusinessForge.ModelGen/Program.cs#L191)
-- `static string RequireIdentifier(string value)` · [src/BusinessForge.ModelGen/Program.cs · L193](../../src/BusinessForge.ModelGen/Program.cs#L193)
-- `static string Pascal(string value)` · [src/BusinessForge.ModelGen/Program.cs · L200](../../src/BusinessForge.ModelGen/Program.cs#L200)
-- `static string CsPrimitive(string type)` · [src/BusinessForge.ModelGen/Program.cs · L201](../../src/BusinessForge.ModelGen/Program.cs#L201)
-- `static string TsPrimitive(string type)` · [src/BusinessForge.ModelGen/Program.cs · L209](../../src/BusinessForge.ModelGen/Program.cs#L209)
-- `static Dictionary<string, List<NavigationProperty>> BuildNavigationProperties( JsonElement[] entities, JsonElement[] relationships)` · [src/BusinessForge.ModelGen/Program.cs · L217](../../src/BusinessForge.ModelGen/Program.cs#L217)
-- `static string CsFieldType(string type, Dictionary<string, JsonElement> definitions, string prefix)` · [src/BusinessForge.ModelGen/Program.cs · L275](../../src/BusinessForge.ModelGen/Program.cs#L275)
-- `static string TsFieldType(string type, Dictionary<string, JsonElement> definitions, string prefix)` · [src/BusinessForge.ModelGen/Program.cs · L281](../../src/BusinessForge.ModelGen/Program.cs#L281)
-- `static void WriteIfChanged(string path, string content)` · [src/BusinessForge.ModelGen/Program.cs · L283](../../src/BusinessForge.ModelGen/Program.cs#L283)
+- [Program.cs](../../src/BusinessForge.ModelGen/Program.cs) composes the command and maps failures to the CLI exit code.
+- [ModelGenCommand](../../src/BusinessForge.ModelGen/Cli/ModelGenCommand.cs) delegates to [manifest compilation](../../src/BusinessForge.ModelGen/Compilation/IManifestCompiler.cs), then chooses [preview](../../src/BusinessForge.ModelGen/Cli/PreviewCommand.cs) or [model emission](../../src/BusinessForge.ModelGen/Emitters/Models/IModelSourceEmitter.cs).
+- [ModelGen directory and dependency map](../../src/BusinessForge.ModelGen/README.md).
 
 
 ## scripts/modelctl.py

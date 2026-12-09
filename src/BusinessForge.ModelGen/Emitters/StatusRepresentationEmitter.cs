@@ -1,3 +1,4 @@
+using BusinessForge.ModelGen.Validation;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -371,7 +372,7 @@ internal static class StatusRepresentationEmitter
             throw new InvalidOperationException($"{context}: wireValue '{value}' cannot produce a code identifier");
         if (char.IsDigit(identifier[0]))
             identifier = "_" + identifier;
-        if (Keywords.Values.Contains(identifier))
+        if (LanguageIdentifiers.IsReserved(identifier))
             identifier += "Value";
         return identifier;
     }
@@ -379,7 +380,7 @@ internal static class StatusRepresentationEmitter
     private static string RequireIdentifier(string value, string context)
     {
         if (!Regex.IsMatch(value, "^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant) ||
-            Keywords.Values.Contains(value))
+            LanguageIdentifiers.IsReserved(value))
             throw new InvalidOperationException($"{context}: invalid identifier '{value}'");
         return value;
     }
