@@ -1,4 +1,5 @@
 import {StatusMessage} from '../../shared/ui/StatusMessage';
+import {EmptyState} from '../../shared/ui/EmptyState';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ApiError,artifactDownload,getArtifactJson,getGenerationJob} from '../../shared/api/session-api';
 import type {ArtifactRef,GenerationJob,Session} from '../../shared/api/session-api';
@@ -117,6 +118,7 @@ export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Ses
     <p>Tra cứu job và artifact thuộc workspace hiện tại.</p>
     <form onSubmit={load}><label>Job ID<input value={id} onChange={e=>setId(e.target.value)} required /></label>
       <button disabled={busy}>Tải job</button></form>
+    {!activeJobId && !job && !busy && !error && <EmptyState illustration="generation" title="Chưa có generation job" description="Nhập Job ID để kiểm tra tiến trình và artifact được cấp quyền trong workspace." compact />}
     <StatusMessage kind="error" message={error} />
     <StatusMessage kind="status" message={busy?'Đang theo dõi job…':''} />
     {job&&<div><h3>{job.projectId} · {job.status}{phase&&phase!==job.status?` (${phase})`:''}</h3>
