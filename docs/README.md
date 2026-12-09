@@ -1,6 +1,6 @@
 # BusinessForge documentation
 
-Start with the [repository README](../README.md) for setup, a local demo, and the first generation commands.
+This index is shared by developers and coding agents in the BusinessForge worktree. Use the repository rules for contributions and the quickstart for local setup. [Agent rules](../AGENTS.md) · [Repository quickstart](../README.md#commands-in-order)
 
 ## Architecture and business contracts
 
@@ -26,8 +26,9 @@ Start with the [repository README](../README.md) for setup, a local demo, and th
 - [Acceptance and verification](10-risks-and-acceptance.md)
 - [Lint, Git hooks, and CI](15-quality-gates.md)
 
-## Planning and task references
+## Tasks and design history
 
 - [Task registry and status commands](../tasks/README.md)
-- [Application Factory design, implementation plan, and historical verification](superpowers/README.md)
+- [Spec Kit feature specifications](../specs/)
 - [Task briefs, shared contracts, and source references](merlin/README.md)
+- [Application Factory design history](superpowers/README.md)

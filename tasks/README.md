@@ -11,4 +11,4 @@ python3 scripts/taskctl.py list --phase AR
 python3 scripts/taskctl.py show AR-01
 ```
 
-See [acceptance rules](ACCEPTANCE.md) and the [implementation plan](../docs/superpowers/plans/2026-11-21-businessforge-application-factory.md). Update task status only with verification evidence.
+Update task status only with verification evidence. The dated Application Factory plan is available for design history. [Acceptance rules](ACCEPTANCE.md) · [Design history](../docs/superpowers/README.md)

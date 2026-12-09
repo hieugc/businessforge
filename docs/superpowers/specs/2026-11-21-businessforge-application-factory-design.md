@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-21  
 **Repository:** https://github.com/hieugc/businessforge  
-**Decision status:** Execution baseline selected by the project owner; implementation may proceed without another approval round.
+**Decision status:** Original design baseline selected on November 21, 2026. See the shared architecture guide and task registry for current implementation and acceptance status. [Architecture](../../01-architecture.md) · [Task registry](../../../tasks/README.md)
 
 ## 1. Intent
 

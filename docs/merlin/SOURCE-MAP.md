@@ -1,6 +1,6 @@
 # Source map · Thành phần đã có trong ZIP
 
-Dùng mục lục theo file để mở ngay member cần sửa. Danh sách lấy từ các declaration nhiều dòng trong source C#, entry Python, MSBuild và Studio. Các record positional nằm trong chữ ký type. Bảng thuộc tính hiển thị những property khai báo tại class; với IdentityUser tham chiếu thêm framework base class. Các handler Minimal API khai báo bằng lambda nằm ở mục route thay vì một controller class.
+Trang này ghi lại cấu trúc source trong gói ZIP ban đầu. Dùng mã nguồn hiện tại để tra đường dẫn, symbol và số dòng khi sửa. [Kiến trúc hiện hành](../01-architecture.md)
 
 
 ## src/BusinessForge.ControlApi/Auth/Authorization/PolicyClaims.cs

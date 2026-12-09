@@ -46,4 +46,6 @@ For a reusable template, specify its stable ID and version, pinned engine and de
 
 ## Reference
 
-See `docs/13-dependency-first-code-generation.md` for the capability matrix, source of truth, implementation priorities, and required acceptance gates.
+Use the shared BusinessForge worktree for project documentation. Start from the [documentation index](docs/README.md) and link to the same guides from agent-specific notes. When agents share the checkout, coordinate edits to the same file and stage only the changes for your task.
+
+See the [dependency-first generation guide](docs/13-dependency-first-code-generation.md) for the capability matrix, implementation priorities, and acceptance gates.

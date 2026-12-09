@@ -1,5 +1,7 @@
 # F-04 · Kiểm tra 53 mục Spec Kit
 
+Checklist này lưu mapping từ bản bàn giao F-04. Dùng đặc tả Spec Kit và mã nguồn hiện tại khi kiểm tra lại hành vi xác thực hoặc phân quyền. [Đặc tả workspace](../../specs/001-workspace-authentication-permissions/)
+
 Tất cả 53 mục có dấu [x] trong bản đính kèm. T022 được thay thế bởi T030. Dùng từng hợp đồng dưới đây để kiểm lại ở SHA đang thi công. F-04 có thêm các ca chặn đóng task trong [phiếu F-04](tasks/F-04.md). Phần sửa đề xuất trong phiếu cha cần đồng bộ với spec và test trước khi phát hành.
 
 Các dòng kiểm thử của checklist ghi loại bằng chứng cần lấy. Test file là nơi tái sử dụng hoặc mở rộng. Phần giao diện của các mục này là HTTP JSON, cấu hình, CLI hoặc test report. Form dự án của Studio được mô tả trong [ST-01](tasks/ST-01.md).
