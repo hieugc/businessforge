@@ -8,6 +8,7 @@ bf_select_node22
   echo 'Install locked Studio and quality dependencies with: bash scripts/init.sh' >&2
   exit 1
 }
+dotnet restore tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --locked-mode
 python3 scripts/quality/source_size.py --workspace
 bash scripts/quality/frontend-lint.sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v

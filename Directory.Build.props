@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Standalone apps under generated-apps keep their own dependency and restore policy. -->
+    <_BusinessForgeProjectPath>$([System.IO.Path]::GetRelativePath('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)'))</_BusinessForgeProjectPath>
+    <BusinessForgeOwnedProject>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_BusinessForgeProjectPath)', '^(src|tests)[\\/]BusinessForge\.[^\\/]+$'))</BusinessForgeOwnedProject>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BusinessForgeOwnedProject)' == 'true'">
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(RestoreLockedMode)' == ''">true</RestoreLockedMode>
+  </PropertyGroup>
+</Project>

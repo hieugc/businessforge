@@ -55,6 +55,26 @@ ABP is genuinely free/open source at the core, but its repository is LGPL-3.0. T
 | Frontend unit tests | [Vitest](https://github.com/vitest-dev/vitest); `vitest` | MIT | Reuse runner; own tests for generated resources/forms and business-specific behavior. |
 | Message broker (optional later) | [MassTransit](https://github.com/MassTransit/MassTransit) | Apache-2.0 (current upstream repository) | Do not add for the first worker. Adopt only when broker-based cross-process messaging is required. |
 
+## Updating first-party .NET dependencies
+
+BusinessForge projects under `src/BusinessForge.*` and `tests/BusinessForge.*`
+use `Directory.Packages.props` for version pins and each project checks in its
+`packages.lock.json`. Restore is locked by default and the quality gate
+explicitly restores the complete test project graph before auditing licenses.
+Standalone generated applications and npm lockfiles are not affected.
+
+To review an intentional update, change the central pin and its matching policy
+decision in `config/dependency-policy.json`, then regenerate and review the
+resolved package and license changes:
+
+```bash
+dotnet restore tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -p:RestoreLockedMode=false --force-evaluate
+dotnet restore tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --locked-mode
+```
+
+Run the Release quality gate before publishing the changed pins and lockfiles.
+[Official NuGet CPM documentation](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management).
+
 ## License exceptions and exclusions
 
 - **ABP Framework:** no-cost open-source core, but LGPL-3.0. Requires a conscious LGPL review; not selected as default. ABP Suite and professional modules/tooling are commercial.

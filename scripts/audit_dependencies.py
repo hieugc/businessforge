@@ -34,13 +34,34 @@ def package_nuget_license(package_id, version, package_folders, legacy_overrides
 
 def direct_dependencies():
     dependencies = {}
+    central_file = ROOT / "Directory.Packages.props"
+    central = {}
+    if central_file.is_file():
+        for node in ET.parse(central_file).getroot().findall(".//PackageVersion"):
+            name, version = node.attrib["Include"], node.attrib["Version"]
+            if name in central:
+                raise ValueError(f"Duplicate central NuGet pin: {name}")
+            central[name] = version
     for path in [*ROOT.glob("src/**/*.csproj"), *ROOT.glob("tools/**/*.csproj"), *ROOT.glob("tests/**/*.csproj")]:
         root = ET.parse(path).getroot()
         for node in root.findall(".//PackageReference"):
             name = node.attrib.get("Include")
-            version = node.attrib.get("Version")
-            if name and version:
-                dependencies[("nuget", name)] = version
+            inline = node.attrib.get("Version") or node.findtext("Version")
+            if not name:
+                continue
+            owned = path.parent.parent == ROOT / "src" or path.parent.parent == ROOT / "tests"
+            if central and owned and path.parent.name.startswith("BusinessForge."):
+                if inline or node.attrib.get("VersionOverride") or node.findtext("VersionOverride"):
+                    raise ValueError(f"BusinessForge project overrides central NuGet pin: {path.name}: {name}")
+                version = central.get(name)
+                if not version:
+                    raise ValueError(f"Missing central NuGet pin: {name}")
+            else:
+                version = inline
+            if version:
+                previous = dependencies.setdefault(("nuget", name), version)
+                if previous != version:
+                    raise ValueError(f"Conflicting direct NuGet versions for {name}: {previous}, {version}")
     for workspace in NPM_WORKSPACES:
         package = read_json(ROOT / workspace / "package.json")
         for scope in ("dependencies", "devDependencies", "optionalDependencies"):
