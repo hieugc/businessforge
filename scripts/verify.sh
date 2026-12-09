@@ -2,6 +2,13 @@
 set -euo pipefail
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
+source scripts/quality/node22.sh
+bf_select_node22
+[[ -d src/BusinessForge.Studio/node_modules && -d quality/frontend/node_modules ]] || {
+  echo 'Install locked Studio and quality dependencies with: bash scripts/init.sh' >&2
+  exit 1
+}
+bash scripts/quality/frontend-lint.sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 scripts/audit_dependencies.py
 python3 scripts/probe_template_dependencies.py
@@ -10,7 +17,6 @@ bash scripts/generate_ef_test_fixture.sh
 
 dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --configuration Release
 [[ -f BusinessForge.slnx ]] || { echo 'Run bash scripts/init.sh first (missing BusinessForge.slnx)' >&2; exit 1; }
-[[ -d src/BusinessForge.Studio/node_modules ]] || { echo 'Run bash scripts/init.sh first (missing node_modules)' >&2; exit 1; }
 dotnet msbuild BusinessForge.Build.proj -t:FullBuild -p:Configuration=Release
 python3 tests/Contract/schema_contract_smoke.py
 python3 tests/Contract/status_contract_smoke.py

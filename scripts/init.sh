@@ -2,6 +2,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+source scripts/quality/node22.sh
+bf_select_node22
 for cmd in dotnet node npm git python3; do
   command -v "$cmd" >/dev/null || { echo "Missing command: $cmd" >&2; exit 1; }
 done
@@ -23,6 +25,7 @@ for project in \
   fi
 done
 npm --prefix src/BusinessForge.Studio ci
+npm --prefix quality/frontend ci
 # Install the pinned official application template (not used for the Studio control plane itself).
 dotnet new install Clean.Architecture.Solution.Template@10.8.0 --force
 # Generate backend and frontend models from the same source-of-truth manifests.

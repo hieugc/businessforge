@@ -1,0 +1,12 @@
+{
+  "name": "businessforge-quality",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "devDependencies": {
+    "@typescript-eslint/parser": "8.56.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "5.9.3"
+  }
+}

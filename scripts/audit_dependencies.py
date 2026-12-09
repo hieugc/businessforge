@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = ROOT / "config/dependency-policy.json"
+NPM_WORKSPACES = ("src/BusinessForge.Studio", "quality/frontend")
 
 
 def read_json(path):
@@ -40,10 +41,13 @@ def direct_dependencies():
             version = node.attrib.get("Version")
             if name and version:
                 dependencies[("nuget", name)] = version
-    package = read_json(ROOT / "src/BusinessForge.Studio/package.json")
-    for scope in ("dependencies", "devDependencies", "optionalDependencies"):
-        for name, version in package.get(scope, {}).items():
-            dependencies[("npm", name)] = version
+    for workspace in NPM_WORKSPACES:
+        package = read_json(ROOT / workspace / "package.json")
+        for scope in ("dependencies", "devDependencies", "optionalDependencies"):
+            for name, version in package.get(scope, {}).items():
+                previous = dependencies.setdefault(("npm", name), version)
+                if previous != version:
+                    raise ValueError(f"Conflicting direct npm versions for {name}: {previous}, {version}")
     return dependencies
 
 
@@ -63,18 +67,24 @@ def resolved_nuget(policy):
 
 
 def resolved_npm():
-    lock = read_json(ROOT / "src/BusinessForge.Studio/package-lock.json")
     found = {}
-    for package_path, metadata in lock.get("packages", {}).items():
-        if not package_path.startswith("node_modules/") or not metadata.get("version"):
-            continue
-        package_json = ROOT / "src" / "BusinessForge.Studio" / package_path / "package.json"
-        if not package_json.is_file():
-            if metadata.get("optional") or metadata.get("os") or metadata.get("cpu"):
+    for workspace in NPM_WORKSPACES:
+        root = ROOT / workspace
+        lock = read_json(root / "package-lock.json")
+        for package_path, metadata in lock.get("packages", {}).items():
+            if not package_path.startswith("node_modules/") or not metadata.get("version"):
                 continue
-            raise ValueError(f"Installed lock entry has no package metadata: {package_path}")
-        manifest = read_json(package_json)
-        found[(package_path[len("node_modules/"):], metadata["version"])] = manifest.get("license")
+            package_json = root / package_path / "package.json"
+            if not package_json.is_file():
+                if metadata.get("optional") or metadata.get("os") or metadata.get("cpu"):
+                    continue
+                raise ValueError(f"Installed lock entry has no metadata: {workspace}/{package_path}")
+            manifest = read_json(package_json)
+            key = (package_path.rsplit("node_modules/", 1)[-1], metadata["version"])
+            license = manifest.get("license")
+            previous = found.setdefault(key, license)
+            if previous != license:
+                raise ValueError(f"Conflicting resolved npm licenses for {key[0]}@{key[1]}")
     return found
 
 

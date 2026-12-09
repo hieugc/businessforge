@@ -15,7 +15,26 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Fast quality and Studio lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fast checks on the checked-out revision
+        run: python3 scripts/quality/fast.py --tree HEAD
+      - name: Install locked lint tools
+        run: npm --prefix quality/frontend ci --no-audit --no-fund
+      - name: Lint Studio source
+        run: bash scripts/quality/frontend-lint.sh
+
   callable-tests:
+    needs: lint
     name: Callable registry contract tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
