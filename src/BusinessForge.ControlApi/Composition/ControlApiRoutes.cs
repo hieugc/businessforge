@@ -15,6 +15,7 @@ internal static class ControlApiRoutes
         if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Metadata")))
             app.MapAcceptanceCaseEndpoints();
         app.MapUserEndpoints();
+        app.MapWorkspaceAssignmentEligibility();
         app.MapConfiguredTemplateCatalog();
     }
 }

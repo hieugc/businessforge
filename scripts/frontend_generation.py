@@ -8,7 +8,7 @@ from generation_artifacts import safe_path, write
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(), deletes=(), *, lead_crud_manifest=None):
+def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(), deletes=(), *, lead_crud_manifest=None, action_routes=()):
     folder = safe_path(stage, project_root)
     folder.mkdir(parents=True, exist_ok=True)
     # Reuse pinned, reviewed versions and lockfile; no network resolution until explicit verify.
@@ -55,6 +55,8 @@ def frontend(stage, ir, project_root, queries, details=(), creates=(), updates=(
                 if key in existing and existing[key] != value:
                     raise ValueError("CRM Lead CRUD OpenAPI component conflicts: " + key)
                 existing[key] = value
+    from action_http_bindings import add_workspace_assignment_openapi
+    add_workspace_assignment_openapi(spec, action_routes)
     write(stage, "reports/openapi.json", json.dumps(spec, indent=2) + "\n")
     write(stage, project_root + "/src/generated/api-client.ts", emit_typescript_client(ir, queries, details, creates, updates))
     templates = ROOT / "src/BusinessForge.ModelGen/templates/frontend"

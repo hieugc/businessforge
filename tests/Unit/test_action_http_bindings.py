@@ -5,8 +5,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from action_http_bindings import compile_action_routes
-from runtime_generation import compile_actions
+from action_http_bindings import compile_action_routes, append_action_endpoints
+from runtime_http import emit_program
+from runtime_generation import compile_actions, emit_action_registration
 
 IDENTITY = "CRM.LEADS.PROMOTE"
 
@@ -56,6 +57,34 @@ class ActionHttpBindingsTests(unittest.TestCase):
             compile_action_routes(ir, broken, [IDENTITY])
         with self.assertRaisesRegex(ValueError, "unique"):
             compile_action_routes(ir, actions, [IDENTITY], [{"operationId": "CRM_LEAD_PROMOTE", "path": "/api/other"}])
+
+    def test_route_collisions_ignore_the_name_of_the_template_parameter(self):
+        ir = fixture()
+        actions, _ = compile_actions(ir)
+        occupied = [{"operationId": "other", "path": "/API/leads/{another:guid}/promote/"}]
+        with self.assertRaisesRegex(ValueError, "unique"):
+            compile_action_routes(ir, actions, [IDENTITY], occupied)
+
+    def test_http_opt_in_rejects_body_shapes_outside_this_adapter(self):
+        ir = fixture()
+        ir["features"][0]["input"][1]["required"] = False
+        actions, _ = compile_actions(ir)
+        with self.assertRaisesRegex(ValueError, "body"):
+            compile_action_routes(ir, actions, [IDENTITY])
+
+    def test_registration_is_byte_identical_without_an_opt_in(self):
+        actions, _ = compile_actions(fixture())
+        registration = emit_action_registration(actions)
+        self.assertEqual(append_action_endpoints(registration, []), registration)
+
+    def test_program_wires_opted_in_actions_even_without_query_routes(self):
+        source = emit_program("crm", False, True, action_startup=True)
+        self.assertIn(".AddJwtBearer", source)
+        self.assertIn("MapConfiguredBusinessActions(workspaceId)", source)
+        self.assertNotIn("MapBusinessQueries", source)
+        self.assertLess(source.index("RegisterDeveloperHandlers"), source.index("builder.Build()"))
+        self.assertLess(source.index("MapConfiguredBusinessActions"), source.index("if (verifyActions)"))
+        self.assertNotIn("MapConfiguredBusinessActions", emit_program("crm", True, True))
 
 
 if __name__ == "__main__":

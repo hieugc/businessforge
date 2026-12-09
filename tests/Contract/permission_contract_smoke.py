@@ -36,13 +36,13 @@ class PermissionContracts(unittest.TestCase):
         code, output = self.invoke(permission_manifest(), role="crm.Viewer")
         self.assertEqual(code, 0, output)
         self.assertIn('"action":"List"', output)
-        self.assertNotIn('"action":"Update"', output)
+        self.assertNotIn('"action":"Execute"', output)
 
-    def test_editor_inherits_viewer_list_and_gets_workspace_update(self):
+    def test_editor_inherits_viewer_list_and_gets_workspace_execute(self):
         code, output = self.invoke(permission_manifest(), role="crm.Editor")
         self.assertEqual(code, 0, output)
         self.assertIn('"action":"List"', output)
-        self.assertIn('"action":"Update"', output)
+        self.assertIn('"action":"Execute"', output)
         self.assertIn('"scopeKind":"workspace"', output)
 
     def test_owner_scope_requires_a_real_owner_field_id(self):
@@ -84,7 +84,7 @@ class PermissionContracts(unittest.TestCase):
 
 
 
-    def test_required_policy_is_resolved_for_editor_update(self):
+    def test_required_policy_is_resolved_for_editor_execute(self):
         data = permission_manifest()
         with tempfile.TemporaryDirectory(prefix="bf-permission-policy-") as temp:
             root = Path(temp)
@@ -98,13 +98,13 @@ class PermissionContracts(unittest.TestCase):
                 "--validate-only", "true",
                 "--permission-role", "crm.Editor",
                 "--permission-feature", "CRM.LEADS.ASSIGN",
-                "--permission-action", "Update",
+                "--permission-action", "Execute",
             ]
             result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('"scopeKind":"workspace"', result.stdout)
 
-    def test_required_policy_denies_missing_viewer_update(self):
+    def test_required_policy_denies_missing_viewer_execute(self):
         data = permission_manifest()
         with tempfile.TemporaryDirectory(prefix="bf-permission-deny-") as temp:
             root = Path(temp)
@@ -118,7 +118,7 @@ class PermissionContracts(unittest.TestCase):
                 "--validate-only", "true",
                 "--permission-role", "crm.Viewer",
                 "--permission-feature", "CRM.LEADS.ASSIGN",
-                "--permission-action", "Update",
+                "--permission-action", "Execute",
             ]
             result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)

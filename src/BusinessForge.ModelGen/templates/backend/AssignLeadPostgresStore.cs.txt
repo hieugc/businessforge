@@ -1,0 +1,81 @@
+
+// This adapter is opt-in through host composition. Generation does not register a handler or map a route.
+public interface IAssignLeadAuthorization
+{
+    ValueTask<bool> CanExecuteAsync(App.Application.Features.Actions.BusinessActionContext context,
+        App.Application.Features.Actions.AssignLeadRequest request, CancellationToken ct);
+}
+
+public interface IAssignLeadContinuation
+{
+    // Bind the approved read-only EnsureLeadAssignable and HRM eligibility steps, in that order.
+    ValueTask<bool> AllowsAsync(App.Application.Features.Actions.BusinessActionContext context,
+        App.Application.Features.Actions.AssignLeadRequest request, CancellationToken ct);
+
+    // Stage the Notify outbox record in the supplied transaction; never publish or commit here.
+    ValueTask StageNotificationAsync(System.Data.Common.DbTransaction transaction,
+        App.Application.Features.Actions.BusinessActionContext context,
+        App.Application.Features.Actions.AssignLeadRequest request, CancellationToken ct);
+}
+
+public enum AssignLeadStoreStatus { Applied, Forbidden, InvalidRequest, NotFound, Conflict, ValidationFailed, Ineligible, Unavailable }
+
+public sealed record AssignLeadStoreReceipt(AssignLeadStoreStatus Status, uint? Version,
+    IReadOnlyList<App.Application.Validation.BusinessValidationFailure> Failures);
+
+public sealed class AssignLeadPostgresStore(Guid databaseWorkspaceId,
+    IDbContextFactory<CrmDbContext> contexts, IAssignLeadAuthorization authorization,
+    IAssignLeadContinuation continuation)
+{
+    private const string VersionProperty = @@VERSION@@;
+
+    public async Task<AssignLeadStoreReceipt> TryAssignAsync(
+        App.Application.Features.Actions.BusinessActionContext context,
+        App.Application.Features.Actions.AssignLeadRequest request, uint expectedVersion, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (databaseWorkspaceId == Guid.Empty || context.WorkspaceId != databaseWorkspaceId ||
+            context.ActorId == Guid.Empty || !await authorization.CanExecuteAsync(context, request, ct))
+            return Reject(AssignLeadStoreStatus.Forbidden);
+        if (request.LeadId == Guid.Empty || request.OwnerId == Guid.Empty)
+            return Reject(AssignLeadStoreStatus.InvalidRequest);
+
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        if (db.Database.ProviderName != "Npgsql.EntityFrameworkCore.PostgreSQL")
+            return Reject(AssignLeadStoreStatus.Unavailable);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var row = await db.Set<CrmLead>().SingleOrDefaultAsync(item => item.Id == request.LeadId, ct);
+        if (row is null)
+            return Reject(AssignLeadStoreStatus.NotFound);
+        var entry = db.Entry(row);
+        var version = entry.Property<uint>(VersionProperty);
+        if (version.OriginalValue != expectedVersion)
+            return Reject(AssignLeadStoreStatus.Conflict);
+
+        // Validate the authoritative row in the mutation's transaction, before any continuation.
+        var failures = App.Application.Validation.StoredBusinessActionValidation.ValidateAssignLead(row);
+        if (failures.Count != 0)
+            return new(AssignLeadStoreStatus.ValidationFailed, null, failures);
+        if (!await continuation.AllowsAsync(context, request, ct))
+            return Reject(AssignLeadStoreStatus.Ineligible);
+
+        row.OwnerId = request.OwnerId;
+        // Check xmin even for repeat assignment to the current owner; no stale Notify may be staged.
+        entry.Property(item => item.OwnerId).IsModified = true;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Reject(AssignLeadStoreStatus.Conflict);
+        }
+
+        var dbTransaction = Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(transaction);
+        await continuation.StageNotificationAsync(dbTransaction, context, request, ct);
+        await transaction.CommitAsync(ct);
+        return new(AssignLeadStoreStatus.Applied, version.CurrentValue, []);
+    }
+
+    private static AssignLeadStoreReceipt Reject(AssignLeadStoreStatus status) => new(status, null, []);
+}

@@ -14,6 +14,8 @@ SCHEMA = ROOT / "business/schema/project-manifest-v1.schema.json"
 def manifest_with_reused_method():
     manifest = json.loads((ROOT / "business/projects/crm.json").read_text(encoding="utf-8"))
     assign = next(item for item in manifest["features"] if item["id"] == "CRM.LEADS.ASSIGN")
+    assign["steps"] = ["call-feature:EnsureLeadAssignable" if step == "check-workspace-membership" else step
+                       for step in assign["steps"]]
     manifest["methods"] = [{
         "id": "EnsureLeadAssignable",
         "version": "1.0.0",

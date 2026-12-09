@@ -156,6 +156,7 @@ builder.Services.AddSingleton<IdentityService>();
 builder.Services.AddSingleton<FileUserPasswordStore>();
 builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
     builder.Services.AddSingleton<WorkspaceMembershipService>();
+    builder.Services.AddSingleton<IWorkspaceAssignmentEligibility, WorkspaceAssignmentEligibility>();
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
 builder.Services.AddSingleton<ArchitectureProfileCatalog>();

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build generated action interfaces, then exercise strict async gate via scoped DI."""
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from generate_application import generate
 
 FEATURE = "CRM.LEADS.VERIFYOWNERSHIP"
+SECOND = "CRM.LEADS.CONFIRMOWNERSHIP"
 PROJECT = """<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -20,6 +23,7 @@ PROJECT = """<Project Sdk="Microsoft.NET.Sdk">
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.0" />
     <ProjectReference Include="../app/src/App.Web/App.Web.csproj" />
   </ItemGroup>
 </Project>
@@ -39,7 +43,18 @@ public sealed class CarriedVerifyOwnershipHandler : IVerifyOwnershipHandler
 }
 """
 
-PROBE = r"""
+STARTUP_CUSTOM = 'using App.Application.Custom;\nusing App.Application.Features.Actions;\nusing BusinessForge.Generated.Models;\nusing Microsoft.Extensions.DependencyInjection;\n\nnamespace App.Web.Generated;\n\npublic static partial class BusinessActionEndpoints\n{\n    static partial void RegisterCustomHandlers(IServiceCollection services) =>\n        services.AddVerifyOwnershipHandler<CarriedVerifyOwnershipHandler>()\n            .AddConfirmOwnershipHandler<StartupConfirm>()\n            .AddVerifyOwnershipInvariant<StartupActive>()\n            .AddVerifyOwnershipInvariant<StartupAllowed>();\n}\n\ninternal sealed class StartupConfirm : IConfirmOwnershipHandler\n{\n    public Task<CrmLead> HandleAsync(ConfirmOwnershipRequest request, BusinessActionContext context, CancellationToken ct)\n        => throw new InvalidOperationException("Startup cannot run a business action.");\n}\n\ninternal sealed class StartupAllowed : IVerifyOwnershipInvariant\n{\n    public string RuleId => "CRM.ASSIGN.OWNER_ALLOWED";\n    public Task<bool> IsSatisfiedAsync(VerifyOwnershipRequest request, BusinessActionContext context, CancellationToken ct)\n        => throw new InvalidOperationException("Startup cannot evaluate a business invariant.");\n}\n\ninternal sealed class StartupActive : IVerifyOwnershipInvariant\n{\n    public string RuleId => "CRM.ASSIGN.OWNER_ACTIVE";\n    public Task<bool> IsSatisfiedAsync(VerifyOwnershipRequest request, BusinessActionContext context, CancellationToken ct)\n        => throw new InvalidOperationException("Startup cannot evaluate a business invariant.");\n}\n'
+
+PROBE = r'''
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using App.Application.Features.Actions;
 using App.Application.Custom;
 using App.Web.Generated;
@@ -147,6 +162,75 @@ var proof = await carried.HandleAsync(input, context, default);
 Assert(proof.Name == "Carried custom handler", "Regenerated app did not execute the developer-owned handler.");
 Console.WriteLine("PASS: generated async action interfaces, scoped DI, rejection without side effects, and carried custom handler.");
 
+var builder = WebApplication.CreateBuilder();
+builder.WebHost.UseTestServer();
+builder.Services.AddSingleton(log);
+builder.Services.AddAuthentication("Fixture").AddScheme<AuthenticationSchemeOptions, FixtureAuth>("Fixture", null);
+builder.Services.AddAuthorization();
+builder.Services.AddSingleton<FixtureOwnershipService>();
+builder.Services.AddBusinessActionHandlers().AddVerifyOwnershipHandler<VerifyHttpHandler>()
+    .AddConfirmOwnershipHandler<ConfirmHttpHandler>()
+    .AddVerifyOwnershipInvariant<ActiveOwner>().AddVerifyOwnershipInvariant<AllowedOwner>();
+await using var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapConfiguredBusinessActions(workspace);
+await app.StartAsync();
+
+var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).ToArray();
+Assert(routes.Count(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ==
+    "crm_leads_verify_ownership") == 1 &&
+    routes.Count(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ==
+    "crm_leads_confirm_ownership") == 1, "Generated operation names are not distinct.");
+using var client = app.GetTestClient();
+using var bare = await client.PostAsJsonAsync($"/api/leads/{input.LeadId}/verify-ownership", new { ownerId = allowed });
+Assert((int)bare.StatusCode == 401, "Anonymous action was accepted.");
+async Task<HttpResponseMessage> PostAsync(string auth, string payload, string action = "verify-ownership")
+{
+    using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/leads/{input.LeadId}/{action}");
+    request.Headers.Add("X-Test-Auth", auth);
+    request.Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+    return await client.SendAsync(request);
+}
+var expected = $$"""{"ownerId":"{{allowed}}"}""";
+var checkCount = log.Checks.Count;
+using var foreign = await PostAsync("foreign", expected);
+using var viewer = await PostAsync("viewer", expected);
+using var ambiguous = await PostAsync("ambiguous", expected);
+using var overpost = await PostAsync("editor", $$"""{"ownerId":"{{allowed}}","leadId":"{{Guid.NewGuid()}}"}""");
+using var duplicate = await PostAsync("editor", $$"""{"ownerId":"{{allowed}}","ownerId":"{{allowed}}"}""");
+using var missingField = await PostAsync("editor", "{}");
+using var unmapped = await PostAsync("editor", expected, "assign");
+Assert((int)foreign.StatusCode == 403 && (int)viewer.StatusCode == 403 && (int)ambiguous.StatusCode == 403 &&
+    (int)overpost.StatusCode == 400 && (int)duplicate.StatusCode == 400 && (int)missingField.StatusCode == 400 &&
+    (int)unmapped.StatusCode == 404 && checkCount == log.Checks.Count,
+    "An unauthorized, malformed or unbound request reached the action.");
+using var ruleRejection = await PostAsync("editor", $$"""{"ownerId":"{{disallowed}}"}""");
+Assert((int)ruleRejection.StatusCode == 400 &&
+    (await ruleRejection.Content.ReadAsStringAsync()).Contains("OWNER_NOT_ALLOWED"), "HTTP rule code was lost.");
+using var accepted = await PostAsync("editor", expected);
+using var response = System.Text.Json.JsonDocument.Parse(await accepted.Content.ReadAsStringAsync());
+Assert((int)accepted.StatusCode == 200 && response.RootElement.GetProperty("id").GetGuid() == input.LeadId,
+    "HTTP adapter did not pass the URL key into the typed action.");
+using var second = await PostAsync("editor", expected, "confirm-ownership");
+var service = app.Services.GetRequiredService<FixtureOwnershipService>();
+Assert((int)second.StatusCode == 200 &&
+    service.Operations.SequenceEqual(["verify", "confirm"]), "Two typed actions did not use the shared service.");
+Console.WriteLine("PASS: two named opt-in HTTP actions, shared service, permission, strict request, stable error, AssignLead stays off.");
+
+var missingBuilder = WebApplication.CreateBuilder();
+missingBuilder.Services.AddSingleton(log);
+missingBuilder.Services.AddBusinessActionHandlers().AddVerifyOwnershipHandler<CarriedVerifyOwnershipHandler>()
+    .AddVerifyOwnershipInvariant<ActiveOwner>().AddVerifyOwnershipInvariant<AllowedOwner>();
+await using var missing = missingBuilder.Build();
+await RejectAsync<InvalidOperationException>(() =>
+{
+    missing.MapConfiguredBusinessActions(workspace);
+    return Task.CompletedTask;
+});
+Assert(!((IEndpointRouteBuilder)missing).DataSources.SelectMany(source => source.Endpoints).Any(),
+    "Preflight failure left a partially mapped endpoint.");
+
 sealed record EffectLog(Guid Workspace, Guid Actor, Guid AllowedOwner)
 {
     public List<string> Checks { get; } = [];
@@ -198,7 +282,47 @@ sealed class QualifyHandler : IQualifyHandler
     public Task<CrmLead> HandleAsync(QualifyRequest input, BusinessActionContext context, CancellationToken ct) =>
         throw new ApplicationException("Unconfigured qualification must never execute");
 }
-"""
+sealed class FixtureOwnershipService
+{
+    public List<string> Operations { get; } = [];
+    public Task<CrmLead> Execute(string operation, Guid leadId)
+    {
+        Operations.Add(operation);
+        return Task.FromResult(new CrmLead { Id = leadId, Name = operation });
+    }
+}
+
+sealed class VerifyHttpHandler(FixtureOwnershipService service) : IVerifyOwnershipHandler
+{
+    public Task<CrmLead> HandleAsync(VerifyOwnershipRequest request, BusinessActionContext context, CancellationToken ct)
+        => service.Execute("verify", request.LeadId);
+}
+
+sealed class ConfirmHttpHandler(FixtureOwnershipService service) : IConfirmOwnershipHandler
+{
+    public Task<CrmLead> HandleAsync(ConfirmOwnershipRequest request, BusinessActionContext context, CancellationToken ct)
+        => service.Execute("confirm", request.LeadId);
+}
+
+sealed class FixtureAuth(IOptionsMonitor<AuthenticationSchemeOptions> opts, ILoggerFactory logger,
+    UrlEncoder encoder, EffectLog log) : AuthenticationHandler<AuthenticationSchemeOptions>(opts, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var mode = Request.Headers["X-Test-Auth"].ToString();
+        if (mode.Length == 0) return Task.FromResult(AuthenticateResult.NoResult());
+        var claims = new List<Claim>
+        {
+            new("workspace_id", (mode == "foreign" ? Guid.NewGuid() : log.Workspace).ToString()),
+            new("sub", log.Actor.ToString()), new("role", mode == "viewer" ? "Viewer" : "Editor"),
+        };
+        if (mode == "ambiguous") claims.Add(new("workspace_id", log.Workspace.ToString()));
+        var identity = new ClaimsIdentity(claims, Scheme.Name, "sub", "role");
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+    }
+}
+
+'''
 
 
 def main():
@@ -220,9 +344,18 @@ def main():
                 "fieldId": "lead-owner-id", "kind": "custom", "isAsync": True,
                 "fixtureId": "assign-owner-" + suffix.lower(), "errorCode": code, "message": message,
             })
+        manifest["features"].append({
+            **original, "id": SECOND, "name": "ConfirmOwnership",
+            "steps": ["authorize", "save"],
+            "api": {"method": "POST", "path": "/api/leads/{leadId}/confirm-ownership",
+                    "operationId": "crm_leads_confirm_ownership"},
+        })
+        for action_id in (FEATURE, SECOND):
+            manifest["grants"].append({"roleId": "Editor", "featureId": action_id,
+                                       "action": "Execute", "scopeKind": "workspace"})
         definition = root / "crm.json"
         definition.write_text(json.dumps(manifest))
-        app = generate(definition, root / "app")
+        app = generate(definition, root / "app", http_action_ids=[FEATURE, SECOND])
         info = json.loads((app / "reports/runtime-capabilities.json").read_text())
         policy = next(action for action in info["customActions"] if action["featureId"] == FEATURE)
         blocked = next(action for action in info["customActions"] if action["featureId"] == "CRM.LEADS.ASSIGN")
@@ -230,12 +363,30 @@ def main():
         assert policy["invariantGateRequired"] and not policy["unsupportedInvariantRuleIds"], policy
         assert [rule["id"] for rule in policy["invariantRules"]] == ["CRM.ASSIGN.OWNER_ACTIVE", "CRM.ASSIGN.OWNER_ALLOWED"]
         assert policy["endpointEnabled"] is False and info["releaseReady"] is False
+        adapter = info["customActionHttpAdapters"]
+        assert adapter["mappedOnStartup"] is True and {route["featureId"] for route in adapter["bindings"]} == {FEATURE, SECOND}
         assert "/api/leads/{leadId}/verify-ownership" not in json.loads((app / "reports/openapi.json").read_text())["paths"]
         custom = app / CUSTOM_PATH
         custom.parent.mkdir(parents=True)
         custom.write_bytes(CUSTOM_HANDLER.encode("utf-8"))
-        regenerated = generate(definition, root / "regenerated", previous=app)
+        env = dict(os.environ, Auth__Authority="https://auth.invalid", Auth__Audience="BusinessForge.Test",
+                   Auth__WorkspaceId="00000000-0000-0000-0000-000000000001",
+                   ConnectionStrings__Application="Host=127.0.0.1;Database=not_used")
+        command = ["dotnet", "run", "--configuration", "Release", "--project", "src/App.Web", "--", "--verify-actions"]
+        # A build may add files to the starter; test the failure in a disposable copy.
+        startup_without_handlers = root / "unregistered"
+        shutil.copytree(app, startup_without_handlers)
+        missing = subprocess.run(command, cwd=startup_without_handlers, env=env, text=True, capture_output=True, timeout=180)
+        assert missing.returncode != 0 and "No action handler registered for" in missing.stderr, missing
+        startup = app / "src/App.Web/Custom/BusinessActionHandlers.cs"
+        startup.parent.mkdir(parents=True)
+        startup.write_text(STARTUP_CUSTOM)
+        regenerated = generate(definition, root / "regenerated", previous=app, http_action_ids=[FEATURE, SECOND])
         assert (regenerated / CUSTOM_PATH).read_bytes() == custom.read_bytes()
+        assert (regenerated / startup.relative_to(app)).read_bytes() == startup.read_bytes()
+        ready = subprocess.run(command, cwd=regenerated, env=env, text=True, capture_output=True, timeout=180)
+        assert ready.returncode == 0 and "Verified configured business actions." in ready.stdout, ready
+        print("PASS: generated Program blocks missing registration and activates explicitly configured handlers.")
         probe = root / "probe"
         probe.mkdir()
         (probe / "Probe.csproj").write_text(PROJECT.replace("../app/", "../regenerated/"))

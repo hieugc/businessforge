@@ -254,7 +254,7 @@ def emit_query_endpoints(ir, queries, details=(), creates=(), updates=(), delete
         return "\n".join(lines) + "\n"
     return "\n".join(lines + ["    }","}"]) + "\n"
 
-def emit_program(project_id, has_queries, has_actions=False):
+def emit_program(project_id, has_queries, has_actions=False, *, action_startup=False, workspace_assignment=False):
     prefix = identifier(project_id)
     prefix = prefix[0].upper() + prefix[1:]
     lines = [
@@ -277,7 +277,15 @@ def emit_program(project_id, has_queries, has_actions=False):
 
     if has_actions:
         lines = ["using App.Web.Generated;"] + lines
-    if has_queries:
+    if workspace_assignment:
+        lines = [line.replace(".AddDbContext<", ".AddDbContextFactory<") for line in lines]
+    if action_startup or workspace_assignment:
+        index = lines.index("var builder = WebApplication.CreateBuilder(seedCommand ? Array.Empty<string>() : args);")
+        lines[index:index + 1] = [
+            'var verifyActions = args.Length == 1 && args[0] == "--verify-actions";',
+            "var builder = WebApplication.CreateBuilder(seedCommand || verifyActions ? Array.Empty<string>() : args);",
+        ]
+    if has_queries or action_startup:
         lines = ["using Microsoft.AspNetCore.Authentication.JwtBearer;"] + lines
         lines.extend([
             "var workspaceId = Guid.Empty;",
@@ -302,8 +310,25 @@ def emit_program(project_id, has_queries, has_actions=False):
             "}",
         ])
 
+    if workspace_assignment:
+        issuer = lines.index('        options.Authority = authority;')
+        # The dedicated assignment routes verify their token with ControlApi, not the query issuer.
+        lines[issuer:issuer] = [
+            "        options.Events.OnMessageReceived = context =>",
+            "        {",
+            "            var name = context.HttpContext.GetEndpoint()?.Metadata",
+            "                .GetMetadata<Microsoft.AspNetCore.Routing.IEndpointNameMetadata>()?.EndpointName;",
+            '            if (name is "crm_leads_assign" or "crm_leads_assignment_version") context.NoResult();',
+            "            return Task.CompletedTask;",
+            "        };",
+        ]
+
     if has_actions:
         lines.append("builder.Services.AddBusinessActionHandlers();")
+    if action_startup:
+        lines.append("if (!seedCommand) BusinessActionEndpoints.RegisterDeveloperHandlers(builder.Services);")
+    if workspace_assignment:
+        lines.append("if (!seedCommand) builder.RegisterWorkspaceAssignment();")
     lines.append("var app = builder.Build();")
     lines.extend([
         "if (seedCommand)",
@@ -315,8 +340,16 @@ def emit_program(project_id, has_queries, has_actions=False):
         "    return;",
         "}",
     ])
+    if has_queries or action_startup:
+        lines.extend(["app.UseAuthentication();", "app.UseAuthorization();"])
     if has_queries:
-        lines.extend(["app.UseAuthentication();", "app.UseAuthorization();", "app.MapBusinessQueries(workspaceId);"])
+        lines.append("app.MapBusinessQueries(workspaceId);")
+    if action_startup:
+        lines.append("app.MapConfiguredBusinessActions(workspaceId);")
+    if workspace_assignment:
+        lines.append("app.MapWorkspaceAssignment(workspaceId);")
+    if action_startup or workspace_assignment:
+        lines.append('if (verifyActions) { Console.WriteLine("Verified configured business actions."); return; }')
     lines.extend([
         'app.MapGet("/health", () => Results.Ok(new { status = "ok", stage = "query-starter" }));',
         "app.Run();",

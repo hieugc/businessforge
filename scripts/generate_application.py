@@ -16,6 +16,8 @@ from pathlib import Path
 from execution_graph import AdapterRegistry, GenerationOrchestrator, ProcessRunner, validate_generation_plan
 from frontend_generation import frontend, write_frontend_extension_bindings
 from stateless_workflow_emitter import STATELESS_VERSION
+from action_http_bindings import emit_action_web
+from assign_lead_store_emitter import append_assign_lead_store
 from workflow_postgres_store_emitter import append_workflow_stores
 from generation_artifacts import (
     add_embedded_resource, add_package, carry_custom_source, check_layout,
@@ -71,10 +73,10 @@ def stage_seed_fixture(manifest, directory, seed_fixture=None):
 
 
 def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
-             seed_fixture=None, normalized_cleanarchitecture=False):
+             seed_fixture=None, normalized_cleanarchitecture=False, http_action_ids=()):
     from runtime_generation import (
-        compile_queries, compile_details, emit_query_endpoints, emit_program,
-        compile_actions, emit_action_contracts, emit_action_registration,
+        compile_queries, compile_details, emit_query_endpoints,
+        compile_actions, emit_action_contracts,
         emit_validation_code, emit_workflow_code
     )
 
@@ -110,7 +112,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             raise ValueError("Executable Business Flow emission is not supported; use ModelGen Flow simulation for preview.")
         ef_args = ("--workflow-store", "true") if ir.get("workflows") else ()
         ef_preview = json.loads(generator(inputs, "--validate-only", "true", "--ef-preview", "true", *ef_args))[0]
-        ef = append_workflow_stores(ef_preview)
+        ef = append_assign_lead_store(append_workflow_stores(ef_preview), ir, ef_preview)
         inspection = json.loads(generator(inputs, "--validate-only", "true", "--inspection-preview", "true"))[0]
         seed_previews = json.loads(generator(inputs, "--validate-only", "true", "--seed-preview", fixtures))
         if len(seed_previews) != 1 or seed_previews[0]["projectId"] != project_id:
@@ -237,7 +239,6 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             if actions:
                 write(stage, "src/App.Application/Features/Actions/BusinessActionContracts.g.cs",
                       emit_action_contracts(ir, actions))
-                write(stage, "src/App.Web/BusinessActionHandlerRegistration.g.cs", emit_action_registration(actions))
             if validation["requiresFluentValidation"]:
                 from fluent_validation_emitter import FLUENTVALIDATION_VERSION
                 add_package(projects["Application"], "FluentValidation", FLUENTVALIDATION_VERSION)
@@ -265,8 +266,6 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             detail_ids = {detail["featureId"] for detail in details + detail_skipped}
             supported_ids = detail_ids | {item["featureId"] for item in [*creates, *updates, *deletes]}
             skipped = [feature for feature in skipped if feature["featureId"] not in supported_ids] + detail_skipped
-            if queries or details:
-                add_package(projects["Web"], "Microsoft.AspNetCore.Authentication.JwtBearer", "10.0.0")
             mapping_source = ""
             if scaffold_evidence:
                 from scaffold_mapster import MAPSTER_VERSION, emit_projection
@@ -278,11 +277,13 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             write(stage, "src/App.Web/BusinessQueryEndpoints.g.cs",
                   emit_query_endpoints(ir, queries, details, creates, updates, deletes,
                                        normalized_projections=bool(mapping_source), crm_lead_crud=bool(lead_crud)))
-            write(stage, "src/App.Web/Program.cs",
-                  emit_program(project_id, bool(queries or details), bool(actions)))
+            action_routes = emit_action_web(stage, projects["Web"], ir, actions, http_action_ids,
+                [*queries, *details, *creates, *updates, *deletes], LEAD_CRUD_SPECS.values() if lead_crud else (),
+                has_queries=bool(queries or details), ef_source=ef)
             write(stage, "reports/runtime-capabilities.json", json.dumps({
                 "queries": queries, "details": details, "unsupported": skipped,
                 "customActions": actions, "unsupportedActions": action_skipped,
+                **({"customActionHttpAdapters": {"bindings": action_routes, "mappedOnStartup": True}} if action_routes else {}),
                 "validation": {key: validation[key] for key in (
                     "implementedRuleIds", "unresolvedRuleIds", "databaseConstraintRuleIds"
                 )} | ({"storedActionValidators": validation["storedActionValidators"]}
@@ -296,7 +297,7 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
                 **({"deletes": deletes} if deletes else {}),
                 **({"crmLeadCrud": {"featureIds": sorted(LEAD_CRUD_SPECS), "rowVersion": "xmin"}}
                    if lead_crud else {}),
-                "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates or lead_crud),
+                "scope": "dedicated-workspace-database", "mutationsEnabled": bool(creates or lead_crud or action_routes),
                 "releaseReady": not actions and not validation["unresolvedRuleIds"] and not workflows["unsupported"]
             }, indent=2) + "\n")
             state["queries"] = queries
@@ -304,13 +305,13 @@ def generate(manifest, target, verify=False, previous=None, profile=PROFILE, *,
             state["creates"] = creates
             state["updates"] = updates
             state["deletes"] = deletes
-            state["leadCrud"] = lead_crud
+            state["leadCrud"], state["actionRoutes"] = lead_crud, action_routes
             return {"queryCount": len(queries), "detailCount": len(details), "actionCount": len(actions)}
 
         def frontend_adapter(context):
             frontend_root = next(item["relativeRoot"] for item in plan["projects"] if item["projectId"] == "Frontend")
             frontend(stage, ir, frontend_root, state["queries"], state["details"], state["creates"], state["updates"], state["deletes"],
-                     lead_crud_manifest=manifest.read_bytes() if state["leadCrud"] else None)
+                     lead_crud_manifest=manifest.read_bytes() if state["leadCrud"] else None, action_routes=state["actionRoutes"])
             return {"frontendRoot": frontend_root}
 
         def inspection_adapter(context):
@@ -428,10 +429,12 @@ def main():
     parser.add_argument("--normalized-cleanarchitecture", action="store_true",
                         help="Use the pinned, dependency-normalized Clean Architecture core; requires verification")
     parser.add_argument("--seed-fixture", type=Path, help="Optional project fixture JSON for demo and test data")
+    parser.add_argument("--enable-http-action", action="append", default=[], help="Opt in one prepared action feature ID")
     args = parser.parse_args()
     try:
         print(generate(args.manifest.resolve(), args.output.absolute(), args.verify, args.previous_source, args.profile,
-                       seed_fixture=args.seed_fixture, normalized_cleanarchitecture=args.normalized_cleanarchitecture))
+                       seed_fixture=args.seed_fixture, normalized_cleanarchitecture=args.normalized_cleanarchitecture,
+                       http_action_ids=args.enable_http_action))
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.stdout + error.stderr) from error
 

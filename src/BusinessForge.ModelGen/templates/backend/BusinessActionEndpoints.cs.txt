@@ -1,0 +1,87 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+// @BODY@@
+
+public static partial class BusinessActionEndpoints
+{
+    // Custom/ supplies this partial method; preflight rejects missing implementations.
+    static partial void RegisterCustomHandlers(IServiceCollection services);
+
+    public static void RegisterDeveloperHandlers(IServiceCollection services) => RegisterCustomHandlers(services);
+
+    // An authenticated host opts in after registering its developer-owned handlers.
+    public static void MapConfiguredBusinessActions(this WebApplication app, Guid workspace)
+    {
+        if (workspace == Guid.Empty) throw new ArgumentException("A dedicated workspace is required.", nameof(workspace));
+@@preflight@@
+@@mappings@@
+    }
+
+    private static readonly JsonSerializerOptions ActionJson = new(JsonSerializerDefaults.Web)
+    {
+        AllowDuplicateProperties = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        MaxDepth = 8,
+    };
+
+    private static async Task<IResult> Invoke<TBody, TRequest, TResponse>(HttpContext http, Guid workspace,
+        Guid key, string feature, string[] roles, Func<Guid, TBody, TRequest?> bind, CancellationToken ct)
+        where TBody : class
+        where TRequest : class
+    {
+        var user = http.User;
+        var identities = user.Identities.Where(identity => identity.IsAuthenticated).Take(2).ToArray();
+        if (identities.Length == 0) return Results.Unauthorized();
+        if (identities.Length != 1 ||
+            !TryUniqueGuidClaim(identities[0], "workspace_id", out var actual) || actual != workspace ||
+            !TryUniqueGuidClaim(identities[0], "sub", out var actor) ||
+            !roles.Any(role => identities[0].HasClaim(identities[0].RoleClaimType, role)))
+            return Results.Forbid();
+
+        if (key == Guid.Empty) return Results.BadRequest();
+        if (!http.Request.HasJsonContentType()) return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+        TBody? body;
+        try
+        {
+            body = await http.Request.ReadFromJsonAsync<TBody>(ActionJson, ct);
+        }
+        catch (JsonException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid action request body");
+        }
+
+        if (body is null || bind(key, body) is not { } request) return Results.BadRequest();
+        var context = new BusinessActionContext(workspace, actor, http.TraceIdentifier, null);
+        var registry = http.RequestServices.GetRequiredService<IBusinessActionHandlerRegistry>();
+        try
+        {
+            var response = await registry.GetRequired<TRequest, TResponse>(feature).HandleAsync(request, context, ct);
+            return Results.Ok(response);
+        }
+        catch (BusinessActionValidationException exception)
+        {
+            return Results.ValidationProblem(exception.Violations.GroupBy(item => item.Field)
+                .ToDictionary(group => group.Key, group => group.Select(item => item.Message).ToArray()),
+                extensions: new System.Collections.Generic.Dictionary<string, object?> { ["violations"] = exception.Violations });
+        }
+    }
+
+    private static Guid RouteKey(HttpContext http, string name) =>
+        Guid.TryParse(Convert.ToString(http.Request.RouteValues[name]), out var key) ? key : Guid.Empty;
+
+    private static bool TryUniqueGuidClaim(ClaimsIdentity identity, string name, out Guid value)
+    {
+        // Read the trusted claims from authenticated identities; ambiguous identities are rejected.
+        var values = identity.FindAll(name).Take(2).ToArray();
+        value = Guid.Empty;
+        return values.Length == 1 && Guid.TryParse(values[0].Value, out value) && value != Guid.Empty;
+    }
+
+@@bodies@@
+}

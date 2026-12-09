@@ -1,0 +1,209 @@
+using App.Application.Features.Actions;
+using BusinessForge.Generated.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
+using System.Globalization;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+// @BODY@@
+
+public static class CrmWorkspaceAssignment
+{
+    private const string Client = "bf-workspace-assignment";
+    private const string RowVersion = "BusinessForgeWorkflowVersion";
+    private const string ActorHeader = "X-BF-Verified-Actor";
+    private const string WorkspaceHeader = "X-BF-Verified-Workspace";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        AllowDuplicateProperties = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        MaxDepth = 4,
+    };
+
+    public static void RegisterWorkspaceAssignment(this WebApplicationBuilder host)
+    {
+        var configured = host.Configuration["Auth:ControlApiBaseUrl"];
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var address) || address.Scheme != "https" ||
+            address.UserInfo.Length != 0 || address.Query.Length != 0 || address.Fragment.Length != 0 ||
+            !address.AbsolutePath.EndsWith('/'))
+            throw new InvalidOperationException("Set Auth__ControlApiBaseUrl to the trusted ControlApi HTTPS URL ending in '/'.");
+        host.Services.AddHttpClient(Client, client =>
+        {
+            client.BaseAddress = address;
+            client.Timeout = TimeSpan.FromSeconds(5);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+    }
+
+    public static void MapWorkspaceAssignment(this WebApplication app, Guid workspace)
+    {
+        if (workspace == Guid.Empty) throw new ArgumentException("A dedicated workspace is required.", nameof(workspace));
+        // Auth is delegated exclusively to the configured ControlApi issuer on every assignment.
+        app.MapPost("/api/leads/{leadId:guid}/assign", (HttpContext http, Guid leadId,
+            IHttpClientFactory clients, IDbContextFactory<CrmDbContext> databases, CancellationToken ct) =>
+            AssignAsync(http, leadId, workspace, clients, databases, ct))
+            .AllowAnonymous().WithName("crm_leads_assign");
+        app.MapGet("/api/leads/{leadId:guid}/assignment-version", async Task<IResult> (HttpContext http,
+            Guid leadId, Guid ownerId, IHttpClientFactory clients, IDbContextFactory<CrmDbContext> databases, CancellationToken ct) =>
+        {
+            var check = await CheckMembershipAsync(http, ownerId, workspace, clients, ct);
+            if (check.Error is not null) return check.Error;
+            await using var db = await databases.CreateDbContextAsync(ct);
+            var version = await db.Set<BusinessForge.Generated.Models.CrmLead>().AsNoTracking()
+                .Where(lead => lead.Id == leadId).Select(lead => (uint?)EF.Property<uint>(lead, RowVersion))
+                .SingleOrDefaultAsync(ct);
+            if (version is null) return Results.NotFound();
+            http.Response.Headers.ETag = FormatTag(leadId, version.Value);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.NoContent();
+        }).AllowAnonymous().WithName("crm_leads_assignment_version");
+    }
+
+    private static async Task<IResult> AssignAsync(HttpContext http, Guid leadId, Guid workspace,
+        IHttpClientFactory clients, IDbContextFactory<CrmDbContext> databases, CancellationToken ct)
+    {
+        if (!TryBearer(http, out _)) return Results.Unauthorized();
+        if (!http.Request.HasJsonContentType()) return Results.StatusCode(415);
+        AssignBody? body;
+        try { body = await http.Request.ReadFromJsonAsync<AssignBody>(Json, ct); }
+        catch (JsonException) { return Results.BadRequest(); }
+        if (body is null || leadId == Guid.Empty || body.OwnerId == Guid.Empty) return Results.BadRequest();
+
+        var ifMatch = http.Request.Headers.IfMatch;
+        if (ifMatch.Count == 0) return Results.StatusCode(428);
+        if (ifMatch.Count != 1 || !TryVersion(ifMatch[0], leadId, out var version)) return Results.StatusCode(412);
+
+        var membership = await CheckMembershipAsync(http, body.OwnerId, workspace, clients, ct);
+        if (membership.Error is not null) return membership.Error;
+
+        var context = new BusinessActionContext(workspace, membership.Actor, http.TraceIdentifier, null);
+        var request = new AssignLeadRequest(leadId, body.OwnerId);
+        var verified = new ConfirmedWorkspaceAssignment(context, request, version);
+        var store = new AssignLeadPostgresStore(workspace, databases, verified, verified);
+        AssignLeadStoreReceipt receipt;
+        try { receipt = await store.TryAssignAsync(context, request, version, ct); }
+        catch (DbException) { return Results.StatusCode(503); }
+        if (receipt.Status == AssignLeadStoreStatus.Applied && receipt.Version is { } current)
+        {
+            http.Response.Headers.ETag = FormatTag(leadId, current);
+            return Results.NoContent();
+        }
+        return receipt.Status switch
+        {
+            AssignLeadStoreStatus.Forbidden => Results.StatusCode(403),
+            AssignLeadStoreStatus.NotFound => Results.NotFound(),
+            AssignLeadStoreStatus.Conflict => Results.StatusCode(412),
+            AssignLeadStoreStatus.ValidationFailed => Results.ValidationProblem(receipt.Failures.GroupBy(f => f.Field)
+                .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()),
+                extensions: new System.Collections.Generic.Dictionary<string, object?> { ["violations"] = receipt.Failures }),
+            _ => Results.StatusCode(503),
+        };
+    }
+
+    private static async Task<(Guid Actor, IResult? Error)> CheckMembershipAsync(
+        HttpContext http, Guid ownerId, Guid workspace, IHttpClientFactory clients, CancellationToken ct)
+    {
+        if (!TryBearer(http, out var bearer)) return (Guid.Empty, Results.Unauthorized());
+        if (ownerId == Guid.Empty) return (Guid.Empty, Results.BadRequest());
+        Guid actor;
+        try
+        {
+            using var client = clients.CreateClient(Client);
+            using var check = new HttpRequestMessage(HttpMethod.Get,
+                $"api/workspace/members/{ownerId:D}/assignment-eligibility");
+            check.Headers.Authorization = bearer;
+            using var result = await client.SendAsync(check, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (result.StatusCode == HttpStatusCode.Unauthorized) return (Guid.Empty, Results.Unauthorized());
+            if (result.StatusCode == HttpStatusCode.Forbidden) return (Guid.Empty, Results.StatusCode(403));
+            if (result.StatusCode == HttpStatusCode.NotFound)
+                return (Guid.Empty, Results.Problem(statusCode: 422, title: "Owner is not an eligible workspace member"));
+            if (result.StatusCode != HttpStatusCode.NoContent ||
+                !TryGuid(result.Headers, ActorHeader, out actor) ||
+                !TryGuid(result.Headers, WorkspaceHeader, out var acceptedWorkspace)) return (Guid.Empty, Results.StatusCode(503));
+            if (acceptedWorkspace != workspace) return (Guid.Empty, Results.StatusCode(403));
+        }
+        catch (HttpRequestException) { return (Guid.Empty, Results.StatusCode(503)); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return (Guid.Empty, Results.StatusCode(503)); }
+
+        return (actor, null);
+    }
+
+    private static bool TryBearer(HttpContext http, out AuthenticationHeaderValue? bearer)
+    {
+        bearer = null;
+        var auth = http.Request.Headers.Authorization;
+        return auth.Count == 1 && AuthenticationHeaderValue.TryParse(auth[0], out bearer)
+            && bearer is not null && string.Equals(bearer.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(bearer.Parameter);
+    }
+
+    private static string FormatTag(Guid leadId, uint version) => $"\"{leadId:N}-{version:x8}\"";
+
+    private static bool TryVersion(string? value, Guid leadId, out uint version)
+    {
+        version = 0;
+        return value is { Length: 43 } && value.StartsWith($"\"{leadId:N}-", StringComparison.Ordinal) &&
+            value[^1] == '"' && uint.TryParse(value.AsSpan(34, 8), NumberStyles.AllowHexSpecifier,
+                CultureInfo.InvariantCulture, out version);
+    }
+
+    private static bool TryGuid(HttpResponseHeaders headers, string name, out Guid id)
+    {
+        id = Guid.Empty;
+        return headers.TryGetValues(name, out var values) && values.Take(2).ToArray() is [var value] &&
+            Guid.TryParseExact(value, "D", out id) && id != Guid.Empty;
+    }
+
+    private sealed record AssignBody([property: JsonRequired] Guid OwnerId);
+
+    private sealed class ConfirmedWorkspaceAssignment(
+        BusinessActionContext verifiedContext, AssignLeadRequest verifiedRequest, uint version)
+        : IAssignLeadAuthorization, IAssignLeadContinuation
+    {
+        // The only way to build this instance is after a live ControlApi decision for these IDs.
+        public ValueTask<bool> CanExecuteAsync(BusinessActionContext context, AssignLeadRequest request, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(context == verifiedContext && request == verifiedRequest);
+        }
+
+        public ValueTask<bool> AllowsAsync(BusinessActionContext context, AssignLeadRequest request, CancellationToken ct)
+            => CanExecuteAsync(context, request, ct);
+
+        public async ValueTask StageNotificationAsync(DbTransaction transaction, BusinessActionContext context,
+            AssignLeadRequest request, CancellationToken ct)
+        {
+            // Use the EX-07 schema: one stable command per Lead and prior xmin, written in the same transaction.
+            await using var command = transaction.Connection!.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO bf_execution_outbox (workspace_id, project_id, message_id, command_key, event_type,
+                     event_version, payload, trace_id)
+                VALUES (@workspace, 'crm', @message, @key, 'crm.lead.assigned', '1.0.0', CAST(@payload AS jsonb), @trace)
+                """;
+            Add(command, "workspace", context.WorkspaceId);
+            Add(command, "message", Guid.NewGuid());
+            Add(command, "key", $"crm.assign:{request.LeadId:N}:{version:x8}");
+            Add(command, "payload", JsonSerializer.Serialize(new { request.LeadId, request.OwnerId, context.ActorId }));
+            Add(command, "trace", context.CorrelationId.Length <= 128 ? context.CorrelationId : Guid.NewGuid().ToString("N"));
+            if (await command.ExecuteNonQueryAsync(ct) != 1)
+                throw new InvalidOperationException("Assignment notification was not staged.");
+        }
+
+        private static void Add(DbCommand command, string name, object value)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
+    }
+}

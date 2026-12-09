@@ -57,6 +57,7 @@ hợp đồng, chưa có adapter mới, đăng ký DI hay thay đổi luồng ru
 | BE-04 | Business validations và domain invariants | [Chữ ký và nghiệm thu](backend-generation.md#be-04) |
 | BE-05 | Workflow to typed C# state transitions | [Chữ ký và nghiệm thu](backend-generation.md#be-05) |
 | BE-07 | Incremental generation, custom code ownership | [Chữ ký và nghiệm thu](backend-generation.md#be-07) |
+| BE-08 | Migrate validator code generation to ModelGen C# | [Chữ ký và nghiệm thu](backend-generation.md#be-08) |
 | AR-03 | OSS-first generator adapter registry and orchestration | [Chữ ký và nghiệm thu](backend-generation.md#ar-03) |
 | AR-04 | Architecture conformance and generated-project validation | [Chữ ký và nghiệm thu](backend-generation.md#ar-04) |
 | AR-05 | Connect application-generation pipeline to GenerationWorker | [Chữ ký và nghiệm thu](backend-generation.md#ar-05) |

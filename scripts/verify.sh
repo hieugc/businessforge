@@ -51,6 +51,7 @@ if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-
   python3 tests/Integration/generated_stateless_workflow_smoke.py
   python3 tests/Integration/generated_workflow_postgres_smoke.py
   python3 tests/Integration/generated_action_invariant_smoke.py
+  env -u BF_ASSIGN_DEV_PG python3 tests/Integration/generated_crm_workspace_assignment_smoke.py
   python3 tests/Integration/generated_stored_action_validation_smoke.py
   python3 tests/Integration/generated_delete_smoke.py
   python3 tests/Integration/normalized_scaffold_smoke.py

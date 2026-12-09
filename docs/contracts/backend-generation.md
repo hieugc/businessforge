@@ -122,6 +122,88 @@ runtime-capabilities report names the verifier. The generated scoped DI smoke
 checks both an installed fixture action and an uninstalled AssignLead.
 This does not expose a public action route or complete AssignLead behaviors.
 
+### HTTP adapter opt-in
+
+Use `--enable-http-action FEATURE_ID` (repeat to select multiple actions)
+or `generate(..., http_action_ids=[...])`. The generated App.Web Program
+registers and maps only these adapters at startup; without explicit selection,
+no custom action is mapped. The developer supplies the implementation of
+`BusinessActionEndpoints.RegisterCustomHandlers(IServiceCollection services)`
+as an optional partial method in `src/App.Web/Custom/`. The generated preflight
+refuses to start with a missing or inconsistent handler/invariant registration.
+Use `dotnet run --project src/App.Web -- --verify-actions` in the generated
+directory to run this same startup check without listening on a port or
+executing handlers. A startup check validates mappings and DI; it does not
+exercise an external API or prove the business action is production-ready.
+One workspace `Execute` grant, a unique POST/opId, a URL UUID key and an
+allow-listed JSON body of required UUID/string fields are required. The URL
+is the only source of the entity key. The adapter rejects missing or extra
+properties, checks workspace and role before invoking an action, and returns
+canonical rule IDs and codes on validation failure. All DI checks run before
+the first route is mapped. `customActionHttpAdapters` reports what generated
+startup is configured to map, not a running deployment.
+
+The Release TestServer fixture maps two actions to one shared service,
+checks route names, authentication/workspace/role and negative JSON cases,
+proves missing registration prevents any route from mapping, and verifies
+the carried custom implementation is unchanged after regeneration.
+`CRM.LEADS.ASSIGN` is not opted in; `Update` does not imply `Execute`,
+and this adapter does not register HRM, Notify or transaction-owned invariants.
+
+```bash
+python3 -m unittest tests.Unit.test_action_http_bindings tests.Unit.test_backend_features tests.Unit.test_backend_feature_emitters tests.Architecture.test_task_contracts
+MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false python3 tests/Integration/generated_action_invariant_smoke.py
+```
+
+### Chính sách người nhận AssignLead
+
+Thay bước kiểm điều kiện bằng HRM bằng danh sách thành viên đang hoạt động
+của cùng workspace. Chỉ actor có vai trò `Editor` hiện tại được gán Lead;
+token cũ không đủ. Người nhận cần cả tài khoản lẫn membership đang hoạt
+động trong workspace đó. Không cần vai trò Editor cho người nhận.
+
+ControlApi cung cấp một phép kiểm chỉ đọc trên danh bạ hiện có:
+
+`GET /api/workspace/members/{memberId}/assignment-eligibility`
+
+Trả `204` nếu đủ điều kiện; người nhận không tồn tại, đã ngừng hoạt động
+hoặc thuộc workspace khác đều trả cùng `404`. Caller chưa đăng nhập nhận
+`401`; caller không còn là Editor trong workspace nhận `403`. Endpoint
+không trả hồ sơ người dùng và không cache kết quả.
+
+CRM độc lập dùng đường dẫn HTTPS ControlApi đã cấu hình trước, không đọc
+file identity hoặc giữ khóa ký của ControlApi. Hai route nhận bearer dành
+cho ControlApi và xác nhận lại với API danh bạ. Quyền và workspace lấy từ
+kết quả đã xác thực, không lấy từ header do người gọi gửi. Không theo chuyển
+hướng và không coi timeout hay lỗi danh bạ là đủ điều kiện.
+
+```bash
+python3 scripts/generate_application.py business/projects/crm.json \
+  --output /tmp/bf-crm-assignment \
+  --enable-http-action CRM.LEADS.ASSIGN
+```
+
+App sinh ra đọc `Auth__ControlApiBaseUrl` (HTTPS, kết thúc bằng `/`),
+`Auth__WorkspaceId` và connection string PostgreSQL của workspace. Các route
+query hiện có vẫn dùng cấu hình issuer riêng. Trước khi triển khai, review
+và áp dụng migration cộng thêm
+[`001_execution_outbox.sql`](../../src/BusinessForge.Infrastructure/Persistence/Outbox/Migrations/001_execution_outbox.sql)
+vào schema CRM của workspace; generator không áp migration tự động.
+
+1. `GET /api/leads/{leadId}/assignment-version?ownerId={ownerId}`
+   lấy ETag sau khi xác thực quyền và người nhận.
+2. `POST /api/leads/{leadId}/assign` với JSON `{"ownerId":"…"}`, bearer
+   ControlApi và `If-Match` từ GET. Trả `204` và ETag mới, hoặc `412` khi cũ.
+3. Lưu Lead và ghi `crm.lead.assigned` vào outbox EX-07 trong cùng giao dịch.
+   Lỗi ghi outbox rollback Lead; xuất sự kiện và gửi thông báo là việc của
+   worker, không chạy trong request.
+
+Smoke `tests/Integration/generated_crm_workspace_assignment_smoke.py` kiểm
+app sinh ra, ControlApi với danh bạ fixture, xmin, outbox và rollback.
+Mặc định dùng PostgreSQL 17 tạm. Khi chạy có chủ đích với `BF_ASSIGN_DEV_PG`,
+probe chỉ chấp nhận database dev đã định danh trên loopback và tạo/xóa
+schema test riêng. Không ghi bản ghi nghiệp vụ có sẵn.
+
 ## BE-04
 
 [FluentValidation emitter](../../scripts/fluent_validation_emitter.py) ·
@@ -149,21 +231,28 @@ The action must call it on the authoritative entity within the same
 transaction as its mutation, after workspace and actor authorization. Rules
 surface through the original stable ID, field, code and message.
 
-The CRM assignment amount rule now has a real typed validator. Its generated
-route and generic action registry remain fail-closed until the real BE-03
-handler calls it; `storedActionValidators` reports what was emitted without
-removing the unresolved runtime rule or claiming release readiness.
+The opt-in CRM `AssignLead` route checks the actor and recipient through
+ControlApi. The generated `AssignLeadPostgresStore` then checks xmin and
+validates the current Lead with FluentValidation before any write. It
+preserves rule ID, field and error code, and commits Notify in the same
+transaction. Required/email and database-unique validation on supported
+CRUD shapes, and exact async invariant registration on supported custom
+actions, were exercised in Release. The accepted emitter is the Python
+entry point producing C# validators. Replacing that emitter is BE-08; it
+does not block T-02.
 
 ```bash
-python3 -m unittest tests.Unit.test_backend_features tests.Unit.test_backend_feature_emitters
-python3 tests/Integration/generated_stored_action_validation_smoke.py
+python3 -m unittest tests.Unit.test_backend_features tests.Unit.test_backend_feature_emitters tests.Unit.test_assign_lead_store_emitter
+MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false python3 tests/Integration/generated_stored_action_validation_smoke.py
 ```
 
-The generated Release probe uses PostgreSQL 17 and a serializable fixture
-transaction. It rejects -1 with LEAD_AMOUNT_MIN/AMOUNT_MIN without assigning,
-accepts 0 and persists the authorized fixture mutation, and proves the rule
-does not affect unrelated entity validation. It does not use the main DB,
-expose a real route, or implement the HRM/background portions of AssignLead.
+The Release probe exercises the **generated store** with disposable
+PostgreSQL 17. It checks workspace/actor denial, stale and concurrent xmin,
+an unknown Lead, the original error for -1, eligibility denial, and a
+forced rollback after writing the fixture Notify row. A zero amount
+commits the owner change and one Notify row together. Unrelated CRUD
+validation stays unchanged. No production HRM, outbox or main database
+is used.
 
 ## BE-05
 
@@ -196,6 +285,24 @@ custom, không xóa stale ngoài ownership, không theo symlink. Receipt gồm
 revision digest, applied paths và lỗi/chẩn đoán. **Nghiệm thu:** lần sinh
 hai không có diff, file custom đã sửa giữ nguyên byte; lỗi giữa publish
 chỉ để lại revision cũ hoặc mới đầy đủ.
+
+## BE-08
+
+[ModelGen validator emitter](../../src/BusinessForge.ModelGen/Emitters/ValidatorEmitter.cs)
+implements `IGeneratedValidatorEmitter.Emit(FeatureContract, IReadOnlyList<RuleContract>, IReadOnlyList<PlannedOutput>) → BackendEmission`.
+Its source-emission tests do not prove that a generated application uses
+the output. BE-04's verified Python emitter remains the production path
+until parity is established.
+
+- Bind to the actual generated request/entity types, assign a unique
+  planned output to each validator, and reject missing bindings or collisions.
+- Wire validation before writes, require executable async invariants, and
+  keep PostgreSQL constraint names mapped to the existing stable wire errors.
+- Build and run Release fixtures with C# output: required/email/min/max,
+  duplicate unique values (including racing writes), and denied or
+  unregistered async rules. Verify deterministic regeneration against the
+  same canonical input and unchanged runtime behavior relative to BE-04.
+  Switch the generator only after those checks; do not emit duplicate validators.
 
 ## AR-03
 

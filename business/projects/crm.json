@@ -103,8 +103,7 @@
       "steps": [
         "authorize",
         "validate",
-        "call-feature:EnsureLeadAssignable",
-        "external-api:HRM",
+        "check-workspace-membership",
         "save",
         "background:Notify"
       ],
@@ -287,7 +286,7 @@
     {
       "roleId": "Editor",
       "featureId": "CRM.LEADS.ASSIGN",
-      "action": "Update",
+      "action": "Execute",
       "scopeKind": "workspace"
     }
   ],
