@@ -33,7 +33,7 @@ python3 tests/Contract/generation_plan_contract_smoke.py
 python3 tests/Contract/business_inspection_contract_smoke.py
 python3 tests/Contract/relationship_contract_smoke.py
 python3 tests/Contract/seed_fixture_contract_smoke.py
-node --experimental-strip-types --test src/BusinessForge.Studio/tests/session-api.test.mjs src/BusinessForge.Studio/tests/generation-api.test.mjs
+node --experimental-strip-types --test src/BusinessForge.Studio/tests/session-api.test.mjs src/BusinessForge.Studio/tests/generation-api.test.mjs src/BusinessForge.Studio/tests/model-draft.test.mjs
 python3 tests/E2E/api_smoke.py
 
 # The real EF scaffolding smoke uses isolated temporary generated source and
@@ -41,6 +41,7 @@ python3 tests/E2E/api_smoke.py
 if [[ "${GITHUB_ACTIONS:-}" == "true" || "${BUSINESSFORGE_VERIFY_EF_MIGRATIONS:-}" == "1" ]]; then
   python3 tests/Integration/incremental_migration_smoke.py
   python3 tests/Integration/backend_generation_smoke.py
+  python3 tests/Integration/generated_resource_policy_smoke.py
   python3 tests/Integration/seed_fixture_apply_smoke.py
   python3 tests/Contract/self_generation_profile_catalog_smoke.py
   python3 tests/Contract/self_generation_template_catalog_smoke.py

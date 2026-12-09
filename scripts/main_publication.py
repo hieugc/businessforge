@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from uuid import uuid4
 
 SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 MAIN = "refs/heads/main"
@@ -46,10 +47,12 @@ def receipt(status, base, candidate, observed=None):
 
 def inspect(repo, base, candidate):
     validate(repo, base, candidate)
+    scratch = "refs/businessforge/inspection/" + uuid4().hex
     try:
-        # Fetch the exact branch and use FETCH_HEAD, not a stale tracking ref.
-        git(repo, "fetch", "--no-tags", "origin", MAIN)
-        head = output(repo, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+        # A per-call ref avoids racing another verifier through shared FETCH_HEAD.
+        # Explicit refmap prevents this inspection from updating origin/main.
+        git(repo, "fetch", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin", MAIN + ":" + scratch)
+        head = output(repo, "rev-parse", "--verify", scratch + "^{commit}")
         if head == candidate:
             return receipt("VerifiedAtHead", base, candidate, head)
         if ancestor(repo, candidate, head):
@@ -59,6 +62,11 @@ def inspect(repo, base, candidate):
         return receipt("Conflict", base, candidate, head)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, RuntimeError):
         return receipt("Unknown", base, candidate)
+    finally:
+        try:
+            git(repo, "update-ref", "-d", scratch)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            pass
 
 def publish_verified(repo, base, candidate, verified_commit):
     if verified_commit != candidate:

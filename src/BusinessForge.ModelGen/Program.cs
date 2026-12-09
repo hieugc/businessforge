@@ -90,7 +90,8 @@ try
             using var cancellation = new CancellationTokenSource();
             Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancellation.Cancel(); };
             var result = FlowSimulator.Run(flow, request.GetProperty("inputs"),
-                request.TryGetProperty("maxSteps", out var limit) ? limit.GetInt32() : 256, cancellation.Token);
+                request.TryGetProperty("maxSteps", out var limit) ? limit.GetInt32() : 256, cancellation.Token,
+                request.TryGetProperty("callableFixtures", out var fixtures) ? fixtures : default);
             Console.WriteLine(JsonSerializer.Serialize(result, ArchitectureProfileCatalog.JsonOptions));
         }
         else if (argsMap.TryGetValue("workflow-preview", out var workflowId))

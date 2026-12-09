@@ -115,6 +115,88 @@ class FlowTests(unittest.TestCase):
         flow["nodes"][-1]["callable"]["version"] = "9.0.0"
         self.run_flow(error="Unknown method callable")
 
+    def add_bound_methods(self):
+        flow = self.manifest["businessFlows"][0]
+        flow["inputs"].extend([{"id": "lead", "type": "uuid"}, {"id": "owner", "type": "uuid"}])
+        self.request["inputs"].update(lead="a0975404-c153-41d4-bffc-dee7854311db",
+                                      owner="c04ad68f-4300-4253-a3e0-ffe543082205")
+        self.manifest["methods"].append({
+            "id": "ObserveAssignment", "version": "1.0.0", "isAsync": False,
+            "sideEffect": "pure", "scope": "workspace", "implementation": "custom",
+            "handlerKey": "methods.ObserveAssignment", "sourcePath": "src/Custom/ObserveAssignment.cs",
+            "input": [{"id": "decision", "name": "Decision", "typeRef": "bool", "required": True}],
+            "output": {"id": "observed", "name": "Observed", "typeRef": "bool", "required": True}
+        })
+        flow["nodes"].extend([
+            {"id": "assignability", "operator": "executeMethod",
+             "callable": {"id": "EnsureLeadAssignable", "version": "1.0.0"},
+             "bindings": [{"input": "lead-id", "port": "lead"}, {"input": "owner-id", "port": "owner"}]},
+            {"id": "observe", "operator": "executeMethod",
+             "callable": {"id": "ObserveAssignment", "version": "1.0.0"},
+             "bindings": [{"input": "decision", "node": "assignability", "port": "assignment-allowed"}]},
+        ])
+        flow["edges"][0]["to"] = "assignability"
+        flow["edges"].extend([
+            {"id": "next-observe", "from": "assignability", "to": "observe", "branch": "next"},
+            {"id": "next-eligible", "from": "observe", "to": "eligible", "branch": "next"},
+        ])
+        self.request["callableFixtures"] = {
+            "assignability": {"inputs": {"lead-id": self.request["inputs"]["lead"],
+                                         "owner-id": self.request["inputs"]["owner"]},
+                              "outputs": {"assignment-allowed": False}},
+            "observe": {"inputs": {"decision": False}, "outputs": {"observed": True}},
+        }
+        return flow
+
+    def test_fixture_simulates_typed_callable_ports_without_side_effects(self):
+        flow = self.add_bound_methods()
+        preview = self.run_flow()[0]
+        flow["nodes"][-2]["bindings"].reverse()
+        self.assertEqual(self.run_flow()[0], preview)
+        scenario = self.scenario()
+        self.assertEqual(scenario["status"], "Completed")
+        self.assertEqual([step["nodeId"] for step in scenario["trace"]],
+                         ["start", "assignability", "observe", "eligible", "channel", "auto"])
+        self.assertEqual(self.scenario(maxSteps=2)["status"], "StepLimitReached")
+
+    def test_branch_can_follow_a_required_typed_callable_output(self):
+        flow = self.add_bound_methods()
+        node = next(node for node in flow["nodes"] if node["id"] == "eligible")
+        node.update(inputNode="assignability", input="assignment-allowed")
+        self.assertTrue(self.request["inputs"]["eligible"])
+        self.assertEqual(self.scenario()["trace"][-1]["nodeId"], "reject")
+        node.update(inputNode="observe", input="unknown")
+        self.run_flow(error="required scalar bool output on every path")
+
+    def test_fixture_rejects_wrong_shape_port_and_input_values(self):
+        self.add_bound_methods()
+        original = copy.deepcopy(self.request)
+        for name, mutator, error in [
+            ("different input", lambda f: f["observe"]["inputs"].update(decision=True), "fixture input mismatch"),
+            ("wrong output", lambda f: f["assignability"]["outputs"].update({"assignment-allowed": "false"}), "invalid or unsupported"),
+            ("unknown node", lambda f: f.update(unknown={}), "Unknown callable fixture node"),
+        ]:
+            with self.subTest(name=name):
+                self.request = copy.deepcopy(original)
+                mutator(self.request["callableFixtures"])
+                path = self.root / "scenario.json"
+                path.write_text(json.dumps(self.request))
+                self.run_flow("--flow-simulate", path, error=error)
+
+    def test_binding_rejects_incompatible_and_path_dependent_outputs(self):
+        flow = self.add_bound_methods()
+        original = copy.deepcopy(self.manifest)
+        flow["nodes"][-2]["bindings"][0]["port"] = "channel"
+        self.run_flow(error="incompatible Flow input")
+        self.manifest = original
+        flow = self.manifest["businessFlows"][0]
+        flow["nodes"] = [node for node in flow["nodes"] if node["id"] != "reject"]
+        next(edge for edge in flow["edges"] if edge["id"] == "enter")["to"] = "eligible"
+        next(edge for edge in flow["edges"] if edge["branch"] == "true")["to"] = "assignability"
+        next(edge for edge in flow["edges"] if edge["branch"] == "false")["to"] = "observe"
+        next(edge for edge in flow["edges"] if edge["id"] == "next-eligible")["to"] = "channel"
+        self.run_flow(error="compatible output on every path")
+
     def test_ir_diff_reports_flow_addition(self):
         old = copy.deepcopy(self.manifest)
         old.pop("businessFlows")

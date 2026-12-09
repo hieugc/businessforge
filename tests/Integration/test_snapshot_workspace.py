@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2] / "scripts"))
-from snapshot_workspace import checkout, stage_starter, commit_candidate
+from snapshot_workspace import checkout, stage_starter, commit_candidate, create_candidate
 from generation_artifacts import inventory
 
 def git(repo,*args):
@@ -61,3 +61,25 @@ class SnapshotTests(unittest.TestCase):
         git(self.repo,"add","next")
         git(self.repo,"commit","-m","advance")
         with self.assertRaises(ValueError): checkout(str(self.repo),self.base,self.root/"job")
+
+    def test_ignored_destination_leaves_no_failed_checkout(self):
+        (self.repo / ".gitignore").write_text("generated-apps/\n")
+        git(self.repo, "add", ".gitignore")
+        git(self.repo, "commit", "-m", "ignore generated output")
+        base = git(self.repo, "rev-parse", "HEAD")
+        work = self.root / "failed"
+        with self.assertRaisesRegex(ValueError, "Git-ignored"):
+            create_candidate(str(self.repo), base, work, self.source, "generated-apps/crm", "BF-CRM-000001")
+        self.assertFalse(work.exists())
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), base)
+        self.assertTrue((self.source / "hello.cs").is_file())
+
+    def test_failed_commit_cleans_only_its_owned_checkout(self):
+        successful = self.root / "other-job"
+        checkout(str(self.repo), self.base, successful)
+        work = self.root / "failed"
+        with self.assertRaisesRegex(ValueError, "generation ID"):
+            create_candidate(str(self.repo), self.base, work, self.source, "generated-apps/crm", "invalid")
+        self.assertFalse(work.exists())
+        self.assertTrue(successful.is_dir())
+        self.assertEqual(git(successful, "rev-parse", "HEAD"), self.base)

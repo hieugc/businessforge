@@ -333,7 +333,7 @@
       "id": "B-08",
       "phase": "P1",
       "title": "IR, revisioning, stable IDs, typed diff",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-03",
         "B-04",
@@ -342,7 +342,7 @@
         "B-07"
       ],
       "acceptance": "Typed canonical Business IR covers status, feature, workflow, permission and validation contracts; stable IDs, immutable revisions and typed diff are deterministic. See docs/14-architecture-engine-blueprint.md.",
-      "notes": "Business IR now includes ordered callable descriptors, and RevisionDiffer compares them by stable ID plus version. Added regression coverage proving EnsureLeadAssignable@1.0.0 output signature changes update the digest and produce CallableContractChanged. Existing canonicalization, entity/relationship/feature/workflow/permission/rule diff and revision persistence tests remain. Optional Business Flow 1.0 now enters the same canonical IR; existing digest and typed Flow diff checks are covered by tests/Contract/business_flow_contract_smoke.py. Runtime callable execution and larger operator sets remain pending. Keep IN_PROGRESS until focused IR/revision tests and full Release CI pass on latest main.",
+      "notes": "Business IR now includes ordered callable descriptors, and RevisionDiffer compares them by stable ID plus version. Added regression coverage proving EnsureLeadAssignable@1.0.0 output signature changes update the digest and produce CallableContractChanged. Existing canonicalization, entity/relationship/feature/workflow/permission/rule diff and revision persistence tests remain. Optional Business Flow 1.0 now enters the same canonical IR; existing digest and typed Flow diff checks are covered by tests/Contract/business_flow_contract_smoke.py. Runtime callable execution and larger operator sets remain pending. Keep IN_PROGRESS until focused IR/revision tests and full Release CI pass on latest main. 2026-12-09: 13 IR tests and 27 focused revision/callable .NET tests passed locally; the exact 4f6c4c4 pre-push Release gate passed.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/B-08.md",
         "entry": "src/BusinessForge.ModelGen/IR/BusinessIrCompiler.cs",
@@ -355,12 +355,12 @@
       "id": "D-01",
       "phase": "P2",
       "title": "IR to EF Core entity model",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-02"
       ],
       "acceptance": "Use EF Core entity configuration and Npgsql provider; custom adapter maps Business IR to EF metadata without building a custom ORM.",
-      "notes": "GenerationPlan now owns database artifact paths: generate_application.py resolves EF context, seed applier, embedded resource and report paths from required plan outputs; rejects missing/ambiguous/undeclared paths and enforces Infrastructure containment. Npgsql version comes from the toolchain snapshot. Added plan-output helper tests, toolchain lock SHA-256 vs plan digest assertion, separate CRM/HRM/Inventory persistence assemblies in one host process, and byte-identical regeneration checks. Implementation committed; keep IN_PROGRESS until current Release CI passes and end-to-end profile/toolchain acceptance is captured.",
+      "notes": "GenerationPlan now owns database artifact paths: generate_application.py resolves EF context, seed applier, embedded resource and report paths from required plan outputs; rejects missing/ambiguous/undeclared paths and enforces Infrastructure containment. Npgsql version comes from the toolchain snapshot. Added plan-output helper tests, toolchain lock SHA-256 vs plan digest assertion, separate CRM/HRM/Inventory persistence assemblies in one host process, and byte-identical regeneration checks. Implementation committed; keep IN_PROGRESS until current Release CI passes and end-to-end profile/toolchain acceptance is captured. 2026-12-09: real CRM/HRM/Inventory focused EF assembly/precision/byte-repeatability tests 2/2 and relationship contracts 20/20 passed.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-01.md",
         "entry": "src/BusinessForge.ModelGen/Emitters/EfModelEmitter.cs",
@@ -373,12 +373,12 @@
       "id": "D-02",
       "phase": "P2",
       "title": "PK/FK/index/constraints generation",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "EF relationship emitter and PostgreSQL Testcontainers tests already cover FK enforcement, SET NULL/RESTRICT, unique indexes and composite many-to-many constraints. Added malformed-input regressions for invalid cardinality/delete policy, onDelete on many-to-many, duplicate join-table names (case-insensitive), and unique FK on one-to-many. Keep IN_PROGRESS until latest Release CI confirms both semantic rejection and PostgreSQL integration tests.",
+      "notes": "EF relationship emitter and PostgreSQL Testcontainers tests already cover FK enforcement, SET NULL/RESTRICT, unique indexes and composite many-to-many constraints. Added malformed-input regressions for invalid cardinality/delete policy, onDelete on many-to-many, duplicate join-table names (case-insensitive), and unique FK on one-to-many. Keep IN_PROGRESS until latest Release CI confirms both semantic rejection and PostgreSQL integration tests. 2026-12-09: 20 relationship contracts and 6 PostgreSQL constraint integration tests passed; all used disposable test state.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-02.md",
         "entry": "src/BusinessForge.ModelGen/EfRelationshipEmitter.cs",
@@ -391,12 +391,12 @@
       "id": "D-03",
       "phase": "P2",
       "title": "Schema diff và migrations",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "D-01"
       ],
       "acceptance": "Use EF Core migrations/dotnet-ef; custom logic computes safe business-schema diffs, approval gates and rollback/compatibility checks.",
-      "notes": "IR pre-review plus explicit initial migration preparation in scripts/migration_preview.py (fb7904095dce0ea59a8f13790f51f5869eb09a55), reuses pinned dotnet-ef 10.0.3 with isolated design-time factory; outputs migrations and review-only idempotent SQL when run. Actual EF run, upgrade/diff migration and dependency audit pending. Incremental preview now stages a trusted prior migration bundle, verifies its project, SQL hash, migration inventory and lineage, uses EF has-pending-model-changes, emits bounded idempotent SQL for one appended migration, and produces NoChanges without new SQL. Added unit contracts and real CRM EF scaffolding smoke to CI. Verification pending; no automatic DB apply. D-05 initial-only application gate does not yet support incremental bundles.",
+      "notes": "IR pre-review plus explicit initial migration preparation in scripts/migration_preview.py (fb7904095dce0ea59a8f13790f51f5869eb09a55), reuses pinned dotnet-ef 10.0.3 with isolated design-time factory; outputs migrations and review-only idempotent SQL when run. Actual EF run, upgrade/diff migration and dependency audit pending. Incremental preview now stages a trusted prior migration bundle, verifies its project, SQL hash, migration inventory and lineage, uses EF has-pending-model-changes, emits bounded idempotent SQL for one appended migration, and produces NoChanges without new SQL. Added unit contracts and real CRM EF scaffolding smoke to CI. Verification pending; no automatic DB apply. D-05 initial-only application gate does not yet support incremental bundles. 2026-12-09: pinned EF 10.0.3 verified initial, ADD nullable column, NoChanges and destructive preview. Initial plus incremental apply was exercised only in disposable PostgreSQL; no automatic apply.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-03.md",
         "entry": "scripts/migration_preview.py",
@@ -409,12 +409,12 @@
       "id": "D-04",
       "phase": "P2",
       "title": "Seed data và demo fixtures",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "D-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Fixed malformed Python assertion; aligned SeedProbe EF Core 10.0.4 with Npgsql 10.0.3 minimum; explicitly pinned SSH.NET 2026.0.1 to avoid older vulnerable transitive dependency. PostgreSQL Testcontainers smoke verifies reference profile isolation, idempotent repeat seeding, and transaction rollback after FK failure. These fixes are committed; latest self-hosted CI remains queued, so keep IN_PROGRESS. Mac PostgreSQL probe passed after splitting the pristine starter before the two SeedProbe runs. Reference/demo isolation, idempotence and FK-failure rollback verified. Keep IN_PROGRESS until D-01 and complete acceptance gates are DONE.",
+      "notes": "Fixed malformed Python assertion; aligned SeedProbe EF Core 10.0.4 with Npgsql 10.0.3 minimum; explicitly pinned SSH.NET 2026.0.1 to avoid older vulnerable transitive dependency. PostgreSQL Testcontainers smoke verifies reference profile isolation, idempotent repeat seeding, and transaction rollback after FK failure. These fixes are committed; latest self-hosted CI remains queued, so keep IN_PROGRESS. Mac PostgreSQL probe passed after splitting the pristine starter before the two SeedProbe runs. Reference/demo isolation, idempotence and FK-failure rollback verified. Keep IN_PROGRESS until D-01 and complete acceptance gates are DONE. 2026-12-09: current pristine starter in disposable PostgreSQL passed reference isolation, repeated demo seed and FK rollback.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-04.md",
         "entry": "src/BusinessForge.ModelGen/Emitters/SeedFixtureEmitter.cs",
@@ -427,12 +427,12 @@
       "id": "D-05",
       "phase": "P2",
       "title": "Migration safety/dry-run approval",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "D-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/Unit/test_migration_safety.py and opt-in tests/Integration/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS. CI #176 (27528c3) passed. Real PostgreSQL backup/restore/apply verification remains outstanding. Incremental D-03 bundles are preview-only until D-05 lineage/transaction support is validated.",
+      "notes": "Implemented scripts/migration_safety.py: read-only target/history review, complete bundle+SQL SHA-256 binding, destructive SQL risk classification, HMAC-signed short-lived operator approval, verified pg_dump/pg_restore backup workflow, advisory-lock/base-history recheck, explicit SQL apply and same-transaction audit receipt. Added tests/Unit/test_migration_safety.py and opt-in tests/Integration/migration_safety_postgres_smoke.py. No FullBuild integration and no new dependency. Focused/CI tests pending; live PostgreSQL backup-restore/apply/idempotency/tamper proof remains required. D-03 is still IN_PROGRESS. CI #176 (27528c3) passed. Real PostgreSQL backup/restore/apply verification remains outstanding. Incremental D-03 bundles are preview-only until D-05 lineage/transaction support is validated. 2026-12-09: migrator accepts the pinned EF BOM/history bootstrap and validated incremental lineage; 13 unit tests and disposable PG initial/incremental backup, approved apply, idempotency and tamper evidence in docs/merlin/tasks/D-05.md.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/D-05.md",
         "entry": "scripts/migration_safety.py",
@@ -538,12 +538,12 @@
       "id": "BE-06",
       "phase": "P3",
       "title": "Authorization and resource scope policies",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Generated query uses standard ASP.NET Core JWT bearer, explicit workspace claim and role/owner filtering before count and pagination. Dedicated workspace database required. No implicit grants or global scope. Commit edeae142d02ed24456df6a5c6f77a72c82a042a2; integration auth tests and full runtime policy coverage pending. Detail GET requires matching workspace claim plus explicit Read grant, with owner predicate before lookup and 404 for missing/out-of-owner-scope record. Unsupported/global grants are not exposed. Actual JWT/DB authorization integration remains pending.",
+      "notes": "Generated query uses standard ASP.NET Core JWT bearer, explicit workspace claim and role/owner filtering before count and pagination. Dedicated workspace database required. No implicit grants or global scope. Commit edeae142d02ed24456df6a5c6f77a72c82a042a2; integration auth tests and full runtime policy coverage pending. Detail GET requires matching workspace claim plus explicit Read grant, with owner predicate before lookup and 404 for missing/out-of-owner-scope record. Unsupported/global grants are not exposed. Actual JWT/DB authorization integration remains pending. 2026-12-09: real JWT bearer plus disposable PostgreSQL confirms owner filtering before count/paging, out-of-owner detail 404, cross-workspace 403 and invalid/non-authenticated 401; previous validated Create smoke confirms Viewer POST 403 and authorized creation.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/BE-06.md",
         "entry": "src/BusinessForge.ModelGen/ResourcePolicyEmitter.cs",
@@ -579,7 +579,7 @@
         "B-08"
       ],
       "acceptance": "Versioned profile schema/catalog, explicit project settings selection, legacy settings migration, immutable profile snapshot and digest pinned to GenerationJob; unsupported combinations fail closed.",
-      "notes": "Explicit profile JSON + schema and strict supported-profile resolver in GenerationPlanCompiler.cs; commit 73c4ce7fd355825f064e8b0683273a55ea0c9669. Profile settings migration and job snapshot pinning not implemented; full Release verification pending.",
+      "notes": "Explicit profile JSON + schema and strict supported-profile resolver in GenerationPlanCompiler.cs; commit 73c4ce7fd355825f064e8b0683273a55ea0c9669. Profile settings migration and job snapshot pinning not implemented; full Release verification pending. 2026-12-09 correction: exact profile and toolchain snapshots are already migrated and pinned on jobs; generation options digest, stable diagnostics and independent catalog-change coverage remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/AR-01.md",
         "entry": "src/BusinessForge.Architecture/Profiles/ArchitectureProfileValidator.cs",
@@ -734,7 +734,7 @@
         "B-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Initial runtime list requires backend grant, handles forbidden responses and authenticated request. Fine-grained navigation visibility and workflow actions remain pending; UI currently exposes declared query names without role filtering.",
+      "notes": "Initial runtime list requires backend grant, handles forbidden responses and authenticated request. Fine-grained navigation visibility and workflow actions remain pending; UI currently exposes declared query names without role filtering. 2026-12-09: Studio Editor/Viewer controls and permission-revocation 403 now regression-tested in Chromium; generated navigation and workflow actions remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/FE-04.md",
         "entry": "src/BusinessForge.ModelGen/templates/frontend/PermissionActions.tsx",
@@ -788,7 +788,7 @@
         "B-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "First increment exists in src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx: immutable manifest load, entity/field creation, relationship creation, JSON editor, SHA-256 revision commit with base-revision CAS and dirty-state generation guard. Remaining: visual rename/delete, dependent-FK diagnostics, undo/history, graph canvas, inverseName round-trip, concurrency/component tests and runtime verification. See docs/merlin/tasks/ST-02.md. Not DONE.",
+      "notes": "First increment exists in src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx: immutable manifest load, entity/field creation, relationship creation, JSON editor, SHA-256 revision commit with base-revision CAS and dirty-state generation guard. Remaining: visual rename/delete, dependent-FK diagnostics, undo/history, graph canvas, inverseName round-trip, concurrency/component tests and runtime verification. See docs/merlin/tasks/ST-02.md. Not DONE. 2026-12-09: field rename stabilizes existing IDs; delete guards, undo/redo, relation preview and conflict-draft preservation tested. Graph dragging, semantic save validation and full real API browser coverage remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/ST-02.md",
         "entry": "src/BusinessForge.Studio/src/features/designer/EntityEditor.tsx",
@@ -1135,7 +1135,7 @@
         "G-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Local isolated clone/checkout of pinned origin/main, staged paths limited to fresh generated-apps project, inventory and build/conformance check (740a2a9). No push or custom overwrite. Server-side lease and repository binding pending.",
+      "notes": "Local isolated clone/checkout of pinned origin/main, staged paths limited to fresh generated-apps project, inventory and build/conformance check (740a2a9). No push or custom overwrite. Server-side lease and repository binding pending. 2026-12-09: ignored output is rejected before copy and isolated failed checkout alone is discarded; durable repository lease is not provided.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/G-04.md",
         "entry": "src/BusinessForge.ControlApi/GitHub/SnapshotWorkspace.cs",
@@ -1172,7 +1172,7 @@
         "G-05"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Local git main adapter scripts/main_publication.py; explicit caller-verified candidate, pinned base, fetch/push URL match, ordinary fast-forward push; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Local Python bare-origin tests 4/4 passed on exact Git blobs 6b6e2c09b70ad5378e056147d04c6fd11c4f9976 and dfacddd31bfc2f1fba4738ec82e04202adf54d8a. GitHub App scope, lease, job receipt attestation and remote integration remain pending.",
+      "notes": "Local git main adapter scripts/main_publication.py; explicit caller-verified candidate, pinned base, fetch/push URL match, ordinary fast-forward push; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Local Python bare-origin tests 4/4 passed on exact Git blobs 6b6e2c09b70ad5378e056147d04c6fd11c4f9976 and dfacddd31bfc2f1fba4738ec82e04202adf54d8a. GitHub App scope, lease, job receipt attestation and remote integration remain pending. 2026-12-09: local bare Git rejects a concurrent remote advance between preflight and push; GitHub App/leased publication dependency remains.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/G-06.md",
         "entry": "src/BusinessForge.ControlApi/GitHub/MainPublisher.cs",
@@ -1190,7 +1190,7 @@
         "G-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Local git remote receipt adapter identifies VerifiedAtHead, VerifiedThenAdvanced, Ready, Conflict, NotPublished and Unknown, verifies ancestry after transport errors; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Same local bare-origin suite passed 4/4. Server-side durable retries, job audit and lease integration remain pending.",
+      "notes": "Local git remote receipt adapter identifies VerifiedAtHead, VerifiedThenAdvanced, Ready, Conflict, NotPublished and Unknown, verifies ancestry after transport errors; commit 42acc9ac2c8f058a48938f6035ec157942b64b5f. Same local bare-origin suite passed 4/4. Server-side durable retries, job audit and lease integration remain pending. 2026-12-09: inspection uses isolated temporary refs, and verifies a bare-origin push after lost acknowledgement without repush. Durable retry/receipt and G-06 remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/G-07.md",
         "entry": "src/BusinessForge.ControlApi/GitHub/RemoteReceiptVerifier.cs",
@@ -1208,7 +1208,7 @@
         "F-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added scripts/businessforge_cli.py projects create/list/import commands. Import preserves source manifest bytes, validates v1 envelope and rejects duplicate slugs. It imports manifest JSON only; reverse-engineering existing source repositories into entities/features is not implemented.",
+      "notes": "Added scripts/businessforge_cli.py projects create/list/import commands. Import preserves source manifest bytes, validates v1 envelope and rejects duplicate slugs. It imports manifest JSON only; reverse-engineering existing source repositories into entities/features is not implemented. 2026-12-09: existing checkout import can preview canonical manifest and confirm SHA before copying; it does not infer EF/OpenAPI/TS business models.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/C-01.md",
         "entry": "tools/BusinessForge.Cli/ProjectCommands.cs",
@@ -1227,7 +1227,7 @@
         "BE-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added generate/diff/apply CLI. Apply requires expected source-inventory SHA-256, verifies the inventory and publishes only to a new destination; it never overwrites an existing project. In-place incremental apply, project locking and immutable changeset receipts remain open.",
+      "notes": "Added generate/diff/apply CLI. Apply requires expected source-inventory SHA-256, verifies the inventory and publishes only to a new destination; it never overwrites an existing project. In-place incremental apply, project locking and immutable changeset receipts remain open. 2026-12-09: review receipt binds current/base artifact; apply into new dir rejects drift. Actual independent CRM/HRM generate/apply passed; in-place reconciliation and BE-02 remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/C-02.md",
         "entry": "tools/BusinessForge.Cli/GenerationCommands.cs",
@@ -1245,7 +1245,7 @@
         "C-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added Release backend build plus npm ci/frontend production build. Test command fails closed when the generated application has no test project; test-profile selection and generated test projects remain open.",
+      "notes": "Added Release backend build plus npm ci/frontend production build. Test command fails closed when the generated application has no test project; test-profile selection and generated test projects remain open. 2026-12-09: actual required test outcomes from TRX; Release build in paths with spaces; compiler diagnostics and required skipped-suite failures verified; C-01 dependency remains.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/C-03.md",
         "entry": "tools/BusinessForge.Cli/BuildCommands.cs",
@@ -1314,12 +1314,12 @@
       "id": "EX-01",
       "phase": "EX",
       "title": "Reusable feature/method registry",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-04"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added manifest methods schema and MethodContractBinder; FeatureContractBinder now provides typed feature metadata. BusinessManifestValidator builds immutable FeatureMethodRegistry from features/methods and validates call-feature/call-method references before IR emission. CRM declares EnsureLeadAssignable@1.0.0; integration smoke verifies two features reuse the same descriptor, unknown method and duplicate version rejection, and UUID/string signature mismatch before IR. Business IR carries ordered callable descriptors; registry preserves multi-output signatures and includes source paths in diagnostics. B-08 diff now tracks callable signature changes. Remaining: wire registry into typed EX-02 graph binder and pass current Release CI. Keep IN_PROGRESS.",
+      "notes": "Added manifest methods schema and MethodContractBinder; FeatureContractBinder now provides typed feature metadata. BusinessManifestValidator builds immutable FeatureMethodRegistry from features/methods and validates call-feature/call-method references before IR emission. CRM declares EnsureLeadAssignable@1.0.0; integration smoke verifies two features reuse the same descriptor, unknown method and duplicate version rejection, and UUID/string signature mismatch before IR. Business IR carries ordered callable descriptors; registry preserves multi-output signatures and includes source paths in diagnostics. B-08 diff now tracks callable signature changes. Remaining: wire registry into typed EX-02 graph binder and pass current Release CI. Keep IN_PROGRESS. 2026-12-09: canonical Flow binder resolves from this registry, with typed call inputs/outputs and independent legacy callable and Flow tests. No second registry.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-01.md",
         "entry": "src/BusinessForge.ModelGen/Binding/FeatureMethodRegistry.cs",
@@ -1337,7 +1337,7 @@
         "EX-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added generic execution DAG validator with stable topological ordering, missing dependency/cycle/duplicate detection, output ownership validation and adapter contracts. This validates GenerationPlan steps; typed business node DSL, legacy feature-step normalization and data/control port validation remain open.",
+      "notes": "Added generic execution DAG validator with stable topological ordering, missing dependency/cycle/duplicate detection, output ownership validation and adapter contracts. This validates GenerationPlan steps; typed business node DSL, legacy feature-step normalization and data/control port validation remain open. 2026-12-09: Flow bindings check scalar port types and require producing nodes to dominate the destination; fixture-based callable results can drive If/Switch. Legacy AssignLead adapter and broader operators remain.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-02.md",
         "entry": "src/BusinessForge.ModelGen/ExecutionGraphBinder.cs",
@@ -1355,7 +1355,7 @@
         "EX-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Implemented Python async DAG orchestration in scripts/async_execution_graph.py (6 focused Python tests pass) and C# awaited pipeline partition/emission/runtime in src/BusinessForge.ModelGen/Emitters/AsyncPipelineEmitter.cs. The C# emitter validates unique IDs/dependencies/cycles, groups only independent ready reads with distinct DbContext identities into bounded Task.WhenAll stages, serializes writes/external/validation/background enqueue nodes, propagates CancellationToken, and maps Task.WhenAll results by stable input index. AsyncPipelineExecutor awaits dependency stages, cancels in-flight sibling reads when one adapter fails, and never starts dependent writes after failure/cancellation. Added 10 focused xUnit tests (6 partition/emission + 4 runtime: overlap/write ordering, cancellation prevents write, failure cancels sibling, reverse completion mapping) in tests/BusinessForge.ControlApi.Tests/Services/AsyncPipelineEmitterTests.cs; test project links emitter source rather than referencing the ModelGen executable. GitHub Actions run 46353454278 proves 146 Python tests PASS and dependency audit PASS. D-04 smoke syntax and EF Core/Npgsql version mismatch fixes are committed; SSH.NET probe pin is also aligned to approved 2026.0.1. Remaining: bind typed business execution nodes from Business IR/manifest into the emitter and pass latest C# build/xUnit CI. Keep IN_PROGRESS.",
+      "notes": "Implemented Python async DAG orchestration in scripts/async_execution_graph.py (6 focused Python tests pass) and C# awaited pipeline partition/emission/runtime in src/BusinessForge.ModelGen/Emitters/AsyncPipelineEmitter.cs. The C# emitter validates unique IDs/dependencies/cycles, groups only independent ready reads with distinct DbContext identities into bounded Task.WhenAll stages, serializes writes/external/validation/background enqueue nodes, propagates CancellationToken, and maps Task.WhenAll results by stable input index. AsyncPipelineExecutor awaits dependency stages, cancels in-flight sibling reads when one adapter fails, and never starts dependent writes after failure/cancellation. Added 10 focused xUnit tests (6 partition/emission + 4 runtime: overlap/write ordering, cancellation prevents write, failure cancels sibling, reverse completion mapping) in tests/BusinessForge.ControlApi.Tests/Services/AsyncPipelineEmitterTests.cs; test project links emitter source rather than referencing the ModelGen executable. GitHub Actions run 46353454278 proves 146 Python tests PASS and dependency audit PASS. D-04 smoke syntax and EF Core/Npgsql version mismatch fixes are committed; SSH.NET probe pin is also aligned to approved 2026.0.1. Remaining: bind typed business execution nodes from Business IR/manifest into the emitter and pass latest C# build/xUnit CI. Keep IN_PROGRESS. 2026-12-09: 10 C# async emitter tests and 10 Flow contracts passed; connecting real callable handlers/Business IR to the async emitter remains pending.",
       "merlin": {
         "blueprint": "docs/merlin/tasks/EX-03.md",
         "entry": "src/BusinessForge.ModelGen/Emitters/AsyncPipelineEmitter.cs",

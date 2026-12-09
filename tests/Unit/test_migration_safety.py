@@ -114,6 +114,51 @@ class MigrationSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "explicit outer transaction"):
             migration_transaction_body("CREATE TABLE x (id int);")
 
+    def test_npgsql_history_bootstrap_moves_inside_the_apply_transaction(self):
+        bootstrap = (
+            'CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (\n'
+            '    "MigrationId" character varying(150) NOT NULL,\n'
+            '    "ProductVersion" character varying(32) NOT NULL,\n'
+            '    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")\n);'
+        )
+        sql = "\ufeff" + bootstrap + "\nSTART TRANSACTION;\nCREATE TABLE sample (id uuid);\nCOMMIT;"
+        self.assertIn(bootstrap, migration_transaction_body(sql))
+        with self.assertRaisesRegex(ValueError, "explicit outer transaction"):
+            migration_transaction_body("CREATE TABLE unexpected (id int);\n" + sql)
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = self.make_bundle(Path(directory) / "bundle")
+            info = inspect_bundle(bundle)
+            info["sql"] = sql
+            built = _build_apply_sql(info, "operator", "backup")
+            self.assertLess(built.index("BEGIN;"), built.index(bootstrap))
+            self.assertLess(built.index("BF_STALE_LINEAGE"), built.index(bootstrap))
+
+    def test_incremental_source_lineage_and_checksums_must_match(self):
+        first = "20261130000100_InitialBusinessSchema"
+        second = "20261201000100_BusinessSchema2"
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.make_bundle(Path(directory) / "bundle")
+            migrations = root / "Migrations"
+            previous = migrations / (first + ".Designer.cs")
+            (migrations / (second + ".Designer.cs")).write_text('[Migration("' + second + '")]')
+            info = root / "migration-review.json"
+            metadata = json.loads(info.read_text())
+            metadata.update(migrationIds=[first, second], migrationId=second, baseMigrationId=first,
+                            scope="incremental-migration",
+                            migrationFiles={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                            for p in migrations.iterdir()})
+            info.write_text(json.dumps(metadata))
+            self.assertEqual(inspect_bundle(root)["baseHistory"], [first])
+            metadata["baseMigrationId"] = None
+            info.write_text(json.dumps(metadata))
+            with self.assertRaisesRegex(ValueError, "lineage differs"):
+                inspect_bundle(root)
+            metadata["baseMigrationId"] = first
+            info.write_text(json.dumps(metadata))
+            previous.write_text(previous.read_text() + "\n// changed")
+            with self.assertRaisesRegex(ValueError, "source inventory differs"):
+                inspect_bundle(root)
+
     def test_destructive_sql_is_classified_for_explicit_acknowledgement(self):
         risks = classify_sql_risks(
             'ALTER TABLE "Lead" ALTER COLUMN "Name" SET NOT NULL; DROP TABLE "OldLead";'
@@ -132,6 +177,8 @@ class MigrationSafetyTests(unittest.TestCase):
     def test_base_history_must_match_reviewed_revision(self):
         ensure_base_history(["20261129000100_Previous"], "20261129000100_Previous")
         ensure_base_history([], None)
+        with self.assertRaisesRegex(ValueError, "Stale migration lineage"):
+            ensure_base_history(["wrong", "latest"], "latest", ["right", "latest"])
         with self.assertRaisesRegex(ValueError, "Stale migration base"):
             ensure_base_history(["20261129000100_Previous"], None)
 

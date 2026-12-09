@@ -122,7 +122,7 @@ def bundle_digest(bundle):
     return hasher.hexdigest()
 
 
-def migration_id_from_bundle(bundle):
+def migration_ids_from_bundle(bundle):
     root, files = _walk_bundle(bundle)
     candidates = set()
     for relative, path in files:
@@ -136,12 +136,16 @@ def migration_id_from_bundle(bundle):
                 match = re.match(r"^(\d{14}_[A-Za-z0-9_]+)(?:\.Designer)?\.cs$", path.name)
                 if match:
                     candidates.add(match.group(1))
-    if len(candidates) != 1:
-        raise ValueError("Expected exactly one EF migration ID in the bundle; found " + str(sorted(candidates)))
-    migration_id = next(iter(candidates))
-    if not re.fullmatch(r"\d{14}_[A-Za-z0-9_]+", migration_id):
-        raise ValueError("Unsupported EF migration ID: " + migration_id)
-    return migration_id
+    if not candidates or any(not re.fullmatch(r"\d{14}_[A-Za-z0-9_]+", value) for value in candidates):
+        raise ValueError("Invalid or missing EF migration IDs in the bundle")
+    return sorted(candidates)
+
+
+def migration_id_from_bundle(bundle):
+    ids = migration_ids_from_bundle(bundle)
+    if len(ids) != 1:
+        raise ValueError("Expected exactly one EF migration ID in the legacy bundle")
+    return ids[0]
 
 
 def _strip_leading_comments(sql):
@@ -180,12 +184,30 @@ def _strip_trailing_comments(sql):
         return sql[:end]
 
 
+# Npgsql emits this bootstrap before BEGIN for an idempotent initial migration.
+# Preserve its bytes but move this exact statement inside our guarded transaction.
+_NPGSQL_HISTORY_BOOTSTRAP = re.compile(
+    r'CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+"__EFMigrationsHistory"\s*\('
+    r'\s*"MigrationId"\s+character\s+varying\(150\)\s+NOT\s+NULL\s*,'
+    r'\s*"ProductVersion"\s+character\s+varying\(32\)\s+NOT\s+NULL\s*,'
+    r'\s*CONSTRAINT\s+"PK___EFMigrationsHistory"\s+PRIMARY\s+KEY\s*\("MigrationId"\)\s*\)\s*;',
+    re.I,
+)
+
+
 def migration_transaction_body(sql):
+    sql = sql.removeprefix("\ufeff")
     if not sql.strip():
         raise ValueError("EF migration SQL is empty")
     if re.search(r"(?m)^\s*\\", sql):
         raise ValueError("psql meta-commands are not allowed in migration SQL")
     leading, offset = _strip_leading_comments(sql)
+    bootstrap = _NPGSQL_HISTORY_BOOTSTRAP.match(leading)
+    preamble = ""
+    if bootstrap:
+        preamble = bootstrap.group() + "\n"
+        leading, skipped = _strip_leading_comments(leading[bootstrap.end():])
+        offset += bootstrap.end() + skipped
     begin = re.match(r"(?is)(?:BEGIN|START\s+TRANSACTION)\s*;", leading)
     if not begin:
         raise ValueError("Migration SQL must have an explicit outer transaction")
@@ -193,7 +215,7 @@ def migration_transaction_body(sql):
     commit = re.search(r"(?is)\bCOMMIT\s*;\s*$", trimmed)
     if not commit or commit.start() <= offset + begin.end():
         raise ValueError("Migration SQL must end with one outer COMMIT")
-    return trimmed[offset + begin.end():commit.start()]
+    return preamble + trimmed[offset + begin.end():commit.start()]
 
 
 def classify_sql_risks(sql):
@@ -233,20 +255,37 @@ def inspect_bundle(bundle):
     project = metadata.get("projectId")
     if not isinstance(project, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", project):
         raise ValueError("Migration preview has an invalid projectId")
-    migration_id = migration_id_from_bundle(root)
+    if "migrationIds" in metadata:
+        ids = migration_ids_from_bundle(root)
+        expected_base = ids[-2] if len(ids) > 1 else None
+        expected_scope = "incremental-migration" if expected_base else "initial-migration-only"
+        if (metadata.get("migrationIds") != ids or metadata.get("baseMigrationId") != expected_base
+                or metadata.get("scope") != expected_scope or metadata.get("migrationId") != ids[-1]):
+            raise ValueError("Migration lineage differs from migration-review.json")
+        inventory = {relative.removeprefix("Migrations/"): digest_bytes(path.read_bytes())
+                     for relative, path in files if relative.startswith("Migrations/")}
+        if metadata.get("migrationFiles") != inventory or not inventory:
+            raise ValueError("Migration source inventory differs from migration-review.json")
+        migration_id = ids[-1]
+    else:
+        migration_id = migration_id_from_bundle(root)
+        if metadata.get("baseMigrationId") is not None:
+            raise ValueError("Incremental bundles require a verified migration lineage")
+        ids = [migration_id]
     if metadata.get("migrationId") and metadata["migrationId"] != migration_id:
         raise ValueError("Migration ID differs from migration-review.json")
-    migration_transaction_body(sql.decode("utf-8"))
+    migration_transaction_body(sql.decode("utf-8-sig"))
     return {
         "root": root,
         "projectId": project,
         "migrationId": migration_id,
+        "baseHistory": ids[:-1],
         "baseMigrationId": metadata.get("baseMigrationId"),
         "manifestDigest": metadata.get("manifestDigest"),
         "sqlSha256": actual_sql_sha,
         "bundleSha256": bundle_digest(root),
-        "sql": sql.decode("utf-8"),
-        "risks": classify_sql_risks(sql.decode("utf-8")),
+        "sql": sql.decode("utf-8-sig"),
+        "risks": classify_sql_risks(sql.decode("utf-8-sig")),
     }
 
 
@@ -275,10 +314,12 @@ def verify_bundle_binding(approval, info, review):
             raise ValueError("Approval binding mismatch: " + key)
 
 
-def ensure_base_history(migrations, expected_base):
+def ensure_base_history(migrations, expected_base, expected_history=None):
     actual = migrations[-1] if migrations else None
     if actual != expected_base:
         raise ValueError("Stale migration base: expected " + str(expected_base) + ", found " + str(actual))
+    if expected_history is not None and migrations != expected_history:
+        raise ValueError("Stale migration lineage: applied history differs from the approved base")
 
 
 def receipt_matches(receipt, info):
@@ -404,7 +445,7 @@ def create_review(bundle, output, dsn_env):
         else:
             raise ValueError("Migration exists in EF history without a matching BusinessForge receipt")
     else:
-        ensure_base_history(migrations, info["baseMigrationId"])
+        ensure_base_history(migrations, info["baseMigrationId"], info["baseHistory"])
         status = "ReviewRequired"
     challenge_prefix = "APPROVE-DESTRUCTIVE" if any(r["severity"] == "high" for r in info["risks"]) else "APPROVE"
     review = {
@@ -454,7 +495,7 @@ def create_backup(review_path, output, dsn_env):
     env, identity, fingerprint, migrations = target_state(dsn_env)
     if fingerprint != review["targetFingerprint"]:
         raise ValueError("Backup target differs from reviewed database")
-    ensure_base_history(migrations, review["baseMigrationId"])
+    ensure_base_history(migrations, review["baseMigrationId"], review["observedAppliedMigrations"])
     output = Path(output).absolute()
     manifest_path = Path(str(output) + ".manifest.json")
     if output.exists() or manifest_path.exists():
@@ -519,7 +560,7 @@ def approve_review(review_path, bundle, backup_manifest, backup, output, confirm
     env, identity, fingerprint, migrations = target_state(dsn_env)
     if fingerprint != review["targetFingerprint"]:
         raise ValueError("Approval target differs from reviewed database")
-    ensure_base_history(migrations, review["baseMigrationId"])
+    ensure_base_history(migrations, review["baseMigrationId"], review["observedAppliedMigrations"])
     manifest, backup_payload = _verify_backup_manifest(backup_manifest, backup, fingerprint, require_restore=True)
     actor = actor_id()
     now = utc_now()
@@ -548,6 +589,7 @@ def _build_apply_sql(info, actor, backup_sha):
     project = sql_literal(info["projectId"])
     migration = sql_literal(info["migrationId"])
     base = sql_literal(info["baseMigrationId"])
+    history = "ARRAY[" + ", ".join(map(sql_literal, info["baseHistory"])) + "]::text[]"
     bundle_sha = sql_literal(info["bundleSha256"])
     sql_sha = sql_literal(info["sqlSha256"])
     actor_sql = sql_literal(actor)
@@ -556,17 +598,23 @@ def _build_apply_sql(info, actor, backup_sha):
 SELECT pg_advisory_lock(hashtext('businessforge:migration'), hashtext(current_database()));
 BEGIN;
 DO $bf$
-DECLARE latest_migration text;
+DECLARE latest_migration text; applied_history text[];
 BEGIN
     IF to_regclass('public."__EFMigrationsHistory"') IS NULL THEN
         latest_migration := NULL;
+        applied_history := ARRAY[]::text[];
     ELSE
         SELECT "MigrationId" INTO latest_migration
         FROM public."__EFMigrationsHistory"
         ORDER BY "MigrationId" DESC LIMIT 1;
+        SELECT COALESCE(array_agg("MigrationId"::text ORDER BY "MigrationId"), ARRAY[]::text[])
+        INTO applied_history FROM public."__EFMigrationsHistory";
     END IF;
     IF latest_migration IS DISTINCT FROM {base} THEN
         RAISE EXCEPTION 'BF_STALE_BASE expected %, found %', {base}, latest_migration;
+    END IF;
+    IF applied_history IS DISTINCT FROM {history} THEN
+        RAISE EXCEPTION 'BF_STALE_LINEAGE';
     END IF;
     IF to_regclass('public."__EFMigrationsHistory"') IS NOT NULL THEN
         IF EXISTS (SELECT 1 FROM public."__EFMigrationsHistory" WHERE "MigrationId" = {migration}) THEN
@@ -619,7 +667,7 @@ def apply_review(bundle, review_path, approval_path, backup_manifest, backup, ds
         raise ValueError("Migration is present in EF history but has no matching BusinessForge receipt")
     if parse_utc(approval["expiresUtc"]) <= utc_now():
         raise ValueError("Migration approval has expired")
-    ensure_base_history(migrations, review["baseMigrationId"])
+    ensure_base_history(migrations, review["baseMigrationId"], review["observedAppliedMigrations"])
     manifest, backup_payload = _verify_backup_manifest(backup_manifest, backup, fingerprint, require_restore=True)
     if digest_json(manifest) != approval.get("backupManifestSha256"):
         raise ValueError("Backup manifest differs from the one bound to the approval")

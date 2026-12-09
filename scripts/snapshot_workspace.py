@@ -62,6 +62,13 @@ def stage_starter(repo,source,relative):
         raise ValueError("Refusing to overwrite existing source")
     if source.resolve().is_relative_to(repo.resolve()):
         raise ValueError("Starter must be outside the target checkout")
+    # Reject an intentionally ignored export directory before copying any bytes.
+    ignored = subprocess.run(["git", "-C", str(repo), "check-ignore", "--quiet", "--", relative],
+                             capture_output=True, timeout=30)
+    if ignored.returncode == 0:
+        raise ValueError("Destination is Git-ignored in the target repository")
+    if ignored.returncode != 1:
+        raise ValueError("Unable to validate destination ignore policy")
     # Only a new directory is staged; no custom path is modified or deleted.
     shutil.copytree(source,dest)
     git(repo,"add","--",relative)
@@ -101,6 +108,21 @@ def commit_candidate(repo,base,diff_sha,generation_id):
     return {"status":"CandidateCreated","generationId":generation_id,"baseSha":base,
             "commitSha":sha,"diffSha256":diff_sha,"pushed":False}
 
+def create_candidate(origin, base, target, source, relative, generation_id):
+    """Own only a new pinned checkout; discard it if staging or commit fails."""
+    work = checkout(origin, base, target)
+    identity = work.stat()
+    try:
+        staged = stage_starter(work, source, relative)
+        return commit_candidate(work, base, staged["diffSha256"], generation_id)
+    except BaseException:
+        if not work.is_symlink() and work.exists():
+            current = work.stat()
+            if (current.st_dev, current.st_ino) == (identity.st_dev, identity.st_ino):
+                shutil.rmtree(work)
+        raise
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--origin",required=True)
@@ -110,6 +132,5 @@ if __name__=="__main__":
     parser.add_argument("--destination",required=True)
     parser.add_argument("--generation-id",required=True)
     args=parser.parse_args()
-    checkout(args.origin,args.base,args.checkout)
-    staged=stage_starter(args.checkout,args.source,args.destination)
-    print(json.dumps(commit_candidate(args.checkout,args.base,staged["diffSha256"],args.generation_id),indent=2))
+    print(json.dumps(create_candidate(args.origin, args.base, args.checkout, args.source,
+                                      args.destination, args.generation_id), indent=2))

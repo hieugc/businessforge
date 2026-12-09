@@ -21,15 +21,17 @@ internal static class FlowContractBinder
                 var nodeId = Read(item, "id");
                 var op = Read(item, "operator");
                 var input = Optional(item, "input");
+                var inputNode = Optional(item, "inputNode");
                 var hasCallable = item.TryGetProperty("callable", out var call);
                 FlowCallable? target = null;
                 if (op is "if" or "switch")
                 {
                     var required = op == "if" ? "bool" : "string";
-                    if (input is null || !inputIndex.TryGetValue(input, out var selector) || selector.Type != required)
+                    if (input is null || (inputNode is null &&
+                        (!inputIndex.TryGetValue(input, out var selector) || selector.Type != required)))
                         throw Error(id, $"Node {nodeId} needs a {required} Flow input.");
                 }
-                else if (input is not null)
+                else if (input is not null || inputNode is not null)
                     throw Error(id, $"Node {nodeId} does not accept an input selector.");
                 if (op is "executeFeature" or "executeMethod")
                 {
@@ -43,7 +45,19 @@ internal static class FlowContractBinder
                 }
                 else if (hasCallable)
                     throw Error(id, $"Node {nodeId} does not accept a callable.");
-                return new FlowNode(nodeId, op, input, target);
+                FlowBinding[]? bindings = null;
+                if (item.TryGetProperty("bindings", out var rawBindings))
+                {
+                    if (target is null) throw Error(id, $"Node {nodeId} does not accept callable bindings.");
+                    bindings = rawBindings.EnumerateArray().Select(binding =>
+                        new FlowBinding(Read(binding, "input"), Read(binding, "port"), Optional(binding, "node")))
+                        .OrderBy(binding => binding.Input, StringComparer.Ordinal).ToArray();
+                    var bindingIndex = Unique(bindings, binding => binding.Input, id, $"binding at {nodeId}");
+                    if (bindingIndex.Keys.Any(key => !target.Input.Any(port => port.Id == key)) ||
+                        target.Input.Any(port => port.Required && !bindingIndex.ContainsKey(port.Id)))
+                        throw Error(id, $"Node {nodeId} has unknown bindings or missing required callable inputs.");
+                }
+                return new FlowNode(nodeId, op, input, target, bindings, inputNode);
             }).OrderBy(item => item.Id, StringComparer.Ordinal).ToArray();
             var nodeIndex = Unique(nodes, item => item.Id, id, "node");
             var edges = definition.GetProperty("edges").EnumerateArray()
@@ -91,9 +105,61 @@ internal static class FlowContractBinder
             }
             Visit(starts[0].Id);
             if (visited.Count != nodes.Length) throw Error(id, "Flow contains unreachable nodes.");
+            ValidateBindings(id, starts[0].Id, nodes, nodeIndex, inputIndex, outgoing);
             result.Add(new(id, Read(definition, "version"), inputs, nodes, edges));
         }
         return result.OrderBy(flow => flow.Id, StringComparer.Ordinal).ToArray();
+    }
+
+    private static void ValidateBindings(string id, string start, FlowNode[] nodes,
+        Dictionary<string, FlowNode> nodeIndex, Dictionary<string, FlowInput> inputs,
+        ILookup<string, FlowEdge> outgoing)
+    {
+        var bypass = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        bool Dominates(string producer, string consumer)
+        {
+            if (producer == consumer) return false;
+            if (bypass.TryGetValue(producer, out var seen)) return !seen.Contains(consumer);
+            seen = new(StringComparer.Ordinal);
+            var pending = new Stack<string>();
+            pending.Push(start);
+            while (pending.TryPop(out var node))
+            {
+                if (node == producer || !seen.Add(node)) continue;
+                foreach (var edge in outgoing[node]) pending.Push(edge.To);
+            }
+            bypass.Add(producer, seen);
+            return !seen.Contains(consumer);
+        }
+        foreach (var node in nodes)
+        {
+            if (node.InputNode is { } producer)
+            {
+                var source = nodeIndex.GetValueOrDefault(producer)?.Callable?.Output
+                    .SingleOrDefault(port => port.Id == node.Input);
+                var required = node.Operator == "if" ? "bool" : "string";
+                if (source is null || source.TypeRef != required || !source.Required || source.Collection ||
+                    !Dominates(producer, node.Id))
+                    throw Error(id, $"Node {node.Id} selector needs a required scalar {required} output on every path.");
+            }
+            foreach (var binding in node.Bindings ?? [])
+            {
+                var target = node.Callable!.Input.Single(port => port.Id == binding.Input);
+                if (binding.Node is null)
+                {
+                    if (!inputs.TryGetValue(binding.Port, out var input) || input.Type != target.TypeRef || target.Collection)
+                        throw Error(id, $"Node {node.Id} has incompatible Flow input binding for {target.Id}.");
+                }
+                else
+                {
+                    var source = nodeIndex.GetValueOrDefault(binding.Node)?.Callable?.Output
+                        .SingleOrDefault(port => port.Id == binding.Port);
+                    if (source is null || source.TypeRef != target.TypeRef || source.Collection != target.Collection ||
+                        (target.Required && !source.Required) || !Dominates(binding.Node, node.Id))
+                        throw Error(id, $"Node {node.Id} binding for {target.Id} needs a compatible output on every path.");
+                }
+            }
+        }
     }
 
     private static Dictionary<string, T> Unique<T>(IEnumerable<T> items, Func<T, string> key, string id, string kind)

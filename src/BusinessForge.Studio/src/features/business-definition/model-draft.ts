@@ -1,0 +1,85 @@
+export type Field = {id?:string;name:string;type:string;required:boolean;unique?:boolean};
+export type Entity = {id?:string;name:string;primaryKey?:string;description?:string;fields:Field[]};
+export type Relationship = {
+  name:string;from:string;to:string;cardinality:'oneToOne'|'oneToMany'|'manyToOne'|'manyToMany';
+  foreignKey?:string;joinTable?:string;inverseName?:string;onDelete?:'restrict'|'cascade'|'setNull'|'noAction';
+};
+export type ManifestDraft = {
+  schemaVersion:string;project:string;description?:string;types?:unknown[];
+  entities:Entity[];relationships?:Relationship[];features?:unknown[];rules?:unknown[];
+  roles?:unknown[];grants?:unknown[];workflows?:unknown[];
+  [key:string]:unknown;
+};
+
+export const modelName = /^[A-Z][A-Za-z0-9]*$/;
+function record(value:unknown):value is Record<string,unknown> {
+  return typeof value==='object'&&value!==null&&!Array.isArray(value);
+}
+
+export function parseDraft(draft:string):ManifestDraft|null {
+  let value:unknown;
+  try {value=JSON.parse(draft);} catch {return null;}
+  if(!record(value)||!Array.isArray(value.entities)||!value.entities.every(entity=>
+    record(entity)&&typeof entity.name==='string'&&Array.isArray(entity.fields)&&entity.fields.every(field=>
+      record(field)&&typeof field.name==='string'&&typeof field.type==='string'&&typeof field.required==='boolean'
+    )))return null;
+  for(const key of ['relationships','types','rules','roles','grants','workflows','features']) {
+    if(value[key]!==undefined&&!Array.isArray(value[key]))return null;
+  }
+  if(Array.isArray(value.relationships)&&!value.relationships.every(item=>
+    record(item)&&typeof item.name==='string'&&typeof item.from==='string'&&typeof item.to==='string'&&
+      ['oneToOne','oneToMany','manyToOne','manyToMany'].includes(String(item.cardinality))
+  ))return null;
+  return value as ManifestDraft;
+}
+
+export function dependentEntity(item:Relationship):string|null {
+  if(item.cardinality==='manyToMany')return null;
+  return item.cardinality==='manyToOne'?item.from:item.to;
+}
+
+type FieldCommand = {kind:'rename';name:string}|{kind:'remove'};
+type FieldResult = {ok:true;value:ManifestDraft}|{ok:false;error:string};
+
+// This is a draft operation only. The server still owns scoped revision saves.
+export function editField(manifest:ManifestDraft, entityName:string, fieldName:string, command:FieldCommand):FieldResult {
+  const value=structuredClone(manifest);
+  const entity=value.entities.find(item=>item.name===entityName);
+  const field=entity?.fields.find(item=>item.name===fieldName);
+  if(!entity||!field)return {ok:false,error:'Field không còn trong draft.'};
+  const fieldId=field.id??(entity.id??entity.name)+'.'+field.name;
+  const relationRefs=(value.relationships??[]).filter(item=>dependentEntity(item)===entityName&&item.foreignKey===field.name);
+  const workflowRefs=(value.workflows??[]).filter(item=>record(item)&&item.entityId===entityName&&item.stateField===field.name);
+  const lookupRefs=(value.types??[]).filter(item=>record(item)&&item.lookupEntityId===entityName&&
+    (item.keyField===field.name||item.labelField===field.name));
+  const isKey=(entity.primaryKey??'Id')===field.name;
+  if(command.kind==='remove') {
+    const dependencies = [
+      ...(isKey?['khóa chính']:[]),
+      ...relationRefs.map(item=>'relationship '+item.name),
+      ...workflowRefs.map(()=> 'workflow'),
+      ...lookupRefs.map(()=> 'lookup'),
+      ...(value.rules??[]).filter(item=>record(item)&&item.fieldId===fieldId).map(()=> 'validation rule'),
+      ...(value.grants??[]).filter(item=>record(item)&&item.scopeFieldId===fieldId).map(()=> 'permission grant')
+    ];
+    if(dependencies.length)return {ok:false,error:'Không thể xóa '+field.name+': đang được dùng bởi '+[...new Set(dependencies)].join(', ')+'.'};
+    entity.fields=entity.fields.filter(item=>item!==field);
+  } else {
+    const name=command.name.trim();
+    if(!modelName.test(name))return {ok:false,error:'Tên field phải là PascalCase.'};
+    if(entity.fields.some(item=>item!==field&&item.name.toLowerCase()===name.toLowerCase()))
+      return {ok:false,error:'Field đã tồn tại trong entity.'};
+    if(name===field.name)return {ok:true,value};
+    // Materialize the compiler's fallback identity before changing the name.
+    field.id=fieldId;
+    if(isKey)entity.primaryKey=name;
+    for(const relationship of relationRefs)relationship.foreignKey=name;
+    for(const workflow of workflowRefs)if(record(workflow))workflow.stateField=name;
+    for(const lookup of lookupRefs)if(record(lookup)) {
+      if(lookup.keyField===fieldName)lookup.keyField=name;
+      if(lookup.labelField===fieldName)lookup.labelField=name;
+    }
+    field.name=name;
+  }
+  return {ok:true,value};
+}
