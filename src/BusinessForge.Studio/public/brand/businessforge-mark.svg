@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="top" x1="12" y1="5" x2="52" y2="31" gradientUnits="userSpaceOnUse"><stop stop-color="#8CB8FF"/><stop offset="1" stop-color="#3975DF"/></linearGradient>
+    <linearGradient id="left" x1="8" y1="19" x2="34" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#4D8AF0"/><stop offset="1" stop-color="#2456B8"/></linearGradient>
+    <linearGradient id="right" x1="32" y1="25" x2="58" y2="53" gradientUnits="userSpaceOnUse"><stop stop-color="#2E65C7"/><stop offset="1" stop-color="#173D83"/></linearGradient>
+  </defs>
+  <path d="M32 3.5 57 17.8v28.4L32 60.5 7 46.2V17.8L32 3.5Z" fill="#EAF1FF"/>
+  <path d="m32 8.5 17.3 9.9L32 28.3 14.7 18.4 32 8.5Z" fill="url(#top)"/>
+  <path d="M14.7 18.4 32 28.3v19.9l-17.3-10V18.4Z" fill="url(#left)"/>
+  <path d="M49.3 18.4 32 28.3v19.9l17.3-10V18.4Z" fill="url(#right)"/>
+  <path d="m22 24.2 10 5.7v8.4l-10-5.8v-8.3Z" fill="#fff" fill-opacity=".96"/>
+  <path d="m42 24.2-10 5.7v8.4l10-5.8v-8.3Z" fill="#D9E7FF"/>
+  <path d="m22 38.1 10 5.8 10-5.8v7.1L32 50.9l-10-5.7v-7.1Z" fill="#fff" fill-opacity=".9"/>
+</svg>
