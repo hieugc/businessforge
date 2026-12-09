@@ -35,8 +35,32 @@ jobs:
       - name: Lint Studio source
         run: bash scripts/quality/frontend-lint.sh
 
+  scope:
+    name: Select affected feature tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      features: ${{ steps.select.outputs.features }}
+    steps:
+      - name: Checkout the tested revision and diff history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select a narrow test scope only when the diff is known
+        id: select
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python3 scripts/quality/ci_scope.py --event "$EVENT_NAME" --ref "$EVENT_REF" \
+            --base "$BASE_SHA" --head "$HEAD_SHA" --github-output
+
   callable-tests:
-    needs: lint
+    needs: [lint, scope]
+    if: needs.scope.outputs.mode == 'full'
     name: Callable registry contract tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -62,21 +86,39 @@ jobs:
         run: python3 tests/Contract/feature_method_registry_contract_smoke.py
 
   check:
-    needs: callable-tests
+    needs: [lint, scope, callable-tests]
+    if: ${{ !cancelled() }}
     name: Build and verify on MacBook M3
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
 
     steps:
+      - name: Require lint and the selected prerequisites
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          CALLABLE_RESULT: ${{ needs.callable-tests.result }}
+          TEST_MODE: ${{ needs.scope.outputs.mode }}
+        run: |
+          test "$LINT_RESULT" = success
+          test "$SCOPE_RESULT" = success
+          case "$TEST_MODE" in
+            full) test "$CALLABLE_RESULT" = success ;;
+            studio) test "$CALLABLE_RESULT" = skipped ;;
+            *) exit 1 ;;
+          esac
+
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up .NET SDK from global.json
+        if: needs.scope.outputs.mode == 'full'
         uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
 
       - name: Install .NET 8 runtime for EF CLI host
+        if: needs.scope.outputs.mode == 'full'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -87,6 +129,7 @@ jobs:
           node-version: '22'
 
       - name: Verify runner environment
+        if: needs.scope.outputs.mode == 'full'
         run: |
           sw_vers
           uname -m
@@ -95,7 +138,15 @@ jobs:
           npm --version
 
       - name: Bootstrap dependencies and solution
+        if: needs.scope.outputs.mode == 'full'
         run: bash scripts/init.sh
 
       - name: Verify .NET, TypeScript, model generation and tasks
+        if: needs.scope.outputs.mode == 'full'
         run: dotnet msbuild BusinessForge.Build.proj -t:VerifyWorkspace -p:PipelineShell=bash
+
+      - name: Verify affected Studio features and related contracts
+        if: needs.scope.outputs.mode == 'studio'
+        env:
+          TEST_SCOPES: ${{ needs.scope.outputs.features }}
+        run: bash scripts/quality/verify-studio-scope.sh "$TEST_SCOPES"

@@ -80,3 +80,36 @@ constants for shared tokens and versioned templates for longer emitter
 fragments. Reuse the pinned SDK and checked package references/lockfiles for
 DLLs rather than copying loose binaries; re-run dependency and Release gates
 when a library version changes.
+
+## Fast CI for known feature-only changes
+
+Lint and the stable verification job still run on every matching workflow
+event. Pushes to `main` and manually dispatched verification always run the
+complete gate. A pull request or a push to `work/**` can select a shorter run
+when every changed file belongs to supported Studio groups:
+
+| Changed feature | Checks |
+| --- | --- |
+| Business Definition / Entity Designer | Studio build; draft, session and generation API tests |
+| Generation Explorer | Studio build; session and generation API tests |
+
+The selector compares the PR base to the tested merge SHA, or uses the
+cumulative branch diff from its merge base with main. Shared
+code, manifests, generated output, dependencies, tooling, unknown paths,
+missing history, and empty diffs select full verification. Renames are
+treated as removal plus addition, so moves out of shared code cannot silently
+narrow the run. Browser smoke runs for the model scope when
+`BF_SMOKE_PLAYWRIGHT_MODULE` points to a local Playwright installation; CI
+does not claim browser coverage when this optional tool is absent.
+
+For fast local feedback:
+
+```bash
+bash scripts/quality/frontend-lint.sh
+bash scripts/quality/verify-studio-scope.sh studio-model
+# Or: bash scripts/quality/verify-studio-scope.sh studio-generation
+```
+
+This does not change the Git pre-push hook: it still runs full verification on
+the exact outgoing snapshot. It does not change deployment, branch rules, or
+the main-branch regression schedule.
