@@ -124,7 +124,15 @@ export async function loadPinnedSourceSpan(
   reader: (loc: PinnedSourceLocation, signal: AbortSignal) => Promise<string | null>,
   signal: AbortSignal,
 ): Promise<PinnedSourcePreview> {
-  if (!location.commitSha || !location.path || location.path.includes('..')) {
+  if (
+    !location.commitSha ||
+    !location.path ||
+    location.path.startsWith('/') ||
+    /^[A-Za-z]:/.test(location.path) ||
+    location.path.includes('\\') ||
+    location.path.includes('..') ||
+    /%2e/i.test(location.path)
+  ) {
     return {status: 'unavailable', location, reason: 'Invalid repository-relative pinned source reference.'};
   }
   const text = await reader(location, signal);

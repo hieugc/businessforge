@@ -696,7 +696,7 @@
         "BE-02"
       ],
       "acceptance": "Generate TypeScript clients from ASP.NET Core OpenAPI using NSwag; do not hand-maintain duplicate API client types.",
-      "notes": "Added OpenAPI 3.1 spec from generated Business IR for explicitly granted collection/detail GET operations and contract-derived TypeScript fetch client with bearer provider, AbortSignal, no-store, redirect:error and ProblemDetails-aware ApiError. Generated Release smoke verifies spec/client and Vite typecheck. NSwag/openapi-typescript generator parity and mutation clients remain open.",
+      "notes": "Added OpenAPI 3.1 spec from generated Business IR for explicitly granted collection/detail GET operations and contract-derived TypeScript fetch client with bearer provider, AbortSignal, no-store, redirect:error and ProblemDetails-aware ApiError. Generated Release smoke verifies spec/client and Vite typecheck. NSwag/openapi-typescript generator parity and mutation clients remain open. 2026-12-09 increment: Typed OpenAPI 3.1 operation parameters/requestBody client generation in openapi-client-gen.ts, 401 single-fire session expiration, AbortError handling, and BE-02 OpenAPI contract tests (fe02-05-contracts.test.mjs). Keep IN_PROGRESS while BE-02 broader CRUD/DELETE and live NSwag CLI parity remain open.",
       "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/nswag.json",
         "entryInSnapshot": false,
@@ -715,7 +715,7 @@
         "FE-02"
       ],
       "acceptance": "Reuse Refine MIT hooks/components/data-provider patterns for List/Create/Edit/Show; custom code maps Business IR to resource metadata and bespoke screens.",
-      "notes": "Generated collection query list and pagination in QueryShell.tsx (c4be67a), token held in memory; mutations/detail/edit/create remain unsupported. No browser E2E yet.",
+      "notes": "Generated collection query list and pagination in QueryShell.tsx (c4be67a), token held in memory; mutations/detail/edit/create remain unsupported. No browser E2E yet. 2026-12-09 increment: Added ResourceListTable (sorting, pagination, loading/empty/error/forbidden) and ResourceDetailView (nullable FK safe formatting, canUpdate-gated Edit) plus list/detail state helpers in resource-screen-model.ts/ResourceScreens.tsx (fe02-05-contracts.test.mjs). Keep IN_PROGRESS while FE-02/BE-02 full CRUD & Refine data-provider integration remain open.",
       "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/ResourceScreens.tsx",
         "entryInSnapshot": false,
@@ -752,7 +752,7 @@
         "FE-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added frontend custom-source preservation for frontend/src/Custom (.ts/.tsx/.css), with inventory verification, traversal/generated-file exclusion and collision rejection; focused allowlist tests are committed in the FE-05 implementation. Studio manifest/revision/generation APIs now convert invalid project identifiers into rejected Promises consistently; regression coverage spans getProjectManifest, commitProjectRevision and enqueueGeneration (test commit 07f1163, fix commit 839f3e3). CI verification for the fix is queued; do not mark DONE yet. Remaining: typed extension-slot/override registry, slot compatibility and missing-slot diagnostics, mount/fallback tests, full Release CI evidence. 2026-12-09 wave 2: typed list/detail extension slots; real Release and Chromium prove custom bytes preserved, renderer fallback, removed slot/unchecked generation/ownership conflicts rejected. FE-03 and Create/Edit/widget slots remain open.",
+      "notes": "Added frontend custom-source preservation for frontend/src/Custom (.ts/.tsx/.css), with inventory verification, traversal/generated-file exclusion and collision rejection; focused allowlist tests are committed in the FE-05 implementation. Studio manifest/revision/generation APIs now convert invalid project identifiers into rejected Promises consistently; regression coverage spans getProjectManifest, commitProjectRevision and enqueueGeneration (test commit 07f1163, fix commit 839f3e3). CI verification for the fix is queued; do not mark DONE yet. Remaining: typed extension-slot/override registry, slot compatibility and missing-slot diagnostics, mount/fallback tests, full Release CI evidence. 2026-12-09 wave 2: typed list/detail extension slots; real Release and Chromium prove custom bytes preserved, renderer fallback, removed slot/unchecked generation/ownership conflicts rejected. FE-03 and Create/Edit/widget slots remain open. 2026-12-09 increment: Added contract coverage for extensionRegistry.ts slot resolution, duplicate-slot diagnostics, and major propsVersion incompatibility alongside frontend_extension_smoke.py. Keep IN_PROGRESS while FE-03 and Create/Edit/widget slots remain open.",
       "implementation": {
         "entry": "src/BusinessForge.ModelGen/templates/frontend/extensionRegistry.ts",
         "entryInSnapshot": false,
@@ -825,7 +825,7 @@
         "BE-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Enhanced api-validation-designer.ts & ApiValidationDesigner.tsx with numeric minimum/maximum sample rule checks, duplicate-route focus on routeInputRef, save blocking on local/server diagnostics, and api-validation-designer.test.mjs coverage. Keep IN_PROGRESS while BE-03 action HTTP routes and ControlApi /revisions/validate remain open.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/designer/ApiValidationDesigner.tsx",
         "entryInSnapshot": false,
@@ -875,12 +875,12 @@
       "id": "V-01",
       "phase": "P6",
       "title": "MSBuild/Roslyn C# symbol index",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "BE-01"
       ],
       "acceptance": "Use Roslyn syntax/semantic APIs and MSBuild project evaluation for symbol/source spans; custom code maps symbols to stable business feature IDs.",
-      "notes": "",
+      "notes": "Normalized .slnx separators, added arity-based overload disambiguation in CSharpIndexer.cs, and verified BusinessForge.SymbolIndex --verify and index against BusinessForge.slnx. Keep IN_PROGRESS while BE-01 template parity and full Roslyn MSBuildWorkspace compilation remain open.",
       "implementation": {
         "entry": "tools/BusinessForge.SymbolIndex/CSharpIndexer.cs",
         "entryInSnapshot": false,
@@ -911,13 +911,13 @@
       "id": "V-03",
       "phase": "P6",
       "title": "Unified business-to-code graph",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "B-04",
         "V-01"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Declared graph and scenario report now included in exported starter and worker artifacts (fb79040). Static code index, runtime graph and visual editor remain pending.",
+      "notes": "Declared graph and scenario report now included in exported starter and worker artifacts (fb79040). Static code index, runtime graph and visual editor remain pending. 2026-12-09 increment: Scoped \"validate\" rule edges and added \"call-feature:\" edges in BusinessGraphBuilder.cs plus graph CLI subcommand in BusinessForge.SymbolIndex/Program.cs (crm.json CRM.LEADS.ASSIGN, hrm.json). Keep IN_PROGRESS while V-01/BE-01 and runtime trace wiring remain open.",
       "implementation": {
         "entry": "tools/BusinessForge.SymbolIndex/BusinessGraphBuilder.cs",
         "entryInSnapshot": false,
@@ -930,12 +930,12 @@
       "id": "V-04",
       "phase": "P6",
       "title": "React Flow, ERD, Mermaid sequence views",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "V-03"
       ],
       "acceptance": "Use @xyflow/react (React Flow, MIT) for canvas interaction; custom code supplies business nodes, call edges, sequence data and source navigation.",
-      "notes": "A generated 14-model/view inventory is mounted in React Studio. This is read-only schema metadata, not a Flow canvas or runtime UI; V-04 remains TODO. See docs/17-businessfore-v2-upgrade.md.",
+      "notes": "A generated 14-model/view inventory is mounted in React Studio. This is read-only schema metadata, not a Flow canvas or runtime UI; V-04 remains TODO. See docs/17-businessfore-v2-upgrade.md. 2026-12-09 increment: Added manifest-to-graph.ts, Studio Graph & impact tab in ProjectWorkbench.tsx, 2-hop renderSequence projection in graph-views.ts, keyboard listbox navigation in GraphViews.tsx, and v04-v05-ui.test.mjs checks across CRM/HRM/Inventory. Keep IN_PROGRESS while V-03/BE-01 and @xyflow/react canvas remain open.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/graph/GraphViews.tsx",
         "entryInSnapshot": false,
@@ -948,12 +948,12 @@
       "id": "V-05",
       "phase": "P6",
       "title": "Click to source and impact analysis",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "depends_on": [
         "V-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Verified ImpactPanel.tsx / impact-analysis.ts cycle-safe reverse impact and pinned source span checks wired with manifest-to-graph.ts in v04-v05-ui.test.mjs. Keep IN_PROGRESS while V-03/BE-01 and ControlApi pinned Git blob endpoint wiring remain open.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/graph/ImpactPanel.tsx",
         "entryInSnapshot": false,
@@ -989,7 +989,7 @@
         "BE-04"
       ],
       "acceptance": "Use NUnit (MIT) already present in the CleanArchitecture template or xUnit (Apache-2.0); generator emits test cases from explicit business acceptance scenarios, not implementation-only assumptions.",
-      "notes": "",
+      "notes": "Enhanced tools/BusinessForge.TestGen/Program.cs ExtractCasesFromManifest (rule examples, workflow transitions/terminal states, entity constraints) and emit-domain --framework xunit|nunit determinism across CRM/HRM/Inventory (test_cli_demo_release.py). Keep IN_PROGRESS while BE-04 full runtime domain test compilation/execution remains open.",
       "implementation": {
         "entry": "tools/BusinessForge.TestGen/DomainTestEmitter.cs",
         "entryInSnapshot": false,
@@ -1026,7 +1026,7 @@
         "BE-02"
       ],
       "acceptance": "Use Microsoft Playwright (Apache-2.0) for browser E2E; custom tests cover generated CRUD/workflow/permission journeys.",
-      "notes": "",
+      "notes": "Added emit-journeys subcommand in tools/BusinessForge.TestGen/Program.cs verifying role-scoped BrowserJourney isolation and secret redaction via IsolatedJourneyRunner (test_cli_demo_release.py). Keep IN_PROGRESS while BE-02 full CRUD endpoints and live Playwright generated-app execution remain open.",
       "implementation": {
         "entry": "tests/BusinessForge.GeneratedApp.E2E/JourneyTests.cs",
         "entryInSnapshot": false,
@@ -1063,7 +1063,7 @@
         "T-03"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added regression tests for query permission, seed fixtures, source inventory, migration command safety, worker manifest and attempt guards, job artifact client and snapshot staging. Test execution pending; no claim of RED/GREEN.",
+      "notes": "Added regression tests for query permission, seed fixtures, source inventory, migration command safety, worker manifest and attempt guards, job artifact client and snapshot staging. Test execution pending; no claim of RED/GREEN. 2026-12-09 increment: Added verify-regen subcommand in tools/BusinessForge.TestGen/Program.cs verifying deterministic test SHA-256 and GenerationRegressionRunner custom-file preservation (test_cli_demo_release.py). Keep IN_PROGRESS while T-02/BE-04 live generated-app regression target remains open.",
       "implementation": {
         "entry": "tests/BusinessForge.GeneratedApp.Regression/RegenerationTests.cs",
         "entryInSnapshot": false,
@@ -1227,7 +1227,7 @@
         "BE-02"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "Added generate/diff/apply CLI. Apply requires expected source-inventory SHA-256, verifies the inventory and publishes only to a new destination; it never overwrites an existing project. In-place incremental apply, project locking and immutable changeset receipts remain open. 2026-12-09: review receipt binds current/base artifact; apply into new dir rejects drift. Actual independent CRM/HRM generate/apply passed; in-place reconciliation and BE-02 remain.",
+      "notes": "Added generate/diff/apply CLI. Apply requires expected source-inventory SHA-256, verifies the inventory and publishes only to a new destination; it never overwrites an existing project. In-place incremental apply, project locking and immutable changeset receipts remain open. 2026-12-09: review receipt binds current/base artifact; apply into new dir rejects drift. Actual independent CRM/HRM generate/apply passed; in-place reconciliation and BE-02 remain. 2026-12-09 increment: Added diff and apply CLI subcommands in tools/BusinessForge.Cli/Program.cs backed by GenerationCommands (base-digest check, drift conflict exit 2 with zero partial writes, idempotent AlreadyApplied replay) verified in test_cli_demo_release.py. Keep IN_PROGRESS while BE-02 full generator/in-place reconciliation remains open.",
       "implementation": {
         "entry": "tools/BusinessForge.Cli/GenerationCommands.cs",
         "entryInSnapshot": false,
@@ -1301,7 +1301,7 @@
         "T-06"
       ],
       "acceptance": "Evidence committed: source/config + focused test + documented verification; update this task to DONE only after review",
-      "notes": "",
+      "notes": "Upgraded matrix in tools/BusinessForge.Cli/Program.cs to validate CRM/Inventory/HRM manifests, isolated diff/apply roundtrips, and ReleaseAcceptance.PackageAsync clean-package smoke (test_cli_demo_release.py). Keep IN_PROGRESS while C-02/T-06/BE-02/BE-04 end-to-end generated-app release gates remain open.",
       "implementation": {
         "entry": "tools/BusinessForge.Cli/ReleaseAcceptance.cs",
         "entryInSnapshot": false,

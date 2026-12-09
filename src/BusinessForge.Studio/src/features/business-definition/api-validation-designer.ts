@@ -40,6 +40,7 @@ export interface RuleSpecLike {
   readonly featureId?: string;
   readonly fieldId?: string;
   readonly kind?: string;
+  readonly operand?: unknown;
   readonly errorCode?: string;
   readonly message?: string;
 }
@@ -218,34 +219,99 @@ export function buildOperationPreview(model: ManifestDraft, featureId: string): 
   return diagnostics.length > 0 ? {ok: false, diagnostics} : {ok: true, value: preview};
 }
 
+function toFiniteNumber(value: unknown): number {
+  return typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+}
+
+function resolveSampleEntryForRule(
+  model: ManifestDraft,
+  feature: FeatureSpecLike,
+  inputs: readonly RecordLike[],
+  rule: RuleSpecLike,
+  sample: RecordLike,
+): readonly [string, unknown] | null {
+  const fieldId = str(rule.fieldId);
+  if (!fieldId) return null;
+  const targetEntityId = str(rule.entityId) || str(feature.entityId);
+  const entities = Array.isArray(model.entities) ? model.entities : [];
+  const ordered = [
+    ...entities.filter((e) => str(e.id) === targetEntityId || str(e.name) === targetEntityId),
+    ...entities.filter((e) => str(e.id) !== targetEntityId && str(e.name) !== targetEntityId),
+  ];
+  const candidates: string[] = [];
+  for (const inp of inputs) {
+    if (str(inp.id) === fieldId || str(inp.name).toLowerCase() === fieldId.toLowerCase()) {
+      const wire = str(inp.name) || str(inp.id);
+      if (wire) candidates.push(wire);
+    }
+  }
+  for (const ent of ordered) {
+    const entKey = str(ent.id) || str(ent.name);
+    for (const fld of ent.fields ?? []) {
+      const qualified = entKey ? `${entKey}.${str(fld.name)}` : '';
+      if ((str(fld.id) === fieldId || str(fld.name).toLowerCase() === fieldId.toLowerCase() || qualified === fieldId) && str(fld.name)) {
+        candidates.push(str(fld.name));
+      }
+    }
+  }
+  candidates.push(fieldId);
+  const entries = Object.entries(sample);
+  for (const c of candidates) {
+    const exact = entries.find(([k]) => k === c);
+    if (exact) return exact;
+  }
+  const lowered = new Set(candidates.map((c) => c.toLowerCase()));
+  return entries.find(([k]) => lowered.has(k.toLowerCase())) ?? null;
+}
+
 export function validateSamplePayload(
   model: ManifestDraft,
   featureId: string,
   sample: RecordLike,
 ): SampleValidationIssue[] {
-  const features = asFeatures(model);
-  const feature = features.find((item) => str(item.id) === featureId || str(item.name) === featureId);
+  const feature = asFeatures(model).find((item) => str(item.id) === featureId || str(item.name) === featureId);
   if (!feature) return [{parameterPath: 'featureId', errorCode: 'FEATURE_NOT_FOUND', message: `Feature '${featureId}' not found.`}];
   const inputs = Array.isArray(feature.input) ? feature.input.filter(isRecord) : [];
   const rules = asRules(model);
   const issues: SampleValidationIssue[] = [];
+  const matchesFeature = (r: RuleSpecLike) =>
+    (str(r.featureId) && str(r.featureId) === str(feature.id)) || (!str(r.featureId) && str(r.entityId) === str(feature.entityId));
 
   for (const item of inputs) {
     const wireName = str(item.name) || str(item.id);
-    const required = Boolean(item.required);
     const rawValue = sample[wireName];
     const missing = rawValue === undefined || rawValue === null || (typeof rawValue === 'string' && rawValue.trim() === '');
-    if (required && missing) {
-      const matchingRule = rules.find(
-        (r) =>
-          (str(r.featureId) === str(feature.id) || str(r.entityId) === str(feature.entityId)) &&
-          (str(r.kind) === 'required' || str(r.fieldId).toLowerCase().endsWith(wireName.toLowerCase())),
-      );
+    if (Boolean(item.required) && missing) {
+      const wireLower = wireName.toLowerCase();
+      const matchingRule = rules.find((r) => {
+        const fieldRef = str(r.fieldId).toLowerCase();
+        return matchesFeature(r) && str(r.kind) === 'required' && (!fieldRef || fieldRef === wireLower || fieldRef.endsWith(`-${wireLower}`));
+      });
       issues.push({
         parameterPath: `sample.${wireName}`,
         ruleId: str(matchingRule?.id) || undefined,
         errorCode: str(matchingRule?.errorCode) || 'REQUIRED_PARAMETER',
         message: str(matchingRule?.message) || `Required parameter '${wireName}' is missing.`,
+      });
+    }
+  }
+
+  for (const rule of rules) {
+    if (!matchesFeature(rule)) continue;
+    const kind = str(rule.kind).toLowerCase();
+    if (kind !== 'minimum' && kind !== 'maximum') continue;
+    const limit = toFiniteNumber(rule.operand);
+    const matched = Number.isFinite(limit) ? resolveSampleEntryForRule(model, feature, inputs, rule, sample) : null;
+    if (!matched) continue;
+    const [sampleKey, rawVal] = matched;
+    const num = toFiniteNumber(rawVal);
+    if (!Number.isFinite(num)) continue;
+    if ((kind === 'minimum' && num < limit) || (kind === 'maximum' && num > limit)) {
+      issues.push({
+        parameterPath: `sample.${sampleKey}`,
+        ruleId: str(rule.id) || undefined,
+        errorCode: str(rule.errorCode) || (kind === 'minimum' ? 'MINIMUM_VIOLATION' : 'MAXIMUM_VIOLATION'),
+        message: str(rule.message) || `Parameter '${sampleKey}' violates ${kind} ${limit}.`,
       });
     }
   }
@@ -335,7 +401,13 @@ export function createApiValidationDesigner(deps: DesignerDependencies = {}): Ap
             diagnostics: [{code: `HTTP_${response.status}`, path: 'revision', message: `Validation request failed with HTTP ${response.status}.`}],
           };
         }
-        if (isRecord(body) && body.status === 'rejected') {
+        if (!isRecord(body)) {
+          return {
+            status: 'unavailable',
+            diagnostics: [{code: 'INVALID_VALIDATION_RESPONSE', path: 'revision', message: 'Validation service returned an invalid response.'}],
+          };
+        }
+        if (body.status === 'rejected') {
           return {status: 'rejected', diagnostics: normalizeServerDiagnostics(body)};
         }
         return {status: 'accepted', diagnostics: normalizeServerDiagnostics(body)};

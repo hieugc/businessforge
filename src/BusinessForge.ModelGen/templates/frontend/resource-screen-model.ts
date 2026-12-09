@@ -4,6 +4,7 @@ import type {
   FieldMetadata,
   FieldView,
   RecordScreenMode,
+  ResourceListOptions,
   StructuredValue,
 } from '../../../BusinessForge.Studio/src/shared/contracts/generated-frontend';
 
@@ -85,7 +86,7 @@ export function encodeWritablePayload(
     }
 
     if (control === 'boolean') {
-      payload[field.wireName] = Boolean(raw);
+      payload[field.wireName] = typeof raw === 'string' ? raw.trim().toLowerCase() === 'true' : Boolean(raw);
       continue;
     }
 
@@ -140,4 +141,162 @@ export function mapMutationOutcome<Row>(
     preservedDraft: draft,
     fieldErrors: {},
   };
+}
+
+export function formatFieldValue(value: unknown, emptyDisplay = '—'): string {
+  if (value === null || value === undefined) return emptyDisplay;
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : emptyDisplay;
+  if (typeof value === 'string') return value.length > 0 ? value : emptyDisplay;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export type ResourceListPhase = 'loading' | 'empty' | 'ready' | 'error' | 'forbidden';
+
+export interface ResourceListStateInput<Row> {
+  readonly options: ResourceListOptions;
+  readonly loading: boolean;
+  readonly rows?: readonly Row[];
+  readonly total?: number;
+  readonly error?: string | null;
+  readonly errorStatus?: number | null;
+  readonly forbidden?: boolean;
+}
+
+export interface ResourceListState<Row> {
+  readonly phase: ResourceListPhase;
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+  readonly totalPages: number;
+  readonly hasPreviousPage: boolean;
+  readonly hasNextPage: boolean;
+  readonly rows: readonly Row[];
+  readonly sort: readonly {readonly fieldId: string; readonly direction: 'asc' | 'desc'}[];
+  readonly filters: readonly {readonly fieldId: string; readonly operator: string; readonly value: StructuredValue}[];
+  readonly message: string;
+}
+
+export function buildResourceListState<Row>(input: ResourceListStateInput<Row>): ResourceListState<Row> {
+  const rawPageSize = Number.isFinite(input.options.pageSize) ? Math.trunc(input.options.pageSize) : 25;
+  const pageSize = Math.max(1, rawPageSize || 25);
+  const rows = input.rows ?? [];
+  const total = Math.max(0, input.total ?? rows.length);
+  const totalPages = total === 0 ? 1 : Math.ceil(total / pageSize);
+  const rawPage = Number.isFinite(input.options.page) ? Math.trunc(input.options.page) : 1;
+  const page = Math.min(totalPages, Math.max(1, rawPage));
+  const hasPreviousPage = page > 1;
+  const hasNextPage = page * pageSize < total;
+  const sort = input.options.sort ?? [];
+  const filters = input.options.filters ?? [];
+
+  if (input.forbidden || input.errorStatus === 403) {
+    return {
+      phase: 'forbidden',
+      page,
+      pageSize,
+      total,
+      totalPages,
+      hasPreviousPage,
+      hasNextPage,
+      rows,
+      sort,
+      filters,
+      message: input.error?.trim() || 'You do not have permission to view these records.',
+    };
+  }
+
+  if (input.error?.trim() || (input.errorStatus !== undefined && input.errorStatus !== null && input.errorStatus >= 400)) {
+    return {
+      phase: 'error',
+      page,
+      pageSize,
+      total,
+      totalPages,
+      hasPreviousPage,
+      hasNextPage,
+      rows,
+      sort,
+      filters,
+      message: input.error?.trim() || `Unable to load records (HTTP ${input.errorStatus ?? 500}).`,
+    };
+  }
+
+  if (input.loading) {
+    return {
+      phase: 'loading',
+      page,
+      pageSize,
+      total,
+      totalPages,
+      hasPreviousPage,
+      hasNextPage,
+      rows,
+      sort,
+      filters,
+      message: 'Loading records…',
+    };
+  }
+
+  if (total === 0 || rows.length === 0) {
+    return {
+      phase: 'empty',
+      page,
+      pageSize,
+      total,
+      totalPages,
+      hasPreviousPage,
+      hasNextPage,
+      rows,
+      sort,
+      filters,
+      message: 'No matching records.',
+    };
+  }
+
+  return {
+    phase: 'ready',
+    page,
+    pageSize,
+    total,
+    totalPages,
+    hasPreviousPage,
+    hasNextPage,
+    rows,
+    sort,
+    filters,
+    message: `${total} record(s)`,
+  };
+}
+
+export function toggleListSort(options: ResourceListOptions, fieldId: string): ResourceListOptions {
+  const existing = (options.sort ?? []).find((entry) => entry.fieldId === fieldId);
+  const nextSort = !existing
+    ? [{fieldId, direction: 'asc' as const}]
+    : existing.direction === 'asc'
+      ? [{fieldId, direction: 'desc' as const}]
+      : [];
+  return {...options, page: 1, sort: nextSort};
+}
+
+export function paginateListOptions(
+  options: ResourceListOptions,
+  nextPage: number,
+  total?: number,
+): ResourceListOptions {
+  const pageSize = Math.max(1, Math.trunc(options.pageSize || 25));
+  const maxPage = total !== undefined ? Math.max(1, Math.ceil(Math.max(0, total) / pageSize)) : Number.MAX_SAFE_INTEGER;
+  const page = Math.min(maxPage, Math.max(1, Math.trunc(nextPage || 1)));
+  return {...options, page};
+}
+
+export function filterListOptions(
+  options: ResourceListOptions,
+  filters: ResourceListOptions['filters'],
+): ResourceListOptions {
+  return {...options, page: 1, filters: filters ?? []};
 }

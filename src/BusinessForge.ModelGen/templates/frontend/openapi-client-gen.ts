@@ -39,8 +39,10 @@ export function isAbortError(error: unknown): boolean {
 export function createApiTransport(config: ApiTransportConfig): ApiTransport {
   const fetcher = config.fetchImpl ?? fetch;
   let sessionExpiredNotified = false;
+  let lastExpiredToken: string | null = null;
 
-  function notifyUnauthorizedOnce() {
+  function notifyUnauthorizedOnce(token: string | null) {
+    lastExpiredToken = token;
     if (sessionExpiredNotified) return;
     sessionExpiredNotified = true;
     config.onSessionExpired?.();
@@ -55,7 +57,7 @@ export function createApiTransport(config: ApiTransportConfig): ApiTransport {
       const headers = new Headers(init?.headers);
       const token = await config.getAccessToken();
       if (token) {
-        sessionExpiredNotified = false;
+        if (token !== lastExpiredToken) sessionExpiredNotified = false;
         headers.set('authorization', `Bearer ${token}`);
       }
       const response = await fetcher(target, {
@@ -66,7 +68,10 @@ export function createApiTransport(config: ApiTransportConfig): ApiTransport {
         cache: 'no-store',
       });
       if (response.status === 401) {
-        notifyUnauthorizedOnce();
+        notifyUnauthorizedOnce(token);
+      } else {
+        sessionExpiredNotified = false;
+        lastExpiredToken = null;
       }
       return response;
     },
@@ -99,6 +104,12 @@ async function sha256Hex(text: string): Promise<string> {
 function mapSchemaToTs(schema: Record<string, unknown> | undefined): string {
   if (!schema) return 'unknown';
   if (typeof schema.$ref === 'string') return schema.$ref.split('/').pop() ?? 'unknown';
+  if (Array.isArray(schema.type)) {
+    const mapped = schema.type
+      .map((entry) => (entry === 'null' ? 'null' : mapSchemaToTs({...schema, type: entry})))
+      .filter((value, idx, arr) => arr.indexOf(value) === idx);
+    return mapped.length > 0 ? mapped.join(' | ') : 'unknown';
+  }
   if (schema.type === 'array') {
     const itemType = mapSchemaToTs(schema.items as Record<string, unknown> | undefined);
     return `readonly ${itemType}[]`;
@@ -113,6 +124,86 @@ function mapSchemaToTs(schema: Record<string, unknown> | undefined): string {
   }
   if (typeof schema.const === 'string') return JSON.stringify(schema.const);
   return 'Record<string, unknown>';
+}
+
+interface OpenApiParamSpec {
+  readonly name: string;
+  readonly in: string;
+  readonly required?: boolean;
+  readonly schema?: Record<string, unknown>;
+}
+
+const HTTP_METHODS = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
+
+function formatPropKey(name: string): string {
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ? name : JSON.stringify(name);
+}
+
+function collectOperationParams(
+  pathParamsRaw: unknown,
+  opParamsRaw: unknown,
+): readonly OpenApiParamSpec[] {
+  const merged = new Map<string, OpenApiParamSpec>();
+  for (const list of [pathParamsRaw, opParamsRaw]) {
+    if (!Array.isArray(list)) continue;
+    for (const raw of list) {
+      if (!raw || typeof raw !== 'object') continue;
+      const p = raw as Record<string, unknown>;
+      if (typeof p.name !== 'string' || typeof p.in !== 'string') continue;
+      merged.set(`${p.in}:${p.name}`, {
+        name: p.name,
+        in: p.in,
+        required: p.required === true,
+        schema: p.schema && typeof p.schema === 'object' ? (p.schema as Record<string, unknown>) : undefined,
+      });
+    }
+  }
+  return [...merged.values()];
+}
+
+function renderParamObjectType(params: readonly OpenApiParamSpec[], forceRequired: boolean): string {
+  const fields = params.map((p) => {
+    const opt = forceRequired || p.required ? '' : '?';
+    return `readonly ${formatPropKey(p.name)}${opt}: ${mapSchemaToTs(p.schema)}`;
+  });
+  return `{ ${fields.join('; ')} }`;
+}
+
+function renderOperationOptionsType(
+  pathParams: readonly OpenApiParamSpec[],
+  queryParams: readonly OpenApiParamSpec[],
+  headerParams: readonly OpenApiParamSpec[],
+  bodySchema: Record<string, unknown> | undefined,
+  bodyRequired: boolean,
+): {readonly typeExpr: string; readonly required: boolean} {
+  const omitKeys: string[] = ["'body'"];
+  if (headerParams.length > 0) omitKeys.push("'headers'");
+  const parts: string[] = [];
+  if (pathParams.length > 0) {
+    parts.push(`readonly pathParams: ${renderParamObjectType(pathParams, true)}`);
+  }
+  if (queryParams.length > 0) {
+    const req = queryParams.some((p) => p.required);
+    parts.push(`readonly query${req ? '' : '?'}: ${renderParamObjectType(queryParams, false)}`);
+  }
+  if (headerParams.length > 0) {
+    const req = headerParams.some((p) => p.required);
+    parts.push(
+      `readonly headers${req ? '' : '?'}: ${renderParamObjectType(headerParams, false)} & Record<string, string | undefined>`,
+    );
+  }
+  if (bodySchema !== undefined) {
+    parts.push(`readonly body${bodyRequired ? '' : '?'}: ${mapSchemaToTs(bodySchema)}`);
+  }
+  const required =
+    pathParams.length > 0 ||
+    queryParams.some((p) => p.required) ||
+    headerParams.some((p) => p.required) ||
+    bodyRequired;
+  return {
+    typeExpr: `Omit<RequestInit, ${omitKeys.join(' | ')}> & { ${parts.join('; ')} }`,
+    required,
+  };
 }
 
 function renderDtoInterfaces(schemas: Record<string, unknown>): string {
@@ -134,18 +225,78 @@ function renderDtoInterfaces(schemas: Record<string, unknown>): string {
   return lines.join('\n');
 }
 
+const REQUEST_HELPER_CODE = [
+  "interface OperationRequestOptions extends Omit<RequestInit, 'body' | 'headers'> {",
+  '  readonly pathParams?: Readonly<Record<string, unknown>>;',
+  '  readonly query?: Readonly<Record<string, unknown>>;',
+  '  readonly headers?: HeadersInit | Readonly<Record<string, string | undefined>>;',
+  '  readonly body?: unknown;',
+  '}',
+  '',
+  'function buildOperationRequest(',
+  '  pathTemplate: string,',
+  '  method: string,',
+  '  options?: OperationRequestOptions,',
+  '): {readonly url: string; readonly init: RequestInit} {',
+  '  const {pathParams, query, body, headers: rawHeaders, ...restInit} = options ?? {};',
+  '  let url = pathTemplate;',
+  '  if (pathParams) {',
+  '    for (const [key, value] of Object.entries(pathParams)) {',
+  '      if (value !== undefined && value !== null) {',
+  '        url = url.replaceAll(`{${key}}`, encodeURIComponent(String(value)));',
+  '      }',
+  '    }',
+  '  }',
+  '  if (query) {',
+  '    const search = new URLSearchParams();',
+  '    for (const [key, value] of Object.entries(query)) {',
+  '      if (value === undefined || value === null) continue;',
+  '      if (Array.isArray(value)) {',
+  '        for (const item of value) {',
+  '          if (item !== undefined && item !== null) search.append(key, String(item));',
+  '        }',
+  '      } else {',
+  '        search.append(key, String(value));',
+  '      }',
+  '    }',
+  '    const qs = search.toString();',
+  "    if (qs) url += (url.includes('?') ? '&' : '?') + qs;",
+  '  }',
+  '  const headers = new Headers();',
+  '  if (rawHeaders instanceof Headers || Array.isArray(rawHeaders)) {',
+  '    new Headers(rawHeaders).forEach((value, key) => headers.set(key, value));',
+  "  } else if (rawHeaders && typeof rawHeaders === 'object') {",
+  '    for (const [key, value] of Object.entries(rawHeaders)) {',
+  '      if (value !== undefined && value !== null) headers.set(key, String(value));',
+  '    }',
+  '  }',
+  '  const init: RequestInit = {...restInit, method, headers};',
+  '  if (body !== undefined) {',
+  "    if (!headers.has('content-type')) headers.set('content-type', 'application/json');",
+  '    init.body = JSON.stringify(body);',
+  '  }',
+  '  return {url, init};',
+  '}',
+  '',
+];
+
 function renderOperationMethods(paths: Record<string, Record<string, unknown>>): {
   readonly code: string;
   readonly diagnostics: ContractDiagnostic[];
 } {
   const seenOpIds = new Set<string>();
   const diagnostics: ContractDiagnostic[] = [];
-  const methods: string[] = ['export function createApiClients(transport: ApiTransport) {', '  return {'];
+  const methods: string[] = [
+    ...REQUEST_HELPER_CODE,
+    'export function createApiClients(transport: ApiTransport) {',
+    '  return {',
+  ];
 
   for (const pathKey of Object.keys(paths).sort()) {
     const item = paths[pathKey];
     if (!item || typeof item !== 'object') continue;
     for (const methodKey of Object.keys(item).sort()) {
+      if (!HTTP_METHODS.has(methodKey.toLowerCase())) continue;
       const op = item[methodKey] as Record<string, unknown> | undefined;
       if (!op || typeof op !== 'object') continue;
       const opId = typeof op.operationId === 'string' ? op.operationId.trim() : '';
@@ -166,9 +317,47 @@ function renderOperationMethods(paths: Record<string, Record<string, unknown>>):
         continue;
       }
       seenOpIds.add(opId.toLowerCase());
+
+      const params = collectOperationParams(item.parameters, op.parameters);
+      const pathParams = params.filter((p) => p.in === 'path');
+      const queryParams = params.filter((p) => p.in === 'query');
+      const headerParams = params.filter((p) => p.in === 'header');
+      const reqBody = op.requestBody as Record<string, unknown> | undefined;
+      const content = reqBody?.content as Record<string, Record<string, unknown>> | undefined;
+      const jsonMedia =
+        content?.['application/json'] ??
+        (content ? Object.entries(content).find(([k]) => k.includes('json'))?.[1] : undefined);
+      const bodySchema =
+        jsonMedia?.schema && typeof jsonMedia.schema === 'object'
+          ? (jsonMedia.schema as Record<string, unknown>)
+          : undefined;
+      const hasTypedInputs =
+        pathParams.length > 0 || queryParams.length > 0 || headerParams.length > 0 || bodySchema !== undefined;
+
+      const isIdent = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(opId);
+      const propHeader = isIdent ? `async ${opId}` : `${JSON.stringify(opId)}: async `;
+      const arrow = isIdent ? '' : ' =>';
+
+      if (!hasTypedInputs) {
+        methods.push(
+          `    ${propHeader}(init?: RequestInit, signal?: AbortSignal): Promise<Response>${arrow} {`,
+          `      return transport.fetch(${JSON.stringify(pathKey)}, { ...init, method: ${JSON.stringify(methodKey.toUpperCase())} }, signal);`,
+          '    },',
+        );
+        continue;
+      }
+
+      const opts = renderOperationOptionsType(
+        pathParams,
+        queryParams,
+        headerParams,
+        bodySchema,
+        reqBody?.required === true,
+      );
       methods.push(
-        `    async ${opId}(init: RequestInit | undefined, signal?: AbortSignal): Promise<Response> {`,
-        `      return transport.fetch(${JSON.stringify(pathKey)}, { ...init, method: ${JSON.stringify(methodKey.toUpperCase())} }, signal);`,
+        `    ${propHeader}(init${opts.required ? '' : '?'}: ${opts.typeExpr}, signal?: AbortSignal): Promise<Response>${arrow} {`,
+        `      const req = buildOperationRequest(${JSON.stringify(pathKey)}, ${JSON.stringify(methodKey.toUpperCase())}, init);`,
+        '      return transport.fetch(req.url, req.init, signal ?? init?.signal ?? undefined);',
         '    },',
       );
     }

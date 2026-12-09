@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react';
 import {
   reconcileSelection,
   renderSequence,
@@ -22,6 +22,7 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
   const [zoom, setZoom] = useState<number>(1);
   const [visual, setVisual] = useState<VisualGraph | null>(null);
   const [layoutError, setLayoutError] = useState<string>('');
+  const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const activeSelectedId = useMemo(() => {
     if (!graph) return undefined;
@@ -61,6 +62,29 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
     return () => controller.abort();
   }, [graph, view, activeSelectedId, zoom]);
 
+  function handleListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const nodes = visual?.nodes ?? [];
+    if (nodes.length === 0) return;
+    let nextIndex = -1;
+    const currentIndex = nodes.findIndex((n) => n.id === activeSelectedId);
+    if (event.key === 'ArrowDown') {
+      nextIndex = currentIndex < 0 ? 0 : Math.min(nodes.length - 1, currentIndex + 1);
+    } else if (event.key === 'ArrowUp') {
+      nextIndex = currentIndex < 0 ? nodes.length - 1 : Math.max(0, currentIndex - 1);
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = nodes.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const target = nodes[nextIndex];
+    if (!target) return;
+    setSelectedId(target.id);
+    optionRefs.current[target.id]?.focus();
+  }
+
   if (!graph) {
     return (
       <section className="panel designer-panel">
@@ -84,7 +108,7 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
           </button>
         </div>
         <div className="revision-meta">
-          <span>Static (--&gt;) vs Runtime (-&gt;)</span>
+          <span>{'Declared (-->>) / Static (-->>) / Runtime (->>)'}</span>
           <button type="button" className="button-secondary" onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(1))))}>
             Zoom -
           </button>
@@ -163,10 +187,19 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
                   })}
                 </svg>
               </div>
-              <div className="field-list" role="listbox" aria-label="Accessible graph nodes">
+              <div
+                className="field-list"
+                role="listbox"
+                aria-label="Accessible graph nodes"
+                tabIndex={0}
+                onKeyDown={handleListKeyDown}
+              >
                 {(visual?.nodes ?? []).map((node) => (
                   <button
                     key={node.id}
+                    ref={(el) => {
+                      optionRefs.current[node.id] = el;
+                    }}
                     type="button"
                     role="option"
                     aria-selected={node.id === activeSelectedId}

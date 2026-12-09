@@ -2,13 +2,19 @@ import {useMemo, useState} from 'react';
 import type {
   FieldMetadata,
   RecordScreenMode,
+  RecordSnapshot,
   ResourceDescriptor,
+  ResourceListOptions,
   StructuredValue,
 } from '../../../BusinessForge.Studio/src/shared/contracts/generated-frontend';
 import {
   buildFieldView,
+  buildResourceListState,
   encodeWritablePayload,
+  formatFieldValue,
   mapMutationOutcome,
+  paginateListOptions,
+  toggleListSort,
   type FormDraftState,
   type MutationOutcome,
 } from './resource-screen-model';
@@ -135,5 +141,199 @@ export function ResourceListToolbar({
       </div>
       {error && <p role="alert" className="error">{error}</p>}
     </div>
+  );
+}
+
+export interface ResourceListTableProps<Row extends Record<string, unknown>> {
+  readonly resource: ResourceDescriptor;
+  readonly fields: readonly FieldMetadata[];
+  readonly rows: readonly Row[];
+  readonly total: number;
+  readonly options: ResourceListOptions;
+  readonly loading?: boolean;
+  readonly error?: string | null;
+  readonly errorStatus?: number | null;
+  readonly forbidden?: boolean;
+  readonly emptyMessage?: string;
+  readonly getRowId?: (row: Row, index: number) => string;
+  readonly onOptionsChange?: (next: ResourceListOptions) => void;
+  readonly onSelectRow?: (row: Row) => void;
+}
+
+export function ResourceListTable<Row extends Record<string, unknown>>({
+  resource,
+  fields,
+  rows,
+  total,
+  options,
+  loading = false,
+  error = null,
+  errorStatus = null,
+  forbidden = false,
+  emptyMessage,
+  getRowId,
+  onOptionsChange,
+  onSelectRow,
+}: ResourceListTableProps<Row>) {
+  const columns = useMemo(
+    () => fields.filter((field) => buildFieldView(field, 'list').ok),
+    [fields],
+  );
+  const state = buildResourceListState({
+    options,
+    loading,
+    rows,
+    total,
+    error,
+    errorStatus,
+    forbidden,
+  });
+
+  return (
+    <section className="bf-resource-list" aria-label={`${resource.name} list`}>
+      <ResourceListToolbar
+        title={resource.name}
+        loading={state.phase === 'loading'}
+        error={state.phase === 'error' || state.phase === 'forbidden' ? state.message : undefined}
+        total={state.total}
+      />
+      {state.phase === 'loading' && <p role="status">{state.message}</p>}
+      {(state.phase === 'forbidden' || state.phase === 'error') && (
+        <p role="alert" className="error">{state.message}</p>
+      )}
+      {state.phase === 'empty' && <p role="status">{emptyMessage ?? state.message}</p>}
+      {state.phase === 'ready' && (
+        <>
+          <table>
+            <thead>
+              <tr>
+                {columns.map((col) => {
+                  const activeSort = state.sort.find((entry) => entry.fieldId === col.id);
+                  const ariaSort = activeSort
+                    ? activeSort.direction === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none';
+                  return (
+                    <th key={col.id} scope="col" aria-sort={ariaSort}>
+                      <button
+                        type="button"
+                        onClick={() => onOptionsChange?.(toggleListSort(options, col.id))}
+                      >
+                        {col.label}
+                        {activeSort ? (activeSort.direction === 'asc' ? ' ▲' : ' ▼') : ''}
+                      </button>
+                    </th>
+                  );
+                })}
+                {onSelectRow && <th scope="col">Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {state.rows.map((row, index) => {
+                const key = getRowId ? getRowId(row, index) : String(row.id ?? index);
+                return (
+                  <tr key={key}>
+                    {columns.map((col) => (
+                      <td key={col.id}>{formatFieldValue(row[col.wireName])}</td>
+                    ))}
+                    {onSelectRow && (
+                      <td>
+                        <button type="button" onClick={() => onSelectRow(row)}>
+                          Open
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="bf-pagination">
+            <button
+              type="button"
+              disabled={!state.hasPreviousPage}
+              onClick={() => onOptionsChange?.(paginateListOptions(options, state.page - 1, state.total))}
+            >
+              Previous
+            </button>
+            <span>
+              Page {state.page} of {state.totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={!state.hasNextPage}
+              onClick={() => onOptionsChange?.(paginateListOptions(options, state.page + 1, state.total))}
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export interface ResourceDetailViewProps<Row extends Record<string, unknown>> {
+  readonly resource: ResourceDescriptor;
+  readonly fields: readonly FieldMetadata[];
+  readonly snapshot: RecordSnapshot<Row> | null;
+  readonly loading?: boolean;
+  readonly error?: string | null;
+  readonly notFound?: boolean;
+  readonly onEdit?: () => void;
+  readonly onBack?: () => void;
+}
+
+export function ResourceDetailView<Row extends Record<string, unknown>>({
+  resource,
+  fields,
+  snapshot,
+  loading = false,
+  error = null,
+  notFound = false,
+  onEdit,
+  onBack,
+}: ResourceDetailViewProps<Row>) {
+  const detailFields = useMemo(
+    () => fields.filter((field) => buildFieldView(field, 'detail').ok),
+    [fields],
+  );
+
+  return (
+    <section className="bf-resource-detail" aria-label={`${resource.name} detail`}>
+      <div className="workbench-heading">
+        <h2>{resource.name}</h2>
+        <div>
+          {onBack && (
+            <button type="button" onClick={onBack}>
+              Back
+            </button>
+          )}
+          {!loading && !error && !notFound && snapshot?.canUpdate && (
+            <button type="button" onClick={onEdit}>
+              Edit
+            </button>
+          )}
+        </div>
+      </div>
+      {loading && <p role="status">Loading {resource.name}…</p>}
+      {!loading && error && (
+        <p role="alert" className="error">{error}</p>
+      )}
+      {!loading && !error && (notFound || !snapshot) && (
+        <p role="status">{resource.name} not found.</p>
+      )}
+      {!loading && !error && !notFound && snapshot && (
+        <dl>
+          {detailFields.map((field) => (
+            <div key={field.id}>
+              <dt>{field.label}</dt>
+              <dd>{formatFieldValue(snapshot.row[field.wireName])}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
   );
 }

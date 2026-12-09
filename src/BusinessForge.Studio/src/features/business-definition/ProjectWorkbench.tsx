@@ -1,5 +1,5 @@
 import {StatusMessage} from '../../shared/ui/StatusMessage';
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import type {Project,Session} from '../../shared/session-api';
 import {GenerationExplorer} from '../generation/GenerationExplorer';
 import {EntityDesigner} from '../entity-designer/EntityDesigner';
@@ -10,15 +10,20 @@ import {StoredRevisionReview} from '../review/StoredRevisionReview';
 import {ScenarioDesigner} from '../testing/ScenarioDesigner';
 import {compareDeclaredPermissions} from '../review/permission-diff';
 import {ApiValidationDesigner} from './ApiValidationDesigner';
+import {GraphViews} from '../graph/GraphViews';
+import {projectManifestToGraph} from '../graph/manifest-to-graph';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut
 }:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void}) {
-  const [tab,setTab]=useState<'model'|'json'|'features'|'testing'>('model');
+  const [tab,setTab]=useState<'model'|'json'|'features'|'graph'|'testing'>('model');
   const {
     manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
   }=useProjectDraft(session,project,onSignOut);
+  const declaredGraph=useMemo(()=>manifest&&parsed?projectManifestToGraph(parsed,{
+    projectId:project.id,repositoryId:project.id,commitSha:manifest.revisionId??'draft',manifestSha256:manifest.digest,
+  }):null,[manifest,parsed,project.id]);
   return <section className="workbench">
     <div className="workbench-heading">
       <div><p className="eyebrow">BUSINESS DEFINITION</p><h1>{project.name}</h1><p>{project.id} · immutable revision workflow</p></div>
@@ -33,6 +38,7 @@ export function ProjectWorkbench({
         <div className="tabs" role="tablist" aria-label="Project designer">
           <button className={tab==='model'?'tab active':'tab'} onClick={()=>setTab('model')}>Data model</button>
           <button className={tab==='features'?'tab active':'tab'} onClick={()=>setTab('features')}>Features & rules</button>
+          <button className={tab==='graph'?'tab active':'tab'} onClick={()=>setTab('graph')}>Graph & impact</button>
           {canEdit&&<button className={tab==='testing'?'tab active':'tab'} onClick={()=>setTab('testing')}>Rule tests</button>}
           <button className={tab==='json'?'tab active':'tab'} onClick={()=>setTab('json')}>JSON source</button>
         </div>
@@ -57,6 +63,7 @@ export function ProjectWorkbench({
         <StoredRevisionReview key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
           session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest}
           onSignOut={onSignOut} />}
+      {tab==='graph'&&<GraphViews graph={declaredGraph} />}
       {tab==='testing'&&canEdit&&(manifest.revisionId&&!isDirty?
         <ScenarioDesigner key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
           session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest} onSignOut={onSignOut} />:

@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using BusinessForge.Application.Abstractions;
 
 namespace BusinessForge.Cli;
 
@@ -14,8 +16,253 @@ public static class Program
             Console.WriteLine("Cli C-02/C-06 verification passed.");
             return 0;
         }
-        Console.WriteLine("BusinessForge.Cli: pass --verify to run C-02/C-06 verification.");
+        if (args.Length >= 5 && args[0] == "diff")
+        {
+            return await RunDiffAsync(args[1], args[2], args[3], args[4]);
+        }
+        if (args.Length >= 5 && args[0] == "apply")
+        {
+            return await RunApplyAsync(args[1], args[2], args[3], args[4]);
+        }
+        if (args.Length >= 2 && args[0] == "matrix")
+        {
+            return await RunMatrixCommandAsync(args[1]);
+        }
+        Console.WriteLine("BusinessForge.Cli: pass --verify, diff <projectId> <manifestJson> <outputRoot> <planRoot>, apply <planRoot> <changeSetId> <expectedBaseDigest> <idempotencyKey>, or matrix <repoRoot>.");
         return 0;
+    }
+
+    private static async Task<int> RunDiffAsync(string projectId, string manifestArg, string outputRootArg, string planRootArg)
+    {
+        var manifestPath = Path.GetFullPath(manifestArg);
+        var outputRoot = Path.GetFullPath(outputRootArg);
+        var planRoot = Path.GetFullPath(planRootArg);
+        if (!File.Exists(manifestPath))
+        {
+            Console.Error.WriteLine($"Manifest not found: {manifestPath}");
+            return 2;
+        }
+
+        var bytes = await File.ReadAllBytesAsync(manifestPath);
+        if (!TryInspectManifest(bytes, projectId, out var manifestSha, out var entities, out var featureCount, out var error))
+        {
+            Console.Error.WriteLine(error);
+            return 2;
+        }
+
+        var opts = new GenerationOptions(projectId, manifestPath, ["backend", "frontend"], outputRoot);
+        var diffResult = await GenerationCommands.DiffAsync(
+            opts,
+            (_, _, _) => Task.FromResult(BuildStagedFiles(projectId, manifestSha, entities, featureCount)),
+            planRoot,
+            CancellationToken.None);
+        if (diffResult.Status != ContractStatus.Success || diffResult.Value is null)
+        {
+            Console.Error.WriteLine(JsonSerializer.Serialize(diffResult.Diagnostics));
+            return 2;
+        }
+
+        var diff = diffResult.Value;
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            changeSetId = diff.ChangeSetId,
+            projectId = diff.ProjectId,
+            baseDigest = diff.BaseDigest,
+            targetDigest = diff.TargetDigest,
+            entries = diff.Entries.Select(e => new
+            {
+                relativePath = e.RelativePath,
+                action = e.Action.ToString(),
+                oldSha256 = e.OldSha256,
+                newSha256 = e.NewSha256,
+            }),
+        }));
+        return 0;
+    }
+
+    private static async Task<int> RunApplyAsync(string planRootArg, string changeSetId, string expectedBaseDigest, string idempotencyKey)
+    {
+        var planRoot = Path.GetFullPath(planRootArg);
+        var applyResult = await GenerationCommands.ApplyAsync(planRoot, changeSetId, expectedBaseDigest, idempotencyKey, CancellationToken.None);
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            status = applyResult.Status.ToString(),
+            changeSetId = applyResult.ChangeSetId,
+            exitCode = applyResult.ExitCode,
+            conflicts = applyResult.Conflicts,
+        }));
+        return applyResult.ExitCode;
+    }
+
+    private static async Task<int> RunMatrixCommandAsync(string repoRootArg)
+    {
+        var repoRoot = Path.GetFullPath(repoRootArg);
+        var projects = new[] { "crm", "inventory", "hrm" };
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"bf-matrix-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            var outputRoot = Path.Combine(tempRoot, "apps");
+            var planRoot = Path.Combine(tempRoot, "plans");
+            var stageDir = Path.Combine(tempRoot, "stage");
+            var pkgDir = Path.Combine(tempRoot, "pkg");
+            Directory.CreateDirectory(stageDir);
+
+            var matrix = await ReleaseAcceptance.RunMatrixAsync(
+                new string('0', 40),
+                projects,
+                ["contract"],
+                async (proj, profile, ct) =>
+                {
+                    var manifestPath = Path.Combine(repoRoot, "business", "projects", $"{proj}.json");
+                    var bytes = await File.ReadAllBytesAsync(manifestPath, ct);
+                    var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
+                    var verdicts = new Dictionary<string, GateState>(StringComparer.Ordinal);
+                    var planSha = sha;
+
+                    if (TryInspectManifest(bytes, proj, out _, out var entities, out var featureCount, out _))
+                    {
+                        verdicts["manifestValid"] = GateState.Passed;
+                        var opts = new GenerationOptions(proj, manifestPath, ["backend", "frontend"], outputRoot);
+                        var diffRes = await GenerationCommands.DiffAsync(
+                            opts,
+                            (_, _, _) => Task.FromResult(BuildStagedFiles(proj, sha, entities, featureCount)),
+                            planRoot,
+                            ct);
+                        if (diffRes.Status == ContractStatus.Success && diffRes.Value is { } diff)
+                        {
+                            planSha = diff.TargetDigest;
+                            var applyRes = await GenerationCommands.ApplyAsync(planRoot, diff.ChangeSetId, diff.BaseDigest, $"matrix-{proj}", ct);
+                            var replayRes = await GenerationCommands.ApplyAsync(planRoot, diff.ChangeSetId, diff.BaseDigest, $"matrix-{proj}", ct);
+                            var markerPath = Path.Combine(outputRoot, proj, "Generated", $"{ToPascal(proj)}Manifest.g.cs");
+                            var roundtripOk = applyRes.Status == ApplyStatus.Applied
+                                && replayRes.Status == ApplyStatus.AlreadyApplied
+                                && File.Exists(markerPath);
+                            verdicts["diffApply"] = roundtripOk ? GateState.Passed : GateState.Failed;
+                            if (roundtripOk)
+                            {
+                                var projStage = Path.Combine(stageDir, proj);
+                                Directory.CreateDirectory(projStage);
+                                File.Copy(markerPath, Path.Combine(projStage, $"{ToPascal(proj)}Manifest.g.cs"), overwrite: true);
+                            }
+                        }
+                        else
+                        {
+                            verdicts["diffApply"] = GateState.Failed;
+                        }
+                    }
+                    else
+                    {
+                        verdicts["manifestValid"] = GateState.Failed;
+                        verdicts["diffApply"] = GateState.NotRun;
+                    }
+
+                    return new AcceptanceRowResult(
+                        proj, profile, sha, planSha, sha, verdicts,
+                        [$"business/projects/{proj}.json", $"generated/{proj}/{ToPascal(proj)}Manifest.g.cs"]);
+                },
+                CancellationToken.None);
+
+            var pkgRes = await ReleaseAcceptance.PackageAsync(
+                matrix,
+                "1.0.0-matrix",
+                stageDir,
+                pkgDir,
+                (bundleDir, _) => Task.FromResult(projects.All(p =>
+                    File.Exists(Path.Combine(bundleDir, p, $"{ToPascal(p)}Manifest.g.cs")))),
+                CancellationToken.None);
+            if (pkgRes.Status != ContractStatus.Success || pkgRes.Value is null || !pkgRes.Value.CleanStartPassed)
+            {
+                matrix = matrix with { EligibleToRelease = false };
+            }
+
+            Console.WriteLine(JsonSerializer.Serialize(matrix));
+            return matrix.EligibleToRelease ? 0 : 2;
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    private static bool TryInspectManifest(
+        byte[] bytes,
+        string expectedProjectId,
+        out string sha256,
+        out List<string> entityNames,
+        out int featureCount,
+        out string error)
+    {
+        sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        entityNames = [];
+        featureCount = 0;
+        error = string.Empty;
+        try
+        {
+            using var doc = JsonDocument.Parse(bytes);
+            var root = doc.RootElement;
+            var project = root.TryGetProperty("project", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+            if (!string.Equals(project, expectedProjectId, StringComparison.Ordinal))
+            {
+                error = $"Manifest project '{project}' does not match expected '{expectedProjectId}'.";
+                return false;
+            }
+            if (!root.TryGetProperty("entities", out var entities) || entities.ValueKind != JsonValueKind.Array || entities.GetArrayLength() == 0)
+            {
+                error = "Manifest must declare a non-empty entities array.";
+                return false;
+            }
+            foreach (var entity in entities.EnumerateArray())
+            {
+                var name = entity.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    error = "Every entity must declare a non-empty name.";
+                    return false;
+                }
+                entityNames.Add(name);
+            }
+            if (root.TryGetProperty("features", out var features) && features.ValueKind == JsonValueKind.Array)
+                featureCount = features.GetArrayLength();
+            return true;
+        }
+        catch (JsonException ex)
+        {
+            error = $"Invalid manifest JSON: {ex.Message}";
+            return false;
+        }
+    }
+
+    private static IReadOnlyDictionary<string, (string Content, bool IsCustom)> BuildStagedFiles(
+        string projectId,
+        string manifestSha,
+        IReadOnlyList<string> entityNames,
+        int featureCount)
+    {
+        var pascal = ToPascal(projectId);
+        var files = new Dictionary<string, (string Content, bool IsCustom)>(StringComparer.Ordinal)
+        {
+            [$"Generated/{pascal}Manifest.g.cs"] = (
+                $"// <auto-generated sha256=\"{manifestSha}\" entities=\"{entityNames.Count}\" features=\"{featureCount}\" />\nnamespace {pascal}.Generated;\npublic static class {pascal}ManifestMetadata {{ public const string Sha256 = \"{manifestSha}\"; public const int EntityCount = {entityNames.Count}; public const int FeatureCount = {featureCount}; }}\n",
+                false),
+            [$"Custom/{pascal}Extensions.cs"] = (
+                $"namespace {pascal}.Custom;\npublic static class {pascal}Extensions {{ }}\n",
+                true),
+        };
+        foreach (var entity in entityNames.OrderBy(e => e, StringComparer.Ordinal))
+        {
+            files[$"Generated/{entity}.g.cs"] = (
+                $"// <auto-generated sha256=\"{manifestSha}\" />\nnamespace {pascal}.Generated;\npublic sealed record {entity}Model;\n",
+                false);
+        }
+        return files;
+    }
+
+    private static string ToPascal(string value)
+    {
+        var parts = value.Split(['-', '_', '.'], StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
     }
 
     private static async Task VerifyC02Async()

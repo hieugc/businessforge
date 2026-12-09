@@ -100,7 +100,8 @@ export function reconcileSelection(
 export function escapeMermaidLabel(text: string): string {
   return text
     .replace(/;/g, ' ')
-    .replace(/\r?\n/g, ' ')
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(/%%/g, ' ')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -197,7 +198,26 @@ export function renderSequence(featureId: string, graph: BusinessGraph): Sequenc
   }
 
   const nodeById = new Map(graph.nodes.map(n => [n.id, n]));
-  const related = graph.edges.filter(edge => edge.fromId === root.id || edge.toId === root.id);
+  const direct = graph.edges.filter(edge => edge.fromId === root.id || edge.toId === root.id);
+  const hop1Targets = new Set(direct.filter(edge => edge.fromId === root.id).map(edge => edge.toId));
+  const isSequenceHop = (edge: BusinessGraphEdge): boolean =>
+    !edge.cardinality && edge.kind !== 'relationship' && !edge.kind.startsWith('rel:');
+
+  const seenEdgeIds = new Set<string>();
+  const related: BusinessGraphEdge[] = [];
+  for (const edge of direct) {
+    if (!seenEdgeIds.has(edge.id)) {
+      seenEdgeIds.add(edge.id);
+      related.push(edge);
+    }
+  }
+  for (const edge of graph.edges) {
+    if (edge.fromId !== root.id && hop1Targets.has(edge.fromId) && isSequenceHop(edge) && !seenEdgeIds.has(edge.id)) {
+      seenEdgeIds.add(edge.id);
+      related.push(edge);
+    }
+  }
+
   const participantIds = new Map<string, string>();
   const ensureAlias = (nodeId: string): string => {
     const existing = participantIds.get(nodeId);

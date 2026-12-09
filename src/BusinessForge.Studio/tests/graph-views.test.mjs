@@ -87,4 +87,7 @@ test('V-04: Mermaid sequence escapes special characters as plain text and preser
   assert.match(seq.mermaidText, /participant P0 as AssignLead &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.equal(seq.mermaidText.includes('<script>'), false);
   assert.equal(escapeMermaidLabel('a<b>;"c"\nd'), "a&lt;b&gt; 'c' d");
+  assert.equal(escapeMermaidLabel('hello\rworld%%{init}%%'), 'hello world {init}');
+  assert.equal(escapeMermaidLabel('line1\r\nline2').includes('\r'), false);
+  assert.equal(escapeMermaidLabel('%%{init: {"theme": "dark"}}%%').includes('%%'), false);
 });

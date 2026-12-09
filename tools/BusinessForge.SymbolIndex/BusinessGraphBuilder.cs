@@ -185,6 +185,7 @@ public sealed class BusinessGraphBuilder : IBusinessCodeGraph, ICodeGraphProject
             }
         }
 
+        var ruleMeta = new List<(string NodeId, string? FeatureId, string? EntityId)>();
         if (payload.TryGetProperty("rules", out var rules) && rules.ValueKind == JsonValueKind.Array)
         {
             foreach (var rule in rules.EnumerateArray())
@@ -192,10 +193,13 @@ public sealed class BusinessGraphBuilder : IBusinessCodeGraph, ICodeGraphProject
                 var id = GetString(rule, "id");
                 if (string.IsNullOrWhiteSpace(id)) continue;
                 var ruleNodeId = NodeKey(ns, "rule", id);
+                var ruleEntityId = GetString(rule, "entityId");
+                var ruleFeatureId = GetString(rule, "featureId");
+                ruleMeta.Add((ruleNodeId, ruleFeatureId, ruleEntityId));
                 AddNode(nodes, new AnalysisGraphNode(ruleNodeId, AnalysisNodeKind.Rule, GetString(rule, "errorCode") ?? id, id, []));
-                if (GetString(rule, "entityId") is { } entityId)
+                if (!string.IsNullOrWhiteSpace(ruleEntityId))
                 {
-                    var eKey = NodeKey(ns, "entity", entityId);
+                    var eKey = NodeKey(ns, "entity", ruleEntityId);
                     AddEdge(edges, eKey, ruleNodeId, "validated-by", GraphEvidence.Declared, $"rule:{id}");
                 }
             }
@@ -203,6 +207,17 @@ public sealed class BusinessGraphBuilder : IBusinessCodeGraph, ICodeGraphProject
 
         if (payload.TryGetProperty("features", out var features) && features.ValueKind == JsonValueKind.Array)
         {
+            var featureNodeByRef = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var feature in features.EnumerateArray())
+            {
+                var id = GetString(feature, "id") ?? GetString(feature, "name");
+                if (string.IsNullOrWhiteSpace(id)) continue;
+                var fNodeId = NodeKey(ns, "feature", id);
+                featureNodeByRef.TryAdd(id, fNodeId);
+                if (GetString(feature, "name") is { } fName && !string.IsNullOrWhiteSpace(fName))
+                    featureNodeByRef.TryAdd(fName, fNodeId);
+            }
+
             foreach (var feature in features.EnumerateArray())
             {
                 var id = GetString(feature, "id") ?? GetString(feature, "name");
@@ -211,10 +226,11 @@ public sealed class BusinessGraphBuilder : IBusinessCodeGraph, ICodeGraphProject
                 var label = GetString(feature, "name") ?? id;
                 AddNode(nodes, new AnalysisGraphNode(fNodeId, AnalysisNodeKind.Feature, label, id, []));
 
-                if (GetString(feature, "entityId") is { } entityId && !string.IsNullOrWhiteSpace(entityId))
+                var featureEntityId = GetString(feature, "entityId");
+                if (!string.IsNullOrWhiteSpace(featureEntityId))
                 {
-                    var eNodeId = NodeKey(ns, "entity", entityId);
-                    AddNode(nodes, new AnalysisGraphNode(eNodeId, AnalysisNodeKind.Entity, entityId, entityId, []));
+                    var eNodeId = NodeKey(ns, "entity", featureEntityId);
+                    AddNode(nodes, new AnalysisGraphNode(eNodeId, AnalysisNodeKind.Entity, featureEntityId, featureEntityId, []));
                     AddEdge(edges, fNodeId, eNodeId, "persists", GraphEvidence.Declared, $"feature:{id}");
                 }
 
@@ -231,10 +247,27 @@ public sealed class BusinessGraphBuilder : IBusinessCodeGraph, ICodeGraphProject
                             AddEdge(edges, fNodeId, extId, text.StartsWith("background:", StringComparison.Ordinal) ? "background" : "external-api",
                                 GraphEvidence.Declared, $"feature:{id}");
                         }
+                        else if (text.StartsWith("call-feature:", StringComparison.Ordinal))
+                        {
+                            var target = text["call-feature:".Length..].Trim();
+                            if (!string.IsNullOrWhiteSpace(target))
+                            {
+                                var targetNodeId = featureNodeByRef.GetValueOrDefault(target) ?? NodeKey(ns, "feature", target);
+                                AddNode(nodes, new AnalysisGraphNode(targetNodeId, AnalysisNodeKind.Feature, target, target, []));
+                                AddEdge(edges, fNodeId, targetNodeId, "calls", GraphEvidence.Declared, $"feature:{id}");
+                            }
+                        }
                         else if (text == "validate")
                         {
-                            foreach (var ruleNode in nodes.Values.Where(n => n.Kind == AnalysisNodeKind.Rule && n.Id.StartsWith(ns + "::")).ToList())
-                                AddEdge(edges, fNodeId, ruleNode.Id, "validate", GraphEvidence.Declared, $"feature:{id}");
+                            foreach (var rule in ruleMeta)
+                            {
+                                var matchesFeature = string.Equals(rule.FeatureId, id, StringComparison.Ordinal);
+                                var matchesEntity = string.IsNullOrWhiteSpace(rule.FeatureId)
+                                    && !string.IsNullOrWhiteSpace(featureEntityId)
+                                    && string.Equals(rule.EntityId, featureEntityId, StringComparison.Ordinal);
+                                if (matchesFeature || matchesEntity)
+                                    AddEdge(edges, fNodeId, rule.NodeId, "validate", GraphEvidence.Declared, $"feature:{id}");
+                            }
                         }
                     }
                 }

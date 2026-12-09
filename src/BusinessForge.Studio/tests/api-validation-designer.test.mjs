@@ -79,6 +79,46 @@ test('ST-04 missing required parameter in sample payload reports corresponding r
   assert.equal(issues[0].errorCode, 'REQUIRED_PARAMETER');
 });
 
+test('ST-04 numeric minimum and maximum rules evaluate against sample payload fields and return ruleId + errorCode', () => {
+  const minIssues = validateSamplePayload(crmModel, 'CRM.LEADS.ASSIGN', {
+    leadId: '11111111-1111-1111-1111-111111111111',
+    ownerId: '22222222-2222-2222-2222-222222222222',
+    amount: -1,
+  });
+  assert.equal(minIssues.length, 1);
+  assert.equal(minIssues[0].parameterPath, 'sample.amount');
+  assert.equal(minIssues[0].ruleId, 'LEAD_AMOUNT_MIN');
+  assert.equal(minIssues[0].errorCode, 'AMOUNT_MIN');
+
+  const validIssues = validateSamplePayload(crmModel, 'CRM.LEADS.ASSIGN', {
+    leadId: '11111111-1111-1111-1111-111111111111',
+    ownerId: '22222222-2222-2222-2222-222222222222',
+    amount: 0,
+  });
+  assert.equal(validIssues.length, 0);
+
+  const maxModel = structuredClone(crmModel);
+  maxModel.rules.push({
+    id: 'LEAD_AMOUNT_MAX',
+    entityId: 'Lead',
+    featureId: 'CRM.LEADS.ASSIGN',
+    fieldId: 'lead-amount',
+    kind: 'maximum',
+    operand: 100,
+    errorCode: 'AMOUNT_MAX',
+    message: 'Amount must not exceed 100',
+  });
+  const maxIssues = validateSamplePayload(maxModel, 'CRM.LEADS.ASSIGN', {
+    leadId: '11111111-1111-1111-1111-111111111111',
+    ownerId: '22222222-2222-2222-2222-222222222222',
+    amount: 150,
+  });
+  assert.equal(maxIssues.length, 1);
+  assert.equal(maxIssues[0].parameterPath, 'sample.amount');
+  assert.equal(maxIssues[0].ruleId, 'LEAD_AMOUNT_MAX');
+  assert.equal(maxIssues[0].errorCode, 'AMOUNT_MAX');
+});
+
 test('ST-04 validation endpoint returning 404 or network failure returns unavailable and never accepted', async () => {
   const offlineDesigner = createApiValidationDesigner({
     fetcher: async () => new Response('', {status: 404}),
@@ -94,4 +134,35 @@ test('ST-04 validation endpoint returning 404 or network failure returns unavail
     new AbortController().signal,
   );
   assert.equal(res404.status, 'unavailable');
+
+  const nonJsonDesigner = createApiValidationDesigner({
+    fetcher: async () => new Response('not-json', {status: 200}),
+  });
+  const resNonJson = await nonJsonDesigner.validateDraft(
+    {token: 'tok', workspaceId: 'ws', userId: 'u1', email: 'e@x', role: 'Editor'},
+    {
+      projectId: 'crm',
+      baseRevisionId: null,
+      canonicalSnapshot: JSON.stringify(crmModel),
+      digest: 'c'.repeat(64),
+    },
+    new AbortController().signal,
+  );
+  assert.equal(resNonJson.status, 'unavailable');
+  assert.equal(resNonJson.diagnostics[0].code, 'INVALID_VALIDATION_RESPONSE');
+});
+
+test('ST-04 missing required amount parameter does not misreport minimum rule LEAD_AMOUNT_MIN', () => {
+  const modelWithAmountInput = structuredClone(crmModel);
+  const assignFeature = modelWithAmountInput.features.find((f) => f.id === 'CRM.LEADS.ASSIGN');
+  assignFeature.input.push({id: 'lead-amount', name: 'amount', typeRef: 'decimal', required: true});
+
+  const issues = validateSamplePayload(modelWithAmountInput, 'CRM.LEADS.ASSIGN', {
+    leadId: '11111111-1111-1111-1111-111111111111',
+    ownerId: '22222222-2222-2222-2222-222222222222',
+  });
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].parameterPath, 'sample.amount');
+  assert.equal(issues[0].errorCode, 'REQUIRED_PARAMETER');
+  assert.equal(issues[0].ruleId, undefined);
 });

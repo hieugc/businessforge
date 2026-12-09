@@ -1,4 +1,4 @@
-import {useMemo, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ContractDiagnostic} from '../../shared/contracts/generated-frontend';
 import type {RevisionValidationResult} from '../../shared/contracts/studio-authoring';
 import {commitProjectRevision, type ProjectManifest, type Session} from '../../shared/session-api';
@@ -7,7 +7,9 @@ import type {ManifestDraft} from '../entity-designer/model-draft';
 import {
   buildOperationPreview,
   createApiValidationDesigner,
+  findDuplicateRoutes,
   validateSamplePayload,
+  type FeatureSpecLike,
 } from './api-validation-designer';
 
 export interface ApiValidationDesignerProps {
@@ -61,6 +63,31 @@ export function ApiValidationDesigner({
 
   const designer = useMemo(() => createApiValidationDesigner({saveRevision: commitProjectRevision}), []);
 
+  const allDiagnostics = useMemo(() => {
+    const combined: ContractDiagnostic[] = [
+      ...(previewResult && !previewResult.ok ? previewResult.diagnostics : []),
+      ...(draftModel && Array.isArray(draftModel.features)
+        ? findDuplicateRoutes(draftModel.features as FeatureSpecLike[])
+        : []),
+      ...(validationResult?.diagnostics ?? []),
+    ];
+    const seen = new Set<string>();
+    return combined.filter((diag) => {
+      const key = `${diag.code}:${diag.path}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [previewResult, draftModel, validationResult]);
+
+  const duplicateRouteDiag = allDiagnostics.find((d) => d.code === 'DUPLICATE_HTTP_ROUTE');
+
+  useEffect(() => {
+    if (duplicateRouteDiag) {
+      routeInputRef.current?.focus();
+    }
+  }, [duplicateRouteDiag]);
+
   async function handleValidateAndSave(commitAfter: boolean) {
     if (!draftModel) return;
     setBusy(true);
@@ -78,10 +105,13 @@ export function ApiValidationDesigner({
         controller.signal,
       );
       setValidationResult(result);
-      if (result.diagnostics.some((d) => d.code === 'DUPLICATE_HTTP_ROUTE')) {
+      if (
+        result.diagnostics.some((d) => d.code === 'DUPLICATE_HTTP_ROUTE') ||
+        allDiagnostics.some((d) => d.code === 'DUPLICATE_HTTP_ROUTE')
+      ) {
         routeInputRef.current?.focus();
       }
-      if (commitAfter && result.status === 'accepted' && onCommit && canEdit) {
+      if (commitAfter && result.status === 'accepted' && allDiagnostics.length === 0 && onCommit && canEdit) {
         await onCommit();
       }
     } finally {
@@ -89,10 +119,6 @@ export function ApiValidationDesigner({
     }
   }
 
-  const allDiagnostics: ContractDiagnostic[] = [
-    ...(previewResult && !previewResult.ok ? previewResult.diagnostics : []),
-    ...(validationResult?.diagnostics ?? []),
-  ];
   const previewValue = previewResult?.ok ? previewResult.value : null;
 
   return (
@@ -110,13 +136,15 @@ export function ApiValidationDesigner({
             <button
               type="button"
               onClick={() => void handleValidateAndSave(true)}
-              disabled={busy || !draftModel || validationResult?.status === 'rejected'}
+              disabled={busy || !draftModel || allDiagnostics.length > 0 || validationResult?.status === 'rejected'}
             >
               Validate & save
             </button>
           )}
         </div>
       </div>
+
+      {duplicateRouteDiag && <StatusMessage kind="error" message={duplicateRouteDiag.message} />}
 
       {!draftModel || features.length === 0 ? (
         <p className="muted">No features declared in this Business Definition yet.</p>
@@ -173,11 +201,30 @@ export function ApiValidationDesigner({
                   ? previewValue?.parameters ?? []
                   : previewTab === 'response'
                     ? previewValue?.responses ?? []
-                    : {diagnostics: allDiagnostics, sampleIssues},
+                    : {
+                        diagnostics: allDiagnostics,
+                        validationRuleIds: previewValue?.validationRuleIds ?? [],
+                        sampleIssues,
+                      },
                 null,
                 2,
               )}
             </pre>
+            {previewTab === 'errors' && (sampleIssues.length > 0 || (previewValue?.validationRuleIds.length ?? 0) > 0) && (
+              <ul className="field-list" aria-label="Validation rule issues">
+                {sampleIssues.map((issue, idx) => (
+                  <li key={`${issue.parameterPath}-${issue.errorCode}-${idx}`} className="relationship-row">
+                    <strong>
+                      {issue.ruleId ? `${issue.ruleId} · ` : ''}
+                      {issue.errorCode}
+                    </strong>
+                    <span>
+                      {issue.parameterPath}: {issue.message}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {validationResult && (
               <StatusMessage
                 kind={validationResult.status === 'accepted' ? 'success' : 'error'}

@@ -118,6 +118,7 @@
     "business-definition": [
       "entity-designer",
       "generation",
+      "graph",
       "review",
       "testing"
     ]
