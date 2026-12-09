@@ -20,7 +20,11 @@ public sealed class GenerationJobPersistenceTests : IAsyncLifetime
         Directory.CreateDirectory(_artifactRoot);
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
+        var available = db.Database.GetMigrations().ToArray();
+        Assert.NotEmpty(available);
+        Assert.Equal(available, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
         await db.Database.MigrateAsync();
+        Assert.Equal(available, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
     }
 
     public async Task DisposeAsync()
@@ -48,6 +52,30 @@ public sealed class GenerationJobPersistenceTests : IAsyncLifetime
         await using var changedVersionDb = CreateDbContext();
         await Assert.ThrowsAsync<IdempotencyConflictException>(() =>
             CreateRegistry(changedVersionDb).CreateAsync(workspaceId, "request-1", "crm", "2.0", Digest("{}"), "{}"));
+    }
+
+    [Fact]
+    public async Task Same_idempotency_key_is_independent_in_each_workspace()
+    {
+        var firstWorkspace = Guid.NewGuid();
+        var secondWorkspace = Guid.NewGuid();
+        const string key = "shared-key";
+
+        var jobs = await Task.WhenAll(new[] { firstWorkspace, secondWorkspace }.Select(async workspace =>
+        {
+            await using var db = CreateDbContext();
+            return await CreateRegistry(db).CreateAsync(workspace, key, "crm", "1.0", Digest("{}"), "{}");
+        }));
+
+        Assert.All(jobs, job => Assert.True(job.Created));
+        Assert.NotEqual(jobs[0].Job.Id, jobs[1].Job.Id);
+
+        await using var readDb = CreateDbContext();
+        var persisted = await readDb.GenerationJobs.Where(job => job.IdempotencyKey == key)
+            .Select(job => job.WorkspaceId).ToArrayAsync();
+        Assert.Equal(new[] { firstWorkspace, secondWorkspace }.Order(), persisted.Order());
+        Assert.Null(await CreateRegistry(readDb).GetAsync(firstWorkspace, jobs[1].Job.Id));
+        Assert.Null(await CreateRegistry(readDb).GetAsync(secondWorkspace, jobs[0].Job.Id));
     }
 
     [Fact]
@@ -92,8 +120,12 @@ public sealed class GenerationJobPersistenceTests : IAsyncLifetime
         await using var seed = CreateDbContext();
         var registry = CreateRegistry(seed);
         var workspaceId = Guid.NewGuid();
+        var seeded = new List<Guid>();
         for (var i = 0; i < 8; i++)
-            await registry.CreateAsync(workspaceId, $"request-{i}", "crm", "1.0", Digest("{}"), "{}");
+        {
+            var job = await registry.CreateAsync(workspaceId, $"request-{i}", "crm", "1.0", Digest("{}"), "{}");
+            seeded.Add(job.Job.Id);
+        }
 
         var claims = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
         {
@@ -102,7 +134,9 @@ public sealed class GenerationJobPersistenceTests : IAsyncLifetime
         }));
 
         Assert.Equal(8, claims.Count(job => job is not null));
-        Assert.Equal(8, claims.Select(job => job!.Id).Distinct().Count());
+        Assert.Equal(seeded.Order(), claims.Select(job => job!.Id).Order());
+        await using var verify = CreateDbContext();
+        Assert.Null(await CreateRegistry(verify).ClaimNextAsync("worker"));
     }
 
     [Fact]

@@ -129,6 +129,43 @@ public sealed class GeneratedEfConstraintsTests(
     }
 
     [Fact]
+    public async Task Crm_rolls_back_prior_writes_when_a_later_save_breaks_the_foreign_key()
+    {
+        var leadId = Guid.NewGuid();
+        var contactId = Guid.NewGuid();
+
+        await using (var db = fixture.CreateCrm())
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            db.Add(new CrmLead
+            {
+                Id = leadId,
+                Name = "Must be rolled back",
+                Status = CrmLeadStatus.New,
+                Source = CrmLeadSource.Website,
+                Amount = 100m
+            });
+            await db.SaveChangesAsync();
+            Assert.True(await db.Set<CrmLead>().AnyAsync(lead => lead.Id == leadId));
+
+            db.Add(new CrmContact
+            {
+                Id = contactId,
+                Email = "rollback@example.test",
+                LeadId = Guid.NewGuid()
+            });
+            var failure = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            var postgres = Assert.IsType<PostgresException>(failure.InnerException);
+            Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, postgres.SqlState);
+            await transaction.RollbackAsync();
+        }
+
+        await using var verify = fixture.CreateCrm();
+        Assert.False(await verify.Set<CrmLead>().AnyAsync(lead => lead.Id == leadId));
+        Assert.False(await verify.Set<CrmContact>().AnyAsync(contact => contact.Id == contactId));
+    }
+
+    [Fact]
     public async Task Unique_email_and_sku_indexes_reject_duplicates()
     {
         await using (var crm = fixture.CreateCrm())
