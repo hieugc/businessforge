@@ -19,3 +19,16 @@ Local layout follow-up (base `e347223`, uncommitted): Sign In moved under `featu
 | MCP | [Engine stdio](../../../src/BusinessForge.Engine/Mcp/FactoryMcpServer.cs) lists four declared names but `tools/call` currently returns a registration-style placeholder for allowlisted names. Class methods and [typed adapter](../../../tools/BusinessForge.Mcp/FactoryTools.cs) are not proof of end-to-end host wiring. [FactoryApp](../../../tools/BusinessForge.Mcp/app/FactoryApp.tsx) has a host-style React sketch; [factory.html](../../../tools/BusinessForge.Mcp/app/factory.html) is not evidence of a served UI resource. | Partial transport / prototype app |
 
 [Architecture scaffold rules](../../../architecture/rules/scaffold.json) verify directories, not execution; `.gitkeep` under workflow or code explorer is not a screen. [Task registry](../../../tasks/tasks.json) is a historical status record, not release evidence. The exact proposed/available navigation map is in [04](04-studio-information-architecture.md).
+
+
+## Implementation follow-up — BusinessForge Studio visual system
+
+The Studio presentation increment is now committed on main after the audit baseline:
+
+- Added original SVG brand mark, wordmark, app icon/favicon, a typed SVG icon sprite and three empty-state illustrations.
+- Added shared BrandLogo, Icon, Button, Badge, EmptyState, PageHeader, AppShell and ThemePicker presentation components. Existing Panel, StatusMessage and Tabs remain in use.
+- Reworked Sign In, Overview, Projects and navigation composition. Existing Workbench, Entity Designer, Graph/ERD, Generation Explorer, Template Catalog and Factory Inventory remain feature-owned.
+- Added light/dark/system theme tokens and local theme preference. No session or credential data is persisted.
+- Existing typed API clients, auth/session lifetime, workspace scoping, project create flow, revision/generation gateways and role checks remain the business/API owners.
+
+The shell and shared components use semantic tokens. Some legacy feature CSS still contains direct values and requires a separate token migration. The generated Template Catalog file remains generator-owned and was not retained as a hand-edited source.
