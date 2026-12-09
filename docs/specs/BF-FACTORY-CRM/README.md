@@ -1,6 +1,6 @@
 # BF-FACTORY-CRM · CRM factory acceptance
 
-**DRAFT.** First factory acceptance slice; its evidence format is reused by HRM and Inventory.
+**DRAFT.** This database-backed workspace project exercises Lead, Contact and the declared Lead features through the [manifest-driven factory contract](../factory-acceptance.md#manifest-driven-acceptance).
 
 Read the [shared evidence protocol](../factory-acceptance.md), then these seven filled templates:
 

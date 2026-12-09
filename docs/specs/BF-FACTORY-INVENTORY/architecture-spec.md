@@ -2,7 +2,7 @@
 
 ## Placement and verification
 
-Keep fixture work under `tests/BusinessForge.Engine.Tests`, `tests/BusinessForge.ControlApi.Tests` or `tests/E2E` according to ownership. Source contracts are the existing Business Definition, Studio adapters, Control API and starter reports. After CRM; shares only the evidence protocol with HRM, not fixtures or business rules.
+Keep fixture work under `tests/BusinessForge.Engine.Tests`, `tests/BusinessForge.ControlApi.Tests` or `tests/E2E` according to ownership. Source contracts are the existing Business Definition, Studio adapters, Control API and starter reports. The workspace database supplies the pinned revision and selected seed records to the [shared generation path](../factory-acceptance.md#manifest-driven-acceptance).
 
 ## Actual project graph
 
@@ -28,7 +28,7 @@ flowchart LR
 
 ## Ownership
 
-[inventory.json](../../../business/projects/inventory.json) stays versioned and immutable during acceptance. Compiler owns generated files; permitted `Custom/` files are carried byte-for-byte. Report/state outputs are test artifacts and must not include tokens, private user data or env files.
+The job owns an immutable snapshot of the database revision and selected seed records. Compiler owns generated files; permitted `Custom/` files are carried byte-for-byte. Report/state outputs are test artifacts and must not include tokens, private user data or env files.
 
 ## Impact graph
 

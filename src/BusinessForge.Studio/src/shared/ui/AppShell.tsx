@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import type { Session } from '../api/session-api';
+export interface AppShellSession {
+  userId: string;
+  workspaceId: string;
+  role: string;
+}
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -48,7 +52,7 @@ const pageTitles: Record<StudioSection, string> = {
 };
 
 export interface AppShellProps {
-  session: Session;
+  session: AppShellSession;
   section: StudioSection;
   onNavigate: (section: StudioSection) => void;
   onSignOut: () => void;

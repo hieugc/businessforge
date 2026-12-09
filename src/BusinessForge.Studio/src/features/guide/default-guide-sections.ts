@@ -37,8 +37,8 @@ export const DEFAULT_GUIDE_SECTIONS: GuideSection[] = [
       { id: 'n-repo', label: 'Git Binding', color: '#fbbf24', position: [2, 0.5, 0], description: 'Liên kết nhánh & repo nguồn' },
     ],
     steps: [
-      { id: 's-1', title: 'Chọn hoặc tạo Project', detail: 'Nhập slug, tên dự án và mô tả để khởi tạo project mới.', focusNodeId: 'n-proj' },
-      { id: 's-2', title: 'Mở Project Workbench', detail: 'Click vào project để vào màn hình thiết kế nghiệp vụ.', focusNodeId: 'n-ws' },
+      { id: 's-1', title: 'Chọn hoặc tạo Project', detail: 'Nhập slug, tên dự án và mô tả để khởi tạo project mới.', focusNodeId: 'n-proj', targetSelector: '[data-guide-id="create-project"]' },
+      { id: 's-2', title: 'Mở Project Workbench', detail: 'Click vào project để vào màn hình thiết kế nghiệp vụ.', focusNodeId: 'n-ws', targetSelector: '[data-guide-id="refresh-projects"]' },
     ],
   },
   {
@@ -55,8 +55,8 @@ export const DEFAULT_GUIDE_SECTIONS: GuideSection[] = [
       { id: 'n-rev', label: 'Revision', color: '#34d399', position: [2.2, 0, 0], description: 'Phiên bản bất biến đã kiểm tra' },
     ],
     steps: [
-      { id: 's-1', title: 'Chỉnh sửa Manifest', detail: 'Cập nhật thông tin nghiệp vụ, giữ nguyên stable ID.', focusNodeId: 'n-manifest' },
-      { id: 's-2', title: 'Validate Draft', detail: 'Kiểm tra hợp lệ trước khi lưu revision.', focusNodeId: 'n-ir' },
+      { id: 's-1', title: 'Chỉnh sửa Manifest', detail: 'Cập nhật thông tin nghiệp vụ, giữ nguyên stable ID.', focusNodeId: 'n-manifest', targetSelector: '[data-guide-id="workbench-tabs"]' },
+      { id: 's-2', title: 'Validate Draft', detail: 'Kiểm tra hợp lệ trước khi lưu revision.', focusNodeId: 'n-ir', targetSelector: '[data-guide-id="save-revision"]' },
     ],
   },
   {

@@ -121,7 +121,7 @@ public static class AuthEndpoints
             // --- Validation ---
             if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
             {
-                return Results.Unauthorized();
+                return Results.BadRequest();
             }
 
             // Find user by username (case-insensitive as per IdentityService)

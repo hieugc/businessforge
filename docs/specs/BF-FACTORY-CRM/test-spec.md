@@ -2,7 +2,7 @@
 
 ## Source of expected behavior
 
-Authoritative input [crm.json](../../../business/projects/crm.json), raw SHA-256 `60c79e90764ba3b8f48e470240de669694f49516cf6e23edc53467e0d86f0759`; expected outcomes are the contract's AC IDs and immutable reviewed revision, not generated code. Use [shared factory acceptance](../factory-acceptance.md) to attach evidence.
+Set up the domain cases in a disposable workspace database. Record the selected revision, canonical digest, expected sample rows and seed digest before enqueue. Exercise discovery with an empty database, an unregistered project available only on disk, and a database-only project with a conflicting file. Check the pinned snapshot again on retry. [Shared acceptance cases](../factory-acceptance.md#manifest-driven-acceptance)
 
 ## Test matrix
 

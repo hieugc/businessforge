@@ -17,6 +17,7 @@ export interface GuideStep {
   title: string;
   detail: string;
   focusNodeId?: string;
+  targetSelector?: string;
 }
 
 export interface GuideSection {

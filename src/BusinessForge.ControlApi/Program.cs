@@ -233,6 +233,9 @@ if (bootstrapAdmin is not null)
         .MigrateAsync(bootstrapAdmin.WorkspaceId);
 }
 
+app.UseAuthProblemResponses();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControlApiRoutes();
 app.UseDevelopmentApiDocs();
 app.Run();

@@ -14,7 +14,7 @@ Studio owns in-memory platform session and pinned draft; explorer owns selected 
 
 ## 4. User actions and function call graph
 
-Open sample project → save → Generate once → follow job → download original ZIP → inspect clean-room result. In standalone: Extract/run the pinned starter, verify Product/StockItem metadata and show truthful supported-capability state. Database checks use the exact declared SKU, precision and relationship constraints. Reuse existing loading and errors; don't replace browser behavior with a raw API-only pass.
+Select a project returned by the workspace catalog API → save → Generate once → follow job → download original ZIP → inspect clean-room result. In standalone: Extract/run the pinned starter, verify Product/StockItem metadata and show truthful supported-capability state. Database checks use the exact declared SKU, precision and relationship constraints. Reuse existing loading and errors; don't replace browser behavior with a raw API-only pass.
 
 ## 5. API contract
 

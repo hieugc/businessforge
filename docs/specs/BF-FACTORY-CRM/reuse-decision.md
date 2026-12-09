@@ -6,7 +6,7 @@ Decision: EXTEND
 
 | Source | What to reuse |
 | --- | --- |
-| [crm.json](../../../business/projects/crm.json) | Scope and fixture schema |
+| [crm.json](../../../business/projects/crm.json) | Optional input for explicitly populating a disposable test database |
 | [Backend generation](../../../docs/contracts/backend-generation.md) | Existing worker, template and adapter safeguards |
 | [Starter worker browser fixture](../../../tests/E2E/starter-worker-browser-smoke.cjs) | Existing CRM Studio→ZIP cap, extend only after reviewed parameterization |
 | [Engine starter tests](../../../tests/BusinessForge.Engine.Tests/IntegrationAndE2ETests.cs) | Existing deterministic inventory check; Release verified in that fixture only for CRM |
@@ -14,7 +14,7 @@ Decision: EXTEND
 
 ## Decision rationale
 
-Reuse the stock manifest → ModelGen/Engine → worker and existing typed endpoints. Extend the fixture/reporting, not the compiler's business definitions. No dependency addition. `LEAD_AMOUNT_MIN` declares `-1` rejected, `0` accepted. Keep this independent rule test separate from assumptions about List/Create; require executed passing generated tests.
+Reuse the existing typed endpoints and worker → Engine/ModelGen path with the pinned database snapshot. Extend the fixture/reporting, not the compiler's business definitions. No dependency addition. `LEAD_AMOUNT_MIN` declares `-1` rejected, `0` accepted. Keep this independent rule test separate from assumptions about List/Create; require executed passing generated tests.
 
 ## If creating a reusable tool/template
 

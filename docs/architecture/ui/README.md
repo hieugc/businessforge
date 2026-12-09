@@ -4,6 +4,7 @@
 
 | Start here | Purpose |
 | --- | --- |
+| [Studio showcase screen catalog](../../specs/BF-STUDIO-UI-01/README.md) | Three reference boards, screen behavior, design tokens and acceptance scenarios |
 | [01 Current-state audit](01-current-state-audit.md) | What is wired, partial, prototype or not available |
 | [02 UI architecture](02-ui-architecture.md) | Project boundaries, call paths, and [Studio maintainability patterns](02-ui-architecture.md#d-maintainability-patterns-for-studio-proposed-extension) |
 | [03 Design system](03-design-system.md) | Canonical token values and per-surface ownership |

@@ -5,8 +5,7 @@
 - Title: HRM factory clean-room acceptance
 - Kind: fullstack acceptance; draft spec ID, not a task-registry row.
 - Owner: propose a named fixture/test owner after review; no reservation in this draft.
-- Implementation baseline: `e3472238b411a993dc3f47c7dfef407c3a98e094`; raw manifest SHA-256: `398fcba3188c7659f113fe4c17fcae186654af1a7175fd8cd1a96d8`. Recompute canonical revision digest at enqueue; do not use the raw file digest for a canonical payload.
-- Source: [hrm.json](../../../business/projects/hrm.json) and [shared factory acceptance](../factory-acceptance.md). Order: After the CRM common path; independent business fixtures may be prepared in parallel with Inventory.
+- Source for this run is the selected workspace database project, its saved revision and any selected sample rows. Record their identifiers and digests at enqueue. The [example definition](../../../business/projects/hrm.json) and [example seed](../../../business/fixtures/hrm.json) serve only as optional inputs for disposable database setup. [Database acceptance cases](../factory-acceptance.md#manifest-driven-acceptance)
 
 Status: DRAFT
 
@@ -54,8 +53,8 @@ No leave approval, holiday calculation, date-order rule, payroll or workflow end
 
 ## 9. Approved assumptions and open questions
 
-No implementation authorization. After CRM, choose an isolated structural test artifact supported by the existing verification path. Do not add business rules to the HRM manifest just to make the worker green. Missing runtime capability or workspace environment is a blocker, not a reason to alter the expected result.
+No implementation authorization. For this fixture, choose an isolated structural test artifact supported by the existing verification path. Do not add business rules to the HRM manifest just to make the worker green. Missing runtime capability or workspace environment is a blocker, not a reason to alter the expected result.
 
 ## 10. Traceability
 
-[hrm.json](../../../business/projects/hrm.json) → UC01–03 → [interface](interface-contract.md) → [backend](backend-spec.md)/[browser](frontend-spec.md) → [test IDs and evidence](test-spec.md).
+Pinned database revision and seed digest → UC01–03 → [interface](interface-contract.md) → [backend](backend-spec.md)/[browser](frontend-spec.md) → [test IDs and evidence](test-spec.md).

@@ -14,7 +14,7 @@ Studio owns in-memory platform session and pinned draft; explorer owns selected 
 
 ## 4. User actions and function call graph
 
-Open sample project → save → Generate once → follow job → download original ZIP → inspect clean-room result. In standalone: A same-workspace authorized fixture opens the eligible Lead list in the extracted app. The expected rows come from pinned seed data and the declared grants, not from whichever rows the app happened to return. Reuse existing loading and errors; don't replace browser behavior with a raw API-only pass.
+Select a project returned by the workspace catalog API → save → Generate once → follow job → download original ZIP → inspect clean-room result. In standalone: A same-workspace authorized fixture opens the eligible Lead list in the extracted app. The expected rows come from pinned seed data and the declared grants, not from whichever rows the app happened to return. Reuse existing loading and errors; don't replace browser behavior with a raw API-only pass.
 
 ## 5. API contract
 

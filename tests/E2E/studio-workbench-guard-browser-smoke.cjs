@@ -82,7 +82,7 @@ const fixture = require('../../business/projects/crm.json');
     await textarea.fill('second unsaved draft');
     await back.click();
     await confirm.getByRole('button', { name: 'Bỏ bản nháp' }).click();
-    await editor.getByRole('heading', { name: 'Projects', exact: true }).waitFor();
+    await editor.getByRole('heading', { name: 'Dự án', exact: true }).waitFor();
     assert.equal(unexpectedWrites, 0);
 
     const viewer = await enter('Viewer');

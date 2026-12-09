@@ -74,3 +74,23 @@ test('manifest and revision APIs reject unsafe project identifiers before fetch'
   await assert.rejects(()=>enqueueGeneration('token','../crm','1.0','a'.repeat(64),'job-key',undefined,fetcher), /Invalid project identifier/);
   assert.equal(called,false);
 });
+
+test('login distinguishes an upstream outage from invalid credentials and ignores body status', async () => {
+  await assert.rejects(() => login('fixture', 'fixture', undefined, async () =>
+    new Response(JSON.stringify({status:401, code:'SERVICE_UNAVAILABLE',traceId:'request-01'}),
+      {status:503,headers:{'Content-Type':'application/problem+json'}})),
+  error => error instanceof ApiError && error.status === 503 && error.code === 'SERVICE_UNAVAILABLE' &&
+    error.stage === 'login' && error.traceId === 'request-01');
+});
+
+test('a rejected session is not reported as an invalid password', async () => {
+  await assert.rejects(() => login('fixture','fixture',undefined, async (url) =>
+    url.endsWith('/login') ? Response.json({token:'fixture'}) : new Response(null,{status:401})),
+  error => error instanceof ApiError && error.code === 'UNAUTHENTICATED' && error.stage === 'session');
+});
+
+test('successful HTML is not interpreted as an authenticated response', async () => {
+  await assert.rejects(() => login('fixture','fixture',undefined, async () =>
+    new Response('<html>wrong origin</html>',{headers:{'content-type':'text/html'}})),
+  error => error instanceof ApiError && error.code === 'INVALID_API_RESPONSE');
+});

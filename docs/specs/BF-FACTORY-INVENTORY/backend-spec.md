@@ -2,7 +2,7 @@
 
 ## 1. Runtime and architecture context
 
-[inventory.json](../../../business/projects/inventory.json); pinned default `modular-monolith-clean-ddd-vslice@1.0.0`, Release, PostgreSQL and generated ASP.NET Core + React/Vite. Reuse the existing starter executor, endpoints and per-workspace authorization. See [shared factory acceptance](../factory-acceptance.md).
+Read the workspace-scoped database revision and selected seed snapshot. Use the pinned default `modular-monolith-clean-ddd-vslice@1.0.0`, Release, PostgreSQL and generated ASP.NET Core + React/Vite. Reuse the existing starter executor, endpoints and per-workspace authorization. See [shared factory acceptance](../factory-acceptance.md).
 
 ## 2. API contract
 

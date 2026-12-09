@@ -5,8 +5,7 @@
 - Title: Inventory factory clean-room acceptance
 - Kind: fullstack acceptance; draft spec ID, not a task-registry row.
 - Owner: propose a named fixture/test owner after review; no reservation in this draft.
-- Implementation baseline: `e3472238b411a993dc3f47c7dfef407c3a98e094`; raw manifest SHA-256: `0d528efaf9addc6492e8fd75415f375e27682bb50d16ca23299cbc57c5a12ee6`. Recompute canonical revision digest at enqueue; do not use the raw file digest for a canonical payload.
-- Source: [inventory.json](../../../business/projects/inventory.json) and [shared factory acceptance](../factory-acceptance.md). Order: After CRM; shares only the evidence protocol with HRM, not fixtures or business rules.
+- Source for this run is the selected workspace database project, its saved revision and any selected sample rows. Record their identifiers and digests at enqueue. The [example definition](../../../business/projects/inventory.json) and [example seed](../../../business/fixtures/inventory.json) serve only as optional inputs for disposable database setup. [Database acceptance cases](../factory-acceptance.md#manifest-driven-acceptance)
 
 Status: DRAFT
 
@@ -54,8 +53,8 @@ No non-negative stock, reorder logic, case-insensitive SKU, price limits or work
 
 ## 9. Approved assumptions and open questions
 
-No implementation authorization. After CRM, define an independent synthetic fixture for FK, unique SKU and decimal round trip; it must not widen app API or define unspecified price/quantity semantics. Missing runtime capability or workspace environment is a blocker, not a reason to alter the expected result.
+No implementation authorization. For this fixture, define an independent synthetic fixture for FK, unique SKU and decimal round trip; it must not widen app API or define unspecified price/quantity semantics. Missing runtime capability or workspace environment is a blocker, not a reason to alter the expected result.
 
 ## 10. Traceability
 
-[inventory.json](../../../business/projects/inventory.json) → UC01–03 → [interface](interface-contract.md) → [backend](backend-spec.md)/[browser](frontend-spec.md) → [test IDs and evidence](test-spec.md).
+Pinned database revision and seed digest → UC01–03 → [interface](interface-contract.md) → [backend](backend-spec.md)/[browser](frontend-spec.md) → [test IDs and evidence](test-spec.md).

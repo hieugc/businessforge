@@ -1,6 +1,6 @@
 # BF-FACTORY-INVENTORY · Inventory factory acceptance
 
-**DRAFT.** After CRM; shares only the evidence protocol with HRM, not fixtures or business rules.
+**DRAFT.** This database-backed workspace project exercises Product, StockItem and their storage constraints through the [manifest-driven factory contract](../factory-acceptance.md#manifest-driven-acceptance).
 
 Read the [shared evidence protocol](../factory-acceptance.md), then these seven filled templates:
 

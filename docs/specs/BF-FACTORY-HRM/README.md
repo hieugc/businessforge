@@ -1,6 +1,6 @@
 # BF-FACTORY-HRM · HRM factory acceptance
 
-**DRAFT.** After the CRM common path; independent business fixtures may be prepared in parallel with Inventory.
+**DRAFT.** This database-backed workspace project exercises Employee, LeaveRequest and their relationship through the [manifest-driven factory contract](../factory-acceptance.md#manifest-driven-acceptance).
 
 Read the [shared evidence protocol](../factory-acceptance.md), then these seven filled templates:
 

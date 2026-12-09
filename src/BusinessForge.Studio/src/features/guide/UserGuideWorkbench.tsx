@@ -7,7 +7,7 @@ import {
   reorderGuideSections,
   upsertGuideSection,
 } from './guide-schema';
-import type { GuideSection } from './guide-schema';
+import type { GuideSection, GuideStep } from './guide-schema';
 import { GuideScene3D } from './GuideScene3D';
 import { GuideEditorPanel } from './GuideEditorPanel';
 
@@ -24,9 +24,19 @@ function loadInitialSections(): GuideSection[] {
   }
 }
 
-export function UserGuideWorkbench({ onBack }: { onBack?: () => void }) {
+export function UserGuideWorkbench({
+  onBack,
+  initialSectionId,
+  onStepChange,
+}: {
+  onBack?: () => void;
+  initialSectionId?: string;
+  onStepChange?: (step: GuideStep | undefined) => void;
+}) {
   const [sections, setSections] = useState<GuideSection[]>(loadInitialSections);
-  const [selectedId, setSelectedId] = useState<string>(() => sections[0]?.id ?? '');
+  const [selectedId, setSelectedId] = useState<string>(
+    () => initialSectionId || sections[0]?.id || ''
+  );
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [editMode, setEditMode] = useState(false);
   const [importText, setImportText] = useState('');
@@ -42,6 +52,10 @@ export function UserGuideWorkbench({ onBack }: { onBack?: () => void }) {
 
   const activeSection = sections.find((s) => s.id === selectedId) ?? sections[0];
   const activeStep = activeSection?.steps[activeStepIdx] ?? activeSection?.steps[0];
+
+  useEffect(() => {
+    onStepChange?.(activeStep);
+  }, [activeStep, onStepChange]);
 
   function handleAddSection() {
     const newSec: GuideSection = {

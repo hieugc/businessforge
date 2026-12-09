@@ -5,8 +5,7 @@
 - Title: CRM factory clean-room acceptance
 - Kind: fullstack acceptance; draft spec ID, not a task-registry row.
 - Owner: propose a named fixture/test owner after review; no reservation in this draft.
-- Implementation baseline: `e3472238b411a993dc3f47c7dfef407c3a98e094`; raw manifest SHA-256: `60c79e90764ba3b8f48e470240de669694f49516cf6e23edc53467e0d86f0759`. Recompute canonical revision digest at enqueue; do not use the raw file digest for a canonical payload.
-- Source: [crm.json](../../../business/projects/crm.json) and [shared factory acceptance](../factory-acceptance.md). Order: First factory acceptance slice; its evidence format is reused by HRM and Inventory.
+- Source for this run is the selected workspace database project, its saved revision and any selected sample rows. Record their identifiers and digests at enqueue. The [example definition](../../../business/projects/crm.json) and [example seed](../../../business/fixtures/crm.json) serve only as optional inputs for disposable database setup. [Database acceptance cases](../factory-acceptance.md#manifest-driven-acceptance)
 
 Status: DRAFT
 
@@ -58,4 +57,4 @@ No implementation authorization. Prove which grants apply to `CRM.LEADS.LIST` an
 
 ## 10. Traceability
 
-[crm.json](../../../business/projects/crm.json) → UC01–03 → [interface](interface-contract.md) → [backend](backend-spec.md)/[browser](frontend-spec.md) → [test IDs and evidence](test-spec.md).
+Pinned database revision and seed digest → UC01–03 → [interface](interface-contract.md) → [backend](backend-spec.md)/[browser](frontend-spec.md) → [test IDs and evidence](test-spec.md).

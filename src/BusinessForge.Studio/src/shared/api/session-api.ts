@@ -1,3 +1,7 @@
+import {ApiError, parseApiError} from './api-error.ts';
+import type {AuthStage} from './api-error.ts';
+export {ApiError} from './api-error.ts';
+
 import type {CaseDraft,CaseRun,SavedCase} from '../contracts/acceptance-cases';
 import type {ApprovalReceipt,ApprovalRequest,StoredPermissionReview} from '../contracts/studio-authoring';
 
@@ -6,34 +10,40 @@ export type Session = { token: string; userId: string; workspaceId: string; role
 export type ProjectDraft = { slug: string; name: string; description?: string };
 type Fetcher = typeof fetch;
 
-export class ApiError extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-    this.name = 'ApiError';
-  }
-}
-async function request<T>(path: string, options: RequestInit, token: string | undefined, fetcher: Fetcher): Promise<T> {
+async function request<T>(path: string, options: RequestInit, token: string | undefined, fetcher: Fetcher, stage?: AuthStage): Promise<T> {
   const headers = new Headers(options.headers);
-  headers.set('accept', 'application/json');
+  headers.set('accept', 'application/json, application/problem+json');
   if (options.body) headers.set('content-type', 'application/json');
   if (token) headers.set('authorization', 'Bearer ' + token);
-  const response = await fetcher(path, { ...options, headers, cache: 'no-store' });
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new ApiError(response.status, typeof body?.error === 'string' ? body.error : 'HTTP ' + response.status);
+  let response: Response;
+  try {
+    response = await fetcher(path, { ...options, headers, cache: 'no-store' });
+  } catch (error) {
+    if (!stage || options.signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw error;
+    throw new ApiError(0, 'NETWORK_ERROR', 'NETWORK_ERROR', stage);
   }
-  return response.json() as Promise<T>;
+  if (!response.ok) throw await parseApiError(response, stage);
+  if (!stage) return response.json() as Promise<T>;
+  try {
+    return await response.json() as T;
+  } catch {
+    throw new ApiError(response.status, 'INVALID_API_RESPONSE', 'INVALID_API_RESPONSE', stage);
+  }
+}
+
+function invalidAuthResponse(stage: AuthStage): never {
+  throw new ApiError(200, 'INVALID_API_RESPONSE', 'INVALID_API_RESPONSE', stage);
 }
 
 export async function login(username: string, password: string, signal?: AbortSignal, fetcher: Fetcher = fetch): Promise<Session> {
   const result = await request<{token: string}>('/api/auth/login', {
-    method: 'POST', signal, body: JSON.stringify({username, password})
-  }, undefined, fetcher);
-  if (!result.token) throw new Error('Login response is missing a token');
-  const user = await request<Omit<Session, 'token'>>('/api/auth/me', {signal}, result.token, fetcher);
-  if (!user.userId || !user.workspaceId || !user.role) throw new Error('Login response is missing workspace identity');
+    method: 'POST', signal, redirect: 'error', body: JSON.stringify({username, password})
+  }, undefined, fetcher, 'login');
+  if (typeof result?.token !== 'string' || !result.token.trim()) invalidAuthResponse('login');
+  const user = await request<Omit<Session, 'token'>>('/api/auth/me', {signal, redirect:'error'}, result.token, fetcher, 'session');
+  if (!user || ![user.userId, user.workspaceId, user.role].every(value => typeof value === 'string' && value.trim())) {
+    invalidAuthResponse('session');
+  }
   return { ...user, token: result.token };
 }
 
@@ -108,7 +118,7 @@ export async function getArtifactJson(token:string,jobId:string,artifactId:strin
 }
 export async function artifactDownload(token:string,jobId:string,artifactId:string,signal?:AbortSignal,fetcher:Fetcher=fetch):Promise<Blob> {
   const response=await fetcher(artifactPath(jobId,artifactId),{signal,redirect:'error',cache:'no-store',headers:{authorization:'Bearer '+token}});
-  if(!response.ok) throw new ApiError(response.status,'HTTP '+response.status);
+  if(!response.ok) throw await parseApiError(response);
   return response.blob();
 }
 

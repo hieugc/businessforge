@@ -6,7 +6,7 @@ Decision: EXTEND
 
 | Source | What to reuse |
 | --- | --- |
-| [hrm.json](../../../business/projects/hrm.json) | Scope and fixture schema |
+| [hrm.json](../../../business/projects/hrm.json) | Optional input for explicitly populating a disposable test database |
 | [Backend generation](../../../docs/contracts/backend-generation.md) | Existing worker, template and adapter safeguards |
 | [Starter worker browser fixture](../../../tests/E2E/starter-worker-browser-smoke.cjs) | Existing CRM Studio→ZIP cap, extend only after reviewed parameterization |
 | [Engine starter tests](../../../tests/BusinessForge.Engine.Tests/IntegrationAndE2ETests.cs) | Existing deterministic inventory check; Release verified in that fixture only for CRM |
@@ -14,7 +14,7 @@ Decision: EXTEND
 
 ## Decision rationale
 
-Reuse the stock manifest → ModelGen/Engine → worker and existing typed endpoints. Extend the fixture/reporting, not the compiler's business definitions. No dependency addition. No manifest rule examples. `NotRun` is a blocker; qualify a generated structural suite based on authoritative model constraints, then run a separate real-PostgreSQL fixture.
+Reuse the existing typed endpoints and worker → Engine/ModelGen path with the pinned database snapshot. Extend the fixture/reporting, not the compiler's business definitions. No dependency addition. No manifest rule examples. `NotRun` is a blocker; qualify a generated structural suite based on authoritative model constraints, then run a separate real-PostgreSQL fixture.
 
 ## If creating a reusable tool/template
 

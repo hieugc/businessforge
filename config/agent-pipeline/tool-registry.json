@@ -3,9 +3,19 @@
   "note": "The CLI owns fixed argv. For progress, triage reports queue, specReviews and git separately. MCP availability is session-dependent.",
   "specReviews": [
     {
+      "id": "BF-MCP-READ-01",
+      "kind": "backend",
+      "directory": "docs/specs/BF-MCP-READ-01"
+    },
+    {
       "id": "UIX-04",
       "kind": "fullstack",
       "directory": "docs/specs/UIX-04"
+    },
+    {
+      "id": "BF-STUDIO-UI-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-STUDIO-UI-01"
     },
     {
       "id": "BF-STYLE-01",
@@ -31,6 +41,16 @@
       "id": "BF-THEME-01",
       "kind": "fullstack",
       "directory": "docs/specs/BF-THEME-01"
+    },
+    {
+      "id": "BF-API-RESPONSE-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-API-RESPONSE-01"
+    },
+    {
+      "id": "BF-STUDIO-PREFS-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-STUDIO-PREFS-01"
     }
   ],
   "tools": {
