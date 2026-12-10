@@ -1,11 +1,11 @@
 {
-  "runId": "p0-e2e-1796903969144",
-  "gitCommit": "ce2a0ca8842a4ba6ea18c660e3682796853b158c",
-  "postgresContainer": "bf-p0-pg-1796903969144",
+  "runId": "p0-e2e-1796925163962",
+  "gitCommit": "23a83d40d4b5004964370c28fe0ab5a0c861a1c8",
+  "postgresContainer": "bf-p0-pg-1796925163962",
   "postgresImage": "postgres:17-alpine",
-  "postgresPort": 32793,
+  "postgresPort": 32800,
   "metadataDatabase": "bf_metadata",
   "applicationDatabase": "bf_customer_app",
-  "workspaceId": "9c2e4b37-c42e-44ba-b364-d1763b65c7c7",
-  "startedAtUtc": "2026-12-10T11:59:30.382Z"
+  "workspaceId": "81d8ac0f-97b9-45e9-8858-7c8cc6b3c5b9",
+  "startedAtUtc": "2026-12-10T17:52:45.290Z"
 }

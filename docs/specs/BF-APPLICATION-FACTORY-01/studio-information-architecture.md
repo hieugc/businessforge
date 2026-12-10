@@ -1,6 +1,6 @@
 # Studio, Agent Workbench and generated application UX
 
-**Draft.** Source baseline is local main `ce2a0ca8842a4ba6ea18c660e3682796853b158c` plus pre-existing worktree changes. “Current” identifies source wiring observed in that checkout. All proposed routes, dashboard read models, interaction contracts and acceptance cases remain subject to review. This specification defines the master navigation and shared interaction contract. Child specifications retain ownership of domain behavior and implementation detail.
+**Reconciled.** Source baseline is `main` (`23a83d4`, synced after `99236a82b6a8a211f612b5181da6176ca1ad4cb4`). Live `AppShell.tsx` + `WorkspaceDashboard.tsx` currently implement `overview`, `projects`, `workbench`, `entities`, `graph`, `generation`, `templates`, `factory`, `agent-workbench`, `agent-evaluation`, `operations`, and `guide`. Child specifications retain ownership of domain behavior and implementation detail.
 
 ## Product boundaries and navigation
 

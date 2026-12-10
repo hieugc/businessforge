@@ -3,7 +3,7 @@
   "standaloneWithoutStudio": true,
   "createHttpStatus": 201,
   "createdCustomer": {
-    "id": "0e07f9df-756b-4164-a165-de99c670ebe1",
+    "id": "8c845480-02e4-45a7-907b-4c580401a06b",
     "name": "Alice Nguyen",
     "email": "alice@example.com",
     "createdAt": "2026-12-10T11:15:00Z"
@@ -14,5 +14,5 @@
     "screenshots/02-standalone-customer-created.png",
     "screenshots/03-standalone-customer-after-reload.png"
   ],
-  "verifiedAtUtc": "2026-12-10T12:00:38.415Z"
+  "verifiedAtUtc": "2026-12-10T17:53:59.998Z"
 }

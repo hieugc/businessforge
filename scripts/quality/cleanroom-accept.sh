@@ -23,7 +23,7 @@ EXTRACT_DIR="$WORK_DIR/extracted"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 # Extract using BusinessForge.Engine cleanroom-extract (verifies SHA-256, size, path traversal, and ZIP bomb limits)
-ARCHIVE_RECEIPT="$(dotnet run --project "$REPO_ROOT/src/BusinessForge.Engine/BusinessForge.Engine.csproj" -c Release --no-restore -- cleanroom-extract "$ZIP_PATH" "$EXPECTED_SHA256" "$EXPECTED_SIZE_BYTES" "$EXTRACT_DIR")"
+ARCHIVE_RECEIPT="$(dotnet run --project "$REPO_ROOT/src/BusinessForge.Engine/BusinessForge.Engine.csproj" -c Release --no-restore -v:q -- cleanroom-extract "$ZIP_PATH" "$EXPECTED_SHA256" "$EXPECTED_SIZE_BYTES" "$EXTRACT_DIR" | grep -E '^\{' | tail -n 1)"
 echo "$ARCHIVE_RECEIPT"
 
 if [[ -f "$EXTRACT_DIR/sha256sums.txt" ]]; then
