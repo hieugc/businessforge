@@ -29,6 +29,7 @@ const os=require("node:os");
    await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
    await page.locator("article").filter({has:page.locator("code").filter({hasText:/^crm$/})}).getByRole("button",{name:"Open Studio"}).click();
    const creation=page.waitForResponse(r=>r.request().method()==="POST"&&r.url().endsWith("/api/projects/crm/generation-jobs"));
+   await page.getByRole("tab",{name:/Sinh & tải/}).click();
    await page.getByRole("button",{name:"Generate application"}).click();
    const answer=await creation;
    assert.equal(answer.status(),202);

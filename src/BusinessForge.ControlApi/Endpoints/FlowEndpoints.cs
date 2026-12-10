@@ -1,6 +1,4 @@
-using System.Security.Claims;
-using BusinessForge.ControlApi.Auth;
-using BusinessForge.ControlApi.Auth.Models;
+using BusinessForge.ModelGen.Execution;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -32,7 +30,7 @@ public static class FlowEndpoints
             return Results.Ok(new { valid = true, projectId, diagnostics });
         });
 
-        group.MapPost("/simulate", IResult (string projectId, FlowSimulateRequest request) =>
+        group.MapPost("/simulate", IResult (string projectId, FlowSimulateRequest request, IFlowRuntimeExecutor executor, CancellationToken ct) =>
         {
             var diagnostics = Validate(request.Nodes, request.Edges);
             if (diagnostics.Count > 0)
@@ -40,33 +38,11 @@ public static class FlowEndpoints
                 return Results.UnprocessableEntity(new { status = "Invalid", projectId, trace = diagnostics, branchTaken = (string?)null });
             }
 
-            var start = request.Nodes.First(n => string.Equals(n.Kind, "Start", StringComparison.OrdinalIgnoreCase));
-            var trace = new List<string> { start.Id };
-            var current = start;
-            string? branchTaken = null;
-            var input = request.Input ?? new Dictionary<string, object?>();
-
-            for (var step = 0; step < 50 && !string.Equals(current.Kind, "End", StringComparison.OrdinalIgnoreCase); step++)
-            {
-                var outgoing = request.Edges.Where(e => e.Source == current.Id).ToList();
-                if (outgoing.Count == 0) break;
-
-                var chosen = outgoing[0];
-                if (string.Equals(current.Kind, "If", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(current.Condition))
-                {
-                    var condVal = input.TryGetValue(current.Condition, out var raw)
-                        && (raw is true || (raw is System.Text.Json.JsonElement el && el.ValueKind == System.Text.Json.JsonValueKind.True));
-                    branchTaken = condVal ? "true" : "false";
-                    chosen = outgoing.FirstOrDefault(e => string.Equals(e.Branch, branchTaken, StringComparison.OrdinalIgnoreCase)) ?? outgoing[0];
-                }
-
-                trace.Add(chosen.Target);
-                var next = request.Nodes.FirstOrDefault(n => n.Id == chosen.Target);
-                if (next is null) break;
-                current = next;
-            }
-
-            return Results.Ok(new { status = "Completed", projectId, trace, branchTaken });
+            var graph = new FlowGraphInput(
+                request.Nodes.Select(n => new FlowNodeInput(n.Id, n.Kind, n.Label, n.Condition)).ToList(),
+                request.Edges.Select(e => new FlowEdgeInput(e.Id, e.Source, e.Target, e.Branch)).ToList());
+            var result = executor.Simulate(graph, request.Input ?? new Dictionary<string, object?>(), ct: ct);
+            return Results.Ok(new { status = result.Status, projectId, trace = result.Trace, branchTaken = result.BranchTaken, errorCode = result.ErrorCode });
         });
 
         return endpoints;
@@ -83,7 +59,9 @@ public static class FlowEndpoints
         foreach (var node in nodes)
         {
             if ((string.Equals(node.Kind, "If", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(node.Kind, "Switch", StringComparison.OrdinalIgnoreCase))
+                || string.Equals(node.Kind, "Switch", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(node.Kind, "While", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(node.Kind, "DoWhile", StringComparison.OrdinalIgnoreCase))
                 && string.IsNullOrWhiteSpace(node.Condition))
             {
                 diagnostics.Add(new { nodeId = node.Id, message = $"{node.Kind} node requires a condition." });

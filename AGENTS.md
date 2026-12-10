@@ -10,6 +10,8 @@ Use the [engineering skill router](docs/engineering-guidelines/README.md) to loa
 
 ## Task entry and empty-backlog rule
 
+For an explicit SPEC or BUILD request, use the [dedicated workspace modes](docs/guides/agent-workflow-modes.md). SPEC does not invoke the bare automatic implementation route. BUILD consumes the selected specification and stops on a material contract mismatch.
+
 If the user names a task, spec, or feature, start there; do not replace
 their explicit scope with a registry summary. For a generic “work on tasks”
 request, use the [task routing and stop rules](docs/guides/agent-pipeline.md#choose-the-next-task).

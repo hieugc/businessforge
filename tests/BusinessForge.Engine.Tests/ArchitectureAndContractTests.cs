@@ -43,15 +43,47 @@ public sealed partial class ArchitectureAndContractTests
     }
 
     [Fact]
-    public void TaskRegistry_AllTasksAreDoneWithValidContracts()
+    public void TaskRegistry_UsesValidContractsAndAcyclicDependencies()
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, "tasks/tasks.json")));
         var tasks = doc.RootElement.GetProperty("tasks").EnumerateArray().ToList();
         tasks.Should().NotBeEmpty();
-        foreach (var t in tasks)
+        string[] statuses = ["TODO", "IN_PROGRESS", "BLOCKED", "DONE"];
+        doc.RootElement.GetProperty("statusCodes").EnumerateArray().Select(v => v.GetString())
+            .Should().BeEquivalentTo(statuses);
+        var ids = tasks.Select(task => task.GetProperty("id").GetString()!).ToArray();
+        ids.Should().OnlyHaveUniqueItems();
+        var graph = tasks.ToDictionary(task => task.GetProperty("id").GetString()!, task =>
+            (Status: task.GetProperty("status").GetString(),
+                Dependencies: task.GetProperty("depends_on").EnumerateArray().Select(id => id.GetString()!).ToArray(),
+                Contract: task.GetProperty("implementation").GetProperty("contract").GetString()), StringComparer.Ordinal);
+        foreach (var (id, entry) in graph)
         {
-            t.GetProperty("status").GetString().Should().Be("DONE");
-            t.GetProperty("implementation").GetProperty("contract").GetString().Should().NotBeNullOrWhiteSpace();
+            id.Should().NotBeNullOrWhiteSpace();
+            entry.Status.Should().BeOneOf(statuses);
+            entry.Contract.Should().NotBeNullOrWhiteSpace();
+            var file = entry.Contract!.Split('#', 2)[0];
+            var path = Path.GetFullPath(file, RepoRoot);
+            var relative = Path.GetRelativePath(RepoRoot, path);
+            Assert.False(Path.IsPathRooted(file) || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+            Assert.True(File.Exists(path), $"Task {id} refers to missing contract {file}.");
+            entry.Dependencies.Should().OnlyHaveUniqueItems();
+            foreach (var dependency in entry.Dependencies)
+            {
+                Assert.True(graph.ContainsKey(dependency), $"Task {id} depends on unknown task {dependency}.");
+                if (entry.Status == "DONE")
+                    graph[dependency].Status.Should().Be("DONE", "completed task {0} depends on {1}", id, dependency);
+            }
+        }
+
+        var pending = ids.ToHashSet(StringComparer.Ordinal);
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        while (pending.Count > 0)
+        {
+            var next = pending.Where(id => graph[id].Dependencies.All(visited.Contains)).ToArray();
+            Assert.True(next.Length > 0, $"Task dependency cycle among {string.Join(", ", pending)}.");
+            pending.ExceptWith(next);
+            visited.UnionWith(next);
         }
     }
 

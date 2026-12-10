@@ -1,36 +1,46 @@
-# Master Implementation Plan, Dependency Graph & Readiness — BF-APPLICATION-FACTORY-01
+# Dependency DAG và trình tự triển khai
 
-## 1. Priority & Dependency Graph
+Registry `tasks/tasks.json` lưu trạng thái và dependencies. Tài liệu này nói thứ tự và điều kiện ghép từng lát cắt. Mỗi BUILD dùng exact contract, kiểm shared owner/path, `ready`, RED/GREEN và independent review. Tiến trình nhỏ có thể đi song song khi scope và inputs rời nhau. [Task registry](../../../tasks/tasks.json) · [Pipeline guide](../../guides/agent-pipeline.md)
 
 ```mermaid
 flowchart TD
-    P0_1["P0: BF-ONBOARDING-01 (Wizard)"] --> P0_2["P0: BF-BUSINESS-DESIGNER-01"]
-    P0_2 --> P0_3["P0: BF-FLOW-STUDIO-01 (Flow Runtime & Canvas)"]
-    P0_3 --> P0_4["P0: BF-FACTORY-PIPELINE-01 (BE-08, AR-04, AR-05)"]
-    P0_4 --> P0_5["P0: BF-CLEANROOM-ACCEPTANCE-01 (C-06)"]
-    P1_1["P1: BF-COMPONENT-CATALOG-01"] --> P1_2["P1: BF-GENERATED-APP-DESIGNER-01"]
-    P1_1 --> P1_3["P1: BF-UI-ACCESSIBILITY-01"]
-    P0_4 --> P1_4["P1: Observability & Template Catalog"]
-    P0_5 --> P2_1["P2: BF-AGENT-WORKFLOW-01 (Multi-Agent & MCP Write)"]
-    P0_4 --> P2_2["P2: Multi-Profile & External Integrations"]
+  ZIP["P0 ZIP intake"] --> CR["P0 clean-room runtime"]
+  DATA["P0 DB lineage"] --> ON["P0 Onboarding"]
+  DATA --> FORMS["P0 Business Designer"]
+  FORMS --> FLOW["P0 Flow MVP"]
+  FORMS --> GEN["P0 Generated app core"]
+  FENCE["P0 Job attempt fencing"] --> STAGE["P0 Stage receipts"]
+  ON --> CR
+  STAGE --> CR
+  GEN --> CR
+  DS["P1 Studio UI system"] --> AD["P1 App Designer"]
+  GEN --> AD
+  DS --> METRICS["P1 Dashboard / admin"]
+  STAGE --> METRICS
+  SPEC["P1 approved SpecRef"] --> RESUME["P1 Resume and ownership"]
+  RESUME --> AW["P1 Agent Workbench"]
+  DS --> AW
+  RESUME --> EVAL["P1 Evaluation / Independent review"]
+  CR --> OPS["P2 Ecosystem and recovery"]
+  SPEC --> OPS
 ```
 
-## 2. Readiness Matrix (Definition of Ready §12)
+| Wave | Slices, inputs và cửa vào |
+|---|---|
+| P0 registry | `BF-FACTORY-REGISTRY-GATE-01` cho phép backlog hợp lệ đi qua gate, kiểm graph và đường dẫn hợp đồng. |
+| P0 archive | `BF-FACTORY-ZIP-INTAKE-01` thực hiện CLI nhỏ theo ZI-01–05. `BF-FACTORY-CLEANROOM-RUNTIME-01` nối runner canonical, verified job artifact và isolation PostgreSQL. |
+| P0 DB/worker | `BF-FACTORY-DB-LINEAGE-01` giữ source-of-truth DB và chọn compatibility sau kiểm thử. `BF-FACTORY-JOB-FENCE-01` cần hai worker fixture PostgreSQL. `BF-FACTORY-STAGE-RECEIPTS-01` nối receipts theo attempt và truthful UI. |
+| P0 Studio-to-app | `BF-FACTORY-ONBOARDING-JOURNEY-01`, `BF-FACTORY-BUSINESS-FORMS-01`, `BF-FACTORY-FLOW-MVP-01`, `BF-FACTORY-GENERATED-CORE-01` giữ forms, Flow capabilities và typed generation. Ownership existing dirty files phải chuyển giao trước BUILD. Review hợp đồng identifier, create/detail/list, error và authoring ngay trước code. |
+| P1 Studio / app design | `BF-FACTORY-UI-SYSTEM-01` mở các task contrast/component nhỏ. `BF-FACTORY-APP-DESIGNER-01` và `BF-FACTORY-STUDIO-METRICS-01` cần prototype, dữ liệu thật và capability gating. Chia owned paths trong ready gate, ban đầu bảng registry chỉ ghi vùng sở hữu dự kiến. |
+| P1 Agent platform | `BF-AGENT-SPECREF-01`, `BF-AGENT-RESUME-01`, `BF-AGENT-WORKBENCH-01`, `BF-AGENT-EVALUATION-01`. Push source candidate cần scope, provenance, review và test thực. Workbench nhớ decisions/steps/evidence, giữ evaluation lane tách release. |
+| P2 Ops / ecosystem | `BF-FACTORY-OPS-ECOSYSTEM-01` là mốc tích hợp. Tách GitHub App, MCP write, multi-profile, plugin, advanced telemetry và recovery thành các task riêng có quyền, concrete tests và release approvals. |
 
-| Spec Bundle / Task | Status | Blockers / Missing Approvals |
-|---|---|---|
-| `BF-ONBOARDING-01` | `DRAFT` | Requires user decision on domain starter templates (`Blank`, `CRM`, `HRM`, `Inventory`) |
-| `BF-BUSINESS-DESIGNER-01` | `DRAFT` | Requires approval for visual Feature/Query/Command/Workflow form scopes |
-| `BF-FLOW-STUDIO-01` | `DRAFT` | Choice of React Flow (`@xyflow/react`) vs custom SVG/HTML canvas needs OSS license decision |
-| `BF-COMPONENT-CATALOG-01` | `DRAFT` | Requires splitting Studio vs Generated component manifests in `business/presentation/` |
-| `BF-GENERATED-APP-DESIGNER-01` | `DRAFT` | Depends on `BF-COMPONENT-CATALOG-01` |
-| `BF-FACTORY-PIPELINE-01` | `DRAFT` | Requires approval to enforce `BE-08` & `AR-04` inside live `ApplicationStarterGenerationExecutor` |
-| `BF-CLEANROOM-ACCEPTANCE-01` | `DRAFT` | Depends on `BF-FACTORY-PIPELINE-01` + isolated PostgreSQL test harness |
-| `BF-AGENT-WORKFLOW-01` | `DRAFT` | Requires explicit authorization policy before exposing any MCP write tools |
-| `BF-UI-ACCESSIBILITY-01` | `DRAFT` | Consolidates `BF-STUDIO-UI-01` + `BF-UI-CONTRAST-01` + `BF-STUDIO-PREFS-01`; awaits visual baseline capture |
+## Các gate chặn nâng trạng thái
 
-## 3. Decisions Required from Project Owner
-1. **Canvas Library**: Approve `@xyflow/react` (MIT) in `config/dependencies/dependency-policy.json` or mandate pure React+SVG canvas.
-2. **Database-Only Fallback Removal**: Approve removing repository manifest fallback in `ProjectRegistry.cs` and `GenerationEndpoints.cs`.
-3. **MCP Write Scope**: Decide which mutations (`save_revision_draft`, `enqueue_generation`) are exposed via MCP with workspace confirmation.
-4. **Second Architecture Profile**: Approve target second profile after `modular-monolith-clean-ddd-vslice@1.0.0`.
+- Hợp đồng `CR-LIB-03` cần source ZIP đúng revision và job với PostgreSQL cô lập. Local stack hiện chưa cung cấp hai prerequisite này. Build pass chỉ đủ cho build stage.
+- Chọn chính sách identifier phải dùng canonical specification, giữ tương thích dữ liệu đã lưu và thử migration/rename nếu thực sự cần. Không đẩy một quy tắc slug mới vào riêng UI hoặc emitter.
+- `@xyflow/react` hiện có trong manifest và lockfile Studio. Giữ profile hiện hữu và xác minh license/pin, keyboard, touch và capability per operator trước khi đổi kiến trúc. Child spec sở hữu từng operator.
+- Spec approval cần exact artifact/AC, reviewer và role. Material mismatch tạo Spec Change Request trước chỗ cần xử lý. GitHub/MCP writes, rollout và recovery đi qua quyền riêng.
+- Nhận từ [historical verification](historical-verification.md): giữ 84 task lịch sử, bổ sung remediation liên kết source và test. Khi evidence thiếu, classification ở capability/backlog mới ghi chỗ cần kiểm tiếp.
+
+[Feature map](feature-inventory.md) · [Spec review và verification](testing-and-traceability.md) · [Observed delivery](delivery-evidence.md)

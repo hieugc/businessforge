@@ -1,5 +1,7 @@
 # Shared agent pipeline
 
+Use the [SPEC and BUILD workspace modes](agent-workflow-modes.md) for explicit specification-only work or implementation from a selected spec. The bare pipeline invocation keeps the behavior documented below.
+
 Codex invokes `$businessforge-pipeline`; Antigravity invokes
 `/businessforge-pipeline` in the BusinessForge workspace. Both read
 [AGENTS.md](../../AGENTS.md), this guide, and the same

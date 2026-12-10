@@ -5,7 +5,7 @@
 | Người đọc | Tài liệu |
 | --- | --- |
 | Product và thiết kế | [Hành trình và phạm vi](task-contract.md) · [Danh mục màn hình](screens.md) · [Bố cục, token, component](visual-system.md) |
-| Frontend | [Hành vi tương tác](frontend-spec.md) · [Interface và chủ sở hữu state](interface-contract.md) · [Quyết định tái sử dụng](reuse-decision.md) |
+| Frontend | [Hành vi tương tác](frontend-spec.md) · [Panel tiến trình theo Project](project-process-panel.md) · [Interface và chủ sở hữu state](interface-contract.md) · [Quyết định tái sử dụng](reuse-decision.md) |
 | Backend và kiến trúc | [Nguồn dữ liệu và quyền](backend-spec.md) · [Ranh giới 5 tầng](architecture-spec.md) |
 | QA và nghiệm thu | [Kịch bản độc lập](test-spec.md) · [Hợp đồng sinh ứng dụng từ database](../factory-acceptance.md) |
 
@@ -18,3 +18,5 @@
 | [Showcase 3 · UI showcase](references/showcase-3.png) | Đăng nhập có lỗi, bộ lọc Projects, tổng quan tiến độ Workbench, badge, controls và nhóm icon nét. |
 
 Các bảng thể hiện những biến thể của cùng một sản phẩm. Dùng “Tổng quan / Overview” làm tên đích chung cho Dashboard. Tên mẫu, số đếm và tỷ lệ trong ảnh là dữ liệu minh họa. Chọn wordmark đã duyệt trước khi xuất asset sản phẩm. Chỉ dẫn nghiệp vụ, quyền và dữ liệu lấy từ hợp đồng hệ thống.
+
+[User Onboarding Tour theo tính năng](feature-onboarding-tours.md).

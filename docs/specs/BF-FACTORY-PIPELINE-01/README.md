@@ -8,3 +8,5 @@
 - [test-spec.md](test-spec.md)
 
 - [Cổng đóng gói và ca kiểm](acceptance-handoff.md)
+
+- [Hợp đồng backend: chọn chế độ và tải ZIP](backend-spec.md)

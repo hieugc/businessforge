@@ -23,6 +23,14 @@ for id in "${canonical[@]}"; do
   grep -Eq '^description: Use when ' "$f"
   check_links "$f"
 done
+for mode in spec build; do
+  f="$root/businessforge-$mode/SKILL.md"
+  grep -Fxq "name: businessforge-$mode" "$f"
+  grep -Eq '^description: .+' "$f"
+  check_links "$f"
+done
+check_links docs/guides/agent-workflow-modes.md
+grep -Fq 'docs/guides/agent-workflow-modes.md' AGENTS.md
 for id in "${vendor[@]}" "${compat[@]}"; do
   f="$root/$id/SKILL.md"
   grep -Fxq "name: $id" "$f"
@@ -38,4 +46,4 @@ for f in "$guide"/*.md; do check_links "$f"; done
 grep -Fq 'docs/engineering-guidelines/README.md' AGENTS.md
 grep -Fxq '@AGENTS.md' CLAUDE.md
 test -f global.json && test -f src/BusinessForge.Studio/package.json && test -f scripts/quality/cleanroom-accept.sh
-echo 'PASS: 7 BusinessForge entries, 12 pinned external entries, no duplicate names, local links and router.'
+echo 'PASS: 9 BusinessForge entries, 12 pinned external entries, no duplicate names, local links and router.'

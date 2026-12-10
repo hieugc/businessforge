@@ -1,0 +1,45 @@
+# Biên bản xác minh
+
+Phạm vi ngày 10/12/2026. Luôn tách commit đã push, worktree đang có thay đổi, fixture clone và bundle audit. Một kết quả BLOCKED ở setup có nghĩa ca nghiệp vụ chưa chạy. [Baseline](REPOSITORY-BASELINE.md)
+
+| ID | Phép thử đã chạy | Kết quả và phạm vi |
+|---|---|---|
+| V01 | `git rev-parse`, `git status`, `git ls-remote`, `gh run view 48469557266` | **Pass** chứng cứ baseline và CI trên `ce2a0ca`. CI lint, architecture, manifest validation và Verify MacBook M3 thành công. Bước affected Studio scope ghi skipped. [GitHub run](https://github.com/hieugc/businessforge/actions/runs/48469557266) |
+| V02 | `bash scripts/bf-pipeline.sh doctor` và hai route read-only ở PATH mặc định | **Fail** exit 155, SDK được chọn không có 10.0.404. Explicit SDK và Release Engine `agent-pipeline doctor; docs-links` đều **Pass**. Doctor chỉ kiểm file |
+| V03 | Explicit SDK/Engine `agent-pipeline triage [--mode auto]`, mười CLI probes, batch agent mười prompt | **Pass** các quan sát được ghi. Review/auto `LOCAL_WORK_REVIEW`, queue 84/0. Thiếu route/resume và limited named registry tái hiện. [Corpus và CLI](ROUTER-AUDIT.md) |
+| V04 | `bash docs/engineering-guidelines/verify-skill-pack.sh`, inventory và guided SPEC/BUILD sessions | **Pass** 9 project/12 pinned entries, no duplicate local names và links. Discovery tự động theo 10 phiên/client, playbook transitions và role permissions **NotRun** |
+| V05 | SDK 10.0.404, `dotnet test` Engine Release `--no-restore -nodeReuse:false -p:UseSharedCompilation=false` với filter bên dưới | **Pass** 16/16, gồm 14 pipeline/queue và 2 MCP transport. Có output build Engine và test project trong phiên |
+| V06 | `dotnet test` cùng Engine, `--no-build --no-restore` với filter architecture/backend/devops | **Pass** 14/14, dùng assembly từ V05. Kiểm kiến trúc và DevOps có phạm vi theo test |
+| V07 | `bash scripts/quality/frontend-lint.sh` với Node 22, `pnpm --dir src/BusinessForge.Studio exec tsc --noEmit` và `vite build --outDir` vào thư mục tạm | **Pass** cả ba. ESLint exit 0. Vite 124 modules, warning chunk > 500 kB. Đây là build Studio |
+| V08 | Node 22 `node --test` trong Studio cho stage-pipeline, generation-evidence, contrast và flow-canvas | **Fail** 8 pass, 1 fail. `CT-T02`, pair dark `on-primary-on-primary`, ratio `3.7769022616599464 < 4.5`. Test bắt lỗi đang có trong worktree. [Test assertion](../../../src/BusinessForge.Studio/tests/shared-ui/contrast.test.mjs) |
+| V09 | Cùng SDK, `dotnet test` Control API Release có build, không restore, filter bên dưới | **Partial** 1 pass, 1 setup fail. Flow endpoint validation/simulation qua test host. Ca acceptance immutable repin dừng ở `DockerUnavailableException`; test body/DB chưa chạy |
+| V10 | Playwright 1.65.2, Chromium 159.0.8154.6, fixture HTML offline và Studio Sign-In đã build | **Pass** kiểm focus/click/screenshot trên HTML mẫu. Studio render và Tab từ username tới password ở 390 × 844 và 1440 × 900, không page error hay request local ngoài asset. Browser route đọc asset build tĩnh tại origin ảo, không trả response API giả lập. [390 px](fixtures/visual/studio-signin-390.png) · [1440 px](fixtures/visual/studio-signin-1440.png) |
+| V11 | Clone tạm, `git worktree add --detach` và hai owner dùng `init-task/claim/reserve-paths` | **Pass** cô lập file và cùng checkout từ chối overlap. **Fail** mục tiêu cross-worktree locking vì cả hai worktree reserve được một file |
+| V12 | `ready`, `run --check docs-links`, `validate` trên fixture AUDIT-A | **Pass** TODO và thiếu approval bị chặn, candidate thay đổi làm receipt stale. **Fail** contract policy vì marker APPROVED giả lập qua ready và scope policy vì rerun fresh receipt cho file ngoài reservation vẫn pass. Cả hai receipt đều `releaseEligible: false` |
+| V13 | `triage --spec BF-SPEC-PILOT-LIB-01` sau khi đưa bundle vào named registry của clone tạm | Bundle đủ: exit 0, 7/7 outline, `NEEDS_SPEC_REVIEW`. Xóa thân interface còn heading: vẫn exit 0. Thêm `[TODO]`: exit 2, `SPEC_STRUCTURE_BLOCKED`. **Pass** structural detection, **Fail** nếu kỳ vọng semantic completeness |
+| V14 | SPEC A → kết thúc phiên → BUILD B không thừa hưởng chat, cùng Library/Book | **Pass** tạo spec, phục hồi checkpoint, nhận diện bước chưa hoàn thành, lập plan và bảo toàn spec. Source mismatch/approval/artifact **BLOCKED** cho BUILD thật. Negative checksum exercise **Pass** |
+| V15 | `docker version`, Colima endpoint, `pg_isready -h 127.0.0.1 -p 5432 -t 2`, bounded ZIP scan và `cleanroom-accept.sh <missing.zip>` | **BLOCKED** không kết nối được fixture DB hoặc lấy source ZIP. Executable psql 18.6 qua Homebrew libpq. Script thiếu ZIP exit 1 với `CLEANROOM_ERROR`. `CR-LIB-03`, candidate RED/GREEN, integration UI/API/DB và release **NotRun** |
+| V16 | Resume sau một thao tác DB đã ghi, cross-machine, cross-model, audit role permissions, reviewer/publish | **NotRun**. V11/V12/V14 xác minh cơ chế nhỏ hơn, gồm stale receipt và chuyển tệp giữa hai phiên cùng host |
+
+## Lệnh và cách tái hiện
+
+```bash
+export PATH="$HOME/.dotnet:$HOME/.nvm/versions/node/v22.23.5/bin:$PATH"
+export MSBUILDDISABLENODEREUSE=1
+dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --no-restore -nodeReuse:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~AgentPipelinePortTests|FullyQualifiedName~TaskQueueTests|FullyQualifiedName~FactoryMcpTransportTests'
+dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --no-build --no-restore -nodeReuse:false --filter 'FullyQualifiedName~ArchitectureAndContractTests|FullyQualifiedName~BackendGateTests|FullyQualifiedName~DevOpsPortTests'
+dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --no-restore -nodeReuse:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~FlowEndpointsTests|FullyQualifiedName~Acceptance_case_uses_immutable_expectation'
+(cd src/BusinessForge.Studio && node --test tests/generation/stage-pipeline.test.mjs tests/generation/generation-evidence.test.mjs tests/shared-ui/contrast.test.mjs tests/graph/flow-canvas.test.mjs)
+```
+
+- **CLI fixture V11/V12** · Trong clone tạm dùng `docs` kind. Owner A giữ `docs/audit-reserved.md`. Owner B trên cùng checkout bị từ chối đường dẫn đó và giữ `docs/second.md`. Owner B ở linked worktree riêng giữ được đường dẫn của A. Với A, chạy discovery; `ready` ban đầu exit 2. Thay ba tệp task/reuse/test của fixture bằng văn bản tối thiểu và marker giả lập, `ready` exit 0. Chạy docs-links rồi validate. Thêm `docs/audit-unreserved.md`, validate exit 2 vì stale. Chạy lại docs-links rồi validate exit 0, qua dù đường dẫn chưa reserve.
+- **Verification state** · Receipt stale được thử bằng cài lại candidate trong cùng HEAD, và test xUnit riêng đổi local spec. Chưa chọn commit khác để thử ở workflow live. GitHub branch protection/rules được kiểm chỉ đọc.
+- **V10 screenshot SHA-256** · 390 px `3b348f0503d70aabca098f320ead707763b371229ca02d8c88d7c2ac4909a0b9`. 1440 px `d25cec7ea1becd2eeebc52824cd8de1f281d6ceee2e8de9669a948e952abbe58`. Screenshot là render static Sign-In, chưa submit, chưa thử phiên đăng nhập hoặc API.
+
+## Dry-run của cùng fixture Library/Book
+
+1. **SPEC A** dùng 7 template, ghi rules, giao diện, API/DB, hai phương án, acceptance và test commands. Kiểm 7/7 outline, 4/4 AC/test/command và 38 tham chiếu link/anchor. Draft `BF-SPEC-PILOT-LIB-01/draft-01` có base `ce2a0ca8842a4ba6ea18c660e3682796853b158c`. Tệp đính kèm lưu nguyên bytes bảy payload. [Spec](fixtures/library-book/spec/task-contract.md) · [SPEC checkpoint](fixtures/library-book/spec/CHECKPOINT.md) · [Receipt](fixtures/library-book/spec/VALIDATION.txt)
+2. **BUILD B** nhận một đường dẫn checkpoint và expected digest sau khi A đã kết thúc. Xác minh Git HEAD, đọc đúng next action, giữ bảy tệp SPEC và lập execution plan theo dependency. `SHA256SUMS` SHA-256 `1a03b7d8f63819b9d4224a0e2eea04cbd36088810c67d6909566b96b3cd56292`, 7/7 đúng. Scratch thay một payload thì file check fail. Scratch tạo lại manifest thì internal hashes pass, external digest vẫn fail. Original reverify pass. [Plan](fixtures/library-book/build/PLAN.md) · [BUILD checkpoint](fixtures/library-book/build/CHECKPOINT.md) · [Integrity receipt](fixtures/library-book/build/INTEGRITY.txt)
+3. **Gate stop** · Source hiện tại khác proposed create/detail standalone cho cả `AC-LIB-01–04` ở List grants, Location, normalization, routing, denial và detail error. BUILD ghi draft Spec Change Request. Thiếu approval, ownership và ZIP, nên chưa chạy `ready`, code, RED/GREEN, React/HTTP/SQL hoặc `validate` cho Library. `CR-LIB-03` là **NotRun**, input gate là **Blocked**. Hash exercise dùng SPEC scratch, chưa kiểm CR-LIB-02 archive. [Draft change request](fixtures/library-book/build/SPEC-CHANGE-REQUEST.md) · [Canonical acceptance](../../specs/BF-CLEANROOM-ACCEPTANCE-01/acceptance-handoff.md)
+
+Agent checkpoint giữ đường dẫn tạm gốc làm chứng cứ về lần handoff. Bản lưu giữ nguyên payload và manifest SPEC để kiểm checksum. Bản lưu BUILD plan dùng liên kết tương đối tới SPEC trong thư mục audit.

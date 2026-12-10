@@ -2,6 +2,8 @@
 
 Versioned specifications by task ID. Start from the [seven templates](../../config/agent-pipeline/templates/). A spec directory is not approval; claims and receipts belong to the [agent pipeline](../guides/agent-pipeline.md).
 
+For product-wide work, use the [Application Factory master specification](BF-APPLICATION-FACTORY-01/README.md), its feature inventory and the remediation registry. Open a named narrow contract for implementation.
+
 | Spec | Scope | Status |
 | --- | --- | --- |
 | [BF-UI-CONTRAST-01](BF-UI-CONTRAST-01/README.md) | Bảng màu và kiểm tương phản Sáng/Tối/System | Draft |

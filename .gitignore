@@ -26,3 +26,9 @@ __pycache__/
 
 # Shared-workspace coordination state; version templates, not local claims/receipts.
 .businessforge/pipeline-runs/
+.businessforge/generation-artifacts/
+.businessforge/mcp-output/
+
+# Local browser debug & backup files
+design/stitch/screenshots/
+*.bak

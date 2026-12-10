@@ -8,6 +8,7 @@
 - [Interfaces and call graph](interface-contract.md)
 - [Backend and API matrix](backend-spec.md)
 - [Frontend and canvas interaction](frontend-spec.md)
+- [Xem graph tĩnh và mở editor fullscreen](graph-editor-ux.md)
 - [Tests and evidence](test-spec.md)
 
 ## Phụ lục kỹ thuật

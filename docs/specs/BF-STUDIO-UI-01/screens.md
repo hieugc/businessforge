@@ -10,7 +10,7 @@
 
 ### 2. Shell và Tổng quan · Dashboard đề xuất
 
-**Bố cục.** Sidebar gồm Tổng quan, Dự án, Workbench, Entity Designer, Graph/ERD, Generation, Templates, Factory. Cuối menu đặt Settings và Users theo quyền. Thanh trên hiển thị trợ giúp, tài khoản và tìm kiếm có phạm vi. Dashboard có lời chào theo danh tính đã xác nhận, bốn thẻ số liệu, danh sách dự án gần đây và nhóm thao tác nhanh. Ở màn hẹp thứ tự là tiêu đề, hành động chính, số liệu, dự án, thao tác phụ.
+**Bố cục.** Sidebar cấp workspace gồm Tổng quan, Dự án, Templates và Factory. Business Workbench, Entity Designer, Graph/ERD và Generation Explorer chỉ xuất hiện trong [panel tiến trình theo Project](project-process-panel.md) sau khi mở một Project. Cuối menu đặt Settings và Users theo quyền. Thanh trên hiển thị trợ giúp, tài khoản và tìm kiếm có phạm vi. Dashboard có lời chào theo danh tính đã xác nhận, bốn thẻ số liệu, danh sách dự án gần đây và nhóm thao tác nhanh. Ở màn hẹp thứ tự là tiêu đề, hành động chính, số liệu, dự án, thao tác phụ.
 
 **Dữ liệu.** Projects đếm dự án của workspace mà người dùng được đọc. Entities/Relationships cần tổng hợp từ revision đã lưu với phạm vi hiển thị rõ. Generated Apps cần số artifact ứng dụng đã xác minh theo quy tắc đếm thống nhất. Nếu chỉ có dữ liệu của một project, đặt tên project trên thẻ. Nếu thiếu nguồn tổng hợp, ẩn thẻ hoặc ghi “Chưa có số liệu”. Chỉ hiển thị xu hướng khi có kỳ so sánh. Nguồn thời gian thật quyết định thứ tự gần đây. Không suy thời điểm từ thứ tự trả về.
 

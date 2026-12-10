@@ -1,0 +1,14 @@
+---
+name: businessforge-build
+description: Run BusinessForge BUILD mode for an explicitly selected implementation from a grounded specification, or recover an existing assigned run. Do not use for spec-only or status requests.
+---
+
+# BusinessForge BUILD
+
+Follow [AGENTS](../../../AGENTS.md), [mode contract](../../../docs/guides/agent-workflow-modes.md), and [pipeline gates](../../../docs/guides/agent-pipeline.md). Load the Business/Product guidance to interpret rules, fullstack guidance for cross-layer changes, and only the owning technical skills needed for the current step.
+
+1. Start with named task `task-status.sh show <ID>`, named bundle `bf-pipeline.sh triage --spec <ID>`, or automatic triage for unnamed work. Before choosing a new task, check for an existing assigned run and its ownership. Use only an authorized contract and retain the exact spec revision or content hash. If the required behavior is missing or materially inconsistent, return that AC to SPEC instead of changing it locally.
+2. Use the existing `init-task`, `claim`, `discover`, `reserve-paths`, then `ready` before changing implementation files. Keep other agents' files intact. Create the real compiling typed interface first when the approved contract adds or changes one.
+3. Capture expected business RED; implement the smallest change; rerun to GREEN. Setup/compile errors and zero tests never count as acceptance. Record the commands, selected tests, and results.
+4. Run the matching checks, then `validate`. For acceptance that depends on UI/runtime, exercise the real app/API/fixture. Clean-room acceptance must pin the actual generated ZIP and prove behavior after extraction; a manifest, mock or successful build alone is not enough.
+5. Keep the checkpoint in the existing task's evidence location. Resume only after verifying owner, repository candidate and spec identity. Record real results and review on the same candidate. Release the claim after handoff. Never relabel absent acceptance as passed or assume permission to push or deploy.

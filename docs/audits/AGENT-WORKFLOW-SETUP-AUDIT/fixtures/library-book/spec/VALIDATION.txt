@@ -1,0 +1,14 @@
+PASS exact template outline, filled placeholders, size and SHA-256: architecture-spec.md
+PASS exact template outline, filled placeholders, size and SHA-256: backend-spec.md
+PASS exact template outline, filled placeholders, size and SHA-256: frontend-spec.md
+PASS exact template outline, filled placeholders, size and SHA-256: interface-contract.md
+PASS exact template outline, filled placeholders, size and SHA-256: reuse-decision.md
+PASS exact template outline, filled placeholders, size and SHA-256: task-contract.md
+PASS exact template outline, filled placeholders, size and SHA-256: test-spec.md
+PASS acceptance, test and command trace: AC-LIB-01 → T-LIB-01
+PASS acceptance, test and command trace: AC-LIB-02 → T-LIB-02
+PASS acceptance, test and command trace: AC-LIB-03 → T-LIB-03
+PASS acceptance, test and command trace: AC-LIB-04 → T-LIB-04
+PASS 38 Markdown file/anchor references
+PASS bundle identity 1a03b7d8f63819b9d4224a0e2eea04cbd36088810c67d6909566b96b3cd56292
+Scope: local static SPEC checks. Repository ready, candidate contract compile, app startup, HTTP/browser/DB and release verification are NotRun.

@@ -108,7 +108,9 @@ const fixture = require('../../business/projects/crm.json');
     assert.equal(await a.getByLabel('New entity').inputValue(),'Invoice');
     await a.getByRole('button',{name:'Add entity',exact:true}).click();
     await a.getByText('Invoice',{exact:true}).first().waitFor();
+    await a.getByRole('tab',{name:/Sinh & tải/}).click();
     await a.getByRole('button',{name:'Generate application',exact:true}).isDisabled().then(value=>assert.equal(value,true));
+    await a.getByRole('tab',{name:/Thiết kế/}).click();
     const original=fixture.entities.find(e=>e.name==='Lead').fields.find(f=>f.name==='Name');
     assert.ok(original);
     await rename(a,'Lead.Name','FullName');
@@ -131,6 +133,7 @@ const fixture = require('../../business/projects/crm.json');
     assert.equal(saved.relationships[0].inverseName,fixture.relationships[0].inverseName);
     assert.ok(saved.entities.some(entity=>entity.name==='Invoice'));
     assert.equal(saved.relationships.find(item=>item.name==='AdditionalContacts').inverseName,'AdditionalLead');
+    await a.getByRole('tab',{name:/Sinh & tải/}).click();
     await a.getByRole('button',{name:'Generate application',exact:true}).click();
     await a.getByRole('heading',{name:'crm · Queued',exact:true}).waitFor();
 

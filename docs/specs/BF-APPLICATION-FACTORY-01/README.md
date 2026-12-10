@@ -1,23 +1,27 @@
-# BF-APPLICATION-FACTORY-01 · Complete Product, UX & Implementation Specification
+# BF-APPLICATION-FACTORY-01 · Master specification
 
-**DRAFT · Specification Only.** Audited against `main` commit `11a11b984eb358bf6076713eed0b52bd8bb2d45c` (matching `origin/main` `11a11b984eb358bf6076713eed0b52bd8bb2d45c`).
+**DRAFT đang được triển khai theo từng hợp đồng nhỏ.** Baseline ngày 10/12/2026 là `main` và `origin/main` cùng SHA `ce2a0ca8842a4ba6ea18c660e3682796853b158c`. Source hiện hành có thay đổi local đã tồn tại trước lượt này. [Baseline và evidence](delivery-evidence.md) · [CI của baseline](https://github.com/hieugc/businessforge/actions/runs/48469557266)
 
-This master specification coordinates all sub-specs required to turn BusinessForge from a partial starter generator into an end-to-end **Application Factory** across Studio UI, Control Plane, ModelGen/Engine, Generated Apps, Clean-Room Acceptance, and AI Agent/MCP tooling.
+BusinessForge cần cho Editor đi từ Business Definition có revision đến backend .NET, React app, DB migrations và source ZIP chạy độc lập. Studio thiết kế và quan sát pipeline. Agent Workbench xử lý SPEC → BUILD và review. Ứng dụng sinh ra chạy bằng API, auth và PostgreSQL của chính nó. Kiến trúc hiện tại tiếp tục là điểm xuất phát.
 
-## Child Specifications
-| Spec ID | Focus | Current State | Link |
-|---|---|---|---|
-| `BF-ONBOARDING-01` | Application Creation Wizard (Quick Start + Advanced) | `PROPOSED` | [README](../BF-ONBOARDING-01/README.md) |
-| `BF-BUSINESS-DESIGNER-01` | Full Business Definition Designer & Schema/Diff | `PARTIAL` (Entity/Rule/API/Perm exist) | [README](../BF-BUSINESS-DESIGNER-01/README.md) |
-| `BF-FLOW-STUDIO-01` | Visual Workflow & Execution Flow Designer | `PARTIAL` (Existing draft bundle) | [README](../BF-FLOW-STUDIO-01/README.md) |
-| `BF-COMPONENT-CATALOG-01` | Reusable Studio & Generated Component Libraries | `PARTIAL` (4 shared primitives + Tailwind + Three) | [README](../BF-COMPONENT-CATALOG-01/README.md) |
-| `BF-GENERATED-APP-DESIGNER-01` | Generated React Application UI Designer & Templates | `PARTIAL` (CRUD/QueryShell/tokens templates exist) | [README](../BF-GENERATED-APP-DESIGNER-01/README.md) |
-| `BF-FACTORY-PIPELINE-01` | Complete 24-Stage Generation Pipeline | `PARTIAL` (`GenerationPlanCompiler` + `ApplicationGenerator`) | [README](../BF-FACTORY-PIPELINE-01/README.md) |
-| `BF-CLEANROOM-ACCEPTANCE-01` | Standalone Application ZIP & Clean-Room Acceptance | `PARTIAL` (`StarterVerified` for CRM only) | [README](../BF-CLEANROOM-ACCEPTANCE-01/README.md) |
-| `BF-AGENT-WORKFLOW-01` | 10-Role AI Agent & Read/Write MCP Pipeline | `PROTOTYPE` (`bf-pipeline.sh` + read MCP) | [README](../BF-AGENT-WORKFLOW-01/README.md) |
-| `BF-UI-ACCESSIBILITY-01` | Unified Design System, Theme, VI/EN & A11y Gates | `PARTIAL` (`BF-STUDIO-UI-01` + `BF-UI-CONTRAST-01`) | [README](../BF-UI-ACCESSIBILITY-01/README.md) |
+## Nguồn canonical và phạm vi
 
-## Documents in this Master Spec
-- [architecture-spec.md](architecture-spec.md) — Verified inventory (`EXISTING`/`WIRED`/`PARTIAL`/`PROTOTYPE`/`PROPOSED`), 6 runtime planes, Mermaid architecture & dependency graphs.
-- [implementation-plan.md](implementation-plan.md) — Priority order (P0/P1/P2), blockers, owner decisions, and Ready vs Blocked readiness matrix.
-- [implementation-handoff.md](implementation-handoff.md) — Vertical-slice task breakdown (`T-FAC-01..15`) with copy-pasteable Coding Agent Handoff Prompts.
+| Quyết định | Nguồn |
+|---|---|
+| Business semantics, actors, state, DB | [Business and data](business-and-data.md) · [Business baseline](../../architecture/business-baseline.md) |
+| System layers, deployment, security và observability | [Architecture](architecture-spec.md) · [Runtime contracts](runtime-contracts.md) · [Engine blueprint](../../architecture/engine-blueprint.md) |
+| Source/API/UI/DB, trạng thái và khoảng trống | [Feature Inventory, 34 nhóm](feature-inventory.md) |
+| Navigation, màn hình, component, design system | [Studio, Generated App Designer và Agent Workbench](studio-information-architecture.md) · [STUDIO UI visual system](../BF-STUDIO-UI-01/visual-system.md) |
+| Interface, functions, data và events | [Runtime contracts](runtime-contracts.md) · [Contract index](../../contracts/README.md) |
+| Test IDs và nghiệm thu | [Testing and traceability](testing-and-traceability.md) · [Factory acceptance](../factory-acceptance.md) · [Clean-room](../BF-CLEANROOM-ACCEPTANCE-01/acceptance-handoff.md) |
+| Thứ tự, quyền, backlog | [Implementation plan](implementation-plan.md) · [Task registry](../../../tasks/tasks.json) · [Historical verification review](historical-verification.md) |
+| Kiểm backlog hợp lệ và dependency DAG | [Registry gate](registry-validation.md) |
+| Lát cắt ZIP intake | [Archive intake](archive-intake.md) · [Delivery evidence](delivery-evidence.md) |
+
+Các child specs tiếp tục sở hữu business contracts của từng module. Các mô tả readiness từ baseline `11a11b98` và task breakdown cũ được giữ làm lịch sử ở [implementation handoff](implementation-handoff.md). Đọc trạng thái thực thi và dependency trong registry cho công việc mới.
+
+## Child specifications
+
+- [Onboarding](../BF-ONBOARDING-01/README.md) · [Business Designer](../BF-BUSINESS-DESIGNER-01/README.md) · [Flow Studio](../BF-FLOW-STUDIO-01/README.md)
+- [Component Catalog](../BF-COMPONENT-CATALOG-01/README.md) · [Generated App Designer](../BF-GENERATED-APP-DESIGNER-01/README.md) · [Accessibility](../BF-UI-ACCESSIBILITY-01/README.md)
+- [Generation Pipeline](../BF-FACTORY-PIPELINE-01/README.md) · [Clean-Room Acceptance](../BF-CLEANROOM-ACCEPTANCE-01/README.md) · [Agent Workflow](../BF-AGENT-WORKFLOW-01/README.md)

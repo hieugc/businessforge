@@ -1,5 +1,7 @@
 # Coding Agent Vertical-Slice Task Breakdown & Handoff Prompts
 
+Historical handoff for the previous master-spec revision. Use the [current dependency plan](implementation-plan.md) and [task registry](../../../tasks/tasks.json) for new claims and verification. Preserve these prompts as design history.
+
 Each task below is a self-contained vertical slice following `bf-pipeline.sh` (Gate 1 → Approval → Gate 2).
 
 ## Slice Matrix

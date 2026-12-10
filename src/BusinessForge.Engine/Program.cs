@@ -27,6 +27,7 @@ public static class EngineEntryPoint
                 "local-scope" => Quality.ScopePlanner.RunLocalScope(rest),
                 "probe-template-deps" => Quality.TemplateDependencyProber.Run(rest),
                 "audit-dependencies" => Quality.DependencyAuditor.Run(rest),
+                "cleanroom-extract" => Quality.CleanRoomArchive.Run(rest),
                 "generate-app" => Generation.ApplicationGenerator.RunCli(rest),
                 "template-catalog" => Generation.TemplateCatalogGenerator.Run(rest),
                 "factory-views" => Generation.TemplateCatalogGenerator.RunFactoryViews(rest),

@@ -82,5 +82,27 @@ public sealed class FlowEndpointsTests : IAsyncLifetime
         var simJson = await simResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Completed", simJson.GetProperty("status").GetString());
         Assert.Equal("true", simJson.GetProperty("branchTaken").GetString());
+
+        var exprPayload = new
+        {
+            nodes = new object[]
+            {
+                new { id = "node-start", kind = "Start", label = "Start", condition = (string?)null },
+                new { id = "node-if-2", kind = "If", label = "Check Amount", condition = "TongTien > 10000000" },
+                new { id = "node-end-3", kind = "End", label = "High", condition = (string?)null },
+                new { id = "node-end-4", kind = "End", label = "Normal", condition = (string?)null }
+            },
+            edges = new object[]
+            {
+                new { id = "e1", source = "node-start", target = "node-if-2", branch = (string?)null },
+                new { id = "e2", source = "node-if-2", target = "node-end-3", branch = "true" },
+                new { id = "e3", source = "node-if-2", target = "node-end-4", branch = "false" }
+            },
+            input = new Dictionary<string, object?> { ["TongTien"] = 15000000 }
+        };
+        var exprResp = await client.PostAsJsonAsync("/api/projects/crm/flows/simulate", exprPayload);
+        Assert.Equal(HttpStatusCode.OK, exprResp.StatusCode);
+        var exprJson = await exprResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("true", exprJson.GetProperty("branchTaken").GetString());
     }
 }
