@@ -1,0 +1,4 @@
+Upstream: https://github.com/vercel-labs/agent-skills/tree/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-best-practices
+License: MIT, as declared by the pinned upstream SKILL.md and repository README.
+Attribution: Vercel Engineering and upstream contributors.
+The upstream compiled AGENTS.md is stored as references/compiled-guide.md so it does not become workspace instructions.

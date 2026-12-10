@@ -1,0 +1,4 @@
+Upstream: https://github.com/vercel/components.build/tree/0861fbcfe4f78c50eaafc202f5fb7661d641ddff/skills/building-components
+License: Apache-2.0
+Reviewed: 2026-12-10
+Packaging: documentation only; no executable plugin components.

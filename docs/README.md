@@ -28,3 +28,5 @@ Use [AGENTS.md](../AGENTS.md) for repository rules and the [quickstart](../READM
 For coordination across Codex and Antigravity, use the [shared agent pipeline](guides/agent-pipeline.md).
 
 The [pinned design and verification history](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/superpowers/README.md), [acceptance wave](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/in-progress-acceptance-wave.md) and [Codex handoff](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/contracts/codex-integration-handoff.md) are historical, not current task status.
+
+- [Engineering skill router and versioned guidelines](engineering-guidelines/README.md)

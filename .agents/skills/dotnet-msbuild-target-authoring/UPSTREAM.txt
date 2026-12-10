@@ -1,0 +1,4 @@
+Upstream: https://github.com/dotnet/skills/tree/9303d2c59faa933076fb5f9b9efdb6bd6e72fcc0/plugins/dotnet-msbuild/skills/target-authoring
+License: MIT
+Reviewed: 2026-12-10
+Packaging: documentation only; no executable plugin components.

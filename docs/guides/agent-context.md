@@ -24,6 +24,6 @@ backlog or put credentials in docs. A proposal, declaration, generated code
 and tested behavior are four different evidence levels.
 
 Codex can start with the [shared skill](../../.agents/skills/businessforge-pipeline/SKILL.md);
-Antigravity has the [workspace workflow](../../.agents/workflows/bf-task.md).
+Antigravity has the [workspace task skill](../../.agents/skills/bf-task/SKILL.md).
 Both use the same canonical files. Local task state is deliberately ignored
 by Git; share reviewed artifacts explicitly if a second machine needs them.

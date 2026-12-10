@@ -56,7 +56,13 @@ internal sealed class AgentPipelineCli(string root)
         if (verb == "triage")
         {
             var selected = opts.ContainsKey("spec") ? Value("spec") : null;
-            var triage = PipelineTriage.Read(root, selected);
+            var mode = opts.ContainsKey("mode") ? Value("mode") : "review";
+            if (mode is not ("review" or "auto")) throw new ArgumentException("Unknown triage mode");
+            var auto = mode == "auto";
+            if ((!auto && opts.ContainsKey("skip")) || (auto && selected is not null))
+                throw new ArgumentException("Use --skip only with triage --mode auto, without --spec.");
+            var skip = opts.ContainsKey("skip") ? Value("skip").Split(',') : [];
+            var triage = PipelineTriage.Read(root, selected, auto, skip);
             Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(triage,
                 new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
             return triage.Status == "SPEC_STRUCTURE_BLOCKED" ? 2 : 0;
@@ -249,7 +255,7 @@ internal sealed class AgentPipelineCli(string root)
         var switches = verb switch
         {
             "init-task" => new[] { "task", "kind", "title", "owner" }, "discover" => ["task", "query", "limit"],
-            "triage" => ["spec"],
+            "triage" => ["spec", "mode", "skip"],
             "claim" or "release" => ["task", "agent"], "reserve-paths" => ["task", "agent", "paths"],
             "run" => ["task", "agent", "check"], "ready" or "validate" => ["task"],
             _ => throw new ArgumentException($"Unknown pipeline command: {verb}")

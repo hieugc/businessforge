@@ -5,19 +5,19 @@ Codex invokes `$businessforge-pipeline`; Antigravity invokes
 [AGENTS.md](../../AGENTS.md), this guide, and the same
 [SKILL.md](../../.agents/skills/businessforge-pipeline/SKILL.md).
 The [fullstack skill](../../.agents/skills/businessforge-fullstack/SKILL.md)
-is additional technical guidance, not a second pipeline. A skill call does
-not create a task or authorize code changes.
+is additional technical guidance, not a second pipeline. A bare invocation
+starts standing local execution unless a narrower action was requested.
 
 ## Tool first, bounded context
 
-When asked for an unnamed task, “làm tasks”, or “còn mấy task?”, **run**
-`bash scripts/bf-pipeline.sh triage` as the first task action. For a known
+For a bare invocation or unnamed implementation use `bash scripts/bf-pipeline.sh triage --mode auto`. For status or counts use read-only `triage`. For a known
 [versioned review bundle](../specs/README.md) use `bash scripts/bf-pipeline.sh triage --spec SPEC-ID`.
 For a named registry task use `bash scripts/operations/task-status.sh show TASK-ID`.
 Do not substitute listing directories, describing commands, or asking permission
 for the read-only triage. If the terminal/tool is unavailable, state that it
 could not run; never claim a result from a guess.
 
+- `AUTO_TASK` / `AUTO_SPEC`: check intended scope and source, then follow the standing local policy below. This selector does not edit, claim or approve a task.
 - `CHECK_TASK_APPROVAL`: load just the named task and verify owner/approval
   before running the start gate. Dependency-ready is not approved.
 - `NEEDS_SPEC_REVIEW`: the command has checked template headings and
@@ -33,8 +33,7 @@ could not run; never claim a result from a guess.
 
 For a status/count result, always report these separately:
 1. `queue`: registered backlog counts only (`total - open` is the DONE count).
-2. `specReviews`: configured review bundles, up to 8; marker labels are
-   declarations, not approval proof or a claim that all phases are complete.
+2. `specReviews`: configured review bundles; auto mode also discovers first-level bundles under `docs/specs`. Shows up to eight, with honest total/omitted counts. Status is a declaration, not proof of acceptance.
    The selected bundle's template check is `spec`.
 3. `git`: local staged/unstaged/untracked/unmerged counts, and ahead/behind
    relative to the **cached** upstream. This does not fetch or confirm a push.
@@ -66,8 +65,8 @@ before acting; do not infer ownership, approval, or release from a status label.
 | --- | --- | --- |
 | User names a feature, task, or spec | Follow that exact scope. A request to write/review specs stays documentation-only. If implementation requested but no approved contract exists, produce or link the draft and stop for review. | Substitute a backlog summary for the named scope. |
 | “làm tasks” / “continue”, one task already assigned to this agent | Read task, dependency state, local claim and approved contract; continue from its last verifiable step. If another agent owns it, report the overlap. | Restart completed work or steal reservations. |
-| No current task, but an eligible backlog item exists | Pick the first compatible task in dependency order that is not already claimed and has verified approval; state exact task ID/owner/files and run the start gate. If no assignment is possible without guessing, name the concrete conflict. | Treat TODO/IN_PROGRESS as approval. |
-| No eligible task, but a versioned draft exists | Report `NEEDS_SPEC_REVIEW`. Link a relevant concrete draft and list what needs approval. For the current UI pilot, start at [UIX-04](../specs/UIX-04/README.md). If only asked to plan/spec, review it or make the requested documentation changes; do not implement. | Say “84 DONE, muốn làm gì tiếp?” as the whole reply, auto-approve, or insert a new backlog row. |
+| No current task, but an eligible backlog item exists | Pick the first compatible dependency-ready task not claimed by another agent. Apply standing local scope or task-specific approval; record exact ID, owner and paths. | Treat TODO/IN_PROGRESS as approval. |
+| No eligible task, but a versioned draft exists | In auto mode take the first eligible `AUTO_SPEC` through source review and the local run. In review mode report `NEEDS_SPEC_REVIEW` and do not implement. | Say “84 DONE, muốn làm gì tiếp?” as the whole reply, auto-approve, or insert a new backlog row. |
 | No registry candidate or review bundle, but Git is dirty or ahead | Report `LOCAL_WORK_REVIEW` and distinguish local evidence from the backlog. | Pick an owner or publish by implication. |
 | Nothing actionable or reviewable | Report `NO_ACTIONABLE_TASK`, what you checked and one actionable recommendation with its evidence. Ask only if required to choose scope or resolve a blocker. | Create artificial tasks, reopen DONE, or run broad builds for a status question. |
 
@@ -81,17 +80,38 @@ task, instead of loading the full registry. Use the existing claim and
 review process before implementation. If the queue is empty, check
 [the UI handoff](../architecture/ui/11-implementation-handoff.md) when relevant.
 
-## One scope decision, not one per stage
+## Standing local execution
 
-For an implementation request, reuse the genuine approval for the exact
-task/phase and go from `ready` through typed contract, RED/GREEN, focused
-checks, validation and handoff without asking permission at each step.
-If approval is missing, prepare the named scope and ask once for that
-scope or batch. An approved dependency or policy decision is not asked
-again unless it changes. When the user requests specs only, finish the
-specs; don't ask to approve implementation or turn other proposals into
-tasks. Stop only for a concrete blocker or an unapproved scope change.
-Commit/push only when authorized and follow existing release checks.
+Owner authorization (2026-12-10): an implementation request or bare
+`businessforge-pipeline` invocation authorizes ordinary, bounded local
+BusinessForge work without another owner confirmation for every task.
+It does not start a background schedule. Status, review and spec-only
+requests retain their narrower scope.
+
+1. Run `triage --mode auto`. It selects dependency-ready IN_PROGRESS
+   before TODO in registry order, then unfinished versioned specs. Open
+   only the selected scope and its owning source. Skip DONE, BLOCKED,
+   and dependency-blocked work. A status marker is not acceptance.
+2. Check intent, behavior, exact files, reuse and acceptance cases. For
+   eligible local work, record `Status: APPROVED` and
+   `Approved-By: standing local execution policy (2026-12-10)` in the
+   **local run contract**, not the source spec or task registry. Do not
+   invent an author, reviewer, independent result, or new backlog task.
+3. Use the [engineering router](../engineering-guidelines/README.md)
+   for the current stage. Claim/reserve → ready → typed contract and
+   acceptance RED → implementation → focused GREEN → validate → handoff.
+   Do not stop to ask for acceptance inside an already authorized scope.
+4. Re-scan with `triage --mode auto --skip ID1,ID2` to exclude tasks
+   already handed off in this session or blocked after a real attempt.
+   Finish other eligible work, then report results and skipped reasons.
+
+Do not auto-apply destructive or unreviewed migrations, live database
+writes, changes to auth/security or dependency policy, unapproved
+contract/architecture/output changes, disclosure of secrets, deploys or
+GitHub writes. Do not overwrite another agent's work. Continue the other
+items and raise one concrete decision for each genuine blocker. Local
+GREEN is not independent release acceptance; retain applicable review
+gates, and only commit/push on separate authorization.
 
 ## Gate 1: before editing production source
 
@@ -103,14 +123,10 @@ Commit/push only when authorized and follow existing release checks.
    reservation rejects another owner's overlap in this checkout; it does
    not lock the editor or protect another checkout.
 3. Fill the local files using real types, call edges, reuse findings, an
-   explicit test matrix, and intended file scope. Record an independent
-   approval reference in the contract. Only after the reviewer approves
-   may the owner set the standalone line `Status: APPROVED`. Keep it on
-   its own line, with no Markdown bullet. Don't infer approval from a
-   filled template or skill invocation.
+   explicit test matrix and intended file scope. Record applicable standing local policy or actual task-specific approval and review evidence. Keep `Status: APPROVED` on its own line. A filled template or scan alone is not approval.
 4. Run `ready`. If `BLOCKED`, fix evidence or request the missing approval
    before editing implementation files. Report `READY_FOR_IMPLEMENTATION`
-   only when the command actually passes and the reviewer has approved scope.
+   only when the command passes and scope is covered by recorded policy or approval.
 
 Example commands for a **previously assigned** task; replace the ID, kind,
 agent, query, and path with the reviewed values. Example does not reopen tasks:
@@ -126,8 +142,7 @@ bash scripts/bf-pipeline.sh ready --task TASK-ID
 ~~~
 
 For an explicitly authorized local proposal not in the registry, add
-`--title 'Approved task title'` at initialization. A proposed versioned
-example is not permission to initialize, approve or implement it on sight.
+`--title 'Approved task title'` at initialization. A versioned proposal needs bounded behavior, source evidence and scope before local initialization.
 Use `--owner antigravity` and matching `--agent antigravity` when assigned to that agent.
 
 ## Gate 2: after implementing, before handoff

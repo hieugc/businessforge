@@ -6,23 +6,20 @@ These rules govern any code change in this repository, whether implemented by a 
 
 Read the [shared agent context](docs/guides/agent-context.md) for the product baseline, canonical inputs, approved references, task handoff and current checks. Do not substitute a chat summary for the versioned business manifest or contract.
 
+Use the [engineering skill router](docs/engineering-guidelines/README.md) to load only the relevant project skills and versioned guidelines. Skills supplement the task pipeline; they do not alter its approval, ownership or Release gates.
+
 ## Task entry and empty-backlog rule
 
 If the user names a task, spec, or feature, start there; do not replace
 their explicit scope with a registry summary. For a generic “work on tasks”
 request, use the [task routing and stop rules](docs/guides/agent-pipeline.md#choose-the-next-task).
-A DONE-only registry is not approval for a new task. Report the next
-concrete spec-review or audit step rather than reopening a task, starting
-implementation, or asking an ungrounded “what next?”.
-Before editing production source, the named task must have independently
-reviewed specs, an owner with reserved paths, and a passing `ready` result.
-Reuse scope approval once recorded; continue through implementation, focused
-checks and handoff without asking again at each gate. Spec-only stays spec-only.
+For an implementation scan, use [standing local execution](docs/guides/agent-pipeline.md#standing-local-execution). Scan both the open queue and unfinished versioned specs; never reopen DONE or invent backlog work. Ordinary in-scope local work needs no additional owner approval under that policy.
+Before editing production source, require a concrete spec reviewed against source, meaningful acceptance cases, ownership/reserved paths, and a passing `ready` result. Keep independent review where required and distinguish it from owner confirmation. Status-only and spec-only stay read-only or documentation-only as requested.
 
 ## Prefer tools; limit what you load
 
 Use [tool-first routing](docs/guides/agent-pipeline.md#tool-first-bounded-context).
-For a generic task or task-count request, actually run `bash scripts/bf-pipeline.sh triage`;
+For an unnamed implementation request use `bash scripts/bf-pipeline.sh triage --mode auto`; for a generic status or task count run `bash scripts/bf-pipeline.sh triage`;
 report `queue`, `specReviews`, and `git` separately. Never use a registry-only
 count to claim that the project is finished or all work is pushed.
 For a named task/spec, use the corresponding narrow command. Only then read

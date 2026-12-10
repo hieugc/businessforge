@@ -65,6 +65,7 @@
   ],
   "tools": {
     "entry": "bash scripts/bf-pipeline.sh triage [--spec SPEC-ID]",
+    "autoEntry": "bash scripts/bf-pipeline.sh triage --mode auto [--skip ID1,ID2]",
     "task": "bash scripts/operations/task-status.sh show TASK-ID",
     "discovery": "bash scripts/bf-pipeline.sh discover --task TASK-ID --query SYMBOL --limit 12; use an enabled symbol tool only when needed",
     "backend": "scripts/quality/architecture-check.sh backend",

@@ -6,7 +6,7 @@ internal sealed record TaskQueueItem(string Id, string Status, string Title, str
 internal sealed record TaskQueue(int Total, int Open, int Blocked, int WaitingForDependencies,
     int DependencyReady, int More, TaskQueueItem[] Candidates)
 {
-    internal static TaskQueue Read(JsonArray tasks, int limit)
+    internal static TaskQueue Read(JsonArray tasks, int limit, IReadOnlySet<string>? skipped = null)
     {
         if (limit is < 1 or > 25) throw new ArgumentOutOfRangeException(nameof(limit));
         var entries = tasks.Select(value =>
@@ -37,8 +37,10 @@ internal sealed record TaskQueue(int Total, int Open, int Blocked, int WaitingFo
         }
 
         // Preserve registry order within each stage; this does not grant approval, ownership, or a claim.
-        var visible = candidates.OrderBy(item => item.Status == "IN_PROGRESS" ? 0 : 1).Take(limit).ToArray();
-        return new(tasks.Count, open.Length, blocked, waiting, candidates.Count, candidates.Count - visible.Length, visible);
+        var remaining = candidates.Where(item => skipped?.Contains(item.Id) != true)
+            .OrderBy(item => item.Status == "IN_PROGRESS" ? 0 : 1).ToArray();
+        var visible = remaining.Take(limit).ToArray();
+        return new(tasks.Count, open.Length, blocked, waiting, candidates.Count, remaining.Length - visible.Length, visible);
     }
 
     private static string ReadRequired(JsonObject task, string property) =>

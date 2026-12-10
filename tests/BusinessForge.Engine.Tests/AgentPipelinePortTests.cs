@@ -196,6 +196,50 @@ public sealed class AgentPipelinePortTests : IDisposable
         git.GetProperty("comparedAgainst").GetString().Should().Be("UNKNOWN_UPSTREAM");
     }
 
+    [Fact]
+    public void Auto_triage_skips_done_specs_and_finds_a_draft_outside_the_review_index()
+    {
+        Write("tasks/tasks.json", """{"tasks":[{"id":"TEST-001","title":"Complete","status":"DONE"}]}""");
+        Write("config/agent-pipeline/tool-registry.json", """
+            {"specReviews":[{"id":"TEST-OLD","kind":"docs","directory":"docs/specs/TEST-OLD"}]}
+            """);
+        Write("docs/specs/TEST-OLD/task-contract.md", "# TEST-OLD\nStatus: DONE");
+        foreach (var name in new[] { "task-contract", "reuse-decision", "test-spec" })
+            Write($"docs/specs/TEST-NEW/{name}.md", "# TEST-NEW\nStatus: DRAFT");
+
+        var result = PipelineTriage.Read(Root, auto: true);
+        result.Status.Should().Be("AUTO_SPEC");
+        result.Spec!.Id.Should().Be("TEST-NEW");
+        result.SpecReviews.Total.Should().Be(2);
+        result.SpecReviews.Items.First(x => x.Id == "TEST-OLD").DeclaredStatus.Should().Be("DONE");
+        Directory.Exists(Path.Combine(Root, ".businessforge")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Auto_triage_respects_dependencies_and_exclusions_without_marking_work_done()
+    {
+        const string registry = """
+            {"tasks":[
+              {"id":"TEST-WAIT","title":"Dependency not done","status":"TODO","depends_on":["TEST-BLOCK"]},
+              {"id":"TEST-BLOCK","title":"Blocked","status":"BLOCKED"},
+              {"id":"TEST-FIRST","title":"Started","status":"IN_PROGRESS"},
+              {"id":"TEST-SECOND","title":"Next","status":"TODO"}
+            ]}
+            """;
+        Write("tasks/tasks.json", registry);
+        Write("docs/specs/TEST-WAIT/task-contract.md", "# TEST-WAIT\nStatus: DRAFT");
+        var first = PipelineTriage.Read(Root, auto: true);
+        first.Status.Should().Be("AUTO_TASK");
+        first.Queue.Candidates[0].Id.Should().Be("TEST-FIRST");
+        var next = PipelineTriage.Read(Root, auto: true, skip: ["TEST-FIRST"]);
+        next.Queue.Candidates[0].Id.Should().Be("TEST-SECOND");
+        next.Queue.WaitingForDependencies.Should().Be(1);
+        var last = PipelineTriage.Read(Root, auto: true, skip: ["TEST-FIRST", "TEST-SECOND"]);
+        last.Status.Should().NotBe("AUTO_SPEC");
+        File.ReadAllText(Path.Combine(Root, "tasks/tasks.json")).Should().Be(registry);
+        Directory.Exists(Path.Combine(Root, ".businessforge")).Should().BeFalse();
+    }
+
     private void Write(string relative, string data)
     {
         var path = Path.Combine(Root, relative);
