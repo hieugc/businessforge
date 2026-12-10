@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "candidateSha": "e9e630feebba8493abced96e8baffc672a86a4f9",
+  "profiles": [
+    {
+      "projectId": "crm",
+      "status": "PASS",
+      "revisionId": "cbe6f465-f423-492d-9798-332ad95ddf33",
+      "zipSha256": "3429c740ca122513d08e490bfe18e2bc361113d17bec2090bc82a53a4137004b",
+      "structuralTestsPassed": 7
+    },
+    {
+      "projectId": "hrm",
+      "status": "PASS",
+      "revisionId": "c3fa76e0-e39d-48ba-8f39-99fcf20567c3",
+      "zipSha256": "626ac3f06aadad0c76c6c4be801d51df2d2e080ea94f85adfe0468dda81474ae",
+      "structuralTestsPassed": 5
+    },
+    {
+      "projectId": "inventory",
+      "status": "PASS",
+      "revisionId": "ba4ebd62-b0ea-473a-9777-28af116e41cb",
+      "zipSha256": "14cb8565f608397df0b70f7ee7773fc2bf3112267e49d34a2482197a12ef66a4",
+      "structuralTestsPassed": 5
+    }
+  ],
+  "verifiedAtUtc": "2026-12-10T19:01:14.899Z"
+}

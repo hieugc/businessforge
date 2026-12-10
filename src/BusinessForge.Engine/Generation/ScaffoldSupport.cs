@@ -93,22 +93,25 @@ public static class ScaffoldSupport
         string stageDir,
         string tempDir,
         JsonObject ir,
-        bool verify)
+        bool verify,
+        string? planDigest = null)
     {
-        var hasExamples = (ir["rules"] as JsonArray ?? []).OfType<JsonObject>()
-            .Any(r => r["examples"] is JsonArray ex && ex.Count > 0);
-        if (!verify || !hasExamples)
+        if (!verify)
         {
             return new JsonObject
             {
                 ["status"] = "NotRun",
-                ["reason"] = "Generated test project and executable test adapter are not implemented.",
+                ["reason"] = "Verification was not requested for this generation run.",
                 ["executed"] = false,
                 ["passed"] = 0,
-                ["failed"] = 0
+                ["failed"] = 0,
+                ["skipped"] = 0,
+                ["planDigest"] = planDigest ?? ""
             };
         }
 
+        var hasExamples = (ir["rules"] as JsonArray ?? []).OfType<JsonObject>()
+            .Any(r => r["examples"] is JsonArray ex && ex.Count > 0);
         var testTool = Path.Combine(repoRoot, "tools/BusinessForge.TestGen/BusinessForge.TestGen.csproj");
         var buildRes = runner.Run("dotnet", ["build", testTool, "--configuration", "Release", "--disable-build-servers"], repoRoot, repoRoot);
         if (buildRes.ExitCode != 0)
@@ -116,16 +119,28 @@ public static class ScaffoldSupport
 
         var testDir = Path.Combine(tempDir, "domain-tests");
         Directory.CreateDirectory(testDir);
-        var testFile = Path.Combine(testDir, "DomainTests.g.cs");
 
-        var emitRes = runner.Run("dotnet", [
+        var structFile = Path.Combine(testDir, "StructuralTests.g.cs");
+        var structRes = runner.Run("dotnet", [
             "run", "--no-build", "--configuration", "Release", "--project", testTool, "--",
-            "emit-domain", manifestPath, "--framework", "xunit", "--generated-app", stageDir, "--output", testFile
+            "emit-structural", manifestPath, "--generated-app", stageDir, "--output", structFile
         ], repoRoot, repoRoot);
-        if (emitRes.ExitCode != 0)
-            throw new InvalidOperationException("Failed to emit domain tests: " + emitRes.Stderr);
+        if (structRes.ExitCode != 0)
+            throw new InvalidOperationException("Failed to emit structural tests: " + structRes.Stderr);
+
+        if (hasExamples)
+        {
+            var testFile = Path.Combine(testDir, "DomainTests.g.cs");
+            var emitRes = runner.Run("dotnet", [
+                "run", "--no-build", "--configuration", "Release", "--project", testTool, "--",
+                "emit-domain", manifestPath, "--framework", "xunit", "--generated-app", stageDir, "--output", testFile
+            ], repoRoot, repoRoot);
+            if (emitRes.ExitCode != 0)
+                throw new InvalidOperationException("Failed to emit domain tests: " + emitRes.Stderr);
+        }
 
         var appCsproj = Path.GetRelativePath(Path.GetFullPath(testDir), Path.GetFullPath(Path.Combine(stageDir, "src/App.Application/App.Application.csproj")));
+        var infraCsproj = Path.GetRelativePath(Path.GetFullPath(testDir), Path.GetFullPath(Path.Combine(stageDir, "src/App.Infrastructure/App.Infrastructure.csproj")));
         File.WriteAllText(Path.Combine(testDir, "DomainTests.csproj"),
             "<Project Sdk=\"Microsoft.NET.Sdk\">\n"
             + "  <PropertyGroup>\n"
@@ -134,24 +149,43 @@ public static class ScaffoldSupport
             + "  </PropertyGroup>\n"
             + "  <ItemGroup>\n"
             + $"    <ProjectReference Include=\"{appCsproj}\" />\n"
+            + $"    <ProjectReference Include=\"{infraCsproj}\" />\n"
             + "    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"17.12.0\" />\n"
             + "    <PackageReference Include=\"xunit\" Version=\"2.9.2\" />\n"
             + "    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"3.0.0\" />\n"
             + "  </ItemGroup>\n"
             + "</Project>\n");
 
+        const string cmd = "dotnet test -c Release --disable-build-servers --logger trx;LogFileName=domain.trx";
         var testRes = runner.Run("dotnet", ["test", "-c", "Release", "--disable-build-servers", "--logger", "trx;LogFileName=domain.trx"], testDir, tempDir);
         if (testRes.ExitCode != 0)
-            throw new InvalidOperationException("Generated domain tests failed: " + testRes.Stdout + testRes.Stderr);
+            throw new InvalidOperationException("Generated structural/domain tests failed: " + testRes.Stdout + testRes.Stderr);
 
         var trxDoc = XDocument.Load(Path.Combine(testDir, "TestResults", "domain.trx"));
-        var outcomes = trxDoc.Descendants().Where(e => e.Name.LocalName == "UnitTestResult")
-            .Select(e => e.Attribute("outcome")?.Value).ToList();
-        var passed = outcomes.Count(o => o == "Passed");
-        var failed = outcomes.Count(o => o != "Passed");
-        if (passed <= 0 || failed != 0)
-            throw new InvalidOperationException($"Generated domain tests failed: passed={passed}, failed={failed}");
+        var results = trxDoc.Descendants().Where(e => e.Name.LocalName == "UnitTestResult").ToList();
+        var passed = results.Count(e => e.Attribute("outcome")?.Value == "Passed");
+        var skipped = results.Count(e => e.Attribute("outcome")?.Value == "NotExecuted");
+        var failed = results.Count - passed - skipped;
+        if (passed <= 0 || failed != 0 || skipped != 0)
+            throw new InvalidOperationException($"Generated tests failed: passed={passed}, failed={failed}, skipped={skipped}");
 
-        return new JsonObject { ["status"] = "Passed", ["executed"] = true, ["passed"] = passed, ["failed"] = failed };
+        var testIds = new JsonArray();
+        foreach (var r in results)
+        {
+            if (r.Attribute("testName")?.Value is { } tn) testIds.Add(tn);
+        }
+
+        return new JsonObject
+        {
+            ["status"] = "Passed",
+            ["executed"] = true,
+            ["passed"] = passed,
+            ["failed"] = failed,
+            ["skipped"] = skipped,
+            ["planDigest"] = planDigest ?? "",
+            ["command"] = cmd,
+            ["exitCode"] = testRes.ExitCode,
+            ["testIds"] = testIds
+        };
     }
 }

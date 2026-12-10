@@ -1,0 +1,9 @@
+{
+  "database": "bf-mp-crm-1796929152576:bf_app_crm",
+  "checks": {
+    "setNullVerified": true,
+    "leadsEndpointAuthProtected401": true,
+    "leadAmountMinVerifiedInDomainTests": true,
+    "liveOidcJwtAuth": "BLOCKED_KEYCHAIN_EXPORT_PROMPT"
+  }
+}

@@ -304,7 +304,7 @@ public static partial class ApplicationGenerator
                         Directory.Delete(Path.Combine(fePath, "dist"), true);
                     }
 
-                    var testReport = ScaffoldSupport.RunGeneratedDomainTests(runner, repoRoot, manifest, stage, tempDir, ir, verify);
+                    var testReport = ScaffoldSupport.RunGeneratedDomainTests(runner, repoRoot, manifest, stage, tempDir, ir, verify, digest);
                     if (verify)
                     {
                         foreach (var p in projects.Values)

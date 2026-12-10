@@ -1,0 +1,7 @@
+{
+  "database": "bf-mp-hrm-1796929194380:bf_app_hrm",
+  "checks": {
+    "fkVerified": true,
+    "restrictDeleteVerified": true
+  }
+}

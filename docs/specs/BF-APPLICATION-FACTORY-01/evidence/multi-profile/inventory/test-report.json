@@ -1,0 +1,17 @@
+{
+  "status": "Passed",
+  "executed": true,
+  "passed": 5,
+  "failed": 0,
+  "skipped": 0,
+  "planDigest": "207360ce71e152654a8452737388b69bf62b845fbae5244bdcc9e0242713de21",
+  "command": "dotnet test -c Release --disable-build-servers --logger trx;LogFileName=domain.trx",
+  "exitCode": 0,
+  "testIds": [
+    "GeneratedApp.StructuralTests.StructuralContractTests.Entity_StockItem_matches_ef_core_schema_constraints",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Entity_Product_matches_ef_core_schema_constraints",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Relationship_Product_StockItem_ProductId_enforces_restrict",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Enum_StockStatus_matches_declared_values",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Runtime_capabilities_do_not_expose_undeclared_features"
+  ]
+}

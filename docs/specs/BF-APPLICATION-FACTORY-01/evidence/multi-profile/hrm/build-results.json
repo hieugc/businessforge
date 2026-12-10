@@ -1,0 +1,6 @@
+{
+  "cleanroomStatus": "PASS",
+  "backendBuild": "passed",
+  "backendTests": "not_present",
+  "frontendBuild": "passed"
+}

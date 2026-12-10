@@ -21,9 +21,32 @@ public static partial class Program
             return 0;
         }
         if (args.Length >= 2 && args[0] == "emit-domain") return await RunEmitDomainAsync(args);
+        if (args.Length >= 2 && args[0] == "emit-structural") return await RunEmitStructuralAsync(args);
         if (args.Length >= 2 && args[0] == "verify-regen") return await RunVerifyRegenAsync(args[1]);
         if (args.Length >= 2 && args[0] == "emit-journeys") return await RunEmitJourneysAsync(args[1]);
         Console.WriteLine("BusinessForge.TestGen: pass --verify, emit-domain <manifestJson> [--framework xunit|nunit] [--generated-app directory --output file], verify-regen <manifestJson>, or emit-journeys <manifestJson>.");
+        return 0;
+    }
+
+    private static async Task<int> RunEmitStructuralAsync(string[] args)
+    {
+        var manifestPath = Path.GetFullPath(args[1]);
+        string? outputPath = null;
+        string? genAppDir = null;
+        for (var i = 2; i < args.Length - 1; i++)
+        {
+            if (args[i] == "--output") outputPath = Path.GetFullPath(args[i + 1]);
+            else if (args[i] == "--generated-app") genAppDir = Path.GetFullPath(args[i + 1]);
+        }
+        var (root, _) = await LoadManifestAsync(manifestPath);
+        var capPath = genAppDir is not null ? Path.Combine(genAppDir, "reports/runtime-capabilities.json") : null;
+        var code = StructuralTestEmitter.Emit(root, capPath);
+        if (outputPath is not null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+            await File.WriteAllTextAsync(outputPath, code, new UTF8Encoding(false));
+        }
+        else Console.WriteLine(code);
         return 0;
     }
 

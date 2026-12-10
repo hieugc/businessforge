@@ -51,7 +51,14 @@
 - **Blocked / Missing Credentials**:
   1. Live multi-model LLM benchmarks (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` absent).
   2. OpenPencil visual frame comparison (`open-pencil-desktop` has no open document / no reviewed export in repo).
-- **Next 3 Eligible P0/P1 Work Items** (beyond `tasks.json` `open: 0`):
-  1. Multi-profile clean-room E2E acceptance for `hrm` and `inventory` manifests (parity with `customermgmt` P0 E2E).
-  2. Export `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` and execute the 5-scenario live model + Skill effectiveness benchmark.
-  3. Create & export reviewed OpenPencil `1440×900` / `390×844` frames for `Implementation Factory → Task Detail` and complete Viewer UI E2E case in `impl-task-detail-e2e.cjs`.
+- **Next Remaining Work Items** (beyond `tasks.json` `open: 0`):
+  1. Export `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` and execute the 5-scenario live model + Skill effectiveness benchmark.
+  2. Create & export reviewed OpenPencil `1440×900` / `390×844` frames for `Implementation Factory → Task Detail` and complete Viewer UI E2E case in `impl-task-detail-e2e.cjs`.
+
+## 6. Multi-Profile Factory Acceptance — CRM, HRM, Inventory (`VERIFIED` with noted headless OIDC limitation)
+- **Reusable Structural Verification**: Added `StructuralTestEmitter` (`emit-structural` in `tools/BusinessForge.TestGen`), wired into `ScaffoldSupport.RunGeneratedDomainTests` (`verify == true`) and `ApplicationStarterGenerationExecutor` (`skipped == 0` fail-closed guard). `StructuralTestGenTests` (`crm`, `hrm`, `inventory`): **3/3 PASS**.
+- **Full Verification**: `bash scripts/quality/frontend-lint.sh` **PASS**; `bash scripts/verify.sh` **PASS** (`569` source files; `BusinessForge.Engine.Tests`: **84/84 PASS**; `Studio tests`: **101/101 PASS**; Guide check: PASS).
+- **Multi-Profile Clean-Room E2E** (`node tests/E2E/multi-profile-acceptance-e2e.cjs`, `candidateSha`: `e9e630feebba8493abced96e8baffc672a86a4f9`, summary at [summary.json](../../specs/BF-APPLICATION-FACTORY-01/evidence/multi-profile/summary.json)):
+  - **CRM** (`crm`): `revisionId`: `cbe6f465-f423-492d-9798-332ad95ddf33`, `zipSha256`: `3429c740ca122513d08e490bfe18e2bc361113d17bec2090bc82a53a4137004b`, `structuralTestsPassed`: **7**, PostgreSQL 17 `Contact.LeadId` `setNull` verified, `LEAD_AMOUNT_MIN` (`-1` rejected, `0` accepted) verified in `DomainTests`, `GET /api/leads` unauthenticated `401` verified, standalone UI rendered without Studio (**Limitation**: live OIDC JWT `GET /api/leads` `200`/`403` blocked in headless macOS session by Keychain GUI prompt on `dotnet dev-certs https --export-path`).
+  - **HRM** (`hrm`): `revisionId`: `c3fa76e0-e39d-48ba-8f39-99fcf20567c3`, `zipSha256`: `626ac3f06aadad0c76c6c4be801d51df2d2e080ea94f85adfe0468dda81474ae`, `structuralTestsPassed`: **5**, PostgreSQL 17 `LeaveRequest.EmployeeId` FK + `ON DELETE RESTRICT` verified, standalone UI rendered without Studio.
+  - **Inventory** (`inventory`): `revisionId`: `ba4ebd62-b0ea-473a-9777-28af116e41cb`, `zipSha256`: `14cb8565f608397df0b70f7ee7773fc2bf3112267e49d34a2482197a12ef66a4`, `structuralTestsPassed`: **5**, PostgreSQL 17 `Product.Sku` unique index + `StockItem.ProductId` FK + `ON DELETE RESTRICT` + `Price` `decimal(18,2)` (`12.34`) verified, standalone UI rendered without Studio.

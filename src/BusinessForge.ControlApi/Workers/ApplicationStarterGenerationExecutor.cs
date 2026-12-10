@@ -172,6 +172,7 @@ public sealed class ApplicationStarterGenerationExecutor : IGenerationExecutor
             || !tests.RootElement.GetProperty("executed").GetBoolean()
             || tests.RootElement.GetProperty("passed").GetInt32() <= 0
             || tests.RootElement.GetProperty("failed").GetInt32() != 0
+            || (tests.RootElement.TryGetProperty("skipped", out var skipEl) && skipEl.GetInt32() != 0)
             || receipt.GetProperty("tests").GetString() != "Passed"
             || receipt.GetProperty("productionReady").GetBoolean()
             || receipt.GetProperty("status").GetString() != "StarterVerified"

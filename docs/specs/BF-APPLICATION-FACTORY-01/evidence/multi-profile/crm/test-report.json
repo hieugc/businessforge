@@ -1,0 +1,19 @@
+{
+  "status": "Passed",
+  "executed": true,
+  "passed": 7,
+  "failed": 0,
+  "skipped": 0,
+  "planDigest": "3e772233f6aad02e920787751f6eacfb9b5b39a832ff58597f5154fc5165edc6",
+  "command": "dotnet test -c Release --disable-build-servers --logger trx;LogFileName=domain.trx",
+  "exitCode": 0,
+  "testIds": [
+    "crm.GeneratedDomainTests.LeadBusinessTests.Case_LEAD_AMOUNT_MIN_EX_2",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Enum_LeadStatus_matches_declared_values",
+    "crm.GeneratedDomainTests.LeadBusinessTests.Case_LEAD_AMOUNT_MIN_EX_1",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Entity_Lead_matches_ef_core_schema_constraints",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Runtime_capabilities_do_not_expose_undeclared_features",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Relationship_Lead_Contact_LeadId_enforces_setNull",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Entity_Contact_matches_ef_core_schema_constraints"
+  ]
+}

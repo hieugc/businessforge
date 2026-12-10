@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "candidateSha": "e9e630feebba8493abced96e8baffc672a86a4f9",
+  "projectId": "inventory",
+  "workspaceId": "4a1a3fed-347d-4b4b-88e6-4b8e5051a3d0",
+  "revisionId": "ba4ebd62-b0ea-473a-9777-28af116e41cb",
+  "contentSha256": "0d528efaf9addc6492e8fd75415f375e27682bb50d16ca23299cbc57c5a12ee6",
+  "generationJobId": "873737f1-3964-47a5-9074-7206dd75f89d",
+  "workerExecutionId": "e109b757-f429-4a6d-b402-d71aee40877f",
+  "artifactId": "3ed258ae-c3c3-45f0-93ec-a10ed82831c9",
+  "zipSha256": "14cb8565f608397df0b70f7ee7773fc2bf3112267e49d34a2482197a12ef66a4",
+  "structuralTestsPassed": 5,
+  "cleanRoomRunId": "mp-inventory-1796929234682",
+  "databaseInstance": "bf-mp-inventory-1796929234682:bf_app_inventory",
+  "standaloneVerifiedWithoutStudio": true,
+  "verifiedAtUtc": "2026-12-10T19:01:14.487Z"
+}

@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "candidateSha": "e9e630feebba8493abced96e8baffc672a86a4f9",
+  "projectId": "crm",
+  "workspaceId": "59f4c142-cc63-446f-ad1d-3c942135cdf4",
+  "revisionId": "cbe6f465-f423-492d-9798-332ad95ddf33",
+  "contentSha256": "60c79e90764ba3b8f48e470240de669694f49516cf6e23edc53467e0d86f0759",
+  "generationJobId": "627db4c1-3328-4991-8b75-5107bb543125",
+  "workerExecutionId": "eff62bcc-4f20-4735-b86b-fd0c03669a9d",
+  "artifactId": "556f574e-72ec-45cc-9ed9-624d52f2c215",
+  "zipSha256": "3429c740ca122513d08e490bfe18e2bc361113d17bec2090bc82a53a4137004b",
+  "structuralTestsPassed": 7,
+  "cleanRoomRunId": "mp-crm-1796929152576",
+  "databaseInstance": "bf-mp-crm-1796929152576:bf_app_crm",
+  "standaloneVerifiedWithoutStudio": true,
+  "verifiedAtUtc": "2026-12-10T18:59:54.009Z"
+}
