@@ -151,6 +151,7 @@ var workspaceRoot = Environment.GetEnvironmentVariable("BUSINESSFORGE_ROOT")
 
 builder.Services.AddSingleton(identityOptions.Jwt);
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton<BusinessForge.ModelGen.Execution.IFlowRuntimeExecutor, BusinessForge.ModelGen.Execution.FlowRuntimeExecutor>();
 builder.Services.AddSingleton(new FileUserStore(workspaceRoot));
 builder.Services.AddSingleton<IdentityService>();
 builder.Services.AddSingleton<FileUserPasswordStore>();
@@ -173,6 +174,9 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddDbContext<MetadataDbContext>(options => options.UseNpgsql(metadataConnectionString));
     builder.Services.AddScoped<GenerationJobRegistry>();
     builder.Services.AddScoped<ProjectRevisionStore>();
+    builder.Services.AddScoped<AgentWorkbenchStore>();
+    builder.Services.AddScoped<AgentEvaluationStore>();
+    builder.Services.AddScoped<OperationsEcosystemStore>();
     builder.Services.AddScoped<IAcceptanceRevisionResolver, StoredAcceptanceRevisionResolver>();
     builder.Services.AddScoped<AcceptanceCaseService>();
     builder.Services.AddSingleton(new AcceptanceCaseDirectory(Path.Combine(workspaceRoot, ".businessforge", "acceptance-cases")));

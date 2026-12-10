@@ -13,7 +13,12 @@ internal static class ControlApiRoutes
         app.MapSessionEndpoints();
         app.MapProjectEndpoints();
         if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Metadata")))
+        {
             app.MapAcceptanceCaseEndpoints();
+            app.MapAgentWorkbenchEndpoints();
+            app.MapAgentEvaluationEndpoints();
+            app.MapOperationsEcosystemEndpoints();
+        }
         app.MapUserEndpoints();
         app.MapWorkspaceAssignmentEligibility();
         app.MapConfiguredTemplateCatalog();

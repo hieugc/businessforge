@@ -1,17 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Project, Session } from '../../shared/api/session-api';
-import { GenerationExplorer } from '../../features/generation/GenerationExplorer';
 import { FactoryViewsInventory } from '../../features/factory-views/FactoryViewsInventory';
 import { TemplateCatalogPanel } from '../../features/template-catalog/TemplateCatalogPanel';
+import { AgentWorkbench } from '../../features/agent-workbench/AgentWorkbench';
+import { AgentEvaluationPanel } from '../../features/agent-evaluation/AgentEvaluationPanel';
+import { OperationsPanel } from '../../features/operations/OperationsPanel';
 import { ProjectWorkbench } from '../../features/business-definition/ProjectWorkbench';
 import { UserGuideWorkbench } from '../../features/guide/UserGuideWorkbench';
 import { describeRepositoryBinding } from '../../features/projects/project-catalog';
 import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
-import { ProjectCreateForm } from '../../features/projects/ProjectCreateForm';
-import { OnboardingWizard } from '../../features/onboarding/OnboardingWizard';
+import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
 import type { StudioSection } from '../../shared/ui/AppShell';
+import { GuideModal } from '../../features/guide/GuideModal';
+import { startOnboardingTour, stopOnboardingTour } from '../../features/guide/onboarding-tour';
+import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Icon } from '../../shared/ui/Icon';
@@ -20,7 +24,7 @@ import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import type { ThemeMode } from '../../shared/ui/theme';
 
-type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing';
+type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing' | 'generation';
 
 export interface WorkspaceDashboardProps {
   session: Session;
@@ -30,28 +34,36 @@ export interface WorkspaceDashboardProps {
 }
 
 export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }: WorkspaceDashboardProps) {
+  const { locale } = usePreferences();
   const { projects, loading, error, reload } = useProjectCatalog(session, onSignOut);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [section, setSection] = useState<StudioSection>('overview');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [wizardState, setWizardState] = useState<{ open: boolean; mode: 'create' | 'edit'; project?: Project }>({
+    open: false,
+    mode: 'create',
+  });
   const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>('model');
   const [workbenchNavigationRevision, setWorkbenchNavigationRevision] = useState(0);
-  const slugInputRef = useRef<HTMLInputElement | null>(null);
   const canCreate = ['admin', 'editor'].includes(session.role.toLowerCase());
   const bindingStatus = describeRepositoryBinding(null);
   const entityCount = projects.reduce((total, project) => total + (project.entityCount ?? 0), 0);
-  const isWorkbenchSection = section === 'workbench' || section === 'entities' || section === 'graph';
+  const isWorkbenchSection = ['workbench','entities','graph','generation'].includes(section);
 
   useEffect(() => {
     setSelectedProject(null);
   }, [session.workspaceId]);
 
+  useEffect(()=>()=>stopOnboardingTour(),[section,selectedProject?.id]);
+
   function navigate(next: StudioSection) {
     if (next === 'workbench' || next === 'entities') setWorkbenchTab('model');
     if (next === 'graph') setWorkbenchTab('graph');
-    if (next === 'workbench' || next === 'entities' || next === 'graph') {
+    if (next === 'generation') setWorkbenchTab('generation');
+    if (next === 'workbench' || next === 'entities' || next === 'graph' || next === 'generation') {
       setWorkbenchNavigationRevision(value => value + 1);
     }
-    setSection(next);
+    setSection(['workbench','entities','graph','generation'].includes(next) && !selectedProject ? 'projects' : next);
   }
 
   function openProject(project: Project) {
@@ -73,6 +85,8 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
       onSignOut={onSignOut}
       theme={theme}
       onThemeChange={onThemeChange}
+      onOpenGuide={() => setGuideOpen(true)}
+      onStartTour={() => startOnboardingTour(locale)}
     >
       {section === 'overview' && (
         <>
@@ -158,38 +172,36 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
             eyebrow="WORKSPACE"
             title="Projects"
             description="Danh sách project thuộc workspace hiện tại. Quyền tạo project phụ thuộc vai trò được cấp."
-            action={canCreate ? <Button label="Tạo project" icon="plus" onActivate={() => slugInputRef.current?.focus()} /> : undefined}
+            action={canCreate ? <Button label="Tạo project" icon="plus" onActivate={() => setWizardState({ open: true, mode: 'create' })} /> : undefined}
           />
-          <ProjectCatalogView
+          <div data-tour="project-catalog"><ProjectCatalogView
             projects={projects}
             loading={loading}
             error={error?.message}
             bindingLabel={bindingStatus.configured ? bindingStatus.binding.value.remoteUrl : bindingStatus.message}
             onRetry={() => void reload()}
             onOpen={openProject}
-            onCreate={canCreate ? () => slugInputRef.current?.focus() : undefined}
-          />
+            onEdit={canCreate ? project => setWizardState({ open: true, mode: 'edit', project }) : undefined}
+            onCreate={canCreate ? () => setWizardState({ open: true, mode: 'create' }) : undefined}
+          /></div>
           {canCreate && (
-            <>
-              <OnboardingWizard
-                token={session.token}
-                onCreated={signal => reload(signal)}
-                onSignOut={onSignOut}
-              />
-              <ProjectCreateForm
-                token={session.token}
-                workspaceId={session.workspaceId}
-                slugInputRef={slugInputRef}
-                onCreated={signal => reload(signal)}
-                onSignOut={onSignOut}
-              />
-            </>
+            <OnboardingModal
+              open={wizardState.open}
+              token={session.token}
+              mode={wizardState.mode}
+              initialProject={wizardState.project}
+              onClose={() => setWizardState(s => ({ ...s, open: false }))}
+              onCreated={signal => reload(signal)}
+              onOpenStudio={openProject}
+              onSignOut={onSignOut}
+            />
           )}
         </>
       )}
 
       {isWorkbenchSection && selectedProject && (
         <ProjectWorkbench
+          key={session.workspaceId + ':' + selectedProject.id}
           session={session}
           project={selectedProject}
           onBack={() => setSection('projects')}
@@ -208,17 +220,6 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
         />
       )}
 
-      {section === 'generation' && (
-        <>
-          <PageHeader
-            eyebrow="APPLICATION FACTORY"
-            title="Generation Explorer"
-            description="Theo dõi generation job và kiểm tra artifact trong đúng workspace hiện tại."
-          />
-          <GenerationExplorer session={session} onSignOut={onSignOut} />
-        </>
-      )}
-
       {section === 'templates' && (
         <>
           <PageHeader
@@ -226,7 +227,7 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
             title="Template Catalog"
             description="Tra cứu template được bật cho workspace. Trạng thái rỗng chỉ hiển thị sau khi API tải thành công."
           />
-          <TemplateCatalogPanel token={session.token} />
+          <div data-tour="template-catalog"><TemplateCatalogPanel token={session.token} /></div>
         </>
       )}
 
@@ -237,11 +238,28 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
             title="Factory model / view inventory"
             description="Danh mục descriptor hiện có; các mục inventory không đồng nghĩa với route runtime đã được triển khai."
           />
-          <FactoryViewsInventory defaultOpen />
+          <div data-tour="factory-inventory"><FactoryViewsInventory defaultOpen /></div>
         </>
       )}
 
-      {section === 'guide' && <UserGuideWorkbench onBack={() => setSection('overview')} />}
+      {section === 'agent-workbench' && (
+        <AgentWorkbench
+          token={session.token}
+          projectId={selectedProject?.id ?? projects[0]?.id ?? 'default-project'}
+          role={session.role}
+        />
+      )}
+
+      {section === 'agent-evaluation' && (
+        <AgentEvaluationPanel token={session.token} role={session.role} />
+      )}
+
+      {section === 'operations' && (
+        <OperationsPanel token={session.token} role={session.role} />
+      )}
+
+      {section === 'guide' && <div data-tour="feature-guide"><UserGuideWorkbench onBack={() => setSection('overview')} /></div>}
+      <GuideModal open={guideOpen} contextTab={section} onClose={() => setGuideOpen(false)} />
     </AppShell>
   );
 }

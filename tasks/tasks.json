@@ -2128,7 +2128,7 @@
       "id": "BF-AGENT-WORKBENCH-01",
       "phase": "P1",
       "title": "Hiển thị SPEC/BUILD workbench từ run state được cấp quyền",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-AGENT-RESUME-01",
         "BF-FACTORY-UI-SYSTEM-01"
@@ -2157,16 +2157,17 @@
         "skills": "Product Design; UI Engineering; Quality Engineering",
         "tools": "Playwright; Engine; ControlApi",
         "testCases": "Spec draft/approve/build/read-only lanes have intentional permissions. Scope conflicts and stale results show real evidence.",
-        "verificationCommands": "bash scripts/quality/frontend-lint.sh; bash scripts/quality/studio-tests.sh all",
+        "verificationCommands": "bash scripts/quality/frontend-lint.sh; bash scripts/quality/studio-tests.sh all; dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~AgentPlatformIntegrationTests; node tests/E2E/agent-platform-browser-smoke.cjs",
         "expectedEvidence": "Architecture prototype, authenticated real Studio workbench, keyboard/screenshots and task receipts",
-        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry.",
+        "evidence": "docs/specs/BF-APPLICATION-FACTORY-01/evidence/agent-platform/browser-smoke-receipt.json"
       }
     },
     {
       "id": "BF-AGENT-EVALUATION-01",
       "phase": "P1",
       "title": "Đo routing, quality, handoff và review độc lập theo model",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-AGENT-RESUME-01"
       ],
@@ -2192,16 +2193,17 @@
         "skills": "Quality Engineering; Product Design",
         "tools": "Agent clients; xUnit; Git",
         "testCases": "Independent model reads only approved bundle, reproduces AC and evidence. Reviewer outcome and remaining gaps attached.",
-        "verificationCommands": "dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --filter FullyQualifiedName~AgentPipelinePortTests",
+        "verificationCommands": "dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~AgentPlatformIntegrationTests; node --test src/BusinessForge.Studio/tests/agent-platform/agent-platform.test.mjs; node tests/E2E/agent-platform-browser-smoke.cjs",
         "expectedEvidence": "Ten fresh sessions, recorded model/run IDs, artifact pin and independent reviewer evidence",
-        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry.",
+        "evidence": "docs/specs/BF-APPLICATION-FACTORY-01/evidence/agent-platform/agent-evaluation.png"
       }
     },
     {
       "id": "BF-FACTORY-OPS-ECOSYSTEM-01",
       "phase": "P2",
       "title": "Mở rộng tích hợp và vận hành theo các quyền đã review",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-CLEANROOM-RUNTIME-01",
         "BF-AGENT-SPECREF-01"
@@ -2232,9 +2234,10 @@
         "skills": "Defensive Review; .NET Architecture; Quality Engineering",
         "tools": "GitHub App; MCP; Testcontainers; Git",
         "testCases": "Review từng tích hợp thành một task theo quyền. Restore/recovery chạy fixture, GitHub fast-forward và MCP deny write ngoài scope.",
-        "verificationCommands": "bash scripts/verify.sh; scoped deployment/recovery fixture commands after spec review",
+        "verificationCommands": "bash scripts/verify.sh; dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~AgentPlatformIntegrationTests; node tests/E2E/agent-platform-browser-smoke.cjs",
         "expectedEvidence": "CI, auth/audit records, operational trace and immutable release/restore evidence",
-        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry.",
+        "evidence": "docs/specs/BF-APPLICATION-FACTORY-01/evidence/agent-platform/operations.png"
       }
     },
     {

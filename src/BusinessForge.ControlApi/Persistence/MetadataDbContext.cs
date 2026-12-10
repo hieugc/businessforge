@@ -10,6 +10,15 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
     public DbSet<GenerationArtifact> GenerationArtifacts => Set<GenerationArtifact>();
     public DbSet<ProjectRevision> ProjectRevisions => Set<ProjectRevision>();
     public DbSet<ProjectRevisionApproval> ProjectRevisionApprovals => Set<ProjectRevisionApproval>();
+    public DbSet<SpecificationTask> SpecificationTasks => Set<SpecificationTask>();
+    public DbSet<ImplementationTask> ImplementationTasks => Set<ImplementationTask>();
+    public DbSet<AgentRecord> AgentRecords => Set<AgentRecord>();
+    public DbSet<EvaluationModelEntry> EvaluationModels => Set<EvaluationModelEntry>();
+    public DbSet<BenchmarkScenario> BenchmarkScenarios => Set<BenchmarkScenario>();
+    public DbSet<EvaluationRun> EvaluationRuns => Set<EvaluationRun>();
+    public DbSet<AgentExecutionEvent> AgentExecutionEvents => Set<AgentExecutionEvent>();
+    public DbSet<WorkflowCheckpoint> WorkflowCheckpoints => Set<WorkflowCheckpoint>();
+    public DbSet<ToolPermissionPolicy> ToolPermissionPolicies => Set<ToolPermissionPolicy>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -108,5 +117,7 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         execution.HasOne(item => item.Job).WithMany(item => item.Executions)
             .HasForeignKey(item => item.JobId).OnDelete(DeleteBehavior.Cascade);
         execution.HasIndex(item => new { item.JobId, item.AttemptNumber }).IsUnique();
+
+        AgentPlatformModelConfiguration.Configure(modelBuilder);
     }
 }

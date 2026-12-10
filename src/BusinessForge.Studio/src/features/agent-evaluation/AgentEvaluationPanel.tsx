@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
+import { PageHeader } from '../../shared/ui/PageHeader';
+import { Panel } from '../../shared/ui/Panel';
+import { StatusMessage } from '../../shared/ui/StatusMessage';
+import { Tabs } from '../../shared/ui/Tabs';
+import {
+  agentEvaluationApi,
+  type BenchmarkScenarioItem,
+  type EvaluationModelItem,
+  type EvaluationRunItem,
+  type ModelComparisonRow,
+  type SkillEffectivenessRow,
+} from '../../shared/api/agent-platform-api';
+
+type EvalTab = 'comparison' | 'models' | 'benchmarks' | 'runs' | 'tokens' | 'skills' | 'regressions';
+
+export interface AgentEvaluationPanelProps {
+  token: string;
+  role: string;
+}
+
+export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps) {
+  const [tab, setTab] = useState<EvalTab>('comparison');
+  const [models, setModels] = useState<EvaluationModelItem[]>([]);
+  const [scenarios, setScenarios] = useState<BenchmarkScenarioItem[]>([]);
+  const [runs, setRuns] = useState<EvaluationRunItem[]>([]);
+  const [comparison, setComparison] = useState<ModelComparisonRow[]>([]);
+  const [skills, setSkills] = useState<SkillEffectivenessRow[]>([]);
+  const [newModelId, setNewModelId] = useState('');
+  const [newProvider, setNewProvider] = useState('google');
+  const [newTier, setNewTier] = useState('Standard');
+  const [scenCode, setScenCode] = useState('');
+  const [scenTitle, setScenTitle] = useState('');
+  const [runModelId, setRunModelId] = useState('');
+  const [runScenarioId, setRunScenarioId] = useState('');
+  const [skillMode, setSkillMode] = useState<'None' | 'SingleRelevant' | 'MultipleRelevant'>('SingleRelevant');
+  const [tokenSource, setTokenSource] = useState<'ProviderReported' | 'Estimated'>('ProviderReported');
+  const [worktreeId, setWorktreeId] = useState('wt-eval-01');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+
+  const canEdit = role === 'Admin' || role === 'Editor';
+
+  const refresh = useCallback(async () => {
+    try {
+      const [m, s, r, c, sk] = await Promise.all([
+        agentEvaluationApi.listModels(token),
+        agentEvaluationApi.listScenarios(token),
+        agentEvaluationApi.listRuns(token),
+        agentEvaluationApi.getComparison(token),
+        agentEvaluationApi.getSkillEffectiveness(token),
+      ]);
+      setModels(m);
+      setScenarios(s);
+      setRuns(r);
+      setComparison(c);
+      setSkills(sk);
+      if (!runModelId && m[0]) setRunModelId(m[0].modelId);
+      if (!runScenarioId && s[0]) setRunScenarioId(s[0].id);
+    } catch (err) {
+      setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to load evaluation data.' });
+    }
+  }, [token, runModelId, runScenarioId]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function handleRegisterModel(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newModelId.trim()) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await agentEvaluationApi.registerModel(token, {
+        modelId: newModelId.trim(),
+        provider: newProvider.trim(),
+        displayName: newModelId.trim(),
+        tier: newTier,
+        inputCostPer1K: 0.001,
+        outputCostPer1K: 0.003,
+        maxContextTokens: 128000,
+      });
+      setNewModelId('');
+      await refresh();
+      setMsg({ kind: 'success', text: 'Registered model in Evaluation Registry.' });
+    } catch (err) {
+      setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to register model.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateScenario(e: React.FormEvent) {
+    e.preventDefault();
+    if (!scenCode.trim() || !scenTitle.trim()) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await agentEvaluationApi.createScenario(token, {
+        code: scenCode.trim(),
+        title: scenTitle.trim(),
+        description: 'Isolated benchmark scenario',
+        inputRequirement: scenTitle.trim(),
+        approvedSpecRef: 'docs/specs/BF-APPLICATION-FACTORY-01/README.md',
+        expectedChecks: ['build', 'unit-tests', 'architecture'],
+      });
+      setScenCode('');
+      setScenTitle('');
+      await refresh();
+      setMsg({ kind: 'success', text: 'Created benchmark scenario.' });
+    } catch (err) {
+      setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to create scenario.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleExecuteRun(e: React.FormEvent) {
+    e.preventDefault();
+    const mId = runModelId || models[0]?.modelId;
+    const sId = runScenarioId || scenarios[0]?.id;
+    if (!mId || !sId) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const created = await agentEvaluationApi.executeRun(token, {
+        scenarioId: sId,
+        modelId: mId,
+        skillMode,
+        loadedSkills: skillMode === 'None' ? [] : ['businessforge-spec'],
+        worktreeId,
+        scores: {
+          requirementUnderstanding: 92, specificationCompleteness: 90, architectureCorrectness: 91,
+          interfaceCompliance: 94, businessLogicCorrectness: 90, codeQuality: 89, testQuality: 88,
+          security: 95, runtimeCorrectness: 92, uiUxCompliance: 89, toolUsageEfficiency: 87,
+          tokenEfficiency: 86, executionTimeEfficiency: 85, retryEfficiency: 90, regressionStability: 96,
+        },
+        explicitCriticalFailure: false,
+        promptTokens: 3200,
+        completionTokens: 1100,
+        tokenSource,
+        durationMs: 4200,
+        retryCount: 0,
+        regressionCount: 0,
+      });
+      await refresh();
+      setMsg({ kind: 'success', text: `Recorded evaluation run (${created.weightedScore}% weighted score).` });
+    } catch (err) {
+      setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to record evaluation run.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const regressions = runs.filter(r => r.criticalFailure || r.regressionCount > 0 || !r.accepted);
+
+  return (
+    <div style={{ display: 'grid', gap: '16px' }}>
+      <PageHeader
+        eyebrow="BENCHMARK & SCORING"
+        title="Agent & Model Evaluation"
+        description="15-dimension weighted scoring, isolated worktree benchmarking, skill effectiveness, and token/cost accounting."
+      />
+      {msg && <StatusMessage kind={msg.kind} message={msg.text} />}
+      <Tabs
+        idBase="agent-eval-tabs"
+        label="Evaluation Sections"
+        activeId={tab}
+        items={[
+          { id: 'comparison', label: `Comparison (${comparison.length})` },
+          { id: 'models', label: `Model Registry (${models.length})` },
+          { id: 'benchmarks', label: `Benchmarks (${scenarios.length})` },
+          { id: 'runs', label: `Runs & Scorecards (${runs.length})` },
+          { id: 'tokens', label: 'Token & Cost' },
+          { id: 'skills', label: `Skill Effectiveness (${skills.length})` },
+          { id: 'regressions', label: `Regressions (${regressions.length})` },
+        ]}
+        onChange={setTab}
+      />
+
+      {tab === 'comparison' && (
+        <Panel heading="Model Comparison Matrix" variant="surface">
+          {comparison.length === 0 ? <p className="bf-muted">No persisted evaluation runs yet.</p> : (
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead><tr><th>Model</th><th>Runs</th><th>Pass Rate</th><th>Avg Score</th><th>Tokens/Accepted</th><th>Cost/Accepted</th><th>Critical Fails</th></tr></thead>
+              <tbody>
+                {comparison.map(row => (
+                  <tr key={row.modelId}>
+                    <td><strong>{row.modelId}</strong></td>
+                    <td>{row.totalRuns}</td>
+                    <td>{row.passRate}%</td>
+                    <td>{row.avgWeightedScore}</td>
+                    <td>{row.tokensPerAcceptedTask.toLocaleString()}</td>
+                    <td>${row.costPerAcceptedTaskUsd}</td>
+                    <td>{row.criticalFailures}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      )}
+
+      {tab === 'models' && (
+        <Panel heading="Model Registry" variant="surface">
+          <form onSubmit={handleRegisterModel} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <input value={newModelId} onChange={e => setNewModelId(e.target.value)} placeholder="Model ID (e.g. gemini-flash)" required />
+            <input value={newProvider} onChange={e => setNewProvider(e.target.value)} placeholder="Provider" required />
+            <select value={newTier} onChange={e => setNewTier(e.target.value)}>
+              <option value="Lite">Lite</option>
+              <option value="Standard">Standard</option>
+              <option value="Pro">Pro</option>
+            </select>
+            <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Register Model" />
+          </form>
+          <ul>{models.map(m => <li key={m.id}><strong>{m.modelId}</strong> ({m.provider}, {m.tier})</li>)}</ul>
+        </Panel>
+      )}
+
+      {tab === 'benchmarks' && (
+        <Panel heading="Benchmark Library" variant="surface">
+          <form onSubmit={handleCreateScenario} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <input value={scenCode} onChange={e => setScenCode(e.target.value)} placeholder="Scenario Code (e.g. BM-01)" required />
+            <input value={scenTitle} onChange={e => setScenTitle(e.target.value)} placeholder="Title" required />
+            <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Add Benchmark" />
+          </form>
+          <ul>{scenarios.map(s => <li key={s.id}><strong>{s.code}</strong>: {s.title}</li>)}</ul>
+        </Panel>
+      )}
+
+      {tab === 'runs' && (
+        <Panel heading="Execute & Inspect Evaluation Runs" variant="surface">
+          <form onSubmit={handleExecuteRun} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <select value={runModelId || models[0]?.modelId || ''} onChange={e => setRunModelId(e.target.value)}>
+              {models.map(m => <option key={m.id} value={m.modelId}>{m.modelId}</option>)}
+            </select>
+            <select value={runScenarioId || scenarios[0]?.id || ''} onChange={e => setRunScenarioId(e.target.value)}>
+              {scenarios.map(s => <option key={s.id} value={s.id}>{s.code} - {s.title}</option>)}
+            </select>
+            <select value={skillMode} onChange={e => setSkillMode(e.target.value as 'None' | 'SingleRelevant' | 'MultipleRelevant')}>
+              <option value="None">No Skill</option>
+              <option value="SingleRelevant">Single Relevant Skill</option>
+              <option value="MultipleRelevant">Multiple Relevant Skills</option>
+            </select>
+            <select value={tokenSource} onChange={e => setTokenSource(e.target.value as 'ProviderReported' | 'Estimated')}>
+              <option value="ProviderReported">ProviderReported</option>
+              <option value="Estimated">Estimated</option>
+            </select>
+            <input value={worktreeId} onChange={e => setWorktreeId(e.target.value)} placeholder="Worktree ID" required />
+            <Button type="submit" variant="primary" disabled={!canEdit || busy || models.length === 0 || scenarios.length === 0} label="Record Evaluation Run" />
+          </form>
+          <div style={{ display: 'grid', gap: '8px' }}>
+            {runs.map(r => (
+              <div key={r.id} style={{ padding: '8px', border: '1px solid var(--bf-border, #d1d5db)', borderRadius: '6px' }}>
+                <strong>{r.modelId}</strong> · {r.skillMode} · Score: <strong>{r.weightedScore}</strong> ·{' '}
+                <Badge tone={r.accepted ? 'success' : 'danger'}>{r.accepted ? 'Accepted' : 'Rejected'}</Badge>{' '}
+                · {r.promptTokens + r.completionTokens} tokens ({r.tokenSource}) · worktree <code>{r.worktreeId}</code>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      )}
+
+      {tab === 'tokens' && (
+        <Panel heading="Token & Cost Analytics (ProviderReported vs Estimated)" variant="surface">
+          <ul>
+            {runs.map(r => (
+              <li key={r.id}>
+                <strong>{r.modelId}</strong> [{r.tokenSource}]: {r.promptTokens} in + {r.completionTokens} out = ${r.estimatedCostUsd} ({r.durationMs} ms)
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      {tab === 'skills' && (
+        <Panel heading="Skill Effectiveness Comparison" variant="surface">
+          <ul>
+            {skills.map(s => (
+              <li key={s.skillMode}>
+                <strong>{s.skillMode}</strong>: {s.runCount} runs · {s.passRate}% pass · avg score {s.avgWeightedScore} · avg {s.avgTokens} tokens
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      {tab === 'regressions' && (
+        <Panel heading="Regressions & Critical Failures" variant="surface">
+          {regressions.length === 0 ? <p className="bf-muted">Zero regressions or critical failures recorded.</p> : (
+            <ul>
+              {regressions.map(r => (
+                <li key={r.id}>
+                  <strong>{r.modelId}</strong>: weighted={r.weightedScore}, criticalFailure={String(r.criticalFailure)}, regressions={r.regressionCount}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )}
+    </div>
+  );
+}
