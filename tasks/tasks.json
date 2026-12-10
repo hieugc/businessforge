@@ -1597,6 +1597,737 @@
         "acceptanceCase": "Dùng bare remote fixture có commit cạnh tranh → dừng; no change không sinh commit mới. Không stage local secrets, artifacts hoặc thay đổi ngoài task vào batch.",
         "contract": "docs/operations/quality-gates.md"
       }
+    },
+    {
+      "id": "BF-FACTORY-ZIP-INTAKE-01",
+      "phase": "P0",
+      "title": "Nhận ZIP đã pin trước khi giải nén",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "ZI-01–05: đúng metadata tạo cây file, mismatch/collision/limit không publish.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: C-06, AR-05.",
+      "implementation": {
+        "entry": "src/BusinessForge.Engine/Program.cs",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "ZI-01–05: đúng metadata tạo cây file, mismatch/collision/limit không publish.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/archive-intake.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "C-06",
+          "AR-05"
+        ],
+        "businessRequirements": "BF-CAP-20, BF-CAP-34",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Engine/Program.cs",
+          "src/BusinessForge.Engine/Quality/CleanRoomArchive.cs",
+          "tests/BusinessForge.Engine.Tests/CleanRoomArchiveTests.cs"
+        ],
+        "interfaces": "cleanroom-extract và typed ExtractionReceipt",
+        "skills": "Quality Engineering; .NET Architecture",
+        "tools": "Engine; .NET xUnit",
+        "testCases": "ZI-01–05: đúng metadata tạo cây file, mismatch/collision/limit không publish.",
+        "verificationCommands": "dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --filter FullyQualifiedName~CleanRoomArchiveTests",
+        "expectedEvidence": "XML test kết quả, stage JSON, source/review và candidate đã pin",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-DB-LINEAGE-01",
+      "phase": "P0",
+      "title": "Giữ đường đi factory trên revision đã pin trong database",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "Workspace không có revision nhận RevisionRequired, không lấy fixture ngầm; retry dùng original revision/seed; xác nhận project slug/profile compatibility.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: F-03, F-05.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/ProjectEndpoints.cs",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Workspace không có revision nhận RevisionRequired, không lấy fixture ngầm; retry dùng original revision/seed; xác nhận project slug/profile compatibility.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/business-and-data.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "F-03",
+          "F-05"
+        ],
+        "businessRequirements": "BF-CAP-01, BF-CAP-03, BF-CAP-17",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.ControlApi/Endpoints/ProjectEndpoints.cs",
+          "src/BusinessForge.ControlApi/Endpoints/GenerationEndpoints.cs",
+          "src/BusinessForge.Infrastructure/Persistence/Projects/ProjectRegistry.cs",
+          "tests/BusinessForge.ControlApi.Tests/E2E/GenerationJobRoutesIntegrationTests.cs"
+        ],
+        "interfaces": "ProjectRevisionStore, ProjectRegistry và GenerationJobRegistry",
+        "skills": "Data Engineering; .NET Architecture; Quality Engineering",
+        "tools": "Db/Engine CLI; .NET xUnit",
+        "testCases": "Workspace không có revision nhận RevisionRequired, không lấy fixture ngầm; retry dùng original revision/seed; xác nhận project slug/profile compatibility.",
+        "verificationCommands": "dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --filter FullyQualifiedName~GenerationJobRoutesIntegrationTests",
+        "expectedEvidence": "PostgreSQL fixture cô lập, requested job/candidate refs và blocked request không sinh row/artifact",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-JOB-FENCE-01",
+      "phase": "P0",
+      "title": "Giữ attempt lease ở finalization và publication",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "Hai worker cạnh tranh trên cùng job: worker đã hết lease không commit status/artifact sau khi reclaim.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: F-05, F-06, AR-05.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Hai worker cạnh tranh trên cùng job: worker đã hết lease không commit status/artifact sau khi reclaim.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/runtime-contracts.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "F-05",
+          "F-06",
+          "AR-05"
+        ],
+        "businessRequirements": "BF-CAP-17, BF-CAP-18",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs",
+          "tests/BusinessForge.ControlApi.Tests/Services/GenerationJobPersistenceTests.cs"
+        ],
+        "interfaces": "ClaimNextAsync, RenewLeaseAsync, CompleteAsync, FailAsync",
+        "skills": "Data Engineering; .NET Architecture; Quality Engineering",
+        "tools": "Testcontainers; .NET xUnit",
+        "testCases": "Hai worker cạnh tranh trên cùng job: worker đã hết lease không commit status/artifact sau khi reclaim.",
+        "verificationCommands": "dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --filter FullyQualifiedName~GenerationJobPersistenceTests",
+        "expectedEvidence": "Test concurrency PostgreSQL, lease/attempt correlation, exactly one active winner",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-ONBOARDING-JOURNEY-01",
+      "phase": "P0",
+      "title": "Lưu revision từ wizard và enqueue đúng candidate",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-DB-LINEAGE-01"
+      ],
+      "acceptance": "Editor chọn profile, sửa form, lưu đúng revision và chỉ enqueue once; retry/conflict không tạo duplicate.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: ST-01, F-05.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/features/onboarding/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Editor chọn profile, sửa form, lưu đúng revision và chỉ enqueue once; retry/conflict không tạo duplicate.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/../BF-ONBOARDING-01/test-spec.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "ST-01",
+          "F-05"
+        ],
+        "businessRequirements": "BF-CAP-01, BF-CAP-03, BF-CAP-17",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Studio/src/features/onboarding/",
+          "src/BusinessForge.Studio/src/app/shell/WorkspaceDashboard.tsx",
+          "tests/E2E/onboarding-wizard.cjs"
+        ],
+        "interfaces": "Project Create, revision validate/commit, enqueue generation",
+        "skills": "Product Design; UI Engineering; Quality Engineering",
+        "tools": "Playwright; Studio test; ControlApi",
+        "testCases": "Editor chọn profile, sửa form, lưu đúng revision và chỉ enqueue once; retry/conflict không tạo duplicate.",
+        "verificationCommands": "bash scripts/quality/verify-studio-scope.sh studio-model",
+        "expectedEvidence": "Browser trace, revision/job IDs, reload từ DB, test denied/invalid",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-BUSINESS-FORMS-01",
+      "phase": "P0",
+      "title": "Hoàn thiện form phổ biến của Business Designer",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-DB-LINEAGE-01"
+      ],
+      "acceptance": "Editor dựng Book entity, quan hệ, query/command/rule và quyền từ form, lưu và đọc lại; conflict giữ draft.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: B-04, ST-02, ST-03, ST-04.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/features/business-definition/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Editor dựng Book entity, quan hệ, query/command/rule và quyền từ form, lưu và đọc lại; conflict giữ draft.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/../BF-BUSINESS-DESIGNER-01/README.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "B-04",
+          "ST-02",
+          "ST-03",
+          "ST-04"
+        ],
+        "businessRequirements": "BF-CAP-03–07, BF-CAP-11",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Studio/src/features/business-definition/",
+          "src/BusinessForge.Studio/src/features/entity-designer/",
+          "src/BusinessForge.Studio/tests/"
+        ],
+        "interfaces": "Draft gateway, typed manifest, existing validate/revision API",
+        "skills": "Product Design; UI Engineering; Quality Engineering",
+        "tools": "Studio node tests; Playwright",
+        "testCases": "Editor dựng Book entity, quan hệ, query/command/rule và quyền từ form, lưu và đọc lại; conflict giữ draft.",
+        "verificationCommands": "bash scripts/quality/studio-tests.sh workbench,graph",
+        "expectedEvidence": "Expected manifest diff, revision data, browser create/save/reopen",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-FLOW-MVP-01",
+      "phase": "P0",
+      "title": "Hoàn thiện tác vụ trực quan và simulation cho Flow MVP",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-BUSINESS-FORMS-01"
+      ],
+      "acceptance": "Editor dùng palette/canvas/inspector, undo/redo, validate/simulate và lưu. Operator không hỗ trợ bị explicit Blocked.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: EX-02, EX-03, V-04.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/features/graph/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Editor dùng palette/canvas/inspector, undo/redo, validate/simulate và lưu. Operator không hỗ trợ bị explicit Blocked.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/../BF-FLOW-STUDIO-01/test-spec.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "EX-02",
+          "EX-03",
+          "V-04"
+        ],
+        "businessRequirements": "BF-CAP-08, BF-CAP-09",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Studio/src/features/graph/",
+          "src/BusinessForge.ControlApi/Endpoints/FlowEndpoints.cs",
+          "src/BusinessForge.ModelGen/Execution/",
+          "tests/BusinessForge.ControlApi.Tests/Endpoints/FlowEndpointsTests.cs"
+        ],
+        "interfaces": "BusinessFlow, Flow validator, simulation and capability descriptor",
+        "skills": "Code Generation; UI Engineering; .NET Architecture; QA",
+        "tools": "Node test runner; xUnit; Playwright",
+        "testCases": "Editor dùng palette/canvas/inspector, undo/redo, validate/simulate và lưu. Operator không hỗ trợ bị explicit Blocked.",
+        "verificationCommands": "dotnet test tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj -c Release --filter FullyQualifiedName~FlowEndpointsTests; bash scripts/quality/studio-tests.sh workbench,graph",
+        "expectedEvidence": "Browser trace and screenshot, signature and revision evidence sắp theo Flow vs Workflow vs Plan",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-STAGE-RECEIPTS-01",
+      "phase": "P0",
+      "title": "Hiển thị job stages từ evidence thật của từng attempt",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-JOB-FENCE-01"
+      ],
+      "acceptance": "Retry không trộn receipts giữa attempts. Build/test/artifact/runtime states tách biệt, thiếu receipt hiện NotRun.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: AR-04, AR-05, ST-06.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Workers/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Retry không trộn receipts giữa attempts. Build/test/artifact/runtime states tách biệt, thiếu receipt hiện NotRun.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/../BF-FACTORY-PIPELINE-01/README.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "AR-04",
+          "AR-05",
+          "ST-06"
+        ],
+        "businessRequirements": "BF-CAP-17–20, BF-CAP-32",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.ControlApi/Workers/",
+          "src/BusinessForge.ControlApi/Contracts/GenerationContracts.cs",
+          "src/BusinessForge.Studio/src/features/generation/",
+          "tests/BusinessForge.ControlApi.Tests/E2E/"
+        ],
+        "interfaces": "Pinned attempt stage receipt, status API và Studio stage read model",
+        "skills": "Code Generation; .NET Architecture; Quality Engineering",
+        "tools": "Engine; xUnit; Playwright",
+        "testCases": "Retry không trộn receipts giữa attempts. Build/test/artifact/runtime states tách biệt, thiếu receipt hiện NotRun.",
+        "verificationCommands": "bash scripts/quality/verify-studio-scope.sh studio-generation",
+        "expectedEvidence": "Stage/attempt receipts, CLI trace and visible pending/pass/fail rows",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-GENERATED-CORE-01",
+      "phase": "P0",
+      "title": "Hoàn thiện luồng tạo và đọc dữ liệu của app sinh độc lập",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-BUSINESS-FORMS-01"
+      ],
+      "acceptance": "Tạo Book, reload và chỉ một row. Deny và invalid giữ DB không đổi. Chốt companion list/detail scope bằng Spec Change.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: BE-02, BE-08, FE-02, FE-03, FE-04.",
+      "implementation": {
+        "entry": "src/BusinessForge.Engine/Generation/Emitters/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Tạo Book, reload và chỉ một row. Deny và invalid giữ DB không đổi. Chốt companion list/detail scope bằng Spec Change.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/../BF-GENERATED-APP-DESIGNER-01/README.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "BE-02",
+          "BE-08",
+          "FE-02",
+          "FE-03",
+          "FE-04"
+        ],
+        "businessRequirements": "BF-CAP-12–14",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Engine/Generation/Emitters/",
+          "src/BusinessForge.ModelGen/templates/frontend/",
+          "tests/BusinessForge.Engine.Tests/IntegrationAndE2ETests.cs"
+        ],
+        "interfaces": "Canonical bindings, generated OpenAPI/client, permission actions and Custom extension",
+        "skills": "Code Generation; .NET Architecture; UI Engineering",
+        "tools": "ModelGen; NSwag; xUnit; Playwright",
+        "testCases": "Tạo Book, reload và chỉ một row. Deny và invalid giữ DB không đổi. Chốt companion list/detail scope bằng Spec Change.",
+        "verificationCommands": "dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --filter FullyQualifiedName~IntegrationAndE2ETests",
+        "expectedEvidence": "Pinned renders, typed API, output inventory/determinism and independent browser+SQL data",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-CLEANROOM-RUNTIME-01",
+      "phase": "P0",
+      "title": "Tích hợp nhận ZIP vào runner và chạy nghiệm thu Library",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-ZIP-INTAKE-01",
+        "BF-FACTORY-ONBOARDING-JOURNEY-01",
+        "BF-FACTORY-STAGE-RECEIPTS-01",
+        "BF-FACTORY-GENERATED-CORE-01"
+      ],
+      "acceptance": "CR-LIB-02–05 trên đúng pinned artifacts, artifact sai dừng trước build, UI/HTTP/SQL khớp, custom canary giữ nguyên.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: C-06, T-04, T-06.",
+      "implementation": {
+        "entry": "scripts/quality/cleanroom-accept.sh",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "CR-LIB-02–05 trên đúng pinned artifacts, artifact sai dừng trước build, UI/HTTP/SQL khớp, custom canary giữ nguyên.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/../BF-CLEANROOM-ACCEPTANCE-01/acceptance-handoff.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "C-06",
+          "T-04",
+          "T-06"
+        ],
+        "businessRequirements": "BF-CAP-20, BF-CAP-34",
+        "ownedPathsToReserve": [
+          "scripts/quality/cleanroom-accept.sh",
+          "tests/E2E/",
+          "tools/BusinessForge.Cli/ReleaseAcceptance.cs"
+        ],
+        "interfaces": "Trusted metadata → ZIP intake → isolated restore/build → browser/API/Postgres",
+        "skills": "Code Generation; Quality Engineering; Data Engineering",
+        "tools": "Engine; locked toolchain; Testcontainers; Playwright",
+        "testCases": "CR-LIB-02–05 trên đúng pinned artifacts, artifact sai dừng trước build, UI/HTTP/SQL khớp, custom canary giữ nguyên.",
+        "verificationCommands": "bash scripts/verify.sh; runbook thực hiện pinned clean-room",
+        "expectedEvidence": "Job/revision/ZIP SHAs, reviewed fixture migrations, screenshots và independent release result",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-UI-SYSTEM-01",
+      "phase": "P1",
+      "title": "Khắc phục contrast và hoàn thiện kit Studio có kiểm chứng",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "CT-T02 và browser roles/theme/focus qua. Studio kit tách generated kit và MCP host.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: ST-02, FE-01.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/shared/design-system/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "CT-T02 và browser roles/theme/focus qua. Studio kit tách generated kit và MCP host.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/studio-information-architecture.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "ST-02",
+          "FE-01"
+        ],
+        "businessRequirements": "BF-CAP-15, BF-CAP-16",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Studio/src/shared/design-system/",
+          "src/BusinessForge.Studio/src/shared/ui/",
+          "src/BusinessForge.Studio/tests/shared-ui/",
+          "tests/E2E/studio-contrast-browser.cjs"
+        ],
+        "interfaces": "Semantic tokens, ThemePicker và component catalog contract",
+        "skills": "Product Design; UI Engineering; Quality Engineering",
+        "tools": "Playwright; Node test; ESLint",
+        "testCases": "CT-T02 và browser roles/theme/focus qua. Studio kit tách generated kit và MCP host.",
+        "verificationCommands": "bash scripts/quality/frontend-lint.sh; bash scripts/quality/studio-tests.sh all",
+        "expectedEvidence": "Screenshot nhiều viewport, calculated ratios và keyboard trace",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-APP-DESIGNER-01",
+      "phase": "P1",
+      "title": "Thêm trình thiết kế app theo capability có contract",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-UI-SYSTEM-01",
+        "BF-FACTORY-GENERATED-CORE-01"
+      ],
+      "acceptance": "Preview theo capability thật, export binding hợp lệ và độc lập Studio. Chỉ mở component có typed support.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: AR-01, FE-01, FE-03, FE-05.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/features/generation/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Preview theo capability thật, export binding hợp lệ và độc lập Studio. Chỉ mở component có typed support.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/studio-information-architecture.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "AR-01",
+          "FE-01",
+          "FE-03",
+          "FE-05"
+        ],
+        "businessRequirements": "BF-CAP-10, BF-CAP-14–16",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Studio/src/features/generation/",
+          "src/BusinessForge.ModelGen/templates/frontend/",
+          "business/architecture/profiles/"
+        ],
+        "interfaces": "Profile catalog, presentation binding, Generated UI layer",
+        "skills": "Product Design; UI Engineering; Code Generation",
+        "tools": "Playwright; Vite; Engine",
+        "testCases": "Preview theo capability thật, export binding hợp lệ và độc lập Studio. Chỉ mở component có typed support.",
+        "verificationCommands": "bash scripts/quality/verify-studio-scope.sh studio-generation",
+        "expectedEvidence": "Reviewed prototype, generated standalone UI screenshots and artifact diff",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-STUDIO-METRICS-01",
+      "phase": "P1",
+      "title": "Nối Dashboard và quản trị vào nguồn dữ liệu đúng scope",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-STAGE-RECEIPTS-01",
+        "BF-FACTORY-UI-SYSTEM-01"
+      ],
+      "acceptance": "Only authorized admin actions and truthful metrics. Missing data has explicit unavailable state and no fabricated counts.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: F-04, ST-01, ST-06.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/app/shell/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Only authorized admin actions and truthful metrics. Missing data has explicit unavailable state and no fabricated counts.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/studio-information-architecture.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "F-04",
+          "ST-01",
+          "ST-06"
+        ],
+        "businessRequirements": "BF-CAP-01–02, BF-CAP-18, BF-CAP-30–32",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Studio/src/app/shell/",
+          "src/BusinessForge.ControlApi/Endpoints/",
+          "tests/BusinessForge.ControlApi.Tests/Authorization/"
+        ],
+        "interfaces": "Workspace read model, admin user API, health and evidence-linked metrics",
+        "skills": "Product Design; .NET Architecture; UI Engineering",
+        "tools": "ControlApi; Playwright; xUnit",
+        "testCases": "Only authorized admin actions and truthful metrics. Missing data has explicit unavailable state and no fabricated counts.",
+        "verificationCommands": "bash scripts/quality/verify-studio-scope.sh studio-generation",
+        "expectedEvidence": "Viewer/Editor/Admin browser traces, real aggregate response and authorization regression",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-AGENT-SPECREF-01",
+      "phase": "P1",
+      "title": "Ràng buộc BUILD với đúng SPEC đã duyệt",
+      "status": "TODO",
+      "depends_on": [],
+      "acceptance": "Unapproved, stale, mismatched or unauthorized SpecRef fails before edits. Material gap goes to a Spec Change Request.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: BOOT-07.",
+      "implementation": {
+        "entry": "src/BusinessForge.Engine/Quality/AgentPipelineCli.cs",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Unapproved, stale, mismatched or unauthorized SpecRef fails before edits. Material gap goes to a Spec Change Request.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/runtime-contracts.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "BOOT-07"
+        ],
+        "businessRequirements": "BF-CAP-23, BF-CAP-24, BF-CAP-27",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Engine/Quality/AgentPipelineCli.cs",
+          "config/agent-pipeline/templates/",
+          "tests/BusinessForge.Engine.Tests/AgentPipelinePortTests.cs"
+        ],
+        "interfaces": "SpecRef, independent approval provenance, scope/AC gates",
+        "skills": "Product Design; .NET Architecture; Quality Engineering",
+        "tools": "Engine; xUnit",
+        "testCases": "Unapproved, stale, mismatched or unauthorized SpecRef fails before edits. Material gap goes to a Spec Change Request.",
+        "verificationCommands": "dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --filter FullyQualifiedName~AgentPipelinePortTests",
+        "expectedEvidence": "Distinct SPEC/BUILD approval, semantic fixtures and contract drift receipts",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-AGENT-RESUME-01",
+      "phase": "P1",
+      "title": "Khôi phục workflow và chuyển ownership cùng candidate",
+      "status": "TODO",
+      "depends_on": [
+        "BF-AGENT-SPECREF-01"
+      ],
+      "acceptance": "A→B skips completed steps, detects SHA drift, rejected cross-worktree overlap and inapplicable tools/playbooks.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: BOOT-07.",
+      "implementation": {
+        "entry": "src/BusinessForge.Engine/Quality/AgentPipelineState.cs",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "A→B skips completed steps, detects SHA drift, rejected cross-worktree overlap and inapplicable tools/playbooks.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/runtime-contracts.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "BOOT-07"
+        ],
+        "businessRequirements": "BF-CAP-24–28",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Engine/Quality/AgentPipelineState.cs",
+          "src/BusinessForge.Engine/Quality/AgentPipelineCli.cs",
+          "tests/BusinessForge.Engine.Tests/AgentPipelinePortTests.cs"
+        ],
+        "interfaces": "Persisted decisions, verified checkout/manifests, step journal, cross-worktree assignment",
+        "skills": "Quality Engineering; .NET Architecture",
+        "tools": "Engine; Git; xUnit",
+        "testCases": "A→B skips completed steps, detects SHA drift, rejected cross-worktree overlap and inapplicable tools/playbooks.",
+        "verificationCommands": "dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --filter FullyQualifiedName~AgentPipelinePortTests",
+        "expectedEvidence": "Fresh session handoff with no duplicated side effect; same/different worktree proof",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-AGENT-WORKBENCH-01",
+      "phase": "P1",
+      "title": "Hiển thị SPEC/BUILD workbench từ run state được cấp quyền",
+      "status": "TODO",
+      "depends_on": [
+        "BF-AGENT-RESUME-01",
+        "BF-FACTORY-UI-SYSTEM-01"
+      ],
+      "acceptance": "Spec draft/approve/build/read-only lanes have intentional permissions. Scope conflicts and stale results show real evidence.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: ST-01, BOOT-07.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/features/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Spec draft/approve/build/read-only lanes have intentional permissions. Scope conflicts and stale results show real evidence.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/studio-information-architecture.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "ST-01",
+          "BOOT-07"
+        ],
+        "businessRequirements": "BF-CAP-23–29",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Studio/src/features/",
+          "src/BusinessForge.ControlApi/Endpoints/",
+          "tests/E2E/"
+        ],
+        "interfaces": "Read model for requirement inbox, dependency DAG, active run, review and outcome",
+        "skills": "Product Design; UI Engineering; Quality Engineering",
+        "tools": "Playwright; Engine; ControlApi",
+        "testCases": "Spec draft/approve/build/read-only lanes have intentional permissions. Scope conflicts and stale results show real evidence.",
+        "verificationCommands": "bash scripts/quality/frontend-lint.sh; bash scripts/quality/studio-tests.sh all",
+        "expectedEvidence": "Architecture prototype, authenticated real Studio workbench, keyboard/screenshots and task receipts",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-AGENT-EVALUATION-01",
+      "phase": "P1",
+      "title": "Đo routing, quality, handoff và review độc lập theo model",
+      "status": "TODO",
+      "depends_on": [
+        "BF-AGENT-RESUME-01"
+      ],
+      "acceptance": "Independent model reads only approved bundle, reproduces AC and evidence. Reviewer outcome and remaining gaps attached.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: BOOT-07.",
+      "implementation": {
+        "entry": "docs/engineering-guidelines/skill-evaluation.md",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Independent model reads only approved bundle, reproduces AC and evidence. Reviewer outcome and remaining gaps attached.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/testing-and-traceability.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "BOOT-07"
+        ],
+        "businessRequirements": "BF-CAP-25–29",
+        "ownedPathsToReserve": [
+          "docs/engineering-guidelines/skill-evaluation.md",
+          "tests/BusinessForge.Engine.Tests/"
+        ],
+        "interfaces": "Intent fixtures, tested skill route, cross-model score and review evidence",
+        "skills": "Quality Engineering; Product Design",
+        "tools": "Agent clients; xUnit; Git",
+        "testCases": "Independent model reads only approved bundle, reproduces AC and evidence. Reviewer outcome and remaining gaps attached.",
+        "verificationCommands": "dotnet test tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj -c Release --filter FullyQualifiedName~AgentPipelinePortTests",
+        "expectedEvidence": "Ten fresh sessions, recorded model/run IDs, artifact pin and independent reviewer evidence",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-OPS-ECOSYSTEM-01",
+      "phase": "P2",
+      "title": "Mở rộng tích hợp và vận hành theo các quyền đã review",
+      "status": "TODO",
+      "depends_on": [
+        "BF-FACTORY-CLEANROOM-RUNTIME-01",
+        "BF-AGENT-SPECREF-01"
+      ],
+      "acceptance": "Review từng tích hợp thành một task theo quyền. Restore/recovery chạy fixture, GitHub fast-forward và MCP deny write ngoài scope.",
+      "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: G-01, G-07, C-05, AR-01.",
+      "implementation": {
+        "entry": "src/BusinessForge.Engine/Mcp/",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; exact reservations and ready before implementation",
+        "acceptanceCase": "Review từng tích hợp thành một task theo quyền. Restore/recovery chạy fixture, GitHub fast-forward và MCP deny write ngoài scope.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/architecture-spec.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "G-01",
+          "G-07",
+          "C-05",
+          "AR-01"
+        ],
+        "businessRequirements": "BF-CAP-21–22, BF-CAP-30–33",
+        "ownedPathsToReserve": [
+          "src/BusinessForge.Engine/Mcp/",
+          "src/BusinessForge.ControlApi/",
+          "docs/operations/"
+        ],
+        "interfaces": "Per-project GitHub App, MCP host, supported profile/plugin contracts, observability/deploy and recovery",
+        "skills": "Defensive Review; .NET Architecture; Quality Engineering",
+        "tools": "GitHub App; MCP; Testcontainers; Git",
+        "testCases": "Review từng tích hợp thành một task theo quyền. Restore/recovery chạy fixture, GitHub fast-forward và MCP deny write ngoài scope.",
+        "verificationCommands": "bash scripts/verify.sh; scoped deployment/recovery fixture commands after spec review",
+        "expectedEvidence": "CI, auth/audit records, operational trace and immutable release/restore evidence",
+        "definitionOfDone": "Exact candidate SHA with scoped acceptance, independent reviewer outcome and evidenced commands. Record any missing stage before updating registry."
+      }
+    },
+    {
+      "id": "BF-FACTORY-REGISTRY-GATE-01",
+      "phase": "P0",
+      "title": "Kiểm registry và DAG cho backlog lịch sử và mới",
+      "status": "DONE",
+      "depends_on": [],
+      "acceptance": "RG-01–03. Registry hợp lệ có thể chứa task còn mở, contract phải tồn tại và dependency DAG hợp lệ.",
+      "notes": "Application Factory re-spec 2026-12-10. Follow-up of BOOT-04 and BOOT-07.",
+      "implementation": {
+        "entry": "tests/BusinessForge.Engine.Tests/ArchitectureAndContractTests.cs",
+        "entryInSnapshot": true,
+        "milestone": "Reviewed baseline ce2a0ca; ready gate and focused Engine tests",
+        "acceptanceCase": "Architecture gate accepts valid open tasks, catches invalid status, duplicate/missing references, cycles and DONE tasks with unfinished dependencies.",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/registry-validation.md"
+      },
+      "remediation": {
+        "priorTasks": [
+          "BOOT-04",
+          "BOOT-07"
+        ],
+        "businessRequirements": "BF-CAP-24, BF-CAP-25, BF-CAP-33",
+        "ownedPathsToReserve": [
+          "tests/BusinessForge.Engine.Tests/ArchitectureAndContractTests.cs",
+          "docs/specs/BF-APPLICATION-FACTORY-01/registry-validation.md"
+        ],
+        "interfaces": "Task registry JSON and canonical architecture gate",
+        "skills": "Quality Engineering; .NET Architecture",
+        "tools": "Engine xUnit; Git",
+        "testCases": "RG-01–03 plus existing TaskQueue tests",
+        "verificationCommands": "bash scripts/quality/architecture-check.sh all",
+        "expectedEvidence": "Failing legacy gate before change and passing status/DAG/contract validation on the updated candidate",
+        "definitionOfDone": "Exact verified candidate and reviewer outcome. No task statuses fabricated for the gate."
+      }
+    },
+    {
+      "id": "BF-FACTORY-P0-E2E-01",
+      "phase": "P0",
+      "title": "P0 End-to-End Integration & Acceptance (Customer Management)",
+      "status": "DONE",
+      "owner": "businessforge-p0-acceptance",
+      "depends_on": [
+        "BF-FACTORY-ZIP-INTAKE-01",
+        "BF-FACTORY-REGISTRY-GATE-01",
+        "BF-FACTORY-DB-LINEAGE-01",
+        "BF-FACTORY-JOB-FENCE-01"
+      ],
+      "dag": "Revision -> Job -> Worker -> Artifact -> Clean-room -> Database -> Browser Acceptance",
+      "files": [
+        "src/BusinessForge.ControlApi/Persistence/Models/GenerationJob.cs",
+        "src/BusinessForge.ControlApi/Persistence/Models/GenerationJobExecution.cs",
+        "src/BusinessForge.ControlApi/Persistence/MetadataDbContext.cs",
+        "src/BusinessForge.ControlApi/Persistence/GenerationJobRegistry.cs",
+        "src/BusinessForge.ControlApi/Persistence/Migrations/20261210000000_AddJobRevisionAndExecutionHistory.cs",
+        "src/BusinessForge.ControlApi/Contracts/GenerationContracts.cs",
+        "src/BusinessForge.ControlApi/Endpoints/GenerationEndpoints.cs",
+        "src/BusinessForge.Engine/Generation/Emitters/RuntimeProgramEmitter.cs",
+        "scripts/quality/cleanroom-accept.sh",
+        "tests/BusinessForge.ControlApi.Tests/Services/RevisionToGenerationProvenanceTests.cs",
+        "tests/E2E/p0-customer-management-e2e.cjs"
+      ],
+      "tests": [
+        "tests/BusinessForge.ControlApi.Tests/Services/RevisionToGenerationProvenanceTests.cs",
+        "tests/E2E/p0-customer-management-e2e.cjs",
+        "scripts/quality/studio-tests.sh"
+      ],
+      "acceptance": "Customer Management (Customer: Id, Name, Email, CreatedAt; Create + List) passes Studio -> Revision -> Job -> Worker -> ZIP -> Clean-room -> PostgreSQL migration -> Standalone .NET API + React -> Create Customer -> 1 DB row -> Browser Reload without Studio.",
+      "verificationCommands": "node tests/E2E/p0-customer-management-e2e.cjs; bash scripts/verify.sh",
+      "expectedEvidence": "docs/specs/BF-APPLICATION-FACTORY-01/evidence/p0-end-to-end/acceptance-receipt.json",
+      "notes": "Application Factory P0 End-to-End Acceptance completed 2026-12-10.",
+      "implementation": {
+        "entry": "tests/E2E/p0-customer-management-e2e.cjs",
+        "entryInSnapshot": false,
+        "milestone": "P0 End-to-End Acceptance verified on real PostgreSQL 17 and Chromium",
+        "acceptanceCase": "Customer Management E2E on single pinned revision 5db9c2be-554f-40a3-998d-a2570a734d5a",
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/README.md"
+      },
+      "remediation": {
+        "priorTasks": [],
+        "businessRequirements": "BF-CAP-20, BF-CAP-34",
+        "ownedPathsToReserve": [
+          "tests/E2E/p0-customer-management-e2e.cjs",
+          "docs/specs/BF-APPLICATION-FACTORY-01/evidence/p0-end-to-end/"
+        ],
+        "interfaces": "Revision -> GenerationJob -> GenerationJobExecution -> GenerationArtifact -> CleanRoomArchive -> Standalone App",
+        "skills": "Fullstack; Quality Engineering; Data Engineering",
+        "tools": "Engine; ControlApi; Studio; PostgreSQL 17; Playwright",
+        "testCases": "Customer Management E2E + RevisionToGenerationProvenanceTests",
+        "verificationCommands": "node tests/E2E/p0-customer-management-e2e.cjs",
+        "expectedEvidence": "docs/specs/BF-APPLICATION-FACTORY-01/evidence/p0-end-to-end/acceptance-receipt.json",
+        "definitionOfDone": "Acceptance receipt linking Project ID -> Revision ID -> Content SHA-256 -> Job ID -> Execution ID -> Artifact ID -> ZIP SHA-256 -> Clean-room Run ID -> DB Instance -> Created Record ID."
+      }
     }
   ]
 }

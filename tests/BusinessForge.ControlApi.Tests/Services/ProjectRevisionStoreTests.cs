@@ -160,10 +160,10 @@ public sealed class ProjectRevisionStoreTests : IAsyncLifetime
         var truncateError = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
             truncateDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE project_revisions"));
         // PostgreSQL rejects the single-table TRUNCATE before triggers
-        // because approvals reference revisions. Including both hits the guard.
+        // because approvals and generation_jobs reference revisions. Including all referencing tables hits the guard.
         Assert.Equal("0A000", truncateError.SqlState);
         var truncateBothError = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
-            truncateDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE project_revisions, project_revision_approvals"));
+            truncateDb.Database.ExecuteSqlRawAsync("TRUNCATE TABLE project_revisions, project_revision_approvals, generation_jobs, generation_artifacts, generation_job_executions"));
         Assert.Equal("55000", truncateBothError.SqlState);
 
         await using var readDb = CreateDbContext();

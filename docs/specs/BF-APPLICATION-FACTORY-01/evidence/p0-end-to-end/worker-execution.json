@@ -1,0 +1,15 @@
+{
+  "jobId": "fa0adf07-40b0-4439-8108-7265dde77b56",
+  "executionHistory": [
+    {
+      "id": "e9ed054c-289c-4c77-8987-6d4ec3fe35f1",
+      "attemptNumber": 1,
+      "workerId": "hieu:64702:f8334ec048b549338999fbdc60d8c0a2",
+      "status": "Completed",
+      "startedAt": "2026-12-10T11:59:35.345092+00:00",
+      "finishedAt": "2026-12-10T12:00:10.131391+00:00",
+      "failureCode": null,
+      "failureDetail": null
+    }
+  ]
+}

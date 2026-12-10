@@ -23,7 +23,12 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
     public Task<(GenerationJob Job, bool Created)> CreateAsync(
         Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
         string manifestSha256, string manifestSnapshot, CancellationToken cancellationToken = default) =>
-        CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, null, null, cancellationToken);
+        CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, null, null, null, cancellationToken);
+
+    public Task<(GenerationJob Job, bool Created)> CreateAsync(
+        Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
+        string manifestSha256, string manifestSnapshot, Guid? revisionId, CancellationToken cancellationToken = default) =>
+        CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, null, null, revisionId, cancellationToken);
 
     public Task<(GenerationJob Job, bool Created)> CreateAsync(
         Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
@@ -31,7 +36,7 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
         CancellationToken cancellationToken = default)
     {
         ArchitectureProfileCatalog.ValidatePinned(profile);
-        return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, profile, null, cancellationToken);
+        return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion, manifestSha256, manifestSnapshot, profile, null, null, cancellationToken);
     }
 
     public Task<(GenerationJob Job, bool Created)> CreateAsync(
@@ -42,13 +47,24 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
         ArchitectureProfileCatalog.ValidatePinned(profile);
         ArgumentNullException.ThrowIfNull(options);
         return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion,
-            manifestSha256, manifestSnapshot, profile, options, cancellationToken);
+            manifestSha256, manifestSnapshot, profile, options, null, cancellationToken);
+    }
+
+    public Task<(GenerationJob Job, bool Created)> CreateAsync(
+        Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
+        string manifestSha256, string manifestSnapshot, PinnedArchitectureProfile profile,
+        PinnedGenerationOptions options, Guid? revisionId, CancellationToken cancellationToken = default)
+    {
+        ArchitectureProfileCatalog.ValidatePinned(profile);
+        ArgumentNullException.ThrowIfNull(options);
+        return CreateCoreAsync(workspaceId, idempotencyKey, projectId, manifestVersion,
+            manifestSha256, manifestSnapshot, profile, options, revisionId, cancellationToken);
     }
 
     private async Task<(GenerationJob Job, bool Created)> CreateCoreAsync(
         Guid workspaceId, string idempotencyKey, string projectId, string manifestVersion,
         string manifestSha256, string manifestSnapshot, PinnedArchitectureProfile? profile,
-        PinnedGenerationOptions? options, CancellationToken cancellationToken)
+        PinnedGenerationOptions? options, Guid? revisionId, CancellationToken cancellationToken)
     {
         idempotencyKey = idempotencyKey.Trim();
         if (idempotencyKey.Length is < 1 or > 200)
@@ -69,6 +85,8 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
                 profile.Version, profile.Sha256, profile.ToolchainSha256);
         if (options is not null)
             fingerprintInput += "\n" + options.Sha256;
+        if (revisionId is not null)
+            fingerprintInput += "\n" + revisionId.Value.ToString("D");
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintInput))).ToLowerInvariant();
         var existing = await db.GenerationJobs.SingleOrDefaultAsync(
             job => job.WorkspaceId == workspaceId && job.IdempotencyKey == idempotencyKey,
@@ -81,6 +99,7 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
             WorkspaceId = workspaceId,
             IdempotencyKey = idempotencyKey,
             ProjectId = projectId,
+            RevisionId = revisionId,
             ManifestVersion = manifestVersion,
             ManifestSha256 = actualDigest,
             ManifestSnapshot = manifestSnapshot,
@@ -111,7 +130,7 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
     }
 
     public Task<GenerationJob?> GetAsync(Guid workspaceId, Guid jobId, CancellationToken cancellationToken = default) =>
-        db.GenerationJobs.AsNoTracking().Include(job => job.Artifacts)
+        db.GenerationJobs.AsNoTracking().Include(job => job.Artifacts).Include(job => job.Executions)
             .SingleOrDefaultAsync(job => job.WorkspaceId == workspaceId && job.Id == jobId, cancellationToken);
 
     public Task<GenerationArtifact?> GetArtifactAsync(Guid workspaceId, Guid jobId, Guid artifactId, CancellationToken cancellationToken = default) =>
@@ -121,30 +140,61 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
 
     public async Task CompleteAsync(Guid jobId, string workerId, int attemptCount, IReadOnlyCollection<GenerationArtifactInput> artifacts, CancellationToken cancellationToken = default)
     {
-        var job = await db.GenerationJobs.SingleOrDefaultAsync(
-            item => item.Id == jobId && item.Status == "Running" && item.WorkerId == workerId && item.AttemptCount == attemptCount,
-            cancellationToken) ?? throw new InvalidOperationException("The job is not owned by this worker attempt.");
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var workspaceId = await db.GenerationJobs
+            .Where(item => item.Id == jobId)
+            .Select(item => (Guid?)item.WorkspaceId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (workspaceId is null)
+            throw new InvalidOperationException("The job is not owned by this worker attempt.");
 
+        var verifiedArtifacts = new List<GenerationArtifactInput>(artifacts.Count);
         foreach (var artifact in artifacts)
         {
-            var verified = await artifactStore.DescribeAsync(job.WorkspaceId, jobId, artifact.Kind, artifact.RelativePath, cancellationToken);
+            var verified = await artifactStore.DescribeAsync(workspaceId.Value, jobId, artifact.Kind, artifact.RelativePath, cancellationToken);
             if (artifact.SizeBytes != verified.SizeBytes
                 || !string.Equals(artifact.Sha256, verified.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Artifact metadata does not match generated file content.", nameof(artifacts));
+            verifiedArtifacts.Add(verified);
+        }
+
+        var updated = await db.GenerationJobs
+            .Where(item => item.Id == jobId && item.Status == "Running" && item.WorkerId == workerId && item.AttemptCount == attemptCount)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, "Completed")
+                .SetProperty(item => item.LeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(item => item.CompletedAt, now), cancellationToken);
+        if (updated != 1)
+            throw new InvalidOperationException("The job is not owned by this worker attempt.");
+
+        await db.GenerationJobExecutions
+            .Where(exec => exec.JobId == jobId && exec.AttemptNumber == attemptCount && exec.Status == "Running")
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(exec => exec.Status, "Completed")
+                .SetProperty(exec => exec.FinishedAt, now), cancellationToken);
+
+        var existingPaths = await db.GenerationArtifacts
+            .Where(item => item.JobId == jobId)
+            .Select(item => item.RelativePath)
+            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
+
+        foreach (var verified in verifiedArtifacts)
+        {
+            if (existingPaths.Contains(verified.RelativePath))
+                continue;
             db.GenerationArtifacts.Add(new GenerationArtifact
             {
                 JobId = jobId,
-                Kind = artifact.Kind,
-                RelativePath = artifact.RelativePath,
+                Kind = verified.Kind,
+                RelativePath = verified.RelativePath,
                 Sha256 = verified.Sha256,
                 SizeBytes = verified.SizeBytes
             });
         }
 
-        job.Status = "Completed";
-        job.LeaseExpiresAt = null;
-        job.CompletedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<GenerationJob?> ClaimNextAsync(string workerId, CancellationToken cancellationToken = default)
@@ -153,6 +203,14 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
             throw new ArgumentException("Worker id must contain 1–200 characters.", nameof(workerId));
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var now = DateTimeOffset.UtcNow;
+        await db.GenerationJobExecutions
+            .Where(exec => exec.Status == "Running"
+                && db.GenerationJobs.Any(job => job.Id == exec.JobId && job.Status == "Running" && job.LeaseExpiresAt < now && job.AttemptCount == exec.AttemptNumber))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(exec => exec.Status, "LeaseExpired")
+                .SetProperty(exec => exec.FinishedAt, now)
+                .SetProperty(exec => exec.FailureCode, "LeaseExpired"), cancellationToken);
+
         await db.GenerationJobs.Where(item => item.Status == "Running"
                 && item.LeaseExpiresAt < now && item.AttemptCount >= _leaseOptions.MaxAttempts)
             .ExecuteUpdateAsync(setters => setters
@@ -180,6 +238,14 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
         job.FailureCode = null;
         job.FailureDetail = null;
         job.AttemptCount++;
+        db.GenerationJobExecutions.Add(new GenerationJobExecution
+        {
+            JobId = job.Id,
+            AttemptNumber = job.AttemptCount,
+            WorkerId = workerId,
+            Status = "Running",
+            StartedAt = now
+        });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return job;
@@ -197,15 +263,57 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
 
     public async Task FailAsync(Guid jobId, string workerId, int attemptCount, string failureCode, string failureDetail, CancellationToken cancellationToken = default)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
         var job = await db.GenerationJobs.SingleOrDefaultAsync(item => item.Id == jobId && item.Status == "Running"
                 && item.WorkerId == workerId && item.AttemptCount == attemptCount, cancellationToken)
             ?? throw new InvalidOperationException("The job is not owned by this worker attempt.");
+        var sanitizedCode = Sanitize(failureCode, 100);
+        const string sanitizedDetail = "Generation attempt failed; see structured logs for the exception type.";
         job.Status = job.AttemptCount >= _leaseOptions.MaxAttempts ? "Failed" : "Pending";
         job.WorkerId = null;
         job.LeaseExpiresAt = null;
-        job.FailureCode = Sanitize(failureCode, 100);
-        job.FailureDetail = "Generation attempt failed; see structured logs for the exception type.";
+        job.FailureCode = sanitizedCode;
+        job.FailureDetail = sanitizedDetail;
+
+        await db.GenerationJobExecutions
+            .Where(exec => exec.JobId == jobId && exec.AttemptNumber == attemptCount && exec.Status == "Running")
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(exec => exec.Status, "Failed")
+                .SetProperty(exec => exec.FinishedAt, now)
+                .SetProperty(exec => exec.FailureCode, sanitizedCode)
+                .SetProperty(exec => exec.FailureDetail, sanitizedDetail), cancellationToken);
+
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<bool> CancelAsync(Guid workspaceId, Guid jobId, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var updated = await db.GenerationJobs
+            .Where(item => item.WorkspaceId == workspaceId && item.Id == jobId
+                && (item.Status == "Pending" || item.Status == "Running"))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, "Cancelled")
+                .SetProperty(item => item.WorkerId, (string?)null)
+                .SetProperty(item => item.LeaseExpiresAt, (DateTimeOffset?)null)
+                .SetProperty(item => item.CompletedAt, now), cancellationToken);
+        if (updated != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        await db.GenerationJobExecutions
+            .Where(exec => exec.JobId == jobId && exec.Status == "Running")
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(exec => exec.Status, "Cancelled")
+                .SetProperty(exec => exec.FinishedAt, now), cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     private static string Sanitize(string value, int maximumLength) =>

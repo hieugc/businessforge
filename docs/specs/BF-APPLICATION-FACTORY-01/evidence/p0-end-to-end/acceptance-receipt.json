@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "projectId": "customermgmt",
+  "revisionId": "5db9c2be-554f-40a3-998d-a2570a734d5a",
+  "contentSha256": "99284203543d92d0c9794699407320d1d4f55cd01d4a77fda716d75254a3a7f7",
+  "generationJobId": "fa0adf07-40b0-4439-8108-7265dde77b56",
+  "workerExecutionId": "e9ed054c-289c-4c77-8987-6d4ec3fe35f1",
+  "artifactId": "25b1bb1d-58bf-4234-a288-a1138a4da634",
+  "zipSha256": "9e91e4262cb4a77a4ce466e13f19b644237f3c92ed40d8405a6f4efdcb06c37e",
+  "cleanRoomRunId": "p0-e2e-1796903969144",
+  "databaseInstance": "bf-p0-pg-1796903969144:bf_customer_app",
+  "createdRecordId": "0e07f9df-756b-4164-a165-de99c670ebe1",
+  "standaloneVerifiedWithoutStudio": true,
+  "verifiedAtUtc": "2026-12-10T12:00:38.416Z"
+}

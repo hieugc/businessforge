@@ -20,9 +20,10 @@ public static class RuntimeProgramEmitter
             "using Microsoft.EntityFrameworkCore;", "using Microsoft.Extensions.DependencyInjection;",
             "using System.Text.Json;", "using System.Text.Json.Serialization;",
             "var seedCommand = args.Length > 0 && args[0] == \"--seed-profile\";",
+            "var migrateCommand = args.Length == 1 && args[0] == \"--migrate\";",
             "if (seedCommand && (args.Length != 2 || args[1] is not (\"reference\" or \"demo\" or \"test\")))",
             "    throw new ArgumentException(\"Usage: --seed-profile reference|demo|test\");",
-            "var builder = WebApplication.CreateBuilder(seedCommand ? Array.Empty<string>() : args);",
+            "var builder = WebApplication.CreateBuilder(seedCommand || migrateCommand ? Array.Empty<string>() : args);",
             "builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));",
             $"builder.Services.AddDbContext<{prefix}DbContext>(options =>",
             "    options.UseNpgsql(builder.Configuration.GetConnectionString(\"Application\")",
@@ -32,15 +33,15 @@ public static class RuntimeProgramEmitter
         if (workspaceAssignment) lines = lines.Select(l => l.Replace(".AddDbContext<", ".AddDbContextFactory<", StringComparison.Ordinal)).ToList();
         if (actionStartup || workspaceAssignment)
         {
-            var idx = lines.IndexOf("var builder = WebApplication.CreateBuilder(seedCommand ? Array.Empty<string>() : args);");
-            lines[idx] = "var builder = WebApplication.CreateBuilder(seedCommand || verifyActions ? Array.Empty<string>() : args);";
+            var idx = lines.IndexOf("var builder = WebApplication.CreateBuilder(seedCommand || migrateCommand ? Array.Empty<string>() : args);");
+            lines[idx] = "var builder = WebApplication.CreateBuilder(seedCommand || migrateCommand || verifyActions ? Array.Empty<string>() : args);";
             lines.Insert(idx, "var verifyActions = args.Length == 1 && args[0] == \"--verify-actions\";");
         }
         if (hasQueries || actionStartup)
         {
             lines.Insert(0, "using Microsoft.AspNetCore.Authentication.JwtBearer;");
             lines.AddRange([
-                "var workspaceId = Guid.Empty;", "if (!seedCommand)", "{",
+                "var workspaceId = Guid.Empty;", "if (!seedCommand && !migrateCommand)", "{",
                 "    var authority = builder.Configuration[\"Auth:Authority\"];",
                 "    var audience = builder.Configuration[\"Auth:Audience\"];",
                 "    if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != \"https\" || string.IsNullOrWhiteSpace(audience))",
@@ -68,10 +69,16 @@ public static class RuntimeProgramEmitter
             ]);
         }
         if (hasActions) lines.Add("builder.Services.AddBusinessActionHandlers();");
-        if (actionStartup) lines.Add("if (!seedCommand) BusinessActionEndpoints.RegisterDeveloperHandlers(builder.Services);");
-        if (workspaceAssignment) lines.Add("if (!seedCommand) builder.RegisterWorkspaceAssignment();");
+        if (actionStartup) lines.Add("if (!seedCommand && !migrateCommand) BusinessActionEndpoints.RegisterDeveloperHandlers(builder.Services);");
+        if (workspaceAssignment) lines.Add("if (!seedCommand && !migrateCommand) builder.RegisterWorkspaceAssignment();");
         lines.AddRange([
             "var app = builder.Build();",
+            "if (migrateCommand)", "{",
+            "    await using var scope = app.Services.CreateAsyncScope();",
+            $"    var db = scope.ServiceProvider.GetRequiredService<{prefix}DbContext>();",
+            "    await db.Database.EnsureCreatedAsync();",
+            "    Console.WriteLine(\"{\\\"migrated\\\":true}\");",
+            "    return;", "}",
             "if (seedCommand)", "{",
             "    await using var scope = app.Services.CreateAsyncScope();",
             $"    var db = scope.ServiceProvider.GetRequiredService<{prefix}DbContext>();",

@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "standaloneWithoutStudio": true,
+  "createHttpStatus": 201,
+  "createdCustomer": {
+    "id": "0e07f9df-756b-4164-a165-de99c670ebe1",
+    "name": "Alice Nguyen",
+    "email": "alice@example.com",
+    "createdAt": "2026-12-10T11:15:00Z"
+  },
+  "reloadPersisted": true,
+  "screenshots": [
+    "screenshots/01-studio-generation-completed.png",
+    "screenshots/02-standalone-customer-created.png",
+    "screenshots/03-standalone-customer-after-reload.png"
+  ],
+  "verifiedAtUtc": "2026-12-10T12:00:38.415Z"
+}

@@ -6,6 +6,7 @@ public sealed class GenerationJob
     public Guid WorkspaceId { get; set; }
     public string IdempotencyKey { get; set; } = string.Empty;
     public string ProjectId { get; set; } = string.Empty;
+    public Guid? RevisionId { get; set; }
     public string ManifestVersion { get; set; } = string.Empty;
     public string ManifestSha256 { get; set; } = string.Empty;
     public string ManifestSnapshot { get; set; } = string.Empty;
@@ -19,6 +20,7 @@ public sealed class GenerationJob
     public string? GenerationOptionsSha256 { get; set; }
     public string RequestFingerprint { get; set; } = string.Empty;
     public ICollection<GenerationArtifact> Artifacts { get; set; } = new List<GenerationArtifact>();
+    public ICollection<GenerationJobExecution> Executions { get; set; } = new List<GenerationJobExecution>();
     public string Status { get; set; } = "Pending";
     public string? WorkerId { get; set; }
     public int AttemptCount { get; set; }

@@ -73,7 +73,7 @@ internal static class GenerationEndpoints
                     return Results.UnprocessableEntity(new { error = "Manifest version or digest does not match the current project artifact." });
                 if (!request.Headers.TryGetValue("Idempotency-Key", out var key) || key.Count != 1)
                     return Results.BadRequest(new { error = "A single Idempotency-Key header is required." });
-                var (job, created) = await jobs.CreateAsync(workspaceId, key[0]!, projectId, snapshot.Version, snapshot.Sha256, snapshot.Content, profile, options, cancellationToken);
+                var (job, created) = await jobs.CreateAsync(workspaceId, key[0]!, projectId, snapshot.Version, snapshot.Sha256, snapshot.Content, profile, options, head?.Id, cancellationToken);
                 var location = $"/api/generation-jobs/{job.Id:D}";
                 return created
                     ? Results.Accepted(location, GenerationJobResponse.From(job))
@@ -108,6 +108,23 @@ internal static class GenerationEndpoints
             return job is null ? Results.NotFound() : Results.Ok(GenerationJobResponse.From(job));
         })
         .RequireAuthorization(PolicyClaims.RequireViewer);
+
+        app.MapPost("/api/generation-jobs/{jobId:guid}/cancel", async (
+            Guid jobId,
+            [FromServices] GenerationJobRegistry jobs,
+            WorkspaceAccessor workspaceAccessor,
+            CancellationToken cancellationToken) =>
+        {
+            var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+            var existing = await jobs.GetAsync(workspaceId, jobId, cancellationToken);
+            if (existing is null)
+                return Results.NotFound();
+            if (!await jobs.CancelAsync(workspaceId, jobId, cancellationToken))
+                return Results.Conflict(new { error = "Only pending or running generation jobs can be cancelled." });
+            var updated = await jobs.GetAsync(workspaceId, jobId, cancellationToken);
+            return Results.Ok(GenerationJobResponse.From(updated!));
+        })
+        .RequireAuthorization(PolicyClaims.RequireEditor);
 
         app.MapGet("/api/generation-jobs/{jobId:guid}/artifacts/{artifactId:guid}", async (
             Guid jobId,

@@ -1,0 +1,11 @@
+{
+  "runId": "p0-e2e-1796903969144",
+  "gitCommit": "ce2a0ca8842a4ba6ea18c660e3682796853b158c",
+  "postgresContainer": "bf-p0-pg-1796903969144",
+  "postgresImage": "postgres:17-alpine",
+  "postgresPort": 32793,
+  "metadataDatabase": "bf_metadata",
+  "applicationDatabase": "bf_customer_app",
+  "workspaceId": "9c2e4b37-c42e-44ba-b364-d1763b65c7c7",
+  "startedAtUtc": "2026-12-10T11:59:30.382Z"
+}

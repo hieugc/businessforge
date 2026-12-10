@@ -6,6 +6,7 @@ namespace BusinessForge.ControlApi.Persistence;
 public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> options) : DbContext(options)
 {
     public DbSet<GenerationJob> GenerationJobs => Set<GenerationJob>();
+    public DbSet<GenerationJobExecution> GenerationJobExecutions => Set<GenerationJobExecution>();
     public DbSet<GenerationArtifact> GenerationArtifacts => Set<GenerationArtifact>();
     public DbSet<ProjectRevision> ProjectRevisions => Set<ProjectRevision>();
     public DbSet<ProjectRevisionApproval> ProjectRevisionApprovals => Set<ProjectRevisionApproval>();
@@ -19,6 +20,7 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.Property(item => item.WorkspaceId).HasColumnName("workspace_id");
         job.Property(item => item.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(200).IsRequired();
         job.Property(item => item.ProjectId).HasColumnName("project_id").HasMaxLength(100).IsRequired();
+        job.Property(item => item.RevisionId).HasColumnName("revision_id");
         job.Property(item => item.ManifestVersion).HasColumnName("manifest_version").HasMaxLength(100).IsRequired();
         job.Property(item => item.ManifestSha256).HasColumnName("manifest_sha256").HasMaxLength(64).IsRequired();
         job.Property(item => item.ManifestSnapshot).HasColumnName("manifest_snapshot").HasColumnType("text").IsRequired();
@@ -43,6 +45,9 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         job.HasIndex(item => new { item.WorkspaceId, item.IdempotencyKey }).IsUnique();
         job.HasIndex(item => new { item.Status, item.CreatedAt });
         job.HasIndex(item => new { item.Status, item.LeaseExpiresAt });
+        job.HasIndex(item => item.RevisionId);
+        job.HasOne<ProjectRevision>().WithMany().HasForeignKey(item => item.RevisionId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         var revision = modelBuilder.Entity<ProjectRevision>();
         revision.ToTable("project_revisions");
@@ -87,5 +92,21 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         artifact.HasOne(item => item.Job).WithMany(item => item.Artifacts)
             .HasForeignKey(item => item.JobId).OnDelete(DeleteBehavior.Cascade);
         artifact.HasIndex(item => new { item.JobId, item.RelativePath }).IsUnique();
+
+        var execution = modelBuilder.Entity<GenerationJobExecution>();
+        execution.ToTable("generation_job_executions");
+        execution.HasKey(item => item.Id);
+        execution.Property(item => item.Id).HasColumnName("id");
+        execution.Property(item => item.JobId).HasColumnName("job_id");
+        execution.Property(item => item.AttemptNumber).HasColumnName("attempt_number");
+        execution.Property(item => item.WorkerId).HasColumnName("worker_id").HasMaxLength(200).IsRequired();
+        execution.Property(item => item.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+        execution.Property(item => item.StartedAt).HasColumnName("started_at");
+        execution.Property(item => item.FinishedAt).HasColumnName("finished_at");
+        execution.Property(item => item.FailureCode).HasColumnName("failure_code").HasMaxLength(100);
+        execution.Property(item => item.FailureDetail).HasColumnName("failure_detail").HasMaxLength(1000);
+        execution.HasOne(item => item.Job).WithMany(item => item.Executions)
+            .HasForeignKey(item => item.JobId).OnDelete(DeleteBehavior.Cascade);
+        execution.HasIndex(item => new { item.JobId, item.AttemptNumber }).IsUnique();
     }
 }

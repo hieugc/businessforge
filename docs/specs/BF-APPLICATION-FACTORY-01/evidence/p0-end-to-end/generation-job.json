@@ -1,0 +1,16 @@
+{
+  "jobId": "fa0adf07-40b0-4439-8108-7265dde77b56",
+  "status": "Completed",
+  "projectId": "customermgmt",
+  "revisionId": "5db9c2be-554f-40a3-998d-a2570a734d5a",
+  "manifestVersion": "1.0",
+  "manifestSha256": "99284203543d92d0c9794699407320d1d4f55cd01d4a77fda716d75254a3a7f7",
+  "architectureProfileId": "modular-monolith-clean-ddd-vslice",
+  "architectureProfileVersion": "1.0.0",
+  "architectureProfileSha256": "baa4f2834553b0f8374a59ad43d7a090d8c32b55b716b6ee60f90e7ee9d3de83",
+  "toolchainSha256": "c8b42ce5c9fb769b184dab28ae23318ba8496d7a5887cdeeda49ded0e9d31a9e",
+  "attemptCount": 1,
+  "createdAt": "2026-12-10T11:59:34.80406+00:00",
+  "claimedAt": "2026-12-10T11:59:35.345092+00:00",
+  "completedAt": "2026-12-10T12:00:10.131391+00:00"
+}

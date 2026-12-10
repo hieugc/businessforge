@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "artifactId": "25b1bb1d-58bf-4234-a288-a1138a4da634",
+  "zipPath": "/private/var/folders/6v/2_3_2w1507s4dwz6lz07lg480000gn/T/bf-p0-e2e-rjtvDD/downloaded-generated-source.zip",
+  "expectedSha256": "9e91e4262cb4a77a4ce466e13f19b644237f3c92ed40d8405a6f4efdcb06c37e",
+  "expectedSizeBytes": 60417,
+  "archiveReceipt": {"status":"ZipExtracted","sha256":"9e91e4262cb4a77a4ce466e13f19b644237f3c92ed40d8405a6f4efdcb06c37e","archiveBytes":60417,"expandedBytes":209601,"fileCount":51},
+  "backendBuild": "passed",
+  "backendTests": "not_present",
+  "frontendBuild": "passed",
+  "verifiedAtUtc": "2026-12-10T12:00:21Z"
+}

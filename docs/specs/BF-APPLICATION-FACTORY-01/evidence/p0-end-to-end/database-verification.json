@@ -1,0 +1,12 @@
+{
+  "database": "bf_customer_app",
+  "table": "Customer",
+  "rowCount": 1,
+  "record": {
+    "Id": "0e07f9df-756b-4164-a165-de99c670ebe1",
+    "Name": "Alice Nguyen",
+    "Email": "alice@example.com",
+    "CreatedAt": "2026-12-10T11:15:00Z"
+  },
+  "verifiedAtUtc": "2026-12-10T12:00:38.247Z"
+}
