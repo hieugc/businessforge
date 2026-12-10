@@ -6,9 +6,16 @@ import { Tabs } from '../../shared/ui/Tabs';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import {
   agentWorkbenchApi,
+  type AgentRecordItem,
   type ImplementationTaskItem,
   type SpecificationTaskItem,
 } from '../../shared/api/agent-platform-api';
+import {
+  hasLinkedEvidence,
+  resolveImplementationViewState,
+  resolveLinkedTaskContext,
+} from './implementation-task-state';
+import './implementation-factory.css';
 
 type ImplSubView =
   | 'approved-specs'
@@ -41,16 +48,29 @@ export interface ImplementationFactoryPanelProps {
   token: string;
   specs: SpecificationTaskItem[];
   impls: ImplementationTaskItem[];
+  agents?: AgentRecordItem[];
+  loading?: boolean;
+  loadError?: string | null;
   canEdit: boolean;
   isAdmin: boolean;
   initialSpecId?: string;
   onRefresh: () => Promise<void>;
 }
 
+function statusTone(status: string): 'success' | 'danger' | 'warning' | 'neutral' {
+  if (status === 'Accepted' || status === 'Released') return 'success';
+  if (status === 'Failed' || status === 'Rejected') return 'danger';
+  if (status === 'Blocked' || status === 'Paused') return 'warning';
+  return 'neutral';
+}
+
 export function ImplementationFactoryPanel({
   token,
   specs,
   impls,
+  agents = [],
+  loading = false,
+  loadError = null,
   canEdit,
   isAdmin,
   initialSpecId,
@@ -68,6 +88,9 @@ export function ImplementationFactoryPanel({
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   const selected = impls.find(t => t.id === selectedImplId) ?? impls[0] ?? null;
+  const viewState = resolveImplementationViewState({ loading, loadError, taskCount: impls.length });
+  const linked = selected ? resolveLinkedTaskContext(selected, agents) : null;
+  const evidencePresent = selected ? hasLinkedEvidence(selected) : false;
 
   async function handleCreateImpl(e: React.FormEvent) {
     e.preventDefault();
@@ -118,107 +141,185 @@ export function ImplementationFactoryPanel({
       {msg && <StatusMessage kind={msg.kind} message={msg.text} />}
       <Tabs idBase="impl-factory-views" label="Implementation Factory Views" activeId={subView} items={IMPL_VIEWS} onChange={setSubView} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) minmax(360px, 2fr)', gap: '16px' }}>
-        <Panel heading="Plan & Task Queue" variant="surface">
-          <form onSubmit={handleCreateImpl} style={{ display: 'grid', gap: '8px', marginBottom: '12px' }}>
-            <label>
-              <span>Approved Spec</span>
-              <select value={specTaskId || approvedSpecs[0]?.id || ''} onChange={e => setSpecTaskId(e.target.value)} style={{ width: '100%' }}>
-                {approvedSpecs.length === 0 ? (
-                  <option value="">No Approved/HandedOff specs</option>
-                ) : (
-                  approvedSpecs.map(s => (
-                    <option key={s.id} value={s.id}>{s.title} (v{s.version})</option>
-                  ))
-                )}
-              </select>
-            </label>
-            <label>
-              <span>Implementation Task</span>
-              <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Implement API + tests" required style={{ width: '100%' }} />
-            </label>
-            <Button type="submit" variant="primary" disabled={!canEdit || busy || approvedSpecs.length === 0} label="Generate Plan Task" />
-          </form>
+      <div className="bf-impl-grid">
+        <Panel heading="Danh sách Task triển khai" variant="surface">
+          {canEdit && (
+            <form onSubmit={handleCreateImpl} style={{ display: 'grid', gap: '8px', marginBottom: '12px' }}>
+              <label>
+                <span>Approved Spec</span>
+                <select className="bf-impl-input" value={specTaskId || approvedSpecs[0]?.id || ''} onChange={e => setSpecTaskId(e.target.value)}>
+                  {approvedSpecs.length === 0 ? (
+                    <option value="">Chưa có spec đã duyệt</option>
+                  ) : (
+                    approvedSpecs.map(s => (
+                      <option key={s.id} value={s.id}>{s.title} (v{s.version})</option>
+                    ))
+                  )}
+                </select>
+              </label>
+              <label>
+                <span>Implementation Task</span>
+                <input className="bf-impl-input" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Implement API + tests" required />
+              </label>
+              <Button type="submit" variant="primary" disabled={busy || approvedSpecs.length === 0} label="Generate Plan Task" />
+            </form>
+          )}
 
-          <div style={{ display: 'grid', gap: '8px' }}>
-            {impls.map(t => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSelectedImplId(t.id)}
-                style={{
-                  textAlign: 'left',
-                  padding: '8px',
-                  borderRadius: '8px',
-                  border: t.id === selected?.id ? '2px solid var(--bf-accent, #2563eb)' : '1px solid var(--bf-border, #d1d5db)',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                  <strong>{t.title}</strong>
-                  <Badge tone={t.status === 'Accepted' || t.status === 'Released' ? 'success' : t.status === 'Failed' || t.status === 'Rejected' ? 'danger' : 'neutral'}>
-                    {t.status}
-                  </Badge>
-                </div>
-                <div style={{ fontSize: '12px', opacity: 0.75 }}>
-                  Agent: {t.assignedAgentId || 'unassigned'} · Retries: {t.retryCount}
-                </div>
-              </button>
-            ))}
-          </div>
+          {viewState === 'loading' && (
+            <div role="status" className="bf-impl-state-card">
+              <span>Đang tải danh sách task từ Control API...</span>
+            </div>
+          )}
+
+          {viewState === 'error' && (
+            <StatusMessage kind="error" message={`Không thể tải Implementation Tasks: ${loadError}`} />
+          )}
+
+          {viewState === 'empty-no-task' && (
+            <div className="bf-impl-state-card" data-testid="empty-no-task">
+              <img className="bf-impl-state-img" src="/assets/empty-no-task.png" alt="" />
+              <div>
+                <strong>Chưa có task triển khai</strong>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', opacity: 0.85 }}>
+                  Hàng đợi và DAG triển khai hiện đang trống. {canEdit ? 'Chọn một Specification đã duyệt để tạo task đầu tiên.' : 'Liên hệ Editor hoặc Admin để lập kế hoạch triển khai.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {viewState === 'ready' && (
+            <div style={{ display: 'grid', gap: '8px' }} role="list" aria-label="Implementation Tasks">
+              {impls.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSelectedImplId(t.id)}
+                  className={t.id === selected?.id ? 'bf-impl-task-btn is-selected' : 'bf-impl-task-btn'}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
+                    <strong>{t.title}</strong>
+                    <Badge tone={statusTone(t.status)}>{t.status}</Badge>
+                  </div>
+                  <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>
+                    Agent: {t.assignedAgentId || 'Chưa liên kết'} · Retries: {t.retryCount}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </Panel>
 
-        <Panel heading={IMPL_VIEWS.find(v => v.id === subView)?.label ?? 'Execution'} variant="surface">
+        <Panel heading={subView === 'approved-specs' ? '1. Approved Specs' : 'Chi tiết Task'} variant="surface">
           {subView === 'approved-specs' && (
             <div style={{ display: 'grid', gap: '8px' }}>
-              {approvedSpecs.length === 0 ? <p className="bf-muted">Approve a specification first.</p> : approvedSpecs.map(s => (
-                <div key={s.id} style={{ padding: '8px', border: '1px solid var(--bf-border, #d1d5db)', borderRadius: '6px' }}>
+              {approvedSpecs.length === 0 ? <p className="bf-muted">Chưa có Specification nào ở trạng thái Approved hoặc HandedOff.</p> : approvedSpecs.map(s => (
+                <div key={s.id} style={{ padding: '10px', border: '1px solid var(--bf-color-border, #dfe5ee)', borderRadius: '6px' }}>
                   <strong>{s.title}</strong> — <Badge tone="success">{s.status}</Badge> (v{s.version})
                 </div>
               ))}
             </div>
           )}
 
-          {subView !== 'approved-specs' && !selected && <p className="bf-muted">Select or create an implementation task.</p>}
+          {subView !== 'approved-specs' && viewState === 'loading' && (
+            <div role="status" className="bf-impl-state-card">
+              <span>Đang tải chi tiết task...</span>
+            </div>
+          )}
 
-          {selected && subView !== 'approved-specs' && (
+          {subView !== 'approved-specs' && viewState === 'error' && (
+            <StatusMessage kind="error" message={`Lỗi tải chi tiết task: ${loadError}`} />
+          )}
+
+          {subView !== 'approved-specs' && viewState === 'empty-no-task' && (
+            <div className="bf-impl-state-card">
+              <div>
+                <strong>Chưa chọn task</strong>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', opacity: 0.85 }}>Chưa có task nào trong danh sách để hiển thị chi tiết.</p>
+              </div>
+            </div>
+          )}
+
+          {subView !== 'approved-specs' && viewState === 'ready' && selected && (
             <div style={{ display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <Badge tone="neutral">{selected.status}</Badge>
-                <span>Worktree: <code>{selected.worktreePath || 'none'}</code></span>
+                <Badge tone={statusTone(selected.status)}>{selected.status}</Badge>
+                <span>Agent: <strong>{selected.assignedAgentId || 'Chưa liên kết'}</strong></span>
+                <span>Worktree: <code>{selected.worktreePath || 'Chưa liên kết'}</code></span>
                 <span>Retries: {selected.retryCount}</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <label>
-                  <span>Assigned Agent</span>
-                  <input value={agentId} onChange={e => setAgentId(e.target.value)} style={{ width: '100%' }} />
-                </label>
-                <label>
-                  <span>Worktree Path</span>
-                  <input value={worktreePath} onChange={e => setWorktreePath(e.target.value)} style={{ width: '100%' }} />
-                </label>
+
+              <div className="bf-impl-meta-grid" style={{ fontSize: '13px' }}>
+                <div><strong>Bước cuối thành công:</strong> {linked?.lastCompletedAction ?? 'Chưa liên kết'}</div>
+                <div><strong>Trạng thái Agent:</strong> {linked?.agentStatus ?? 'Chưa liên kết'}</div>
               </div>
-              <label>
-                <span>Code Review / Evidence Notes</span>
-                <textarea rows={3} value={reviewNotes} onChange={e => setReviewNotes(e.target.value)} style={{ width: '100%' }} />
-              </label>
-              <div style={{ fontSize: '12px', opacity: 0.85 }}>
+
+              {linked?.blocked && (
+                <div className="bf-impl-state-card is-blocked" role="alert" data-testid="state-task-blocked">
+                  <img className="bf-impl-state-img" src="/assets/state-task-blocked.png" alt="" />
+                  <div>
+                    <Badge tone="warning">Blocked</Badge>
+                    <p style={{ margin: '6px 0 0' }}><strong>Nguyên nhân:</strong> {linked.blockerReason}</p>
+                    <p style={{ margin: '4px 0 0', fontSize: '13px' }}>
+                      <strong>Bước kế tiếp:</strong> {linked.nextAction ?? 'Chưa liên kết'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!evidencePresent ? (
+                <div className="bf-impl-state-card" data-testid="empty-no-evidence">
+                  <img className="bf-impl-state-img" src="/assets/empty-no-evidence.png" alt="" />
+                  <div>
+                    <strong>Chưa có bằng chứng</strong>
+                    <p style={{ margin: '4px 0 0', fontSize: '13px', opacity: 0.85 }}>
+                      Chưa có bằng chứng kiểm thử hoặc nghiệm thu liên kết với task này.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ fontSize: '13px' }}>
+                  <strong>Bằng chứng nghiệm thu:</strong> <code>{selected.acceptanceEvidenceJson}</code>
+                </div>
+              )}
+
+              <div style={{ fontSize: '12px', opacity: 0.85, display: 'grid', gap: '4px' }}>
                 <div><strong>Changed Files:</strong> <code>{selected.changedFilesJson}</code></div>
                 <div><strong>Tests:</strong> <code>{selected.testSummaryJson}</code></div>
-                <div><strong>Evidence:</strong> <code>{selected.acceptanceEvidenceJson}</code></div>
               </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <Button variant="secondary" disabled={!canEdit || busy} label="Assign" onActivate={() => runAction('assign')} />
-                <Button variant="primary" disabled={!canEdit || busy} label="Start" onActivate={() => runAction('start')} />
-                <Button variant="secondary" disabled={!canEdit || busy} label="Pause" onActivate={() => runAction('pause')} />
-                <Button variant="secondary" disabled={!canEdit || busy} label="Resume" onActivate={() => runAction('resume')} />
-                <Button variant="secondary" disabled={!canEdit || busy} label="Retry" onActivate={() => runAction('retry')} />
-                <Button variant="secondary" disabled={!canEdit || busy} label="Submit Review" onActivate={() => runAction('submit-review', { changedFilesJson: JSON.stringify(['Program.cs']), testSummaryJson: JSON.stringify({ passed: 1, failed: 0 }) })} />
-                <Button variant="primary" disabled={!isAdmin || busy} label="Accept" onActivate={() => runAction('accept', { codeReviewNotes: reviewNotes || 'Accepted', acceptanceEvidenceJson: JSON.stringify({ verified: true }) })} />
-                <Button variant="secondary" disabled={!isAdmin || busy} label="Reject" onActivate={() => runAction('reject', { codeReviewNotes: reviewNotes || 'Rejected' })} />
-                <Button variant="primary" disabled={!isAdmin || busy || selected.status !== 'Accepted'} label="Release" onActivate={() => runAction('release')} />
-              </div>
+
+              {canEdit && (
+                <>
+                  <div className="bf-impl-meta-grid">
+                    <label>
+                      <span>Assigned Agent</span>
+                      <input className="bf-impl-input" value={agentId} onChange={e => setAgentId(e.target.value)} />
+                    </label>
+                    <label>
+                      <span>Worktree Path</span>
+                      <input className="bf-impl-input" value={worktreePath} onChange={e => setWorktreePath(e.target.value)} />
+                    </label>
+                  </div>
+                  <label>
+                    <span>Code Review / Evidence Notes</span>
+                    <textarea className="bf-impl-input" rows={3} value={reviewNotes} onChange={e => setReviewNotes(e.target.value)} />
+                  </label>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <Button variant="secondary" disabled={busy} label="Assign" onActivate={() => runAction('assign')} />
+                    <Button variant="primary" disabled={busy} label="Start" onActivate={() => runAction('start')} />
+                    <Button variant="secondary" disabled={busy} label="Pause" onActivate={() => runAction('pause')} />
+                    <Button variant="secondary" disabled={busy} label="Resume" onActivate={() => runAction('resume')} />
+                    <Button variant="secondary" disabled={busy} label="Retry" onActivate={() => runAction('retry')} />
+                    <Button variant="secondary" disabled={busy} label="Submit Review" onActivate={() => runAction('submit-review', { changedFilesJson: JSON.stringify(['Program.cs']), testSummaryJson: JSON.stringify({ passed: 1, failed: 0 }) })} />
+                    {isAdmin && (
+                      <>
+                        <Button variant="primary" disabled={busy} label="Accept" onActivate={() => runAction('accept', { codeReviewNotes: reviewNotes || 'Accepted', acceptanceEvidenceJson: JSON.stringify({ verified: true }) })} />
+                        <Button variant="secondary" disabled={busy} label="Reject" onActivate={() => runAction('reject', { codeReviewNotes: reviewNotes || 'Rejected' })} />
+                        <Button variant="primary" disabled={busy || selected.status !== 'Accepted'} label="Release" onActivate={() => runAction('release')} />
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           )}
         </Panel>

@@ -1,0 +1,83 @@
+.bf-impl-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  gap: var(--bf-space-4, 16px);
+  align-items: start;
+}
+
+.bf-impl-task-btn {
+  width: 100%;
+  text-align: left;
+  padding: var(--bf-space-3, 12px);
+  border-radius: var(--bf-radius-md, 8px);
+  border: 1px solid var(--bf-color-border, #dfe5ee);
+  background: var(--bf-color-surface, #ffffff);
+  color: var(--bf-color-text, #162239);
+  cursor: pointer;
+  transition: border-color var(--bf-motion-fast, 120ms ease-out), background-color var(--bf-motion-fast, 120ms ease-out);
+}
+
+.bf-impl-task-btn:hover {
+  border-color: var(--bf-color-primary, #3157a7);
+}
+
+.bf-impl-task-btn:focus-visible {
+  outline: 2px solid var(--bf-color-focus, #3157a7);
+  outline-offset: 2px;
+}
+
+.bf-impl-task-btn.is-selected {
+  border: 2px solid var(--bf-color-primary, #3157a7);
+  background: var(--bf-color-selected, #eaf1ff);
+}
+
+.bf-impl-state-card {
+  display: flex;
+  align-items: center;
+  gap: var(--bf-space-4, 16px);
+  padding: var(--bf-space-4, 16px);
+  border-radius: var(--bf-radius-md, 8px);
+  border: 1px solid var(--bf-color-border, #dfe5ee);
+  background: var(--bf-color-surface, #ffffff);
+  color: var(--bf-color-text, #162239);
+}
+
+.bf-impl-state-card.is-blocked {
+  border-color: var(--bf-color-warning, #8f4b00);
+  background: var(--bf-color-warning-bg, #fff4df);
+}
+
+.bf-impl-state-img {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.bf-impl-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bf-space-3, 12px);
+}
+
+.bf-impl-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--bf-space-2, 8px) var(--bf-space-3, 12px);
+  border-radius: var(--bf-radius-sm, 6px);
+  border: 1px solid var(--bf-color-control-border, #6b7c94);
+  background: var(--bf-color-surface, #ffffff);
+  color: var(--bf-color-text, #162239);
+}
+
+@media (max-width: 768px) {
+  .bf-impl-grid,
+  .bf-impl-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bf-impl-state-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

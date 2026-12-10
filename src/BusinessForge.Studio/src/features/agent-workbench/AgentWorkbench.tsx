@@ -33,12 +33,14 @@ export function AgentWorkbench({ token, projectId, role }: AgentWorkbenchProps) 
   const [impls, setImpls] = useState<ImplementationTaskItem[]>([]);
   const [agents, setAgents] = useState<AgentRecordItem[]>([]);
   const [handoffSpecId, setHandoffSpecId] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const canEdit = role === 'Admin' || role === 'Editor';
   const isAdmin = role === 'Admin';
 
   const refreshAll = useCallback(async () => {
+    setLoading(true);
     try {
       setError(null);
       const [s, i, a] = await Promise.all([
@@ -51,6 +53,8 @@ export function AgentWorkbench({ token, projectId, role }: AgentWorkbenchProps) 
       setAgents(a);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load Agent Workbench data.');
+    } finally {
+      setLoading(false);
     }
   }, [token]);
 
@@ -119,6 +123,9 @@ export function AgentWorkbench({ token, projectId, role }: AgentWorkbenchProps) 
           token={token}
           specs={specs}
           impls={impls}
+          agents={agents}
+          loading={loading}
+          loadError={error}
           canEdit={canEdit}
           isAdmin={isAdmin}
           initialSpecId={handoffSpecId}

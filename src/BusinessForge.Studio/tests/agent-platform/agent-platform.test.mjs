@@ -7,6 +7,11 @@ import {
   agentEvaluationApi,
   operationsApi,
 } from '../../src/shared/api/agent-platform-api.ts';
+import {
+  hasLinkedEvidence,
+  resolveImplementationViewState,
+  resolveLinkedTaskContext,
+} from '../../src/features/agent-workbench/implementation-task-state.ts';
 
 test('agentWorkbenchApi sends bearer auth and expected endpoints', async () => {
   const calls = [];
@@ -71,4 +76,30 @@ test('AppShell and WorkspaceDashboard wire all three platform sections', async (
     assert.match(shellSrc, new RegExp(id));
     assert.match(dashSrc, new RegExp(id));
   }
+});
+
+test('implementation-task-state distinguishes loading, error, empty-no-task, empty-no-evidence, and blocked without turning Running into Failed', () => {
+  assert.equal(resolveImplementationViewState({ loading: true, loadError: null, taskCount: 0 }), 'loading');
+  assert.equal(resolveImplementationViewState({ loading: false, loadError: 'HTTP 500', taskCount: 0 }), 'error');
+  assert.equal(resolveImplementationViewState({ loading: false, loadError: null, taskCount: 0 }), 'empty-no-task');
+  assert.equal(resolveImplementationViewState({ loading: false, loadError: null, taskCount: 1 }), 'ready');
+
+  assert.equal(hasLinkedEvidence({ acceptanceEvidenceJson: '{}' }), false);
+  assert.equal(hasLinkedEvidence({ acceptanceEvidenceJson: '[]' }), false);
+  assert.equal(hasLinkedEvidence({ acceptanceEvidenceJson: '{"verified":true}' }), true);
+
+  const ctx = resolveLinkedTaskContext(
+    { assignedAgentId: 'coder-1', status: 'Paused' },
+    [{ agentKey: 'coder-1', status: 'Blocked', currentBlocker: 'Waiting for migration review', lastCompletedAction: 'Run tests', nextAction: 'Approve migration' }],
+  );
+  assert.equal(ctx.agentLinked, true);
+  assert.equal(ctx.blocked, true);
+  assert.equal(ctx.blockerReason, 'Waiting for migration review');
+  assert.equal(ctx.nextAction, 'Approve migration');
+
+  const runningCtx = resolveLinkedTaskContext(
+    { assignedAgentId: 'coder-1', status: 'Running' },
+    [{ agentKey: 'coder-1', status: 'Blocked', currentBlocker: null, lastCompletedAction: 'Compile', nextAction: 'Finish' }],
+  );
+  assert.equal(runningCtx.blocked, false);
 });
