@@ -14,6 +14,7 @@ export interface OnboardingWizardDraft {
   primaryEntityName?: string;
   enableList?: boolean;
   enableCreate?: boolean;
+  enqueueOnCreate?: boolean;
 }
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -85,4 +86,109 @@ export function buildInitialManifestFromWizard(draft: OnboardingWizardDraft): {
       { id: 'role-editor', name: 'Editor' },
     ],
   };
+}
+
+export function buildCanonicalManifestFromWizard(draft: OnboardingWizardDraft): string {
+  const slug = draft.slug.trim();
+  const entityName = (draft.primaryEntityName || 'Item').trim();
+  const safeEntity = /^[A-Za-z_][A-Za-z0-9_]*$/.test(entityName) ? entityName : 'Item';
+  const entityPrefix = safeEntity.toUpperCase();
+  const routeSegment = safeEntity.toLowerCase() + 's';
+  const opPrefix = safeEntity.toLowerCase();
+  const features: Array<Record<string, unknown>> = [];
+  const grants: Array<Record<string, unknown>> = [];
+
+  if (draft.enableList !== false) {
+    const listId = `${entityPrefix}.${entityPrefix}S.LIST`;
+    features.push({
+      id: listId,
+      name: `List${safeEntity}s`,
+      entityId: safeEntity,
+      kind: 'query',
+      implementation: 'generated',
+      input: [],
+      output: { id: `${opPrefix}-list`, name: `${safeEntity}s`, typeRef: safeEntity, required: true, collection: true },
+      api: { method: 'GET', path: `/api/${routeSegment}`, operationId: `${opPrefix}_list` },
+      steps: ['authorize', 'query'],
+    });
+    grants.push({ roleId: 'Viewer', featureId: listId, action: 'List', scopeKind: 'workspace' });
+  }
+  if (draft.enableCreate === true) {
+    const createId = `${entityPrefix}.${entityPrefix}S.CREATE`;
+    features.push({
+      id: createId,
+      name: `Create${safeEntity}`,
+      entityId: safeEntity,
+      kind: 'crud',
+      implementation: 'generated',
+      sideEffect: 'write',
+      input: [{ id: `${opPrefix}-name`, name: 'name', typeRef: 'string', required: true }],
+      output: { id: `new-${opPrefix}`, name: safeEntity, typeRef: safeEntity, required: true },
+      api: { method: 'POST', path: `/api/${routeSegment}`, operationId: `${opPrefix}_create` },
+      steps: ['authorize', 'validate', 'create'],
+    });
+    grants.push({ roleId: 'Editor', featureId: createId, action: 'Create', scopeKind: 'workspace' });
+  }
+
+  return JSON.stringify({
+    schemaVersion: '1.0',
+    project: slug,
+    description: draft.description.trim() || `${draft.name.trim()} application`,
+    types: [],
+    entities: [
+      {
+        name: safeEntity,
+        fields: [
+          { id: `${opPrefix}-id`, name: 'Id', type: 'uuid', required: true },
+          { id: `${opPrefix}-name`, name: 'Name', type: 'string', required: true },
+        ],
+      },
+    ],
+    features,
+    roles: [
+      { id: 'Viewer', parents: [] },
+      { id: 'Editor', parents: ['Viewer'] },
+      { id: 'Admin', parents: ['Editor'] },
+    ],
+    grants,
+  });
+}
+
+export interface WizardSubmissionState {
+  projectCreated: boolean;
+  savedRevision?: { id: string; digest: string };
+  idempotencyKey?: string;
+  enqueuedJobId?: string;
+}
+
+export interface WizardSubmissionGateway {
+  createProject: (input: { slug: string; name: string; description: string }) => Promise<unknown>;
+  commitRevision: (projectId: string, baseRevisionId: string | null, canonicalSnapshot: string, digest: string) => Promise<{ id: string; digest: string }>;
+  enqueueGeneration: (projectId: string, manifestVersion: string, manifestSha256: string, idempotencyKey: string) => Promise<{ id: string }>;
+  sha256: (text: string) => Promise<string>;
+  newIdempotencyKey: () => string;
+}
+
+export async function submitOnboardingWizard(
+  draft: OnboardingWizardDraft,
+  state: WizardSubmissionState,
+  gateway: WizardSubmissionGateway,
+): Promise<WizardSubmissionState> {
+  const slug = draft.slug.trim();
+  const next: WizardSubmissionState = { ...state };
+  if (!next.projectCreated) {
+    await gateway.createProject({ slug, name: draft.name.trim(), description: draft.description });
+    next.projectCreated = true;
+  }
+  const canonicalSnapshot = buildCanonicalManifestFromWizard(draft);
+  const digest = await gateway.sha256(canonicalSnapshot);
+  if (!next.savedRevision || next.savedRevision.digest !== digest) {
+    next.savedRevision = await gateway.commitRevision(slug, null, canonicalSnapshot, digest);
+  }
+  if (draft.enqueueOnCreate && !next.enqueuedJobId) {
+    if (!next.idempotencyKey) next.idempotencyKey = gateway.newIdempotencyKey();
+    const job = await gateway.enqueueGeneration(slug, '1.0', next.savedRevision.digest, next.idempotencyKey);
+    next.enqueuedJobId = job.id;
+  }
+  return next;
 }

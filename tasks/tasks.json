@@ -1708,7 +1708,7 @@
       "id": "BF-FACTORY-ONBOARDING-JOURNEY-01",
       "phase": "P0",
       "title": "Lưu revision từ wizard và enqueue đúng candidate",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-DB-LINEAGE-01"
       ],
@@ -1745,7 +1745,7 @@
       "id": "BF-FACTORY-BUSINESS-FORMS-01",
       "phase": "P0",
       "title": "Hoàn thiện form phổ biến của Business Designer",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-DB-LINEAGE-01"
       ],
@@ -1784,7 +1784,7 @@
       "id": "BF-FACTORY-FLOW-MVP-01",
       "phase": "P0",
       "title": "Hoàn thiện tác vụ trực quan và simulation cho Flow MVP",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-BUSINESS-FORMS-01"
       ],
@@ -1823,7 +1823,7 @@
       "id": "BF-FACTORY-STAGE-RECEIPTS-01",
       "phase": "P0",
       "title": "Hiển thị job stages từ evidence thật của từng attempt",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-JOB-FENCE-01"
       ],
@@ -1862,7 +1862,7 @@
       "id": "BF-FACTORY-GENERATED-CORE-01",
       "phase": "P0",
       "title": "Hoàn thiện luồng tạo và đọc dữ liệu của app sinh độc lập",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-BUSINESS-FORMS-01"
       ],
@@ -1902,7 +1902,7 @@
       "id": "BF-FACTORY-CLEANROOM-RUNTIME-01",
       "phase": "P0",
       "title": "Tích hợp nhận ZIP vào runner và chạy nghiệm thu Library",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-ZIP-INTAKE-01",
         "BF-FACTORY-ONBOARDING-JOURNEY-01",
@@ -1943,7 +1943,7 @@
       "id": "BF-FACTORY-UI-SYSTEM-01",
       "phase": "P1",
       "title": "Khắc phục contrast và hoàn thiện kit Studio có kiểm chứng",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "CT-T02 và browser roles/theme/focus qua. Studio kit tách generated kit và MCP host.",
       "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: ST-02, FE-01.",
@@ -1979,7 +1979,7 @@
       "id": "BF-FACTORY-APP-DESIGNER-01",
       "phase": "P1",
       "title": "Thêm trình thiết kế app theo capability có contract",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-UI-SYSTEM-01",
         "BF-FACTORY-GENERATED-CORE-01"
@@ -2019,7 +2019,7 @@
       "id": "BF-FACTORY-STUDIO-METRICS-01",
       "phase": "P1",
       "title": "Nối Dashboard và quản trị vào nguồn dữ liệu đúng scope",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-FACTORY-STAGE-RECEIPTS-01",
         "BF-FACTORY-UI-SYSTEM-01"
@@ -2058,7 +2058,7 @@
       "id": "BF-AGENT-SPECREF-01",
       "phase": "P1",
       "title": "Ràng buộc BUILD với đúng SPEC đã duyệt",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [],
       "acceptance": "Unapproved, stale, mismatched or unauthorized SpecRef fails before edits. Material gap goes to a Spec Change Request.",
       "notes": "Application Factory re-spec 2026-12-10. Related historical tasks: BOOT-07.",
@@ -2092,7 +2092,7 @@
       "id": "BF-AGENT-RESUME-01",
       "phase": "P1",
       "title": "Khôi phục workflow và chuyển ownership cùng candidate",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "BF-AGENT-SPECREF-01"
       ],

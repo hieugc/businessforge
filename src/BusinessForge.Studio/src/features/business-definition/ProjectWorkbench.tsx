@@ -12,15 +12,18 @@ import {StoredRevisionReview} from '../review/StoredRevisionReview';
 import {ScenarioDesigner} from '../testing/ScenarioDesigner';
 import {compareDeclaredPermissions} from '../review/permission-diff';
 import {ApiValidationDesigner} from './ApiValidationDesigner';
+import {BusinessDesignerForms} from './BusinessDesignerForms';
+import type {FlowDraftState} from '../graph/flow-canvas';
 import {GraphViews} from '../graph/GraphViews';
 import {projectManifestToGraph} from '../graph/manifest-to-graph';
 
-type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing';
+type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing' | 'generation';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut,initialTab='model',navigationRevision=0
 }:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab;navigationRevision?:number}) {
   const tabsId=useId();
+  const [flowDraft,setFlowDraft]=useState<FlowDraftState|null>(null);
   const [pendingDiscard,setPendingDiscard]=useState<'back'|'reload'|null>(null);
   const [tab,setTab]=useState<WorkbenchTab>(initialTab);
   useEffect(()=>{setTab(initialTab);},[initialTab,navigationRevision]);
@@ -32,6 +35,7 @@ export function ProjectWorkbench({
     projectId:project.id,repositoryId:project.id,commitSha:manifest.revisionId??'draft',manifestSha256:manifest.digest,
   }):null,[manifest,parsed,project.id]);
   const activeTab=tab==='testing'&&!canEdit?'model':tab;
+  const stage=activeTab==='graph'?'graph':activeTab==='generation'?'generation':'model';
   const panelProps=(id:typeof tab)=>({
     id:`${tabsId}-panel-${id}`,
     role:'tabpanel',
@@ -57,7 +61,10 @@ export function ProjectWorkbench({
     <StatusMessage kind="error" message={error} />
     <StatusMessage kind="success" message={notice} />
     {conflict&&<RevisionComparison draft={draft} {...conflict} />}
-    {manifest&&<>
+    {manifest&&<section aria-label="Tiến trình Project" data-tour="project-process">
+      <Tabs label="Các bước Project" idBase={tabsId+'-process'} activeId={stage}
+        items={[{id:'model',label:'1. Thiết kế'},{id:'graph',label:'2. Đối chiếu mô hình'},{id:'generation',label:'3. Sinh & tải'}]} onChange={setTab} />
+      <div id={tabsId+'-process-panel-model'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-model'} hidden={stage!=='model'}>
       <div className="workbench-toolbar">
         <Tabs
           label="Project designer"
@@ -66,7 +73,6 @@ export function ProjectWorkbench({
           items={[
             { id: 'model', label: 'Data model' },
             { id: 'features', label: 'Features & rules' },
-            { id: 'graph', label: 'Graph & impact' },
             ...(canEdit ? [{ id: 'testing' as const, label: 'Rule tests' }] : []),
             { id: 'json', label: 'JSON source' },
           ]}
@@ -74,11 +80,11 @@ export function ProjectWorkbench({
         />
         <div className="revision-meta"><span>Revision: {manifest.revisionId??'Uncommitted'}</span><span>SHA: {manifest.digest.slice(0,12)}…</span></div>
       </div>
-      <div {...panelProps('model')}>
+      <div {...panelProps('model')} data-tour="entity-designer">
         <EntityDesigner model={parsed} visible={activeTab==='model'} canEdit={canEdit} busy={busy}
           renaming={renaming} setRenaming={setRenaming} onEdit={editModel} />
       </div>
-      <div {...panelProps('features')}>
+      <div {...panelProps('features')} data-tour="business-workbench">
       {activeTab==='features'&&parsed&&<section className="panel designer-panel">
         <h2>Business capabilities</h2>
         <div className="summary-grid">
@@ -87,20 +93,17 @@ export function ProjectWorkbench({
           <div><strong>{(parsed.roles??[]).length}</strong><span>Roles</span></div>
           <div><strong>{(parsed.workflows??[]).length}</strong><span>Workflows</span></div>
         </div>
-        <p className="muted">Feature and rule editing is available in JSON source in this increment; typed visual editors are still being built.</p>
       </section>}
+      {activeTab==='features'&&parsed&&<BusinessDesignerForms model={parsed} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />}
       {activeTab==='features'&&parsed&&<ApiValidationDesigner session={session} manifest={manifest} draftModel={parsed} canEdit={canEdit} onCommit={save} />}
       {activeTab==='features'&&baseDraft&&parsed&&
         <PermissionDiff before={baseDraft} after={parsed} compare={compareDeclaredPermissions} />}
       {activeTab==='features'&&manifest.revisionId&&!isDirty&&['editor','admin'].includes(session.role.toLowerCase())&&
-        <StoredRevisionReview key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
+        <div data-tour="project-review"><StoredRevisionReview key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
           session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest}
-          onSignOut={onSignOut} />}
+          onSignOut={onSignOut} /></div>}
       </div>
-      <div {...panelProps('graph')}>
-        {activeTab==='graph'&&<GraphViews graph={declaredGraph} />}
-      </div>
-      {canEdit&&<div {...panelProps('testing')}>
+      {canEdit&&<div {...panelProps('testing')} data-tour="project-testing">
       {activeTab==='testing'&&(manifest.revisionId&&!isDirty?
         <ScenarioDesigner key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
           session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest} onSignOut={onSignOut} />:
@@ -112,25 +115,29 @@ export function ProjectWorkbench({
         <StatusMessage kind="error" message={parseError} />
       </section>}
       </div>
-      <div className="save-bar">
+      </div>
+      <div id={tabsId+'-process-panel-graph'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-graph'} hidden={activeTab!=='graph'} data-tour="project-graph">
+        {activeTab==='graph'&&<GraphViews graph={declaredGraph} flowDraft={flowDraft} onApplyFlow={setFlowDraft} flowAccess={canEdit?{projectId:project.id,bearer:session.token}:undefined} />}
+      </div>
+      <div className="save-bar" data-tour="project-revision">
         <div><strong>{isDirty?'Unsaved changes':'Saved revision'}</strong><small>{isDirty?'Save a new immutable revision before generating.':'Generation uses this exact manifest digest.'}</small></div>
         <button type="button" className="button-secondary" onClick={()=>requestNavigation('reload')} disabled={busy||loading}>Reload</button>
         {canEdit&&<>
           <button type="button" onClick={()=>moveHistory(true)} disabled={busy||!canUndo}>Hoàn tác</button>
           <button type="button" onClick={()=>moveHistory(false)} disabled={busy||!canRedo}>Làm lại</button>
           <button onClick={()=>void save()} disabled={busy||!isDirty||!!parseError}>Save revision</button>
-          <button onClick={()=>void generate()} disabled={busy||isDirty||!!parseError}>Generate application</button>
+          {stage==='generation'&&<button onClick={()=>void generate()} disabled={busy||isDirty||!!parseError||!manifest.revisionId}>Generate application</button>}
         </>}
       </div>
-    </>}
+      <div id={tabsId+'-process-panel-generation'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-generation'} hidden={stage!=='generation'} data-tour="project-generation">
+        {stage==='generation'&&<GenerationExplorer session={session} onSignOut={onSignOut} projectId={project.id} initialJobId={job?.id} />}
+      </div>
+    </section>}
     {pendingDiscard&&<DraftDiscardDialog action={pendingDiscard}
       onCancel={()=>setPendingDiscard(null)}
       onDiscard={()=>{
         setPendingDiscard(null);
         runNavigation(pendingDiscard);
       }} />}
-    {job&&<section className="panel designer-panel"><h2>Generation job</h2><p>{job.id} · {job.status}</p>
-      <GenerationExplorer session={session} onSignOut={onSignOut} initialJobId={job.id} />
-    </section>}
   </section>;
 }

@@ -102,7 +102,7 @@ export async function enqueueGeneration(
 export type ArtifactRef = {id:string;kind:string;relativePath:string;sha256:string;sizeBytes:number};
 export type ProjectManifest = {projectId:string;schemaVersion:string;revisionId:string|null;digest:string;canonicalSnapshot:string};
 export type ProjectRevision = {id:string;workspaceId:string;projectId:string;parentRevisionId:string|null;digest:string;canonicalSnapshot:string;createdAt:string};
-export type GenerationJob = {id:string;status:string;projectId:string;manifestVersion:string;manifestSha256:string;architectureProfileId?:string;architectureProfileVersion?:string;architectureProfileSha256?:string;toolchainSha256?:string;artifactRefs:ArtifactRef[]};
+export type GenerationJob = {id:string;status:string;projectId:string;revisionId?:string;manifestVersion:string;manifestSha256:string;attemptCount?:number;architectureProfileId?:string;architectureProfileVersion?:string;architectureProfileSha256?:string;toolchainSha256?:string;artifactRefs:ArtifactRef[]};
 function guid(value:string) {
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new Error('Invalid identifier');
   return value;

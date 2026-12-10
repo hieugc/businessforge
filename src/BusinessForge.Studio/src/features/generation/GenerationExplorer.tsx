@@ -4,6 +4,10 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ApiError,artifactDownload,getArtifactJson,getGenerationJob} from '../../shared/api/session-api';
 import type {ArtifactRef,GenerationJob,Session} from '../../shared/api/session-api';
 import {
+  buildAttemptStagePipeline,
+  summarizeStagePipeline,
+} from './stage-pipeline';
+import {
   createGenerationExplorerGateway,
   isTextArtifactPath,
   MAX_INLINE_PREVIEW_BYTES,
@@ -13,7 +17,7 @@ import {
 
 const POLL_INTERVAL_MS = 1500;
 
-export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Session;onSignOut:()=>void;initialJobId?:string}) {
+export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{session:Session;onSignOut:()=>void;initialJobId?:string;projectId?:string}) {
   const gateway = useMemo(()=>createGenerationExplorerGateway({
     load: getGenerationJob,
     readJson: getArtifactJson,
@@ -45,6 +49,10 @@ export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Ses
       try {
         for await (const view of gateway.watch(session,activeJobId,{pollMs:POLL_INTERVAL_MS},controller.signal)) {
           if(controller.signal.aborted) return;
+          if(projectId&&view.job.projectId!==projectId) {
+            setError('Job không thuộc Project đang mở.');
+            return;
+          }
           setJob(view.job);
           setPhase(view.phase);
           setBusy(!view.terminal);
@@ -58,7 +66,7 @@ export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Ses
       }
     })();
     return ()=>controller.abort();
-  },[activeJobId,gateway,session,onSignOut]);
+  },[activeJobId,gateway,session,onSignOut,projectId]);
 
   async function perform(action:(signal:AbortSignal)=>Promise<void>) {
     actionController.current?.abort();
@@ -115,15 +123,16 @@ export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Ses
 
   return <section className="panel" style={{maxWidth:'100%'}}>
     <h2>Generation job explorer</h2>
-    <p>Tra cứu job và artifact thuộc workspace hiện tại.</p>
+    <p>Tra cứu job và artifact thuộc Project hiện tại.</p>
     <form onSubmit={load}><label>Job ID<input value={id} onChange={e=>setId(e.target.value)} required /></label>
       <button disabled={busy}>Tải job</button></form>
     {!activeJobId && !job && !busy && !error && <EmptyState illustration="generation" title="Chưa có generation job" description="Nhập Job ID để kiểm tra tiến trình và artifact được cấp quyền trong workspace." compact />}
     <StatusMessage kind="error" message={error} />
     <StatusMessage kind="status" message={busy?'Đang theo dõi job…':''} />
     {job&&<div><h3>{job.projectId} · {job.status}{phase&&phase!==job.status?` (${phase})`:''}</h3>
-      <p>Manifest: {job.manifestVersion}</p>
+      <p>Manifest: {job.manifestVersion} · Attempt #{job.attemptCount ?? 1}</p>
       <p style={{overflowWrap:'anywhere'}}>SHA-256: {job.manifestSha256}</p>
+      {(()=>{const stages=buildAttemptStagePipeline(job.attemptCount??1,job.artifactRefs,job.status);const summary=summarizeStagePipeline(stages);return <details open><summary>Stage receipts (Attempt #{job.attemptCount??1}: {summary.passed}/{summary.total} Passed)</summary><ul>{stages.map(s=><li key={s.stageId}><strong>{s.title}</strong>: {s.status}{s.outputSha256?` (${s.outputSha256.slice(0,12)}…)`:''}</li>)}</ul></details>;})()}
       {job.artifactRefs.length===0&&<p>Chưa có artifact.</p>}
       <ul>{job.artifactRefs.map(a=>{
         const canPreviewText=isTextArtifactPath(a.relativePath)&&a.sizeBytes<=MAX_INLINE_PREVIEW_BYTES;
@@ -132,7 +141,7 @@ export function GenerationExplorer({session,onSignOut,initialJobId}:{session:Ses
           <small style={{overflowWrap:'anywhere'}}>SHA-256: {a.sha256}</small><div>
             {a.relativePath.endsWith('.json')&&canPreviewText&&<button disabled={busy} onClick={()=>inspect(a,'json')}>Xem JSON</button>}
             {!a.relativePath.endsWith('.json')&&canPreviewText&&<button disabled={busy} onClick={()=>inspect(a,'text')}>Xem nội dung</button>}
-            {' '}<button disabled={busy} onClick={()=>download(a)}>Tải artifact</button></div>
+            {' '}<button disabled={busy} onClick={()=>download(a)}>{a.relativePath.toLowerCase().endsWith('.zip')?'Tải ứng dụng ZIP':a.kind==='manifest'?'Tải định nghĩa JSON':'Tải artifact'}</button></div>
         </li>;
       })}</ul>
     </div>}
