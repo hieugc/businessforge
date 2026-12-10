@@ -9,6 +9,7 @@ import {
   toReactFlowNodesAndEdges,
   undoFlowLayout,
   undoFlowSemantic,
+  updateFlowNodeCondition,
   validateFlowDraft,
 } from '../../src/features/graph/flow-canvas.ts';
 import { simulateFlowViaApi, validateFlowViaApi } from '../../src/features/graph/flow-api.ts';
@@ -92,4 +93,27 @@ test('AC-F01: validateFlowViaApi and simulateFlowViaApi call scoped FlowEndpoint
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('If/While conditionSpec evaluates leftOperand operator rightOperand (TongTien > 10000000)', () => {
+  let draft = createEmptyFlowDraft();
+  draft = addFlowNode(draft, 'If', 'Check Amount');
+  draft = addFlowNode(draft, 'End', 'High Value');
+  draft = addFlowNode(draft, 'End', 'Normal');
+  draft = connectFlowNodes(draft, 'node-start', 'node-if-2');
+  draft = connectFlowNodes(draft, 'node-if-2', 'node-end-3', 'true');
+  draft = connectFlowNodes(draft, 'node-if-2', 'node-end-4', 'false');
+  draft = updateFlowNodeCondition(draft, 'node-if-2', {
+    leftOperand: 'TongTien',
+    operator: '>',
+    rightOperand: '10000000',
+  });
+
+  const simHigh = simulateFlowDraft(draft, { TongTien: 15000000 });
+  assert.equal(simHigh.branchTaken, 'true');
+  assert.deepEqual(simHigh.trace, ['node-start', 'node-if-2', 'node-end-3']);
+
+  const simLow = simulateFlowDraft(draft, { TongTien: 5000000 });
+  assert.equal(simLow.branchTaken, 'false');
+  assert.deepEqual(simLow.trace, ['node-start', 'node-if-2', 'node-end-4']);
 });

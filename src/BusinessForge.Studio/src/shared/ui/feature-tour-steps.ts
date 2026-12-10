@@ -1,0 +1,26 @@
+export type FeatureTourStep = readonly [anchor: string, vi: string, en: string];
+export const featureTours = {
+  auth: [['sign-in','Nhập thông tin đăng nhập. Nếu có lỗi, đọc thông báo để biết cách xử lý.','Enter your sign-in details. If sign-in fails, follow the error guidance.']],
+  wizard: [['onboarding-wizard','Đặt tên Project, khai báo entity và hành vi cần dùng, rồi xem lại trước khi tạo.','Name the project, define an entity and its actions, then review before creating.']],
+  code: [['project-code','Chọn artifact của đúng revision trước khi xem file hoặc symbol.','Choose an artifact from the right revision before opening files or symbols.']],
+  workspace: [['sidebar-nav','Chọn Dự án để vào tiến trình làm ứng dụng.','Open Projects to start the application journey.'],
+    ['preferences','Đổi ngôn ngữ hoặc chọn chủ đề theo hệ thống.','Change the language or follow the system theme.']],
+  projects: [['project-catalog','Mở đúng Project trong workspace đang chọn.','Open a project in your current workspace.']],
+  workbench: [['project-process','Thiết kế, đối chiếu, rồi sinh trong cùng Project.','Design, review, and generate in one project.'],
+    ['project-revision','Lưu bản nháp thành revision trước khi sinh.','Save the draft as a revision before generating.']],
+  model: [['entity-designer','Thêm entity, trường có kiểu và quan hệ. Sau đó kiểm tra ERD.','Add an entity, typed fields and relationships. Then review the ERD.'],
+    ['project-revision','Lưu khi mô hình và các quan hệ đã đúng.','Save once the model and its relationships are correct.']],
+  business: [['business-workbench','Kiểm API, quy tắc và quyền được khai báo.','Review the declared APIs, rules and permissions.'],
+    ['project-revision','Kiểm nội dung bản nháp trước khi lưu.','Check the draft before saving.']],
+  graph: [['project-graph','Xem ERD ở chế độ chỉ đọc; chuyển sang Flow để mở editor riêng.','Review the read-only ERD; switch to Flow to open its editor.']],
+  generation: [['project-revision','Kiểm revision đã lưu và không còn thay đổi chưa lưu.','Check the saved revision and make sure no edits are pending.'],
+    ['project-generation','Theo dõi job của Project này. Định nghĩa JSON khác gói ứng dụng ZIP.','Track this project’s job. A JSON definition is not an application ZIP.']],
+  templates: [['template-catalog','Tìm template phù hợp. Dịch vụ chưa bật không có nghĩa là danh sách rỗng.','Find a compatible template. A disabled service is not an empty catalog.']],
+  factory: [['factory-inventory','Xem mô tả contract; không coi mọi mục là API đang chạy.','Inspect the contract; not every entry is a live API.']],
+  guide: [['feature-guide','Chọn chủ đề rồi quay lại công việc đang làm.','Choose a topic and return to your current work.']],
+  testing: [['project-testing','Chọn revision đã lưu rồi xem kịch bản và kết quả kiểm thử.','Choose a saved revision, then inspect scenarios and test results.']],
+  review: [['project-review','Đối chiếu quyền, thay đổi và bằng chứng trước khi duyệt.','Compare permissions, changes and evidence before reviewing.']],
+  flow: [['flow-palette','Chọn khối để thêm vào canvas.','Choose a block to add to the canvas.'],
+    ['flow-condition','Chọn hai toán hạng và toán tử. Nối riêng nhánh Đúng và Sai.','Pick operands and an operator. Connect True and False separately.']],
+} satisfies Readonly<Record<string, readonly FeatureTourStep[]>>;
+export type FeatureTour = keyof typeof featureTours;

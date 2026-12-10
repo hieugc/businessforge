@@ -8,25 +8,33 @@ import {
   type VisualGraph,
 } from './graph-views';
 import {ImpactPanel} from './ImpactPanel';
-import {FlowCanvas} from './FlowCanvas';
+import '@xyflow/react/dist/style.css';
+import {Background, Controls, ReactFlow} from '@xyflow/react';
+import {FlowEditorDialog} from './FlowEditorDialog';
+import {toReactFlowNodesAndEdges, type FlowDraftState} from './flow-canvas';
 import type {PinnedSourceLocation} from './impact-analysis';
 
 export interface GraphViewsProps {
   readonly graph: BusinessGraph | null;
+  readonly flowAccess?: {projectId:string;bearer:string};
+  readonly flowDraft?: FlowDraftState | null;
+  readonly onApplyFlow?: (draft:FlowDraftState)=>void;
   readonly sourceLocations?: Readonly<Record<string, PinnedSourceLocation>>;
   readonly readSourceBlob?: (location: PinnedSourceLocation, signal: AbortSignal) => Promise<string | null>;
 }
 
-export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsProps) {
-  const [view, setView] = useState<'business' | 'erd' | 'sequence'>('business');
+export function GraphViews({graph, flowAccess, flowDraft, onApplyFlow, sourceLocations, readSourceBlob}: GraphViewsProps) {
+  const [view, setView] = useState<'business' | 'erd' | 'sequence' | 'flow'>('erd');
+  const [editing,setEditing]=useState(false);
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
-  const [zoom, setZoom] = useState<number>(1);
+  const zoom=1;
   const [visual, setVisual] = useState<VisualGraph | null>(null);
   const [layoutError, setLayoutError] = useState<string>('');
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const activeSelectedId = useMemo(() => {
     if (!graph) return undefined;
+    if (view==='flow') return undefined;
     return reconcileSelection({view, revision: graph.revision, selectedId, zoom, filters: []}, graph);
   }, [graph, view, selectedId, zoom]);
 
@@ -46,7 +54,7 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
   );
 
   useEffect(() => {
-    if (!graph || view === 'sequence') {
+    if (!graph || view === 'sequence' || view === 'flow') {
       setVisual(null);
       return;
     }
@@ -108,28 +116,12 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
             Sequence
           </button>
         </div>
-        <div className="revision-meta">
-          <span>{'Declared (-->>) / Static (-->>) / Runtime (->>)'}</span>
-          <button type="button" className="button-secondary" onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(1))))}>
-            Zoom -
-          </button>
-          <button type="button" className="button-secondary" onClick={() => setZoom(1)}>
-            Fit ({Math.round(zoom * 100)}%)
-          </button>
-          <button type="button" className="button-secondary" onClick={() => setZoom((z) => Math.min(2, Number((z + 0.1).toFixed(1))))}>
-            Zoom +
-          </button>
-        </div>
+        <button type="button" className={view==='flow'?'tab active':'tab'} onClick={()=>setView('flow')}>Flow</button>
       </div>
 
-      {graph.partial && (
-        <p role="status" className="muted">
-          Partial graph: missing {graph.missingInputs.join(', ') || 'optional producer inputs'}.
-        </p>
-      )}
       {layoutError && <p role="alert" className="error">{layoutError}</p>}
 
-      <div className="designer-grid">
+      <div>
         <div className="panel designer-panel">
           {view === 'sequence' ? (
             sequence?.mermaidText ? (
@@ -139,7 +131,14 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
             )
           ) : (
             <>
-              <FlowCanvas visual={visual} selectedId={activeSelectedId} onSelectNode={setSelectedId} />
+              {view==='flow'&&!flowDraft?<p>Chưa có Flow trong phiên chỉnh sửa này.</p>:<div className="bf-graph-preview">
+                <ReactFlow key={view} {...toReactFlowNodesAndEdges(view==='flow'?null:visual,activeSelectedId,view==='flow'?flowDraft??undefined:undefined)}
+                  nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} fitView onNodeClick={(_,node)=>setSelectedId(node.id)}>
+                  <Background /><Controls showInteractive={false} />
+                </ReactFlow>
+              </div>}
+              {view==='flow'&&flowAccess&&onApplyFlow&&<button type="button" onClick={()=>setEditing(true)}>Chỉnh sửa Flow</button>}
+              {view!=='flow'&&<details><summary>Danh sách khối</summary>
               <div
                 className="field-list"
                 role="listbox"
@@ -162,19 +161,22 @@ export function GraphViews({graph, sourceLocations, readSourceBlob}: GraphViewsP
                     {node.label} ({node.id})
                   </button>
                 ))}
-              </div>
+              </div></details>}
             </>
           )}
         </div>
 
+        {view!=='flow'&&<details><summary>Chi tiết kỹ thuật</summary>
+        {graph.partial&&<p>Thiếu dữ liệu: {graph.missingInputs.join(', ')}.</p>}
         <ImpactPanel
           graph={graph}
           selectedNodeId={activeSelectedId}
           sourceLocations={sourceLocations}
           readSourceBlob={readSourceBlob}
           onFocusNode={(id) => setSelectedId(id)}
-        />
+        /></details>}
       </div>
+      {editing&&flowAccess&&onApplyFlow&&<FlowEditorDialog {...flowAccess} initialDraft={flowDraft??null} onApply={onApplyFlow} onClose={()=>setEditing(false)} />}
     </section>
   );
 }

@@ -8,7 +8,7 @@ import {
   upsertGuideSection,
 } from './guide-schema';
 import type { GuideSection, GuideStep } from './guide-schema';
-import { GuideScene3D } from './GuideScene3D';
+import { startOnboardingTour } from './onboarding-tour';
 import { GuideEditorPanel } from './GuideEditorPanel';
 
 const STORAGE_KEY = 'businessforge.studio.userGuide.v1';
@@ -107,13 +107,14 @@ export function UserGuideWorkbench({
           <h2 style={{ margin: 0 }}>Hướng dẫn sử dụng BusinessForge Studio (3D)</h2>
           <small>Tương tác mô hình 3D hoặc bật Chế độ chỉnh sửa để cập nhật nội dung hướng dẫn.</small>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button type="button" onClick={() => setEditMode((v) => !v)}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" className={editMode ? 'bf-button bf-button--primary bf-button--sm' : 'bf-button bf-button--secondary bf-button--sm'} onClick={() => setEditMode((v) => !v)}>
             {editMode ? 'Thoát Editor' : 'Chế độ chỉnh sửa'}
           </button>
-          <button type="button" onClick={handleAddSection}>+ Thêm Section</button>
+          <button type="button" className="bf-button bf-button--secondary bf-button--sm" onClick={handleAddSection}>+ Thêm Section</button>
           <button
             type="button"
+            className="bf-button bf-button--ghost bf-button--sm"
             onClick={() => {
               setSections(DEFAULT_GUIDE_SECTIONS);
               setSelectedId(DEFAULT_GUIDE_SECTIONS[0].id);
@@ -122,7 +123,7 @@ export function UserGuideWorkbench({
           >
             Khôi phục mặc định
           </button>
-          {onBack && <button type="button" onClick={onBack}>Quay lại Workspace</button>}
+          {onBack && <button type="button" className="bf-button bf-button--secondary bf-button--sm" onClick={onBack}>Quay lại Workspace</button>}
         </div>
       </header>
 
@@ -168,12 +169,35 @@ export function UserGuideWorkbench({
                 <p style={{ margin: 0, opacity: 0.85 }}>{activeSection.summary}</p>
               </div>
 
-              <GuideScene3D
-                preset={activeSection.scenePreset}
-                nodes={activeSection.nodes}
-                activeNodeId={activeStep?.focusNodeId}
-                onSelectNode={handleSelectNode}
-              />
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '14px 16px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--bf-color-border, #334155)',
+                  background: 'var(--bf-color-selected, rgba(56, 189, 248, 0.08))',
+                }}
+              >
+                <div>
+                  <strong>User Onboarding Tour (Driver.js)</strong>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '13px', opacity: 0.85 }}>
+                    Khởi chạy hướng dẫn từng bước trực tiếp trên giao diện Studio (Projects, Workbench, Entity Designer, Graph / ERD, Generation).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="bf-button bf-button--primary bf-button--sm"
+                  onClick={() => {
+                    onBack?.();
+                    setTimeout(() => startOnboardingTour(document.documentElement.lang === 'en' ? 'en' : 'vi'), 50);
+                  }}
+                >
+                  Bắt đầu Tour
+                </button>
+              </div>
 
               {editMode ? (
                 <GuideEditorPanel

@@ -116,7 +116,7 @@ export function useProjectDraft(
     } finally {if(request.current===controller){if(!controller.signal.aborted)setBusy(false);request.current=null;}}
   }
   async function generate() {
-    if(!manifest||isDirty||!parsed||busy||request.current||!canEdit)return;
+    if(!manifest?.revisionId||isDirty||!parsed||busy||request.current||!canEdit)return;
     const controller=new AbortController();request.current=controller;
     setBusy(true);setError('');setNotice('');
     try {

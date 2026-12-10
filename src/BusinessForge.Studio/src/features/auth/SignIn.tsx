@@ -1,20 +1,24 @@
+import {featureTours} from '../../shared/ui/feature-tour-steps';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError, login } from '../../shared/api/session-api';
+import { login } from '../../shared/api/session-api';
 import type { Session } from '../../shared/api/session-api';
 import { BrandLogo } from '../../shared/ui/BrandLogo';
 import { Button } from '../../shared/ui/Button';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
-import { ThemePicker } from '../../shared/ui/ThemePicker';
+import { PreferencesControls } from '../../shared/preferences/PreferencesControls';
+import { usePreferences } from '../../shared/preferences/PreferencesProvider';
+import { authErrorMessageKey } from '../../shared/preferences/messages';
 import type { ThemeMode } from '../../shared/ui/theme';
 
 export interface SignInProps {
   onLogin: (session: Session) => void;
-  theme: ThemeMode;
-  onThemeChange: (theme: ThemeMode) => void;
+  theme?: ThemeMode;
+  onThemeChange?: (theme: ThemeMode) => void;
 }
 
-export function SignIn({ onLogin, theme, onThemeChange }: SignInProps) {
+export function SignIn({ onLogin }: SignInProps) {
+  const { t, locale } = usePreferences();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,9 +40,7 @@ export function SignIn({ onLogin, theme, onThemeChange }: SignInProps) {
       if (!controller.signal.aborted) onLogin(session);
     } catch (err) {
       if (!controller.signal.aborted) {
-        setError(err instanceof ApiError && err.status === 401
-          ? 'Tên đăng nhập hoặc mật khẩu không đúng.'
-          : 'Không thể đăng nhập: ' + String(err));
+        setError(t(authErrorMessageKey(err)));
       }
     } finally {
       if (!controller.signal.aborted) {
@@ -64,16 +66,16 @@ export function SignIn({ onLogin, theme, onThemeChange }: SignInProps) {
 
       <main className="bf-auth-main">
         <div className="bf-auth-topbar">
-          <ThemePicker value={theme} onChange={onThemeChange} />
+          <PreferencesControls />
         </div>
-        <section className="bf-auth-card" aria-labelledby="signin-title">
+        <section className="bf-auth-card" aria-labelledby="signin-title" data-tour="sign-in">
           <BrandLogo size="sm" />
           <p className="bf-eyebrow">WELCOME BACK</p>
-          <h2 id="signin-title">Đăng nhập</h2>
-          <p className="bf-auth-card__description">Truy cập các project và Business Definition thuộc workspace được cấp quyền.</p>
+          <h2 id="signin-title">{t('signIn')}</h2>
+          <p className="bf-auth-card__description">{t('signInIntro')}</p>
           <form className="bf-auth-form" onSubmit={submit} aria-busy={busy}>
             <label htmlFor="bf-username">
-              Tên đăng nhập
+              {t('username')}
               <input
                 id="bf-username"
                 name="username"
@@ -82,11 +84,11 @@ export function SignIn({ onLogin, theme, onThemeChange }: SignInProps) {
                 required
                 value={username}
                 onChange={event => setUsername(event.target.value)}
-                placeholder="Nhập tên đăng nhập"
+                placeholder={t('username')}
               />
             </label>
             <label htmlFor="bf-password">
-              Mật khẩu
+              {t('password')}
               <input
                 id="bf-password"
                 name="password"
@@ -95,10 +97,13 @@ export function SignIn({ onLogin, theme, onThemeChange }: SignInProps) {
                 required
                 value={password}
                 onChange={event => setPassword(event.target.value)}
-                placeholder="Nhập mật khẩu"
+                placeholder={t('password')}
               />
             </label>
-            <Button type="submit" label={busy ? 'Đang đăng nhập…' : 'Đăng nhập'} busy={busy} />
+            <details><summary>{locale==='en'?'User Onboarding Tour':'Hướng dẫn đăng nhập'}</summary>
+              <p>{locale==='en'?featureTours.auth[0][2]:featureTours.auth[0][1]}</p>
+            </details>
+            <Button type="submit" label={busy ? t('signingIn') : t('signIn')} busy={busy} />
           </form>
           <StatusMessage kind="error" message={error} />
         </section>

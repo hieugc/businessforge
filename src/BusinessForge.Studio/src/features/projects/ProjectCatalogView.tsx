@@ -12,12 +12,13 @@ export interface ProjectCatalogViewProps {
   bindingLabel: string;
   onRetry: () => void;
   onOpen: (project: Project) => void;
+  onEdit?: (project: Project) => void;
   onCreate?: () => void;
 }
 
 /** Renders the catalog without owning session, queries, or mutations. */
 export function ProjectCatalogView({
-  projects, loading, error, bindingLabel, onRetry, onOpen, onCreate,
+  projects, loading, error, bindingLabel, onRetry, onOpen, onEdit, onCreate,
 }: ProjectCatalogViewProps) {
   return (
     <section className="bf-project-catalog" aria-busy={loading}>
@@ -51,7 +52,10 @@ export function ProjectCatalogView({
             </div>
             <div className="bf-project-card__footer">
               <code>{project.id}</code>
-              <Button label="Open Studio" variant="secondary" onActivate={() => onOpen(project)} />
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {onEdit && <Button label="Chỉnh sửa" variant="secondary" onActivate={() => onEdit(project)} />}
+                <Button label="Open Studio" variant="secondary" onActivate={() => onOpen(project)} />
+              </div>
             </div>
           </article>
         ))}

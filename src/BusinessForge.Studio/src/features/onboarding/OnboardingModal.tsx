@@ -1,0 +1,94 @@
+import {featureTours} from '../../shared/ui/feature-tour-steps';
+import {usePreferences} from '../../shared/preferences/PreferencesProvider';
+import { useEffect, useRef } from 'react';
+import type { Project } from '../../shared/api/session-api';
+import { OnboardingWizard } from './OnboardingWizard';
+
+export interface OnboardingModalProps {
+  open: boolean;
+  token: string;
+  mode?: 'create' | 'edit';
+  initialProject?: Project;
+  onClose: () => void;
+  onCreated: (signal: AbortSignal) => Promise<void>;
+  onOpenStudio?: (project: Project) => void;
+  onSignOut: () => void;
+}
+
+/** Accessible <dialog> modal hosting the shared create/edit Process Panel. */
+export function OnboardingModal({
+  open,
+  token,
+  mode = 'create',
+  initialProject,
+  onClose,
+  onCreated,
+  onOpenStudio,
+  onSignOut,
+}: OnboardingModalProps) {
+  const {locale}=usePreferences();
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label="Wizard khởi tạo ứng dụng (Quick Start / Advanced)"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) onClose();
+      }}
+      style={{
+        width: 'min(1040px, 95vw)',
+        margin: 'auto',
+        padding: 0,
+        border: '1px solid var(--bf-color-border, #334155)',
+        borderRadius: '14px',
+        background: 'var(--bf-color-surface, #ffffff)',
+        color: 'var(--bf-color-text, #162239)',
+        boxShadow: 'var(--bf-shadow-2, 0 18px 42px rgb(0 0 0 / 28%))',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 16px 0' }}>
+        <button
+          type="button"
+          className="bf-button bf-button--secondary bf-button--sm"
+          onClick={onClose}
+        >
+          Đóng (Esc)
+        </button>
+      </div>
+      <div style={{ padding: '4px 16px 16px' }} data-tour="onboarding-wizard">
+        <details><summary>{locale==='en'?'Feature guide':'Hướng dẫn tính năng'}</summary>
+          <ol>{featureTours.wizard.map(([id,vi,en])=><li key={id}>{locale==='en'?en:vi}</li>)}</ol>
+        </details>
+        {open ? (
+          <OnboardingWizard
+            key={`${mode}-${initialProject?.id ?? 'new'}`}
+            token={token}
+            mode={mode}
+            initialProject={initialProject}
+            onCreated={async (signal) => {
+              await onCreated(signal);
+              onClose();
+            }}
+            onOpenStudio={(project) => {
+              onClose();
+              onOpenStudio?.(project);
+            }}
+            onSignOut={onSignOut}
+          />
+        ) : null}
+      </div>
+    </dialog>
+  );
+}
