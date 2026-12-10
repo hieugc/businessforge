@@ -177,6 +177,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddScoped<AgentWorkbenchStore>();
     builder.Services.AddScoped<AgentEvaluationStore>();
     builder.Services.AddScoped<OperationsEcosystemStore>();
+    builder.Services.AddHttpClient<BusinessForge.ControlApi.Services.ILlmProviderClient, BusinessForge.ControlApi.Services.HttpLlmProviderClient>();
     builder.Services.AddScoped<IAcceptanceRevisionResolver, StoredAcceptanceRevisionResolver>();
     builder.Services.AddScoped<AcceptanceCaseService>();
     builder.Services.AddSingleton(new AcceptanceCaseDirectory(Path.Combine(workspaceRoot, ".businessforge", "acceptance-cases")));
