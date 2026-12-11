@@ -6,3 +6,5 @@
 - [test-spec.md](test-spec.md)
 
 - [Ca blank project chạy độc lập](acceptance-handoff.md)
+
+[Library/Book: các quyết định cần khóa trước BUILD](library-spec-resolution.md). Đề xuất phương án, chưa thay kết quả nghiệm thu.

@@ -10,7 +10,7 @@ BusinessForge cần cho Editor đi từ Business Definition có revision đến 
 |---|---|
 | Business semantics, actors, state, DB | [Business and data](business-and-data.md) · [Business baseline](../../architecture/business-baseline.md) |
 | System layers, deployment, security và observability | [Architecture](architecture-spec.md) · [Runtime contracts](runtime-contracts.md) · [Engine blueprint](../../architecture/engine-blueprint.md) |
-| Source/API/UI/DB, trạng thái và khoảng trống | [Feature Inventory, 34 nhóm](feature-inventory.md) |
+| Source/API/UI/DB, trạng thái và khoảng trống | [Feature Inventory, 34 nhóm](feature-inventory.md) · [Đối chiếu business → specs → source/test](business-spec-coverage.md) |
 | Navigation, màn hình, component, design system | [Studio, Generated App Designer và Agent Workbench](studio-information-architecture.md) · [STUDIO UI visual system](../BF-STUDIO-UI-01/visual-system.md) |
 | Interface, functions, data và events | [Runtime contracts](runtime-contracts.md) · [Contract index](../../contracts/README.md) |
 | Test IDs và nghiệm thu | [Testing and traceability](testing-and-traceability.md) · [Factory acceptance](../factory-acceptance.md) · [Clean-room](../BF-CLEANROOM-ACCEPTANCE-01/acceptance-handoff.md) |

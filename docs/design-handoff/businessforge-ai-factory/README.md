@@ -1,10 +1,18 @@
 # BusinessForge AI Factory · UI handoff for Antigravity
 
+[Nguồn chuẩn và quy trình đưa spec vào Pencil](pencil-source-of-truth.md).
+
+[Bộ 43 đặc tả UI nháp và phụ lục](screen-specs/README.md).
+
+[Ma trận đủ/thiếu spec theo từng ID](screen-spec-coverage.md).
+
+[Đối chiếu 34 nhóm business](../../specs/BF-APPLICATION-FACTORY-01/business-spec-coverage.md) · [CRM Lead List dành cho Pencil](crm-lead-list-pencil-spec.md) · [Review EGM](../../guides/businessforge-egm-spec-review.md).
+
 ## Nguồn hình và thứ tự ưu tiên
 
-1. `runtime-reference/`: ảnh Workbench, Evaluation và Operations từ đợt kiểm ứng dụng thật. Đây là ảnh đối chiếu hành vi/bố cục baseline, không đảm bảo cùng SHA với checkout hiện tại.
-2. `concepts/factory-01.png` đến `factory-05.png`: 5 ảnh GenImage tải từ [chat BusinessForge](https://chatgpt.com/c/6b1a85da-4c50-83ec-a1fa-0a8f76b434b8). Dùng để chọn visual direction AI Factory, hierarchy, layout và cảm hứng asset. Chữ, số, tính năng, logo và icon trong ảnh không phải dữ liệu thật, SVG tách lớp hay contract.
-3. `concepts/studio-showcase-1.png` đến `studio-showcase-3.png`: 3 showcase bổ sung có sẵn trong repo. Xem cùng [visual system](../../specs/BF-STUDIO-UI-01/visual-system.md) và [bản đồ UI](../../specs/BF-APPLICATION-FACTORY-01/studio-information-architecture.md). Nếu ảnh mâu thuẫn thì code, spec đã chốt và token hiện hành có ưu tiên.
+1. `concepts/` là chuẩn cho ngôn ngữ thị giác và vùng bố cục được chỉ định trong spec từng màn. Ảnh không quy định API, số liệu hay tính năng.
+2. Source và spec nghiệp vụ hiện tại quyết định route, dữ liệu, hành vi và quyền. `runtime-reference/` chỉ dùng đối chiếu hành vi đã chạy, không chọn phong cách.
+3. Với Chi tiết Task, dùng [spec riêng theo màn](task-detail-screen-spec.md); không giao BUILD khi Pencil vẫn là bản nháp.
 
 ## Lát cắt đầu tiên
 

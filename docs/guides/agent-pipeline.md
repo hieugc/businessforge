@@ -115,6 +115,42 @@ items and raise one concrete decision for each genuine blocker. Local
 GREEN is not independent release acceptance; retain applicable review
 gates, and only commit/push on separate authorization.
 
+## OpenPencil handoff for substantial UI work
+
+After the UX and acceptance criteria are defined in SPEC, route the task by
+user-visible scope, not by its registry kind:
+
+| Change | Route |
+| --- | --- |
+| New screen, major layout/navigation change, or new shared visual component | SPEC → OpenPencil handoff → BUILD → VERIFY |
+| Backend-only, copy/token correction, or small UI fix with no changed interaction/layout | SPEC → BUILD → VERIFY; no Pencil step |
+
+For the first route, use the existing [frontend spec template](../../config/agent-pipeline/templates/frontend-spec.md).
+Pin the handoff to the task/spec revision or hash. Record OpenPencil document
+and frame IDs, viewport and theme, a shareable-in-repo export path and SHA-256,
+token/component reuse, assets and the user-facing states tied to AC IDs.
+Capture desktop/mobile and the applicable loading, empty, error and permission
+states; use synthetic data, not production records or secrets. A frame is
+visual guidance, never the source of truth for API, permissions or business rules.
+
+When connected, use only the needed MCP tools: `get_selection` or `get_page_tree`
+to identify the agreed frame, and `export_image`, `export_svg` or
+`export_design_tokens` for the needed artifacts. Do not install a plugin, restart
+the desktop app, or start a daemon from the pipeline. If MCP is unavailable,
+BUILD can use an existing **reviewed export** tied to the same spec and digest.
+Record the fallback explicitly. An unreviewed concept, stale hash or missing
+export blocks the affected UI scope; send it back to SPEC without blocking
+unrelated work. Do not edit the approved design or acceptance criteria in BUILD.
+
+In VERIFY, use the existing Playwright path to capture the real screen at the
+same viewports/theme and exercise the ACs against the real app/API and isolated
+fixtures. Record expected/actual behavior, screenshot and candidate revision;
+record visual review and functional acceptance separately. Do not report an
+unrun check as passed. Pilot: [Implementation Factory → Task Detail](../design-handoff/businessforge-ai-factory/README.md#lát-cắt-đầu-tiên).
+This is an agent workflow rule, not a new CLI command or a machine-enforced gate.
+
+[Elephant–Goldfish review checklist and handoff](businessforge-egm-spec-review.md) reuses this pipeline. A self-review or a successful local command is not independent review.
+
 ## Gate 1: before editing production source
 
 1. Record the task ID, baseline, owner, business authority and seams. Create a

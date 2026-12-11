@@ -5,3 +5,4 @@
 - [task-contract.md](task-contract.md)
 - [frontend-spec.md](frontend-spec.md)
 - [test-spec.md](test-spec.md)
+- [OpenPencil integration spike](openpencil-integration-spike.md)
