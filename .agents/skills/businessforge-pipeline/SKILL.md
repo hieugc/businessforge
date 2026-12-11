@@ -57,6 +57,14 @@ Do not start implementation or run suites for a status request.
 
 If standing local policy covers the request, prepare the contract and continue; otherwise report the specific out-of-policy decision once.
 
+## UI design route
+
+After SPEC and before BUILD, follow the [OpenPencil handoff](../../../docs/guides/agent-pipeline.md#openpencil-handoff-for-substantial-ui-work)
+for a new screen, major layout/navigation change, or new shared visual
+component. Small UI fixes and backend-only tasks skip Pencil. Use the current
+frontend spec template and the reviewed export; do not treat mockups as
+business authority or waive real Playwright acceptance.
+
 ## Gate 1: before editing production source
 
 Replace `<T>` with the task ID and `<agent>` with `antigravity` or `codex`. Use `<kind>` = `frontend`, `backend`, `fullstack`, `devops` or `docs`.

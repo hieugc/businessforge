@@ -1,19 +1,21 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { studioChromium, launchStudioChromium, reportStudioSmokeFailure } = require('./studio-smoke-playwright.cjs');
 
 (async () => {
+  const chromium = studioChromium();
   const root = path.resolve(__dirname, '../../src/BusinessForge.Studio');
   const { createServer } = await import(pathToFileURL(path.join(root, 'node_modules/vite/dist/node/index.js')));
   const { checkPairs, contrastRatio, parseCssColor } = await import(
     pathToFileURL(path.join(root, 'src/shared/design-system/contrast.ts'))
   );
-  const { chromium } = require(process.env.BF_SMOKE_PLAYWRIGHT_MODULE || 'playwright');
 
   process.env.BF_STUDIO_API_PORT = '1';
   const vite = await createServer({
     root,
     configFile: path.join(root, 'vite.config.ts'),
+    cacheDir: 'node_modules/.vite-bf-contrast',
     logLevel: 'silent',
     server: { host: '127.0.0.1', port: 0 },
   });
@@ -23,33 +25,35 @@ const { pathToFileURL } = require('node:url');
   try {
     await vite.listen();
     const url = vite.resolvedUrls.local[0];
-    browser = await chromium.launch({ headless: true });
+    browser = await launchStudioChromium(chromium);
 
     for (const viewport of [
       { width: 360, height: 740 },
       { width: 1440, height: 900 },
     ]) {
       const page = await browser.newPage({ viewport, colorScheme: 'light' });
+      await page.route(requestUrl => requestUrl.pathname.startsWith('/api/'), route => route.abort());
       await page.goto(url, { waitUntil: 'networkidle' });
 
-      // CT-T05: System follows OS dark/light, explicit override survives reload
-      await page.evaluate(() => {
-        const prev = JSON.parse(localStorage.getItem('businessforge.studio.preferences.v1') || '{}');
-        localStorage.setItem('businessforge.studio.preferences.v1', JSON.stringify({ ...prev, theme: 'system' }));
-      });
-      await page.reload({ waitUntil: 'networkidle' });
-      assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-      await page.emulateMedia({ colorScheme: 'dark' });
-      await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark');
-      await page.emulateMedia({ colorScheme: 'light' });
-
-      for (const theme of ['light', 'dark']) {
-        await page.evaluate((t) => {
-          const prev = JSON.parse(localStorage.getItem('businessforge.studio.preferences.v1') || '{}');
-          localStorage.setItem('businessforge.studio.preferences.v1', JSON.stringify({ ...prev, theme: t }));
-        }, theme);
-        await page.reload({ waitUntil: 'networkidle' });
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+      // CT-T05: System follows OS changes in place; explicit modes survive reload and override the OS.
+      const picker = page.getByRole('combobox', { name: 'Giao diện', exact: true });
+      let previousPreference;
+      for (const [preference, colorScheme] of [
+        ['system', 'light'], ['system', 'dark'], ['light', 'dark'], ['dark', 'light'],
+      ]) {
+        await page.emulateMedia({ colorScheme });
+        if (preference !== previousPreference) {
+          await picker.selectOption(preference);
+          if (preference !== 'system') await page.reload({ waitUntil: 'networkidle' });
+          assert.equal(await picker.inputValue(), preference);
+          previousPreference = preference;
+        }
+        const theme = preference === 'system' ? colorScheme : preference;
+        await page.waitForFunction(expected => document.documentElement.getAttribute('data-theme') === expected,
+          theme, { timeout: 10000 }).catch(async error => {
+          const actual = await page.locator('html').getAttribute('data-theme');
+          throw new Error(`Theme preference ${preference} with OS ${colorScheme}: expected ${theme}, got ${actual}`, { cause: error });
+        });
 
         // CT-T03: Measure computed paint on SignIn controls
         const samples = await page.evaluate(() => {
@@ -89,6 +93,7 @@ const { pathToFileURL } = require('node:url');
             findings.push({
               pairId: `${viewport.width}-${s.sel}`,
               theme,
+              preference,
               route: 'signin',
               selector: s.sel,
               state: 'default',
@@ -105,7 +110,7 @@ const { pathToFileURL } = require('node:url');
             [{ id: `${viewport.width}-${s.sel}`, foreground: s.color, background: s.bg, minRatio: 4.5, reason: 'computed' }],
             'signin',
           );
-          findings.push(res);
+          findings.push({ ...res, preference });
         }
 
         // CT-T04: Keyboard Tab focus visible on first focusable control
@@ -154,4 +159,4 @@ const { pathToFileURL } = require('node:url');
     if (browser) await browser.close();
     await vite.close();
   }
-})();
+})().catch(reportStudioSmokeFailure);

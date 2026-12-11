@@ -11,6 +11,18 @@
 - Layout preset, dimensions and semantic tokens: [TODO]. Map to the shared UI specification; do not invent a new token scale.
 - Exact baseline revision and one proposed visual test/fixture ID: [TODO].
 
+### UI design handoff (OpenPencil route only)
+
+- Route: OpenPencil handoff / direct BUILD. Record why. For direct BUILD,
+  mark the remaining fields not applicable.
+- Revision binding: task/spec ID and revision or hash; frame revision, document/frame IDs.
+- Frames: state or AC ID → viewport, theme, frame ID, export path and SHA-256.
+- Existing token/component mapping and reusable assets: record IDs/paths and ownership.
+- Review and fallback: reviewer/evidence reference; record a verified local
+  export if MCP is unavailable. Missing or stale required exports return to SPEC.
+- Verification: link AC IDs to Playwright test/fixture IDs and separate visual
+  evidence from expected app/API behavior.
+
 ## 2. Component tree
 ```text
 Route

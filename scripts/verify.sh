@@ -9,6 +9,7 @@ bf_select_node22
   echo 'Install locked Studio and quality dependencies with: bash scripts/init.sh' >&2
   exit 1
 }
+bash scripts/quality/verify-studio-browser.sh
 dotnet restore tests/BusinessForge.ControlApi.Tests/BusinessForge.ControlApi.Tests.csproj --locked-mode
 dotnet restore tests/BusinessForge.Engine.Tests/BusinessForge.Engine.Tests.csproj --locked-mode
 dotnet build src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release --no-restore
