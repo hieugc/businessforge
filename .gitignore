@@ -28,6 +28,9 @@ __pycache__/
 .businessforge/pipeline-runs/
 .businessforge/generation-artifacts/
 .businessforge/mcp-output/
+.businessforge/identity/
+.agents/mcp_config.json.backup-*
+BLUEPRINT.txt
 
 # Local browser debug & backup files
 design/stitch/screenshots/
