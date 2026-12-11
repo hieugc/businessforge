@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
+import { DataTable } from '../../shared/ui/DataTable';
 import { Button } from '../../shared/ui/Button';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Panel } from '../../shared/ui/Panel';
@@ -183,24 +184,22 @@ export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps)
 
       {tab === 'comparison' && (
         <Panel heading="Model Comparison Matrix" variant="surface">
-          {comparison.length === 0 ? <p className="bf-muted">No persisted evaluation runs yet.</p> : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead><tr><th>Model</th><th>Runs</th><th>Pass Rate</th><th>Avg Score</th><th>Tokens/Accepted</th><th>Cost/Accepted</th><th>Critical Fails</th></tr></thead>
-              <tbody>
-                {comparison.map(row => (
-                  <tr key={row.modelId}>
-                    <td><strong>{row.modelId}</strong></td>
-                    <td>{row.totalRuns}</td>
-                    <td>{row.passRate}%</td>
-                    <td>{row.avgWeightedScore}</td>
-                    <td>{row.tokensPerAcceptedTask.toLocaleString()}</td>
-                    <td>${row.costPerAcceptedTaskUsd}</td>
-                    <td>{row.criticalFailures}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <DataTable
+            caption="Model Comparison Matrix"
+            hideCaption
+            emptyMessage="No persisted evaluation runs yet."
+            rows={comparison}
+            rowKey={row=>row.modelId}
+            columns={[
+              {key:'model',header:'Model',render:row=><strong>{row.modelId}</strong>},
+              {key:'runs',header:'Runs',render:row=>row.totalRuns},
+              {key:'pass-rate',header:'Pass Rate',render:row=>row.passRate+'%'},
+              {key:'score',header:'Avg Score',render:row=>row.avgWeightedScore},
+              {key:'tokens',header:'Tokens/Accepted',render:row=>row.tokensPerAcceptedTask.toLocaleString()},
+              {key:'cost',header:'Cost/Accepted',render:row=>'$'+row.costPerAcceptedTaskUsd},
+              {key:'failures',header:'Critical Fails',render:row=>row.criticalFailures},
+            ]}
+          />
         </Panel>
       )}
 

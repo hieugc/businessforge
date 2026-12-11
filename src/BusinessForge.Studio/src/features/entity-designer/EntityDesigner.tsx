@@ -1,4 +1,6 @@
-import React,{useRef,useState} from 'react';
+import React,{useId,useRef,useState} from 'react';
+import {Button} from '../../shared/ui/Button';
+import {FormField} from '../../shared/ui/FormField';
 import {dependentEntity} from './model-draft';
 import type {FieldCommand,ManifestDraft,ModelEdit,Relationship} from './model-draft';
 import {RelationshipGraph} from './RelationshipGraph';
@@ -18,6 +20,7 @@ export interface EntityDesignerProps {
 export function EntityDesigner({
   model,visible,canEdit,busy,renaming,setRenaming,onEdit,
 }:EntityDesignerProps) {
+  const fieldsId=useId();
   const [entityName,setEntityName]=useState('');
   const [fieldEntity,setFieldEntity]=useState('');
   const [fieldName,setFieldName]=useState('');
@@ -72,8 +75,8 @@ export function EntityDesigner({
         <section className="panel designer-panel">
           <div className="section-heading"><div><h2>Entities</h2><p>{entities.length} entities · {entities.reduce((sum,item)=>sum+item.fields.length,0)} fields</p></div></div>
           {canEdit&&<form className="inline-form" onSubmit={addEntity}>
-            <label>New entity<input value={entityName} onChange={e=>setEntityName(e.target.value)} placeholder="e.g. Invoice" required /></label>
-            <button disabled={busy}>Add entity</button>
+            <FormField id={fieldsId+"-entity"} label="New entity" value={entityName} onValueChange={setEntityName} placeholder="e.g. Invoice" required />
+            <Button type="submit" disabled={busy} label="Add entity" />
           </form>}
           <div className="entity-list">
             {entities.map(entity=><article className="entity-card" key={entity.name}>
@@ -82,11 +85,11 @@ export function EntityDesigner({
                 <span>{field.name}</span><code>{field.type}</code><small>{field.required?'Required':'Optional'}{field.unique?' · Unique':''}</small>
                 {canEdit&&renaming?.entity===entity.name&&renaming.field===field.name?
                   <form onSubmit={event=>{event.preventDefault();applyFieldEdit(entity.name,field.name,{kind:'rename',name:renaming.next});}}>
-                    <label>Tên field mới<input required value={renaming.next} onChange={event=>setRenaming({...renaming,next:event.target.value})}/></label>
-                    <button disabled={busy}>Lưu tên</button><button type="button" onClick={()=>setRenaming(null)}>Hủy</button>
+                    <FormField id={fieldsId+"-rename"} label="Tên field mới" required value={renaming.next} onValueChange={next=>setRenaming({...renaming,next})} />
+                    <Button type="submit" disabled={busy} label="Lưu tên" /><Button type="button" onActivate={()=>setRenaming(null)} variant="secondary" size="sm" label="Hủy" />
                   </form>:canEdit&&<>
-                    <button type="button" disabled={busy} aria-label={'Đổi tên '+entity.name+'.'+field.name} onClick={()=>setRenaming({entity:entity.name,field:field.name,next:field.name})}>Đổi tên</button>
-                    <button type="button" disabled={busy} aria-label={'Xóa '+entity.name+'.'+field.name} onClick={()=>applyFieldEdit(entity.name,field.name,{kind:'remove'})}>Xóa</button>
+                    <Button type="button" disabled={busy} ariaLabel={'Đổi tên '+entity.name+'.'+field.name} onActivate={()=>setRenaming({entity:entity.name,field:field.name,next:field.name})} variant="secondary" size="sm" label="Đổi tên" />
+                    <Button type="button" disabled={busy} ariaLabel={'Xóa '+entity.name+'.'+field.name} onActivate={()=>applyFieldEdit(entity.name,field.name,{kind:'remove'})} variant="secondary" size="sm" label="Xóa" />
                   </>}
               </div>)}</div>
             </article>)}
@@ -95,12 +98,12 @@ export function EntityDesigner({
             <label>Entity<select value={selectedFieldEntity} onChange={e=>setFieldEntity(e.target.value)} required>
               {entities.map(entity=><option key={entity.name} value={entity.name}>{entity.name}</option>)}
             </select></label>
-            <label>Field<input value={fieldName} onChange={e=>setFieldName(e.target.value)} placeholder="e.g. Email" required /></label>
+            <FormField id={fieldsId+"-field"} label="Field" value={fieldName} onValueChange={setFieldName} placeholder="e.g. Email" required />
             <label>Type<select value={fieldType} onChange={e=>setFieldType(e.target.value)}>
               {['uuid','string','bool','byte','short','int','long','float','double','decimal','date','time','datetime','bytes'].map(type=><option key={type}>{type}</option>)}
             </select></label>
             <label className="check-label"><input type="checkbox" checked={fieldRequired} onChange={e=>setFieldRequired(e.target.checked)} />Required</label>
-            <button disabled={busy||!entities.length}>Add field</button>
+            <Button type="submit" disabled={busy||!entities.length} label="Add field" />
           </form>}
         </section>
         <section className="panel designer-panel">
@@ -112,7 +115,7 @@ export function EntityDesigner({
             {item.foreignKey&&<span>FK: {dependentEntity(item)}.{item.foreignKey}</span>}{item.inverseName&&<span>Inverse: {item.inverseName}</span>}
           </div>)}</div>
           {canEdit&&<form className="relationship-form" onSubmit={addRelationship}>
-            <label>Name<input ref={relationshipNameInput} value={relationshipName} onChange={e=>setRelationshipName(e.target.value)} placeholder="e.g. LeadContacts" required /></label>
+            <FormField id={fieldsId+"-relationship"} label="Name" inputRef={relationshipNameInput} value={relationshipName} onValueChange={setRelationshipName} placeholder="e.g. LeadContacts" required />
             <div className="form-two">
               <label>From<select aria-label="From" value={relationshipFromValue} onChange={e=>setRelationshipFrom(e.target.value)} required>
                 {entities.map(entity=><option key={entity.name}>{entity.name}</option>)}
@@ -126,10 +129,10 @@ export function EntityDesigner({
               <option value="manyToOne">Many to one</option><option value="manyToMany">Many to many</option>
             </select></label>
             {relationshipCardinality==='manyToMany'
-              ? <label>Join table<input value={relationshipJoinTable} onChange={e=>setRelationshipJoinTable(e.target.value)} required /></label>
-              : <label>Foreign key<input value={relationshipForeignKey} onChange={e=>setRelationshipForeignKey(e.target.value)} placeholder="e.g. LeadId" required /></label>}
-            <label>Inverse name<input value={inverseName} onChange={e=>setInverseName(e.target.value)} /></label>
-            <button disabled={busy||entities.length<2}>Add relationship</button>
+              ? <FormField id={fieldsId+"-join-table"} label="Join table" value={relationshipJoinTable} onValueChange={setRelationshipJoinTable} required />
+              : <FormField id={fieldsId+"-foreign-key"} label="Foreign key" value={relationshipForeignKey} onValueChange={setRelationshipForeignKey} placeholder="e.g. LeadId" required />}
+            <FormField id={fieldsId+"-inverse"} label="Inverse name" value={inverseName} onValueChange={setInverseName} />
+            <Button type="submit" disabled={busy||entities.length<2} label="Add relationship" />
           </form>}
         </section>
   </div>;

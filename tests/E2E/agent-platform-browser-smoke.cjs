@@ -5,7 +5,7 @@ const { pathToFileURL } = require('node:url');
 
 (async () => {
   const root = path.resolve(__dirname, '../../src/BusinessForge.Studio');
-  const evidenceDir = path.resolve(__dirname, '../../docs/specs/BF-APPLICATION-FACTORY-01/evidence/agent-platform');
+  const evidenceDir = process.env.BF_SMOKE_EVIDENCE_DIR || path.resolve(__dirname, '../../docs/specs/BF-APPLICATION-FACTORY-01/evidence/agent-platform');
   fs.mkdirSync(evidenceDir, { recursive: true });
 
   const { createServer } = await import(pathToFileURL(path.join(root, 'node_modules/vite/dist/node/index.js')));
@@ -153,6 +153,7 @@ const { pathToFileURL } = require('node:url');
 
     // 2. Agent Evaluation
     await page.getByRole('button', { name: 'Agent Evaluation', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: 'No persisted evaluation runs yet.' }).waitFor();
     await page.getByRole('tab', { name: /Model Registry/ }).click();
     await page.getByPlaceholder('Model ID (e.g. gemini-flash)').fill('gemini-flash');
     await page.getByRole('button', { name: 'Register Model', exact: true }).click();
@@ -164,6 +165,11 @@ const { pathToFileURL } = require('node:url');
     await page.getByRole('tab', { name: /Runs & Scorecards/ }).click();
     await page.getByRole('button', { name: 'Record Evaluation Run', exact: true }).click();
     await page.getByText('Recorded evaluation run (91.5% weighted score).').waitFor();
+    await page.getByRole('tab', { name: /Comparison/ }).click();
+    const matrix = page.getByRole('table', { name: 'Model Comparison Matrix' });
+    await matrix.getByRole('columnheader', { name: 'Pass Rate' }).waitFor();
+    await matrix.getByRole('cell', { name: 'gemini-flash', exact: true }).waitFor();
+    await matrix.getByRole('cell', { name: '100%', exact: true }).waitFor();
     await page.screenshot({ path: path.join(evidenceDir, 'agent-evaluation.png'), fullPage: true });
 
     // 3. Operations

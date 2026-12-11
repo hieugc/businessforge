@@ -80,6 +80,9 @@ Specify initial/loading, empty, success, field validation, API validation, forbi
 Capture console/network errors and screenshots. Component snapshots alone do not prove a working journey.
 
 ## 10. Reuse and ownership
+
+For every standard control, record its shared component path or catalog ID. Do not add native equivalents when Button, FormField, DataTable or Modal covers the need. Before handing off, run `bash scripts/quality/frontend-lint.sh`; new native duplicates are errors. Do not increase the legacy allowance; document an independently reviewed exception or extend the shared component.
+
 | Component/client/hook | Existing path | Reuse or new | Reason | Owner |
 |---|---|---|---|---|
 | [TODO] | | | | |

@@ -1,0 +1,91 @@
+{
+  "app/shell/WorkspaceDashboard.tsx": {
+    "button": 5
+  },
+  "features/agent-evaluation/AgentEvaluationPanel.tsx": {
+    "input": 5
+  },
+  "features/agent-workbench/AgentManagementPanel.tsx": {
+    "input": 4,
+    "button": 1
+  },
+  "features/agent-workbench/ImplementationFactoryPanel.tsx": {
+    "input": 3,
+    "button": 1
+  },
+  "features/agent-workbench/SpecificationFactoryPanel.tsx": {
+    "button": 1,
+    "input": 5
+  },
+  "features/auth/SignIn.tsx": {
+    "input": 2
+  },
+  "features/business-definition/ApiValidationDesigner.tsx": {
+    "button": 5,
+    "input": 2
+  },
+  "features/business-definition/BusinessDesignerForms.tsx": {
+    "input": 7,
+    "button": 3
+  },
+  "features/business-definition/DraftDiscardDialog.tsx": {
+    "dialog": 1,
+    "button": 2
+  },
+  "features/business-definition/ProjectWorkbench.tsx": {
+    "button": 6
+  },
+  "features/generation/GenerationExplorer.tsx": {
+    "input": 1,
+    "button": 4
+  },
+  "features/graph/FlowCanvas.tsx": {
+    "button": 10,
+    "input": 2
+  },
+  "features/graph/FlowEditorDialog.tsx": {
+    "dialog": 1,
+    "button": 5
+  },
+  "features/graph/GraphViews.tsx": {
+    "button": 6
+  },
+  "features/graph/ImpactPanel.tsx": {
+    "button": 3
+  },
+  "features/guide/GuideEditorPanel.tsx": {
+    "button": 6,
+    "input": 6
+  },
+  "features/guide/GuideModal.tsx": {
+    "dialog": 1,
+    "button": 1
+  },
+  "features/guide/UserGuideWorkbench.tsx": {
+    "button": 9
+  },
+  "features/onboarding/OnboardingModal.tsx": {
+    "dialog": 1,
+    "button": 1
+  },
+  "features/onboarding/OnboardingWizard.tsx": {
+    "button": 2
+  },
+  "features/operations/OperationsPanel.tsx": {
+    "input": 4
+  },
+  "features/projects/ProjectCreateForm.tsx": {
+    "input": 2,
+    "button": 1
+  },
+  "features/template-catalog/ComponentCatalogPanel.tsx": {
+    "button": 1
+  },
+  "features/template-catalog/TemplateCatalogPanel.tsx": {
+    "button": 2
+  },
+  "features/testing/ScenarioDesigner.tsx": {
+    "input": 2,
+    "button": 3
+  }
+}

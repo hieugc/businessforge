@@ -102,6 +102,8 @@ Prefer five runtime layers for the platform and generated apps. Put UI in Studio
 
 ## Reference
 
+Studio UI: check the Component Catalog and reuse components from `src/BusinessForge.Studio/src/shared/ui/` before building. Do not recreate Button, supported text FormField, DataTable or Modal in feature code; styling the native tag with shared classes is not reuse. The existing frontend lint/CI blocks new duplicates; its legacy baseline is migration debt and must not grow. If a shared primitive cannot support a required interaction, record the gap and extend the primitive or document an independently reviewed exception. Keep generated app UI on its own template boundary. See [Studio UI reuse](docs/specs/BF-COMPONENT-CATALOG-01/ui-component-reuse.md).
+
 Use the shared BusinessForge worktree for project documentation. Start from the [documentation index](docs/README.md) and link to the same guides from agent-specific notes. When agents share the checkout, coordinate edits to the same file and stage only the changes for your task.
 
 See the [dependency-first generation guide](docs/architecture/generation/dependency-and-generation-policy.md) for the capability matrix, implementation priorities, and acceptance gates.

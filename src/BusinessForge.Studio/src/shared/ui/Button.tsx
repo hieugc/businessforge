@@ -5,6 +5,7 @@ import type { IconName } from './Icon';
 
 export interface StudioButtonProps extends ActionProps {
   icon?: IconName;
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export function Button({
   type = 'button',
   onActivate,
   icon,
+  ariaLabel,
   className,
 }: StudioButtonProps) {
   const interactive = isButtonInteractive({ disabled, busy });
@@ -35,6 +37,7 @@ export function Button({
       type={type}
       className={classes}
       disabled={!interactive}
+      aria-label={ariaLabel}
       aria-busy={busy || undefined}
       onClick={() => {
         if (interactive && onActivate) onActivate();

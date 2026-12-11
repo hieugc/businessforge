@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import {ApiError,loadStoredPermissionReview} from '../../shared/api/session-api';
 import type {Session} from '../../shared/api/session-api';
 import type {ApprovalReceipt,EffectiveScope,StoredPermissionReview} from '../../shared/contracts/studio-authoring';
+import {Button} from '../../shared/ui/Button';
+import {DataTable} from '../../shared/ui/DataTable';
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import {revisionReviewAdapter} from './revision-review-adapter';
 
@@ -44,31 +46,35 @@ export function StoredRevisionReview({session,projectId,revisionId,digest,onSign
   return <section className="panel designer-panel" aria-label="Quyền hiệu lực của revision">
     <h2>Quyền hiệu lực của revision đã lưu</h2>
     <p>Máy chủ so sánh snapshot đã lưu với revision cha, gồm cả quyền kế thừa.</p>
-    <button disabled={busy} onClick={()=>void run(async signal=>{
+    <Button label="Tải quyền hiệu lực" disabled={busy} onActivate={()=>void run(async signal=>{
       setReview(null);
       setReceipt(null);
       const loaded=await loadStoredPermissionReview(session.token,projectId,revisionId,signal);
       if(!signal.aborted)setReview(loaded);
-    })}>Tải quyền hiệu lực</button>
+    })} />
     <StatusMessage kind="error" message={error}/>
     {review&&<>
       <p><code>{review.revisionId}</code> · SHA-256 <code>{review.digest}</code></p>
-      {review.changes.length===0?<p>Không đổi quyền hiệu lực.</p>:
-        <table>
-          <caption>Quyền hiệu lực thay đổi</caption>
-          <thead><tr><th scope="col">Vai trò</th><th scope="col">Feature</th><th scope="col">Hành động</th>
-            <th scope="col">Trước</th><th scope="col">Sau</th><th scope="col">Thay đổi</th></tr></thead>
-          <tbody>{review.changes.map(change=><tr key={JSON.stringify([change.roleId,change.featureId,change.action])}>
-            <td>{change.roleId}</td><td>{change.featureId}</td><td>{change.action}</td>
-            <td>{scope(change.before)}</td><td>{scope(change.after)}</td><td>{labels[change.kind]}</td>
-          </tr>)}</tbody>
-        </table>}
-      {canApprove&&<button disabled={busy||receipt!==null} onClick={()=>void run(async signal=>{
+      <DataTable
+        caption="Quyền hiệu lực thay đổi"
+        emptyMessage="Không đổi quyền hiệu lực."
+        rows={review.changes}
+        rowKey={row=>JSON.stringify([row.roleId,row.featureId,row.action])}
+        columns={[
+          {key:'role',header:'Vai trò',render:row=>row.roleId},
+          {key:'feature',header:'Feature',render:row=>row.featureId},
+          {key:'action',header:'Hành động',render:row=>row.action},
+          {key:'before',header:'Trước',render:row=>scope(row.before)},
+          {key:'after',header:'Sau',render:row=>scope(row.after)},
+          {key:'change',header:'Thay đổi',render:row=>labels[row.kind]},
+        ]}
+      />
+      {canApprove&&<Button label="Duyệt đúng revision này" disabled={busy||receipt!==null} onActivate={()=>void run(async signal=>{
         const approved=await revisionReviewAdapter.approveRevision(session,{
           projectId,revisionId:review.revisionId,expectedHeadRevisionId:review.revisionId,digest:review.digest,
         },signal);
         if(!signal.aborted)setReceipt(approved);
-      })}>Duyệt đúng revision này</button>}
+      })} />}
       {review.revisionId!==review.headRevisionId&&<p>Revision này không còn là head; chỉ xem, không duyệt.</p>}
     </>}
     <StatusMessage kind="success" message={receipt?'Đã duyệt revision '+receipt.revisionId:''}/>

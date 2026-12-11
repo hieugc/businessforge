@@ -1,5 +1,11 @@
+import type { Ref } from 'react';
 import { buildDescribedBy } from './ui-primitives';
 import type { TextFieldProps } from './ui-primitives';
+
+export interface FormFieldProps extends TextFieldProps {
+  placeholder?: string;
+  inputRef?: Ref<HTMLInputElement>;
+}
 
 export function FormField({
   id,
@@ -13,7 +19,9 @@ export function FormField({
   readOnly,
   disabled,
   onValueChange,
-}: TextFieldProps) {
+  placeholder,
+  inputRef,
+}: FormFieldProps) {
   const describedBy = buildDescribedBy(id, hint, error);
 
   return (
@@ -21,6 +29,8 @@ export function FormField({
       <span>{label}</span>
       <input
         id={id}
+        ref={inputRef}
+        placeholder={placeholder}
         type={type}
         value={value}
         autoComplete={autoComplete}
