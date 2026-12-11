@@ -32,6 +32,7 @@ __pycache__/
 # Local browser debug & backup files
 design/stitch/screenshots/
 artifacts/debug/
+artifacts/quality/
 tests/output/debug/
 playwright-report/
 docs/audits/PRODUCTION-READINESS/screenshots/impl-empty-1440-light.png

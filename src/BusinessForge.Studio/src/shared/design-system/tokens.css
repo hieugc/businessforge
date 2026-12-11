@@ -9,6 +9,7 @@
   --bf-color-control-border: #6b7c94;
   --bf-color-primary: #3157a7;
   --bf-color-primary-hover: #244b9a;
+  --bf-color-link: #244fa8;
   --bf-color-on-primary: #ffffff;
   --bf-color-selected: #eaf1ff;
   --bf-color-error: #b42318;
@@ -57,6 +58,13 @@
   --bf-radius-pill: 999px;
   --bf-shadow-1: 0 4px 12px rgb(21 41 68 / 8%);
   --bf-shadow-2: 0 8px 24px rgb(21 41 68 / 14%);
+  /* Scene overlays pair with an intentionally dark independent 3D canvas. */
+  --bf-guide-canvas-bg: #0b1120;
+  --bf-guide-canvas-border: #1e293b;
+  --bf-guide-canvas-text: #f8fafc;
+  --bf-guide-canvas-selected: #0f172a;
+  --bf-guide-canvas-overlay: rgba(15, 23, 42, 0.78);
+  --bf-guide-canvas-overlay-border: rgba(255, 255, 255, 0.15);
   --bf-z-sticky: 10;
   --bf-z-overlay: 30;
   --bf-z-dialog: 40;
@@ -75,6 +83,7 @@
   --bf-color-control-border: #7186a5;
   --bf-color-primary: #3662e3;
   --bf-color-primary-hover: #2852cf;
+  --bf-color-link: #8bb0ff;
   --bf-color-on-primary: #ffffff;
   --bf-color-selected: #1b2b4b;
   --bf-color-error: #ff9c96;

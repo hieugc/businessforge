@@ -24,7 +24,8 @@
     "npm:@isaacs/nonrecursive-glob-match@1.1.0": {"license":"BlueOak-1.0.0","rationale":"Permissive Blue Oak model license; this exact package is only installed by the ESLint quality workspace, never shipped by the generator.","source":"https://blueoakcouncil.org/license/1.0.0"},
     "npm:minimatch@11.0.12": {"license":"BlueOak-1.0.0","rationale":"Permissive Blue Oak model license; this exact version is only used for ESLint development tooling, not a generated runtime dependency.","source":"https://blueoakcouncil.org/license/1.0.0"},
     "npm:caniuse-lite@1.0.30001832": {"license":"CC-BY-4.0","rationale":"Browsable compatibility data used by the React Hooks lint dependency chain, not executable code; the studio lockfile is unchanged.","source":"https://github.com/browserslist/caniuse-lite/blob/main/LICENSE"},
-    "npm:caniuse-lite@1.0.30001826": {"license":"CC-BY-4.0","rationale":"Transitive browser compatibility dataset, not executable code; retained through Browserslist for Vite builds.","source":"https://github.com/nuxt/caniuse-lite/blob/main/LICENSE"}
+    "npm:caniuse-lite@1.0.30001826": {"license":"CC-BY-4.0","rationale":"Transitive browser compatibility dataset, not executable code; retained through Browserslist for Vite builds.","source":"https://github.com/nuxt/caniuse-lite/blob/main/LICENSE"},
+    "npm:language-subtag-registry@0.3.23": {"license":"CC0-1.0","rationale":"Public-domain IANA language subtag dataset used transitively by eslint-plugin-jsx-a11y in development lint tooling only.","source":"https://github.com/mattcg/language-subtag-registry/blob/master/LICENSE"}
   },
   "legacyNugetLicenseOverrides": {
     "System.Configuration.ConfigurationManager@4.4.0": {"license":"MIT","licenseUrl":"https://github.com/dotnet/corefx/blob/master/LICENSE.TXT","source":"https://github.com/dotnet/corefx/blob/master/LICENSE.TXT"},
@@ -68,6 +69,9 @@
     {"ecosystem":"npm","name":"eslint","version":"10.16.0","license":"MIT","scope":"development","decision":"approved","rationale":"Static lint for hand-owned Studio code; development tooling only."},
     {"ecosystem":"npm","name":"@typescript-eslint/parser","version":"8.56.0","license":"MIT","scope":"development","decision":"approved","rationale":"Parses existing TypeScript and JSX for ESLint; scaffolded apps do not include it."},
     {"ecosystem":"npm","name":"eslint-plugin-react-hooks","version":"7.1.1","license":"MIT","scope":"development","decision":"approved","rationale":"Verifies the Rules of Hooks in Studio; development tooling only."},
+    {"ecosystem":"npm","name":"@typescript-eslint/eslint-plugin","version":"8.56.0","license":"MIT","scope":"development","decision":"approved","rationale":"TypeScript type-aware ESLint rules for Studio; development tooling only."},
+    {"ecosystem":"npm","name":"eslint-plugin-jsx-a11y","version":"6.10.2","license":"MIT","scope":"development","decision":"approved","rationale":"Static JSX accessibility ESLint rules for Studio; development tooling only."},
+    {"ecosystem":"npm","name":"@eslint/compat","version":"2.1.1","license":"Apache-2.0","scope":"development","decision":"approved","rationale":"Compatibility wrapper for ESLint v10 plugin rules in quality/frontend; development tooling only."},
     {"ecosystem":"npm","name":"vite","version":"6.4.6","license":"MIT","scope":"development","decision":"approved","rationale":"Studio development server and production bundler."}
   ]
 }

@@ -13,6 +13,7 @@ import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
 import type { StudioSection } from '../../shared/ui/AppShell';
+import { DraftDiscardDialog } from '../../features/business-definition/DraftDiscardDialog';
 import { GuideModal } from '../../features/guide/GuideModal';
 import { startOnboardingTour, stopOnboardingTour } from '../../features/guide/onboarding-tour';
 import { usePreferences } from '../../shared/preferences/PreferencesProvider';
@@ -45,6 +46,8 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
   });
   const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>('model');
   const [workbenchNavigationRevision, setWorkbenchNavigationRevision] = useState(0);
+  const [workbenchDirty, setWorkbenchDirty] = useState(false);
+  const [pendingNavSection, setPendingNavSection] = useState<StudioSection | null>(null);
   const canCreate = ['admin', 'editor'].includes(session.role.toLowerCase());
   const bindingStatus = describeRepositoryBinding(null);
   const entityCount = projects.reduce((total, project) => total + (project.entityCount ?? 0), 0);
@@ -52,18 +55,30 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
 
   useEffect(() => {
     setSelectedProject(null);
+    setWorkbenchDirty(false);
   }, [session.workspaceId]);
 
   useEffect(()=>()=>stopOnboardingTour(),[section,selectedProject?.id]);
 
-  function navigate(next: StudioSection) {
+  function applyNavigate(next: StudioSection) {
     if (next === 'workbench' || next === 'entities') setWorkbenchTab('model');
     if (next === 'graph') setWorkbenchTab('graph');
     if (next === 'generation') setWorkbenchTab('generation');
     if (next === 'workbench' || next === 'entities' || next === 'graph' || next === 'generation') {
       setWorkbenchNavigationRevision(value => value + 1);
     }
+    if (!['workbench', 'entities', 'graph', 'generation'].includes(next)) {
+      setWorkbenchDirty(false);
+    }
     setSection(['workbench','entities','graph','generation'].includes(next) && !selectedProject ? 'projects' : next);
+  }
+
+  function navigate(next: StudioSection) {
+    if (isWorkbenchSection && selectedProject && workbenchDirty && !['workbench','entities','graph','generation'].includes(next)) {
+      setPendingNavSection(next);
+      return;
+    }
+    applyNavigate(next);
   }
 
   function openProject(project: Project) {
@@ -204,10 +219,11 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
           key={session.workspaceId + ':' + selectedProject.id}
           session={session}
           project={selectedProject}
-          onBack={() => setSection('projects')}
+          onBack={() => { setWorkbenchDirty(false); setSection('projects'); }}
           onSignOut={onSignOut}
           initialTab={workbenchTab}
           navigationRevision={workbenchNavigationRevision}
+          onDirtyChange={setWorkbenchDirty}
         />
       )}
 
@@ -245,21 +261,33 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
       {section === 'agent-workbench' && (
         <AgentWorkbench
           token={session.token}
-          projectId={selectedProject?.id ?? projects[0]?.id ?? 'default-project'}
+          projectId={selectedProject?.id ?? projects[0]?.id ?? ''}
           role={session.role}
+          onSignOut={onSignOut}
         />
       )}
 
       {section === 'agent-evaluation' && (
-        <AgentEvaluationPanel token={session.token} role={session.role} />
+        <AgentEvaluationPanel token={session.token} role={session.role} onSignOut={onSignOut} />
       )}
 
       {section === 'operations' && (
-        <OperationsPanel token={session.token} role={session.role} />
+        <OperationsPanel token={session.token} role={session.role} onSignOut={onSignOut} />
       )}
 
       {section === 'guide' && <div data-tour="feature-guide"><UserGuideWorkbench onBack={() => setSection('overview')} /></div>}
       <GuideModal open={guideOpen} contextTab={section} onClose={() => setGuideOpen(false)} />
+      {pendingNavSection !== null ? (
+        <DraftDiscardDialog
+          action="back"
+          onCancel={() => setPendingNavSection(null)}
+          onDiscard={() => {
+            const target = pendingNavSection;
+            setPendingNavSection(null);
+            applyNavigate(target);
+          }}
+        />
+      ) : null}
     </AppShell>
   );
 }

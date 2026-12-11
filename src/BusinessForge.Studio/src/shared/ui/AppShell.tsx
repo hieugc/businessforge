@@ -5,6 +5,7 @@ export interface AppShellSession {
   role: string;
 }
 import { BrandLogo } from './BrandLogo';
+import { Button } from './Button';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { PreferencesControls } from '../preferences/PreferencesControls';
@@ -92,17 +93,17 @@ export function AppShell({
         <p className="bf-sidebar__caption">WORKSPACE</p>
         <nav className="bf-sidebar__nav" aria-label="Điều hướng chính" data-tour="sidebar-nav">
           {navigation.map(item => (
-            <button
+            <Button
               key={item.id}
-              type="button"
+              unstyled
               data-tour={`nav-${item.id}`}
               className={selectedNav === item.id ? 'bf-nav-item is-active' : 'bf-nav-item'}
               aria-current={selectedNav === item.id ? 'page' : undefined}
-              onClick={() => onNavigate(item.id)}
-            >
-              <Icon name={item.icon} size={18} />
-              <span>{item.label}</span>
-            </button>
+              label={item.label}
+              icon={item.icon}
+              iconSize={18}
+              onActivate={() => onNavigate(item.id)}
+            />
           ))}
         </nav>
         <div className="bf-sidebar__bottom">
@@ -113,10 +114,7 @@ export function AppShell({
               <small>Workspace · {workspaceShort}</small>
             </span>
           </div>
-          <button type="button" className="bf-signout" onClick={onSignOut}>
-            <Icon name="log-out" size={17} />
-            <span>{t('signOut')}</span>
-          </button>
+          <Button unstyled className="bf-signout" icon="log-out" label={t('signOut')} onActivate={onSignOut} />
         </div>
       </aside>
 
@@ -128,21 +126,19 @@ export function AppShell({
           </div>
           <div className="bf-topbar__actions">
             {onStartTour ? (
-              <button
-                type="button"
+              <Button
+                unstyled
                 data-tour="tour-trigger"
                 className="bf-button bf-button--secondary bf-button--sm"
-                onClick={onStartTour}
-              >
-                <Icon name="play" size={15} />
-                <span>User Onboarding Tour</span>
-              </button>
+                label="User Onboarding Tour"
+                icon="play"
+                iconSize={15}
+                onActivate={onStartTour}
+              />
             ) : null}
             {onOpenGuide ? (
-              <button type="button" className="bf-button bf-button--secondary bf-button--sm" onClick={onOpenGuide}>
-                <Icon name="book-open" size={15} />
-                <span>Hướng dẫn nhanh</span>
-              </button>
+              <Button unstyled className="bf-button bf-button--secondary bf-button--sm"
+                label="Hướng dẫn nhanh" icon="book-open" iconSize={15} onActivate={onOpenGuide} />
             ) : null}
             <div data-tour="preferences">
               <PreferencesControls />

@@ -18,9 +18,10 @@ type OpsTab = 'health' | 'checkpoints' | 'observability' | 'policies';
 export interface OperationsPanelProps {
   token: string;
   role: string;
+  onSignOut?: () => void;
 }
 
-export function OperationsPanel({ token, role }: OperationsPanelProps) {
+export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps) {
   const [tab, setTab] = useState<OpsTab>('health');
   const [health, setHealth] = useState<OperationsHealthResponse | null>(null);
   const [checkpoints, setCheckpoints] = useState<WorkflowCheckpointItem[]>([]);
@@ -34,8 +35,9 @@ export function OperationsPanel({ token, role }: OperationsPanelProps) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
-  const canEdit = role === 'Admin' || role === 'Editor';
-  const isAdmin = role === 'Admin';
+  const normalizedRole = role.toLowerCase();
+  const canEdit = normalizedRole === 'admin' || normalizedRole === 'editor';
+  const isAdmin = normalizedRole === 'admin';
 
   const refresh = useCallback(async () => {
     try {
@@ -50,9 +52,10 @@ export function OperationsPanel({ token, role }: OperationsPanelProps) {
       setObs(o);
       setPolicies(p);
     } catch (err) {
+      if (onSignOut && err instanceof Error && err.message.includes('401')) onSignOut();
       setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to load operations telemetry.' });
     }
-  }, [token]);
+  }, [onSignOut, token]);
 
   useEffect(() => {
     void refresh();
@@ -157,14 +160,14 @@ export function OperationsPanel({ token, role }: OperationsPanelProps) {
       {tab === 'checkpoints' && (
         <Panel heading="Workflow Checkpoints & Session Resume" variant="surface">
           <form onSubmit={handleSaveCheckpoint} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <input value={cpTaskId} onChange={e => setCpTaskId(e.target.value)} placeholder="Task ID" required />
-            <input value={cpAgentKey} onChange={e => setCpAgentKey(e.target.value)} placeholder="Agent Key" required />
-            <input value={cpStage} onChange={e => setCpStage(e.target.value)} placeholder="Workflow Stage" required />
+            <input aria-label="Checkpoint task ID" value={cpTaskId} onChange={e => setCpTaskId(e.target.value)} placeholder="Task ID" required />
+            <input aria-label="Checkpoint agent key" value={cpAgentKey} onChange={e => setCpAgentKey(e.target.value)} placeholder="Agent Key" required />
+            <input aria-label="Checkpoint stage" value={cpStage} onChange={e => setCpStage(e.target.value)} placeholder="Workflow Stage" required />
             <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Save Checkpoint" />
           </form>
           <div style={{ display: 'grid', gap: '8px' }}>
             {checkpoints.map(cp => (
-              <div key={cp.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', border: '1px solid var(--bf-border, #d1d5db)', borderRadius: '6px' }}>
+              <div key={cp.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', border: '1px solid var(--bf-color-border)', borderRadius: '6px' }}>
                 <div>
                   <strong>{cp.taskId}</strong> ({cp.workflowStage}) · Agent: {cp.agentKey} ·{' '}
                   <Badge tone={cp.resumed ? 'success' : 'neutral'}>{cp.resumed ? 'Resumed' : 'Resumable'}</Badge>
@@ -196,7 +199,7 @@ export function OperationsPanel({ token, role }: OperationsPanelProps) {
       {tab === 'policies' && (
         <Panel heading="Role-Based Tool Permission Policies" variant="surface">
           <form onSubmit={handleUpsertPolicy} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', alignItems: 'center' }}>
-            <input value={toolName} onChange={e => setToolName(e.target.value)} placeholder="Tool Name" required />
+            <input aria-label="Tool name" value={toolName} onChange={e => setToolName(e.target.value)} placeholder="Tool Name" required />
             <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <input type="checkbox" checked={requiresIsolation} onChange={e => setRequiresIsolation(e.target.checked)} />
               Require Worktree Isolation

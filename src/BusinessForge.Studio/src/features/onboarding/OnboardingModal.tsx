@@ -28,12 +28,23 @@ export function OnboardingModal({
 }: OnboardingModalProps) {
   const {locale}=usePreferences();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open) {
+      if (!wasOpenRef.current) {
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      if (!dialog.open) dialog.showModal();
+    } else if (wasOpenRef.current) {
+      if (dialog.open) dialog.close();
+      if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
+      openerRef.current = null;
+    }
+    wasOpenRef.current = open;
   }, [open]);
 
   return (
@@ -44,7 +55,7 @@ export function OnboardingModal({
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => {
+      onMouseDown={(event) => {
         if (event.target === dialogRef.current) onClose();
       }}
       style={{

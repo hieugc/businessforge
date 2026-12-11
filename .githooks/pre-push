@@ -18,8 +18,8 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     fi
   fi
   [[ "$local_ref" != '(delete)' ]] || continue
-  case "$seen" in *":$remote_oid-$local_oid:"*) continue ;; esac
-  seen="$seen$remote_oid-$local_oid:"
+  case "$seen" in *":$remote_ref-$remote_oid-$local_oid:"*) continue ;; esac
+  seen="$seen$remote_ref-$remote_oid-$local_oid:"
   printf 'BusinessForge pre-push: verifying %s (%s)\n' "$remote_ref" "$local_oid"
   dotnet run --no-build --project src/BusinessForge.Engine/BusinessForge.Engine.csproj --configuration Release -- fast --tree "$local_oid" </dev/null
   if git cat-file -e "$local_oid:architecture/rules/source-size.json" 2>/dev/null; then
@@ -39,6 +39,16 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     fi
     cd -P "$snapshot" || exit 1
     for var in $git_vars; do unset "$var"; done
+    export BF_STUDIO_VERIFY_GIT_REPO="$repo"
+    export BF_STUDIO_VERIFY_BASE="$remote_oid"
+    export BF_STUDIO_VERIFY_HEAD="$local_oid"
+    if [[ -f scripts/quality/check-studio-ui-reuse-baseline.sh ]]; then
+      if [[ "$remote_ref" == refs/heads/main && "$remote_oid" =~ [1-9a-fA-F] ]]; then
+        bash scripts/quality/check-studio-ui-reuse-baseline.sh "$remote_oid" "$repo" </dev/null || exit 1
+      elif [[ "$remote_ref" == refs/heads/work/* ]]; then
+        bash scripts/quality/check-studio-ui-reuse-baseline.sh --work-push "$local_oid" "$remote_oid" "$repo" </dev/null || exit 1
+      fi
+    fi
     # Check style on the archived outgoing files, never on the dirty checkout.
     bash scripts/quality/architecture-check.sh style --diff "$remote_oid" "$local_oid" "$repo" </dev/null || exit 1
     if [[ -f scripts/quality/run-scoped-push.sh ]]; then

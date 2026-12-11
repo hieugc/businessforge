@@ -25,9 +25,10 @@ export interface AgentWorkbenchProps {
   token: string;
   projectId: string;
   role: string;
+  onSignOut?: () => void;
 }
 
-export function AgentWorkbench({ token, projectId, role }: AgentWorkbenchProps) {
+export function AgentWorkbench({ token, projectId, role, onSignOut }: AgentWorkbenchProps) {
   const [tab, setTab] = useState<WorkbenchTab>('spec-factory');
   const [specs, setSpecs] = useState<SpecificationTaskItem[]>([]);
   const [impls, setImpls] = useState<ImplementationTaskItem[]>([]);
@@ -36,8 +37,9 @@ export function AgentWorkbench({ token, projectId, role }: AgentWorkbenchProps) 
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const canEdit = role === 'Admin' || role === 'Editor';
-  const isAdmin = role === 'Admin';
+  const normalizedRole = role.toLowerCase();
+  const canEdit = normalizedRole === 'admin' || normalizedRole === 'editor';
+  const isAdmin = normalizedRole === 'admin';
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
@@ -52,11 +54,12 @@ export function AgentWorkbench({ token, projectId, role }: AgentWorkbenchProps) 
       setImpls(i);
       setAgents(a);
     } catch (err) {
+      if (onSignOut && err instanceof Error && err.message.includes('401')) onSignOut();
       setError(err instanceof Error ? err.message : 'Failed to load Agent Workbench data.');
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [onSignOut, token]);
 
   useEffect(() => {
     void refreshAll();
@@ -77,7 +80,7 @@ export function AgentWorkbench({ token, projectId, role }: AgentWorkbenchProps) 
           flexWrap: 'wrap',
           padding: '8px 12px',
           borderRadius: '8px',
-          border: '1px solid var(--bf-border, #d1d5db)',
+          border: '1px solid var(--bf-color-border)',
           fontSize: '11px',
         }}
       >

@@ -141,7 +141,7 @@ export function SpecificationFactoryPanel({
                     textAlign: 'left',
                     padding: '10px',
                     borderRadius: '8px',
-                    border: item.id === selected?.id ? '2px solid var(--bf-accent, #2563eb)' : '1px solid var(--bf-border, #d1d5db)',
+                    border: item.id === selected?.id ? '2px solid var(--bf-color-primary)' : '1px solid var(--bf-color-border)',
                     background: 'transparent',
                     cursor: 'pointer',
                   }}

@@ -17,6 +17,8 @@ export interface GuideModalProps {
 
 export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
   const [activeStep, setActiveStep] = useState<GuideStep | undefined>(undefined);
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
   const [callout, setCallout] = useState<CalloutPlacement | null>(null);
@@ -24,11 +26,17 @@ export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
+    if (open) {
+      if (!wasOpenRef.current) {
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      if (!dialog.open) dialog.showModal();
+    } else if (wasOpenRef.current) {
+      if (dialog.open) dialog.close();
+      if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true });
+      openerRef.current = null;
     }
+    wasOpenRef.current = open;
   }, [open]);
 
   useEffect(() => {
@@ -62,7 +70,9 @@ export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
     );
   }, [open, activeStep]);
 
-  if (!open) return null;
+  function closeGuide() {
+    onClose();
+  }
 
   const initialSectionId = resolveInitialSectionId(DEFAULT_GUIDE_SECTIONS, contextTab);
 
@@ -73,10 +83,10 @@ export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
       aria-labelledby="guide-modal-title"
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        closeGuide();
       }}
-      onClick={(e) => {
-        if (shouldCloseOnBackdropClick(e.target, dialogRef.current)) onClose();
+      onMouseDown={(e) => {
+        if (shouldCloseOnBackdropClick(e.target, dialogRef.current)) closeGuide();
       }}
       style={{
         width: 'min(1120px, 94vw)',
@@ -103,7 +113,7 @@ export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
             borderRadius: '8px',
             border: '3px solid var(--bf-color-focus, #3157a7)',
             pointerEvents: 'none',
-            zIndex: 60,
+            zIndex: 'var(--bf-z-dialog, 40)',
           }}
         />
       )}
@@ -116,8 +126,8 @@ export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
           borderBottom: '1px solid var(--bf-color-border, #dfe5ee)',
         }}
       >
-        <strong id="guide-modal-title">Hướng dẫn sử dụng BusinessForge Studio (3D)</strong>
-        <button type="button" className="button-secondary" onClick={onClose}>
+        <h2 id="guide-modal-title" style={{ margin: 0, fontSize: '1.1rem' }}>Hướng dẫn sử dụng BusinessForge Studio</h2>
+        <button type="button" className="button-secondary" onClick={closeGuide}>
           Đóng (Esc)
         </button>
       </div>
@@ -136,11 +146,13 @@ export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
             : `Nút mục tiêu (${activeStep.targetSelector}) hiện chưa hiển thị trên màn hình này.`}
         </div>
       )}
-      <UserGuideWorkbench
-        initialSectionId={initialSectionId}
-        onStepChange={setActiveStep}
-        onBack={onClose}
-      />
+      {open ? (
+        <UserGuideWorkbench
+          initialSectionId={initialSectionId}
+          onStepChange={setActiveStep}
+          onBack={closeGuide}
+        />
+      ) : null}
     </dialog>
   );
 }

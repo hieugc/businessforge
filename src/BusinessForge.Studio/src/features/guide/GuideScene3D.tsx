@@ -86,11 +86,14 @@ export function GuideScene3D({ preset, nodes, activeNodeId, onSelectNode }: Guid
 
     renderer.domElement.addEventListener('click', handleClick);
 
+    const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
     const animate = () => {
-      rafId = requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
+      if (!reduceMotion) {
+        rafId = requestAnimationFrame(animate);
+      }
     };
     animate();
 
@@ -103,19 +106,19 @@ export function GuideScene3D({ preset, nodes, activeNodeId, onSelectNode }: Guid
   }, [preset, nodes, activeNodeId]);
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '320px', borderRadius: '10px', overflow: 'hidden', background: '#0b1120', border: '1px solid #1e293b' }}>
+    <div style={{ position: 'relative', width: '100%', height: '320px', borderRadius: '10px', overflow: 'hidden', background: 'var(--bf-guide-canvas-bg)', border: '1px solid var(--bf-guide-canvas-border)' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
       <div style={{ position: 'absolute', bottom: '8px', left: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap', pointerEvents: 'none' }}>
         {nodes.map((n) => (
           <span
             key={n.id}
             style={{
-              background: n.id === activeNodeId ? '#0f172a' : 'rgba(15, 23, 42, 0.78)',
-              color: '#f8fafc',
+              background: n.id === activeNodeId ? 'var(--bf-guide-canvas-selected)' : 'var(--bf-guide-canvas-overlay)',
+              color: 'var(--bf-guide-canvas-text)',
               padding: '2px 8px',
               borderRadius: '6px',
               fontSize: '11px',
-              border: n.id === activeNodeId ? `1px solid ${n.color}` : '1px solid rgba(255,255,255,0.15)',
+              border: n.id === activeNodeId ? `1px solid ${n.color}` : '1px solid var(--bf-guide-canvas-overlay-border)',
             }}
           >
             {n.label}

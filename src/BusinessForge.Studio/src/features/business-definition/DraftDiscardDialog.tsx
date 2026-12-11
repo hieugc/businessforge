@@ -13,8 +13,16 @@ export function DraftDiscardDialog({ action, onCancel, onDiscard }: DraftDiscard
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     element.showModal();
-    return () => { if (element.open) element.close(); };
+    return () => {
+      if (element.open) element.close();
+      if (opener?.isConnected) {
+        opener.focus({ preventScroll: true });
+      } else {
+        document.querySelector<HTMLElement>('main h1, [data-tour="sidebar-nav"] button, main')?.focus?.({ preventScroll: true });
+      }
+    };
   }, []);
 
   function finish(callback: () => void) {

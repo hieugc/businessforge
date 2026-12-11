@@ -20,8 +20,8 @@ import {projectManifestToGraph} from '../graph/manifest-to-graph';
 type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing' | 'generation';
 
 export function ProjectWorkbench({
-  session,project,onBack,onSignOut,initialTab='model',navigationRevision=0
-}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab;navigationRevision?:number}) {
+  session,project,onBack,onSignOut,initialTab='model',navigationRevision=0,onDirtyChange
+}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab;navigationRevision?:number;onDirtyChange?:(dirty:boolean)=>void}) {
   const tabsId=useId();
   const [flowDraft,setFlowDraft]=useState<FlowDraftState|null>(null);
   const [pendingDiscard,setPendingDiscard]=useState<'back'|'reload'|null>(null);
@@ -31,6 +31,7 @@ export function ProjectWorkbench({
     manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
   }=useProjectDraft(session,project,onSignOut);
+  useEffect(()=>{onDirtyChange?.(isDirty);},[isDirty,onDirtyChange]);
   const declaredGraph=useMemo(()=>manifest&&parsed?projectManifestToGraph(parsed,{
     projectId:project.id,repositoryId:project.id,commitSha:manifest.revisionId??'draft',manifestSha256:manifest.digest,
   }):null,[manifest,parsed,project.id]);

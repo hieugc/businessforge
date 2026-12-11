@@ -77,12 +77,6 @@ export function UserGuideWorkbench({
     setEditMode(true);
   }
 
-  function handleSelectNode(nodeId: string) {
-    if (!activeSection) return;
-    const idx = activeSection.steps.findIndex((s) => s.focusNodeId === nodeId);
-    if (idx >= 0) setActiveStepIdx(idx);
-  }
-
   function handleExport() {
     setImportText(exportGuideJson(sections));
     setIoMessage('Đã xuất JSON bộ hướng dẫn vào ô bên dưới.');
@@ -104,8 +98,8 @@ export function UserGuideWorkbench({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h2 style={{ margin: 0 }}>Hướng dẫn sử dụng BusinessForge Studio (3D)</h2>
-          <small>Tương tác mô hình 3D hoặc bật Chế độ chỉnh sửa để cập nhật nội dung hướng dẫn.</small>
+          <h2 style={{ margin: 0 }}>Hướng dẫn sử dụng BusinessForge Studio</h2>
+          <small>Chọn mục hướng dẫn hoặc bật Chế độ chỉnh sửa để cập nhật nội dung.</small>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button type="button" className={editMode ? 'bf-button bf-button--primary bf-button--sm' : 'bf-button bf-button--secondary bf-button--sm'} onClick={() => setEditMode((v) => !v)}>
@@ -127,8 +121,8 @@ export function UserGuideWorkbench({
         </div>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '16px' }}>
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div className="bf-guide-grid">
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
           {sections.map((sec, idx) => (
             <div
               key={sec.id}
@@ -136,32 +130,47 @@ export function UserGuideWorkbench({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px',
-                padding: '8px',
+                padding: '4px',
                 borderRadius: '6px',
-                border: sec.id === activeSection?.id ? '1px solid #38bdf8' : '1px solid #334155',
-                background: sec.id === activeSection?.id ? 'rgba(56, 189, 248, 0.12)' : 'transparent',
-                cursor: 'pointer',
-              }}
-              onClick={() => {
-                setSelectedId(sec.id);
-                setActiveStepIdx(0);
+                border: sec.id === activeSection?.id ? '1px solid var(--bf-color-focus)' : '1px solid var(--bf-color-border)',
+                background: sec.id === activeSection?.id ? 'var(--bf-color-selected)' : 'transparent',
               }}
             >
-              <div style={{ flex: 1 }}>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  setSelectedId(sec.id);
+                  setActiveStepIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedId(sec.id);
+                    setActiveStepIdx(0);
+                  }
+                }}
+                style={{
+                  flex: 1,
+                  textAlign: 'left',
+                  padding: '4px',
+                  cursor: 'pointer',
+                }}
+              >
                 <div style={{ fontSize: '11px', opacity: 0.7 }}>{sec.category}</div>
                 <div style={{ fontWeight: 600, fontSize: '13px' }}>{sec.order}. {sec.title}</div>
               </div>
               {editMode && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }} onClick={(e) => e.stopPropagation()}>
-                  <button type="button" disabled={idx === 0} onClick={() => setSections(reorderGuideSections(sections, idx, idx - 1))}>↑</button>
-                  <button type="button" disabled={idx === sections.length - 1} onClick={() => setSections(reorderGuideSections(sections, idx, idx + 1))}>↓</button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <button type="button" aria-label={`Di chuyển ${sec.title} lên`} disabled={idx === 0} onClick={() => setSections(reorderGuideSections(sections, idx, idx - 1))}>↑</button>
+                  <button type="button" aria-label={`Di chuyển ${sec.title} xuống`} disabled={idx === sections.length - 1} onClick={() => setSections(reorderGuideSections(sections, idx, idx + 1))}>↓</button>
                 </div>
               )}
             </div>
           ))}
         </aside>
 
-        <main style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <section aria-label="Chi tiết hướng dẫn" style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
           {activeSection && (
             <>
               <div>
@@ -215,11 +224,20 @@ export function UserGuideWorkbench({
                   {activeSection.steps.map((step, idx) => (
                     <div
                       key={step.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setActiveStepIdx(idx)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveStepIdx(idx);
+                        }
+                      }}
                       style={{
+                        textAlign: 'left',
                         padding: '10px',
                         borderRadius: '8px',
-                        border: idx === activeStepIdx ? '1px solid #38bdf8' : '1px solid #334155',
+                        border: idx === activeStepIdx ? '1px solid var(--bf-color-focus)' : '1px solid var(--bf-color-border)',
                         cursor: 'pointer',
                       }}
                     >
@@ -238,6 +256,7 @@ export function UserGuideWorkbench({
                     {ioMessage && <span style={{ fontSize: '12px' }}>{ioMessage}</span>}
                   </div>
                   <textarea
+                    aria-label="JSON bộ hướng dẫn"
                     rows={4}
                     placeholder="Dán JSON bộ hướng dẫn để Import hoặc bấm Export JSON..."
                     value={importText}
@@ -247,7 +266,7 @@ export function UserGuideWorkbench({
               )}
             </>
           )}
-        </main>
+        </section>
       </div>
     </div>
   );

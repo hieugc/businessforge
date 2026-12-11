@@ -64,13 +64,13 @@ export function RelationshipGraph({entities,relationships,onConnect}:Relationshi
       onPointerUp={finishDrag} onPointerCancel={()=>{drag.current=null;}}
       viewBox={'0 0 560 '+height} style={{width:'100%',minWidth:290,maxHeight:520}}>
       <defs><marker id={marker} markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-        <path d="M0,0 L8,4 L0,8 Z" fill="#3157a7"/>
+        <path d="M0,0 L8,4 L0,8 Z" fill="var(--bf-color-focus)"/>
       </marker></defs>
       {page.map((item,index)=>{
         const from=row(item.from),to=row(item.to);
         const lane=253+index%18*15;
         const edgeY=from===to?to+13:to;
-        return <path key={item.name} d={`M228,${from} H${lane} V${edgeY} H228`} fill="none" stroke="#3157a7" strokeOpacity=".7" markerEnd={'url(#'+marker+')'}>
+        return <path key={item.name} d={`M228,${from} H${lane} V${edgeY} H228`} fill="none" stroke="var(--bf-color-focus)" strokeOpacity=".7" markerEnd={'url(#'+marker+')'}>
           <title>{item.name}: {item.from} → {item.to} ({item.cardinality})</title>
         </path>;
       })}
@@ -82,9 +82,9 @@ export function RelationshipGraph({entities,relationships,onConnect}:Relationshi
         onPointerDown={onConnect?event=>startDrag(event,entity.name):undefined}
         onClick={onConnect?()=>{if(!suppressClick.current)selectNode(entity.name);}:undefined}
         style={onConnect?{cursor:'crosshair',touchAction:'none'}:undefined}>
-        <rect x="8" y={row(entity.name)-22} width="219" height="45" rx="7" fill="#f5f7fb"
-          stroke={selectedFrom===entity.name?'#3157a7':'#dfe5ee'}/>
-        <text x="20" y={row(entity.name)+5} fill="#162239" fontFamily="system-ui" fontSize="15">
+        <rect x="8" y={row(entity.name)-22} width="219" height="45" rx="7" fill="var(--bf-color-bg)"
+          stroke={selectedFrom===entity.name?'var(--bf-color-focus)':'var(--bf-color-border)'}/>
+        <text x="20" y={row(entity.name)+5} fill="var(--bf-color-text)" fontFamily="system-ui" fontSize="15">
           <title>{entity.name}</title>{entity.name.length>22?entity.name.slice(0,21)+'…':entity.name}
         </text>
       </g>)}

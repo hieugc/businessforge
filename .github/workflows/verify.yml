@@ -50,7 +50,24 @@ jobs:
           fi
           bash scripts/quality/architecture-check.sh style --diff "$base" HEAD
       - name: Install locked lint tools
-        run: pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
+        run: |
+          pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
+          pnpm --dir src/BusinessForge.Studio install --frozen-lockfile --ignore-scripts
+      - name: Reject increases to Studio UI legacy allowances
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          base="$BASE_SHA"
+          if [[ "$REF_NAME" == work/* && "$GITHUB_EVENT_NAME" == push ]]; then
+            bash scripts/quality/check-studio-ui-reuse-baseline.sh --work-push HEAD "$base"
+            exit
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            base="$(git rev-parse --verify HEAD^)"
+          elif [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            base="$(git merge-base refs/remotes/origin/main HEAD 2>/dev/null || git rev-parse --verify HEAD^)"
+          fi
+          bash scripts/quality/check-studio-ui-reuse-baseline.sh "$base"
       - name: Lint Studio source
         run: bash scripts/quality/frontend-lint.sh
 
@@ -130,6 +147,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up .NET SDK from global.json
         if: needs.scope.outputs.mode == 'full'
@@ -167,10 +186,15 @@ jobs:
 
       - name: Verify .NET, TypeScript, model generation and tasks
         if: needs.scope.outputs.mode == 'full'
+        env:
+          BF_STUDIO_VERIFY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BF_STUDIO_VERIFY_HEAD: ${{ github.sha }}
         run: dotnet msbuild BusinessForge.Build.proj -t:VerifyWorkspace -p:PipelineShell=bash
 
       - name: Verify affected Studio features and related contracts
         if: needs.scope.outputs.mode == 'studio'
         env:
           TEST_SCOPES: ${{ needs.scope.outputs.features }}
+          BF_STUDIO_VERIFY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BF_STUDIO_VERIFY_HEAD: ${{ github.sha }}
         run: bash scripts/quality/verify-studio-scope.sh "$TEST_SCOPES"

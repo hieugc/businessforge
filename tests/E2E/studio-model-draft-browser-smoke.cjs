@@ -51,6 +51,7 @@ const fixture = require('../../business/projects/crm.json');
       await page.getByLabel('Tên đăng nhập').fill('fixture');
       await page.getByLabel('Mật khẩu').fill('fixture');
       await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+      await page.getByRole('button',{name:'Projects',exact:true}).click();
       await page.getByRole('button',{name:'Open Studio'}).click();
       await page.getByRole('heading',{name:'Entities',exact:true}).waitFor();
       return page;

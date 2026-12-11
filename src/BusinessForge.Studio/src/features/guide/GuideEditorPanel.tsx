@@ -80,7 +80,7 @@ export function GuideEditorPanel({ section, onSave, onDelete }: GuideEditorPanel
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '12px', border: '1px solid #334155', borderRadius: '8px', background: '#0f172a', color: '#e2e8f0' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '12px', border: '1px solid var(--bf-color-border)', borderRadius: '8px', background: 'var(--bf-color-surface)', color: 'var(--bf-color-text)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <strong>Chỉnh sửa Section: {draft.title || '(Chưa đặt tên)'}</strong>
         <div style={{ display: 'flex', gap: '8px' }}>
@@ -90,9 +90,9 @@ export function GuideEditorPanel({ section, onSave, onDelete }: GuideEditorPanel
       </div>
 
       {errors.length > 0 && (
-        <div style={{ color: '#fca5a5', fontSize: '13px' }}>{errors.join(' ')}</div>
+        <div style={{ color: 'var(--bf-color-error)', fontSize: '13px' }}>{errors.join(' ')}</div>
       )}
-      {savedMsg && <div style={{ color: '#86efac', fontSize: '13px' }}>{savedMsg}</div>}
+      {savedMsg && <div style={{ color: 'var(--bf-color-success)', fontSize: '13px' }}>{savedMsg}</div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' }}>
@@ -129,16 +129,19 @@ export function GuideEditorPanel({ section, onSave, onDelete }: GuideEditorPanel
         {draft.steps.map((step, idx) => (
           <div key={step.id} style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1fr auto', gap: '6px', marginBottom: '6px' }}>
             <input
+              aria-label={`Tiêu đề bước ${idx + 1}`}
               placeholder="Tiêu đề bước"
               value={step.title}
               onChange={(e) => updateStep(idx, { title: e.target.value })}
             />
             <input
+              aria-label={`Nội dung bước ${idx + 1}`}
               placeholder="Nội dung chi tiết"
               value={step.detail}
               onChange={(e) => updateStep(idx, { detail: e.target.value })}
             />
             <select
+              aria-label={`Node focus bước ${idx + 1}`}
               value={step.focusNodeId ?? ''}
               onChange={(e) => updateStep(idx, { focusNodeId: e.target.value || undefined })}
             >
@@ -160,16 +163,19 @@ export function GuideEditorPanel({ section, onSave, onDelete }: GuideEditorPanel
         {draft.nodes.map((node, idx) => (
           <div key={node.id} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 1fr auto', gap: '6px', marginBottom: '6px' }}>
             <input
+              aria-label={`Tên node ${idx + 1}`}
               placeholder="Label"
               value={node.label}
               onChange={(e) => updateNode(idx, { label: e.target.value })}
             />
             <input
+              aria-label={`Màu node ${idx + 1}`}
               type="color"
               value={node.color}
               onChange={(e) => updateNode(idx, { color: e.target.value })}
             />
             <input
+              aria-label={`Mô tả node ${idx + 1}`}
               placeholder="Mô tả"
               value={node.description}
               onChange={(e) => updateNode(idx, { description: e.target.value })}

@@ -79,9 +79,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .save-bar { position:static; }
 }
 
-/* Keep Workbench keyboard tabs reachable without widening the mobile page. */
-.workbench-toolbar .tabs { max-width: 100%; overflow-x: auto; padding: 5px; justify-content: flex-start; }
-.workbench-toolbar .tabs > button { flex: 0 0 auto; }
+/* Keep keyboard tabs reachable without widening mobile pages. */
+.tabs { max-width: 100%; overflow-x: auto; }
+.tabs > button { flex: 0 0 auto; }
+.workbench-toolbar .tabs { padding: 5px; justify-content: flex-start; }
 .draft-discard.panel { width: min(440px, calc(100% - 32px)); margin: auto; color: var(--bf-color-text); }
 .draft-discard::backdrop { background: rgb(22 34 57 / 50%); }
 .draft-discard-actions { display: flex; flex-wrap: wrap; gap: var(--bf-space-3); }

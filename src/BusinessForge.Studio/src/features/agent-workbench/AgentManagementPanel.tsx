@@ -95,10 +95,10 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) minmax(360px, 2fr)', gap: '16px' }}>
         <Panel heading="Registered Agents" variant="surface">
           <form onSubmit={handleRegister} style={{ display: 'grid', gap: '8px', marginBottom: '12px' }}>
-            <input value={agentKey} onChange={e => setAgentKey(e.target.value)} placeholder="Agent Key (e.g. coder-2)" required />
+            <input aria-label="Agent key" value={agentKey} onChange={e => setAgentKey(e.target.value)} placeholder="Agent Key (e.g. coder-2)" required />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-              <input value={role} onChange={e => setRole(e.target.value)} placeholder="Role" />
-              <input value={modelId} onChange={e => setModelId(e.target.value)} placeholder="Model ID" />
+              <input aria-label="Agent role" value={role} onChange={e => setRole(e.target.value)} placeholder="Role" />
+              <input aria-label="Model ID" value={modelId} onChange={e => setModelId(e.target.value)} placeholder="Model ID" />
             </div>
             <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Register / Update Agent" />
           </form>
@@ -112,7 +112,7 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
                   textAlign: 'left',
                   padding: '8px',
                   borderRadius: '8px',
-                  border: a.agentKey === selected?.agentKey ? '2px solid var(--bf-accent, #2563eb)' : '1px solid var(--bf-border, #d1d5db)',
+                  border: a.agentKey === selected?.agentKey ? '2px solid var(--bf-color-primary)' : '1px solid var(--bf-color-border)',
                   background: 'transparent',
                   cursor: 'pointer',
                 }}

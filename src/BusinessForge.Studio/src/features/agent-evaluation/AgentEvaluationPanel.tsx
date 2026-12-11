@@ -20,9 +20,10 @@ type EvalTab = 'comparison' | 'models' | 'benchmarks' | 'runs' | 'tokens' | 'ski
 export interface AgentEvaluationPanelProps {
   token: string;
   role: string;
+  onSignOut?: () => void;
 }
 
-export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps) {
+export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluationPanelProps) {
   const [tab, setTab] = useState<EvalTab>('comparison');
   const [models, setModels] = useState<EvaluationModelItem[]>([]);
   const [scenarios, setScenarios] = useState<BenchmarkScenarioItem[]>([]);
@@ -42,7 +43,7 @@ export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps)
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
-  const canEdit = role === 'Admin' || role === 'Editor';
+  const canEdit = ['admin', 'editor'].includes(role.toLowerCase());
 
   const refresh = useCallback(async () => {
     try {
@@ -61,9 +62,10 @@ export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps)
       if (!runModelId && m[0]) setRunModelId(m[0].modelId);
       if (!runScenarioId && s[0]) setRunScenarioId(s[0].id);
     } catch (err) {
+      if (onSignOut && err instanceof Error && err.message.includes('401')) onSignOut();
       setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to load evaluation data.' });
     }
-  }, [token, runModelId, runScenarioId]);
+  }, [onSignOut, token, runModelId, runScenarioId]);
 
   useEffect(() => {
     void refresh();
@@ -206,9 +208,9 @@ export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps)
       {tab === 'models' && (
         <Panel heading="Model Registry" variant="surface">
           <form onSubmit={handleRegisterModel} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <input value={newModelId} onChange={e => setNewModelId(e.target.value)} placeholder="Model ID (e.g. gemini-flash)" required />
-            <input value={newProvider} onChange={e => setNewProvider(e.target.value)} placeholder="Provider" required />
-            <select value={newTier} onChange={e => setNewTier(e.target.value)}>
+            <input aria-label="Model ID" value={newModelId} onChange={e => setNewModelId(e.target.value)} placeholder="Model ID (e.g. gemini-flash)" required />
+            <input aria-label="Provider" value={newProvider} onChange={e => setNewProvider(e.target.value)} placeholder="Provider" required />
+            <select aria-label="Model tier" value={newTier} onChange={e => setNewTier(e.target.value)}>
               <option value="Lite">Lite</option>
               <option value="Standard">Standard</option>
               <option value="Pro">Pro</option>
@@ -222,8 +224,8 @@ export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps)
       {tab === 'benchmarks' && (
         <Panel heading="Benchmark Library" variant="surface">
           <form onSubmit={handleCreateScenario} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <input value={scenCode} onChange={e => setScenCode(e.target.value)} placeholder="Scenario Code (e.g. BM-01)" required />
-            <input value={scenTitle} onChange={e => setScenTitle(e.target.value)} placeholder="Title" required />
+            <input aria-label="Scenario code" value={scenCode} onChange={e => setScenCode(e.target.value)} placeholder="Scenario Code (e.g. BM-01)" required />
+            <input aria-label="Benchmark title" value={scenTitle} onChange={e => setScenTitle(e.target.value)} placeholder="Title" required />
             <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Add Benchmark" />
           </form>
           <ul>{scenarios.map(s => <li key={s.id}><strong>{s.code}</strong>: {s.title}</li>)}</ul>
@@ -233,27 +235,27 @@ export function AgentEvaluationPanel({ token, role }: AgentEvaluationPanelProps)
       {tab === 'runs' && (
         <Panel heading="Execute & Inspect Evaluation Runs" variant="surface">
           <form onSubmit={handleExecuteRun} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <select value={runModelId || models[0]?.modelId || ''} onChange={e => setRunModelId(e.target.value)}>
+            <select aria-label="Evaluation model" value={runModelId || models[0]?.modelId || ''} onChange={e => setRunModelId(e.target.value)}>
               {models.map(m => <option key={m.id} value={m.modelId}>{m.modelId}</option>)}
             </select>
-            <select value={runScenarioId || scenarios[0]?.id || ''} onChange={e => setRunScenarioId(e.target.value)}>
+            <select aria-label="Benchmark scenario" value={runScenarioId || scenarios[0]?.id || ''} onChange={e => setRunScenarioId(e.target.value)}>
               {scenarios.map(s => <option key={s.id} value={s.id}>{s.code} - {s.title}</option>)}
             </select>
-            <select value={skillMode} onChange={e => setSkillMode(e.target.value as 'None' | 'SingleRelevant' | 'MultipleRelevant')}>
+            <select aria-label="Skill mode" value={skillMode} onChange={e => setSkillMode(e.target.value as 'None' | 'SingleRelevant' | 'MultipleRelevant')}>
               <option value="None">No Skill</option>
               <option value="SingleRelevant">Single Relevant Skill</option>
               <option value="MultipleRelevant">Multiple Relevant Skills</option>
             </select>
-            <select value={tokenSource} onChange={e => setTokenSource(e.target.value as 'ProviderReported' | 'Estimated')}>
+            <select aria-label="Token source" value={tokenSource} onChange={e => setTokenSource(e.target.value as 'ProviderReported' | 'Estimated')}>
               <option value="ProviderReported">ProviderReported</option>
               <option value="Estimated">Estimated</option>
             </select>
-            <input value={worktreeId} onChange={e => setWorktreeId(e.target.value)} placeholder="Worktree ID" required />
+            <input aria-label="Worktree ID" value={worktreeId} onChange={e => setWorktreeId(e.target.value)} placeholder="Worktree ID" required />
             <Button type="submit" variant="primary" disabled={!canEdit || busy || models.length === 0 || scenarios.length === 0} label="Record Evaluation Run" />
           </form>
           <div style={{ display: 'grid', gap: '8px' }}>
             {runs.map(r => (
-              <div key={r.id} style={{ padding: '8px', border: '1px solid var(--bf-border, #d1d5db)', borderRadius: '6px' }}>
+              <div key={r.id} style={{ padding: '8px', border: '1px solid var(--bf-color-border)', borderRadius: '6px' }}>
                 <strong>{r.modelId}</strong> · {r.skillMode} · Score: <strong>{r.weightedScore}</strong> ·{' '}
                 <Badge tone={r.accepted ? 'success' : 'danger'}>{r.accepted ? 'Accepted' : 'Rejected'}</Badge>{' '}
                 · {r.promptTokens + r.completionTokens} tokens ({r.tokenSource}) · worktree <code>{r.worktreeId}</code>

@@ -1,3 +1,4 @@
+import type { AriaAttributes } from 'react';
 import { isButtonInteractive } from './ui-primitives';
 import type { ActionProps } from './ui-primitives';
 import { Icon } from './Icon';
@@ -5,8 +6,12 @@ import type { IconName } from './Icon';
 
 export interface StudioButtonProps extends ActionProps {
   icon?: IconName;
+  iconSize?: number;
   ariaLabel?: string;
   className?: string;
+  unstyled?: boolean;
+  'aria-current'?: AriaAttributes['aria-current'];
+  'data-tour'?: string;
 }
 
 export function Button({
@@ -18,12 +23,16 @@ export function Button({
   type = 'button',
   onActivate,
   icon,
+  iconSize = 17,
   ariaLabel,
   className,
+  unstyled = false,
+  'aria-current': ariaCurrent,
+  'data-tour': tourTarget,
 }: StudioButtonProps) {
   const interactive = isButtonInteractive({ disabled, busy });
   const visualVariant = variant === 'quiet' ? 'ghost' : variant;
-  const classes = [
+  const classes = unstyled ? className : [
     'bf-button',
     'bf-button--' + visualVariant,
     'bf-button--' + size,
@@ -39,11 +48,13 @@ export function Button({
       disabled={!interactive}
       aria-label={ariaLabel}
       aria-busy={busy || undefined}
+      aria-current={ariaCurrent}
+      data-tour={tourTarget}
       onClick={() => {
         if (interactive && onActivate) onActivate();
       }}
     >
-      {busy ? <span className="bf-spinner" aria-hidden="true" /> : icon ? <Icon name={icon} size={17} /> : null}
+      {busy ? <span className="bf-spinner" aria-hidden="true" /> : icon ? <Icon name={icon} size={iconSize} /> : null}
       <span>{label}</span>
     </button>
   );
