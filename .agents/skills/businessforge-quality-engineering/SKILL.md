@@ -11,6 +11,8 @@ Start from the [engineering router](../../../docs/engineering-guidelines/README.
 
 Map acceptance case IDs to the lowest useful layer. Capture real RED for the intended reason; select focused test groups or verify the .NET runner/filter. Run browser for user-visible interactions and real integration only when needed. For defensive security use the repo checklist and the constrained `businessforge-defensive-review` skill. Report exact observed boundaries.
 
+Keep Studio pure-logic tests under `src/BusinessForge.Studio/tests/<feature>/` for discovery. Prefer `-nodeReuse:false` for .NET tests; shut down build servers only when no other agent or CI job is using them. Use the owning specialist's focused commands and the original reproduction; do not substitute broad green checks.
+
 ## Checklist and example
 
 - Confirm scope, acceptance IDs and candidate.

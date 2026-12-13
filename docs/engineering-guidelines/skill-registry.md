@@ -24,7 +24,9 @@ Reviewed 2026-12-10. Installed means project files and provenance verified, not 
 | [businessforge-quality-engineering](../../.agents/skills/businessforge-quality-engineering/SKILL.md) | BusinessForge | Local pack v1 | Repo-authored | Scoped tests, clean-room | Pipeline | Added |
 | [businessforge-defensive-review](../../.agents/skills/businessforge-defensive-review/SKILL.md) | BusinessForge; [OWASP control reference](https://github.com/OWASP/secure-agent-playbook/tree/65d4efd2cd0b081d52101e9708792b944e4ddebb) | Local pack v1 | Repo-authored; upstream playbook CC-BY-4.0 | Defensive code/AI assurance | Docs only | Added adaptation, no OWASP bundle execution |
 | OWASP code-security-skills, ai-security-skills | [OWASP Secure Agent Playbook](https://github.com/OWASP/secure-agent-playbook/tree/65d4efd2cd0b081d52101e9708792b944e4ddebb) | `65d4efd2cd0b081d52101e9708792b944e4ddebb` | CC-BY-4.0 | Security review | Full bundles may include agents/workflows and tool actions beyond this scope | Full bundles intentionally not installed; use defensive adapter |
-| Existing businessforge-ux, senior React, senior .NET, fullstack and pipeline | BusinessForge | Existing local | Repo-authored | Legacy / pipeline | Existing project rules | Preserved; router selects one primary skill per concern |
+| Legacy bf-task, businessforge-ux, senior React, senior .NET | BusinessForge | Compatibility aliases | Repo-authored | Explicit old name only | Canonical target | Thin redirects; not primary routes |
+| businessforge-fullstack | BusinessForge | Local | Repo-authored | Cross-layer coordination only | Owning specialists | Canonical; no duplicated technical rules |
+| businessforge-pipeline | BusinessForge | Local | Repo-authored | Workflow entry | Playbooks | Canonical |
 
 Five .NET marketplace plugins were narrowed to their relevant specialists rather than installing whole plugins; ASP.NET Core reuses the existing Web API specialist. Vendored Vercel compiled AGENTS files are renamed to reference documents so they do not become workspace instructions. Anthropic frontend design is an optional inspiration reference, not authority to override the product design system.
 

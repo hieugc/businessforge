@@ -11,6 +11,8 @@ Start from the [engineering router](../../../docs/engineering-guidelines/README.
 
 Find the canonical schema, current IR, active executor, registry and ownership manifest. Identify Flow vs lifecycle Workflow vs build DAG. Change the approved input/template or emitter, not generated output. Generate twice with identical pins, check byte equality and a custom-file canary. Record manifest/ZIP and runtime test independently. Load target-authoring for MSBuild targets or template-validation only for dotnet new templates.
 
+Keep stable business IDs and fixed emitter text in constants or templates. Generation tooling remains .NET; do not add a parallel Python generator. If a stable shape repeats, first check approved framework, generator and template reuse under AGENTS.md.
+
 ## Checklist and example
 
 - Confirm scope, acceptance IDs and candidate.

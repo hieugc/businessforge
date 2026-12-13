@@ -11,6 +11,13 @@ Start from the [engineering router](../../../docs/engineering-guidelines/README.
 
 Find the existing feature boundary, component and gateway. Prefer existing tokens and primitives. Define typed props, slots and state transitions, then a behavior test before implementation. Test at desktop and narrow sizes, keyboard/focus, colors, locale, and error/loading when affected. Consult composition for real API complexity, web-design-guidelines for review, building-components for primitives, or React best practices when there is measured rendering/network evidence.
 
+## React-specific implementation
+
+- Trace route → feature → existing [session API gateway](../../../src/BusinessForge.Studio/src/shared/api/session-api.ts) → canonical contract. Change templates for generated UI, not generated output. Keep business rules authoritative in the backend.
+- Keep shell composition separate from feature behavior; reuse public feature boundaries, typed props and semantic tokens. Do not copy DTOs or create a parallel Flow schema.
+- Keep rendering pure and state minimal; derive values during render. Effects synchronize external systems; guard stale requests, use stable keys, and add memoization only with evidence.
+- Preserve revision checks, API errors and permission boundaries. Cover loading, empty, success, error and conflict; VI/EN, light/dark/system, keyboard, touch and narrow layouts. For drag/drop verify actual output data and keyboard alternatives. Use the pinned pnpm lockfile.
+
 ## Checklist and example
 
 - Confirm scope, acceptance IDs and candidate.
@@ -23,4 +30,4 @@ No Next.js-only API on Vite; no generic new UI kit, cross-feature internal impor
 
 ## Verify
 
-Name the component/contract, relevant scoped Studio suite and Playwright case, record viewport, real vs mocked API, and the observed accessibility behavior.
+Name the component/contract, relevant scoped Studio suite and Playwright case. Confirm selected tests with `bash scripts/quality/studio-tests.sh --list <group>`, then run the group. Add `bash scripts/quality/frontend-lint.sh` and `pnpm --dir src/BusinessForge.Studio run build` as applicable. Record viewport, real vs mocked API and observed accessibility behavior.

@@ -11,6 +11,8 @@ Start from the [engineering router](../../../docs/engineering-guidelines/README.
 
 Trace the SQL owner and verify server/provider versions. Capture expected cardinality, workspace/resource fences and concurrency invariants. Review constraints and migration SQL on a disposable fixture. Use optimizing-ef-core-queries or generic PostgreSQL guidance from Supabase when appropriate.
 
+Keep queries projected and bounded. Choose an explicit transaction boundary and preserve job/revision idempotency where relevant. Review generated EF migration SQL separately; never apply destructive migrations as a side effect.
+
 ## Checklist and example
 
 - Confirm scope, acceptance IDs and candidate.
