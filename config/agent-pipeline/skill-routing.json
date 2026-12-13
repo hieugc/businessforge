@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "description": "Canonical routes for agent context selection; declarative reference, not an executable engine.",
+  "entrypoints": {
+    "spec": "businessforge-spec",
+    "build": "businessforge-build",
+    "review": "bf-review",
+    "auto": "businessforge-pipeline"
+  },
+  "routes": {
+    "product": [
+      "businessforge-product-design"
+    ],
+    "ui": [
+      "businessforge-ui-engineering"
+    ],
+    "backend": [
+      "businessforge-dotnet-architecture"
+    ],
+    "data": [
+      "businessforge-data-engineering",
+      "businessforge-dotnet-architecture"
+    ],
+    "generation": [
+      "businessforge-code-generation",
+      "businessforge-dotnet-architecture"
+    ],
+    "quality": [
+      "businessforge-quality-engineering"
+    ],
+    "security": [
+      "businessforge-defensive-review"
+    ],
+    "fullstack": [
+      "businessforge-fullstack"
+    ]
+  },
+  "optional": {
+    "product": [
+      "frontend-design"
+    ],
+    "ui": [
+      "building-components",
+      "vercel-composition-patterns",
+      "vercel-react-best-practices",
+      "web-design-guidelines"
+    ],
+    "backend": [
+      "csharp-expert",
+      "dotnet-webapi"
+    ],
+    "data": [
+      "optimizing-ef-core-queries",
+      "supabase-postgres-best-practices"
+    ],
+    "generation": [
+      "dotnet-msbuild-target-authoring",
+      "dotnet-template-validation"
+    ],
+    "quality": [
+      "dotnet-test-filter-syntax"
+    ]
+  },
+  "aliases": {
+    "bf-task": "businessforge-pipeline",
+    "businessforge-senior-dotnet": "businessforge-dotnet-architecture",
+    "businessforge-senior-react": "businessforge-ui-engineering",
+    "businessforge-ux": "businessforge-product-design"
+  },
+  "rules": {
+    "loadOnlyCurrentStage": true,
+    "noDuplicateAlias": true,
+    "qualityRequiredForBuild": true
+  }
+}

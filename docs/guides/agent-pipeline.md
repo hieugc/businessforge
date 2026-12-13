@@ -105,7 +105,7 @@ requests retain their narrower scope.
    Do not stop to ask for acceptance inside an already authorized scope.
 4. Re-scan with `triage --mode auto --skip ID1,ID2` to exclude tasks
    already handed off in this session or blocked after a real attempt.
-   Finish other eligible work, then report results and skipped reasons.
+   For an authorized bounded batch, finish other predeclared eligible work, then report results and skipped reasons. For a named unit, stop when its predicates pass or it is blocked. Follow the [autonomous playbook](../../.agents/skills/businessforge-pipeline/playbooks/autonomous-run.md); two consecutive identical failures without new evidence stop the approach.
 
 Do not auto-apply destructive or unreviewed migrations, live database
 writes, changes to auth/security or dependency policy, unapproved

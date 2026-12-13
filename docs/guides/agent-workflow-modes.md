@@ -15,6 +15,10 @@ Both skills live in `.agents/skills`. If skill discovery is unavailable, explici
 - [BUILD skill](../../.agents/skills/businessforge-build/SKILL.md): read the exact spec revision or content hash; use the [existing pipeline](agent-pipeline.md) and [skill router](../engineering-guidelines/README.md). A BUILD request does not authorize changing acceptance criteria. A failed or materially incomplete contract goes back to SPEC with the affected AC.
 - Short bug fixes use the smallest relevant playbook. For substantial decisions, compare two alternatives and test uncertain behavior in a disposable prototype. Separate fact, assumption, and observed evidence.
 
+## Execution playbooks
+
+Use [autonomous-run](../../.agents/skills/businessforge-pipeline/playbooks/autonomous-run.md), [bug-fix](../../.agents/skills/businessforge-pipeline/playbooks/bug-fix.md) and [independent-review](../../.agents/skills/businessforge-pipeline/playbooks/independent-review.md). The [workflow map](../../config/agent-pipeline/workflows.json) and [skill routes](../../config/agent-pipeline/skill-routing.json) are declarative agent guidance, not a new engine or native Cursor command. No CI change is required to load these instructions locally.
+
 ## SPEC to BUILD handoff
 
 Use the existing task contract, test spec and local evidence location. Include: task/spec ID and revision, base SHA, business and role rules, UI states and interaction behavior, typed interface and call edges, paths in scope, dependencies/reuse decisions, acceptance IDs, test IDs and commands, assumptions, and approvals where required. A good spec can be read without the originating chat.

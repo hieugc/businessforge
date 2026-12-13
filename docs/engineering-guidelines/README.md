@@ -2,6 +2,8 @@
 
 Read [AGENTS.md](../../AGENTS.md) and run the correct entry check in [businessforge-pipeline](../../.agents/skills/businessforge-pipeline/SKILL.md) before implementation. For a generic backlog request, start with `bash scripts/bf-pipeline.sh triage`; for a named spec use `triage --spec <ID>`. Follow recorded scope, ownership and gates. Skill text does not authorize editing, new dependencies, external services or releases.
 
+Use the [machine-readable routing map](../../config/agent-pipeline/skill-routing.json) and [workflow map](../../config/agent-pipeline/workflows.json) as context selectors. These maps describe agent-guided execution; the existing CLI does not parse them yet. Prefer the canonical route over legacy aliases.
+
 Route by requested outcome, not by filenames mentioned in examples. If a task spans layers, load the primary route first, then the smallest additional route needed. Do not load every skill or full reference tree. Legacy `businessforge-ux`, `businessforge-senior-dotnet`, `businessforge-senior-react`, and `businessforge-fullstack` remain compatible entry points; do not load a legacy counterpart and a canonical skill just to duplicate context.
 
 | Task | Required project skills | Read first / optional reference |

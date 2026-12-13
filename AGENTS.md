@@ -18,6 +18,10 @@ request, use the [task routing and stop rules](docs/guides/agent-pipeline.md#cho
 For an implementation scan, use [standing local execution](docs/guides/agent-pipeline.md#standing-local-execution). Scan both the open queue and unfinished versioned specs; never reopen DONE or invent backlog work. Ordinary in-scope local work needs no additional owner approval under that policy.
 Before editing production source, require a concrete spec reviewed against source, meaningful acceptance cases, ownership/reserved paths, and a passing `ready` result. Keep independent review where required and distinguish it from owner confirmation. Status-only and spec-only stay read-only or documentation-only as requested.
 
+## Bounded execution (all implementation agents)
+
+Use the [autonomous playbook](.agents/skills/businessforge-pipeline/playbooks/autonomous-run.md) for every implementation unit and the [bug-fix playbook](.agents/skills/businessforge-pipeline/playbooks/bug-fix.md) for reported defects. Define observable exit predicates and exact checks before source edits; pin scope and spec. Every iteration must record evidence, hypothesis, smallest owned change, original verification and next action. Stop the unit when predicates pass or a genuine blocker remains. Two identical failures without new evidence stop that approach; the existing three-attempt ceiling remains. Do not weaken tests or expand scope. Independent review follows the [review playbook](.agents/skills/businessforge-pipeline/playbooks/independent-review.md).
+
 ## Prefer tools; limit what you load
 
 Use [tool-first routing](docs/guides/agent-pipeline.md#tool-first-bounded-context).

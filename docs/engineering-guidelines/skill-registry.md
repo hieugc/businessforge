@@ -33,3 +33,7 @@ Five .NET marketplace plugins were narrowed to their relevant specialists rather
 Select an exact upstream commit; review license/notice and inspect files, cross-links, permissions, actions and framework compatibility. Copy only named documentation, preserve attribution and provenance, and update this row. Reject new scripts/plugins/dependencies unless separately authorized. Run the structural smoke, then evaluate the affected route with a scoped synthetic case on each client that needs verification. Do not auto-update from main.
 
 Vendored Markdown may have trailing whitespace normalized for the repository Git hook; source pins and attribution are unchanged.
+
+## Execution organization
+
+The [routing map](../../config/agent-pipeline/skill-routing.json) separates entry points, canonical specialists, optional vendor references and compatibility aliases. The [workflow map](../../config/agent-pipeline/workflows.json) links the shared playbooks. Existing vendor pins and licenses are unchanged. Runtime discovery and effectiveness must still be measured separately.

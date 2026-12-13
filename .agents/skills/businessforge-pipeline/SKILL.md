@@ -5,6 +5,10 @@ description: Use the shared task kit before planning or implementing BusinessFor
 
 Authority: [AGENTS](../../../AGENTS.md) → [pipeline guide](../../../docs/guides/agent-pipeline.md) → this skill.
 
+## Execution playbooks (required)
+
+Read [autonomous-run](playbooks/autonomous-run.md) for BUILD, [bug-fix](playbooks/bug-fix.md) for defects, and [independent-review](playbooks/independent-review.md) for REVIEW. Use the unit record before source changes. Keep SPEC and status separate.
+
 ## End-to-end mode
 
 A bare invocation or implementation request uses
@@ -18,14 +22,14 @@ Status, review and spec-only requests do not start implementation.
    → focused GREEN → validate → handoff. Load only the required skill for each
    stage from the [engineering router](../../../docs/engineering-guidelines/README.md).
 3. Re-scan with `triage --mode auto --skip ID1,ID2` after handing off an item or
-   finding an actual blocker. Keep working through independent eligible items.
+   finding an actual blocker, only for an authorized bounded batch. Stop the selected unit immediately at its exit predicate.
    Report the tested result, NotRun and skipped reasons together.
 
 Do not reopen DONE, bypass dependencies/review gates, overwrite other agents,
 or execute a destructive/unapproved action. Do not commit/push, deploy or change
 live data without separate authorization. Stop the affected item, not the batch,
 when a required tool, ownership or scope cannot be resolved or the same check
-fails after three real attempts.
+fails after three real attempts. Stop an approach earlier after two identical failures without new evidence; use a different evidence-backed hypothesis or report BLOCKED.
 
 ## Step 0: run a tool first (always)
 
@@ -101,7 +105,7 @@ Report `READY_FOR_IMPLEMENTATION` only when `ready` passes and scope is covered 
    bash scripts/bf-pipeline.sh validate --task <T>
    ```
 
-   **Fix loop:** when a check fails, read only the failing lines, fix within the approved files, then rerun that check. Allow up to 3 attempts per distinct failure, then stop. Never weaken or delete an expected assertion to get GREEN.
+   **Fix loop:** follow the autonomous playbook: record hypothesis, smallest change and repeat the original verification. Stop the same approach after two identical failures with no new evidence; three attempts per distinct check is the upper bound. Never weaken or delete an assertion to get GREEN.
 
    Any edit after `validate` makes it stale, so run it again. Run full `bash scripts/verify.sh` only if the gate requires it or the user asks.
 4. Hand off once, in one row: `Task | files | commands | real result | gaps/blockers`. Then run `bash scripts/bf-pipeline.sh release --task <T> --agent <agent>`.

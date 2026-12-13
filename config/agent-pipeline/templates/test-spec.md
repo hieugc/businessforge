@@ -17,6 +17,10 @@
 | T-05 | E2E | Authorized journey | | | | Correct row after reload |
 | T-06 | E2E | Unauthorized journey | | | | No mutation |
 
+## Original reproduction / exit predicate
+- Exact command, fixture and expected observable outcome: [TODO]
+- Repeat the original verification after the smallest change; unrelated green tests or mocks do not substitute for a required real runtime path.
+
 ## RED proof
 - Test file and test name: [TODO]
 - Command and receipt: [TODO]

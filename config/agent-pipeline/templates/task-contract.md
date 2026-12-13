@@ -52,6 +52,8 @@ Status: DRAFT
 |---|---|---|---|---|---|
 | AC-01 | | | | | |
 
+Record a bounded exit predicate, exact verification command, fixture and non-goals for each implementation unit using `config/agent-pipeline/templates/verifiable-unit.md` before implementation. A broad feature name is not a stop condition.
+
 ## 9. Approved assumptions and open questions
 - Approved assumptions: [NONE or reference]
 - Blocking questions: [NONE or list]

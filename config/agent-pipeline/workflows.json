@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "execution": "agent-guided; existing CLI commands enforce their existing checks only",
+  "workflows": {
+    "SPEC": {
+      "entry": "businessforge-spec",
+      "steps": [
+        "triage",
+        "discover",
+        "define-verifiable-unit",
+        "write-spec",
+        "docs-links",
+        "handoff"
+      ],
+      "stop": "draft-or-named-gap"
+    },
+    "BUILD": {
+      "entry": "businessforge-build",
+      "steps": [
+        "triage",
+        "claim-reserve",
+        "pin-predicates",
+        "ready",
+        "reproduce-or-red",
+        "hypothesis",
+        "minimal-change",
+        "repeat-original-verification",
+        "scoped-checks",
+        "validate",
+        "handoff",
+        "release"
+      ],
+      "stop": "all-predicates-pass-or-blocked"
+    },
+    "REVIEW": {
+      "entry": "bf-review",
+      "steps": [
+        "pin-candidate",
+        "inspect-diff",
+        "match-predicates-to-evidence",
+        "validate",
+        "verdict"
+      ],
+      "stop": "verdict-recorded"
+    }
+  },
+  "policy": {
+    "sameFailureWithoutNewEvidence": 2,
+    "maximumAttemptsPerDistinctCheck": 3,
+    "allowScopeExpansion": false,
+    "allowWeakenedAssertions": false,
+    "releaseAcceptanceSeparate": true
+  },
+  "playbooks": {
+    "autonomous": ".agents/skills/businessforge-pipeline/playbooks/autonomous-run.md",
+    "bug": ".agents/skills/businessforge-pipeline/playbooks/bug-fix.md",
+    "review": ".agents/skills/businessforge-pipeline/playbooks/independent-review.md"
+  }
+}

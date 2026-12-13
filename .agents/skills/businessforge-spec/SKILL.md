@@ -11,6 +11,7 @@ Follow [AGENTS](../../../AGENTS.md) and the [mode contract](../../../docs/guides
 2. Define intended user behavior, constraints, decisions, and open questions. Map the smallest real code path and reuse candidates; load Product Design and only the required skill from the engineering router.
 3. For substantial or uncertain architecture decisions, compare two distinct alternatives with failure modes and compatibility tradeoffs. Prototype only in an authorized disposable context. Record what the prototype actually proves; do not promote it to product code.
 4. Reuse the existing spec templates. Record business rules/roles, architecture and call graph, actual type/function names or proposed signatures, HTTP/DB contracts, desktop/mobile UI and interaction states, and test commands per acceptance ID.
+   Split large features into independently verifiable units. Each must pin acceptance IDs, observable exit predicates, exact verification commands, fixtures, scope and non-goals using the [unit record](../../../config/agent-pipeline/templates/verifiable-unit.md). Do not invent test results.
 5. For substantial UI, prepare the [OpenPencil handoff](../../../docs/guides/agent-pipeline.md#openpencil-handoff-for-substantial-ui-work)
    in the frontend spec. Record frame/export evidence or the exact gap; do not
    grant approval or modify production source.

@@ -7,6 +7,8 @@ description: Run BusinessForge BUILD mode for an explicitly selected implementat
 
 Follow [AGENTS](../../../AGENTS.md), [mode contract](../../../docs/guides/agent-workflow-modes.md), and [pipeline gates](../../../docs/guides/agent-pipeline.md). Load the Business/Product guidance to interpret rules, fullstack guidance for cross-layer changes, and only the owning technical skills needed for the current step.
 
+Before editing, follow [autonomous-run](../businessforge-pipeline/playbooks/autonomous-run.md); for defects also follow [bug-fix](../businessforge-pipeline/playbooks/bug-fix.md). Freeze one verifiable unit and its checks; use its journal and stop rules. Required independent review follows [independent-review](../businessforge-pipeline/playbooks/independent-review.md).
+
 1. Start with named task `task-status.sh show <ID>`, named bundle `bf-pipeline.sh triage --spec <ID>`, or automatic triage for unnamed work. Before choosing a new task, check for an existing assigned run and its ownership. Use only an authorized contract and retain the exact spec revision or content hash. If the required behavior is missing or materially inconsistent, return that AC to SPEC instead of changing it locally.
 2. If SPEC routes the task through [OpenPencil](../../../docs/guides/agent-pipeline.md#openpencil-handoff-for-substantial-ui-work),
    check the reviewed export and digest against the approved spec before editing.
