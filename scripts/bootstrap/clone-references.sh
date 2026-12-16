@@ -4,9 +4,40 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/repository.sh"
 ROOT="$(bf_repo_root)"
 mode="${1:---minimal}"
-if [[ "$mode" != '--minimal' && "$mode" != '--all' ]]; then
-  echo 'Usage: clone-references.sh [--minimal|--all]' >&2
+if [[ "$#" -gt 1 ]] || [[ "$mode" != '--minimal' && "$mode" != '--all' && "$mode" != '--support-studio' ]]; then
+  echo 'Usage: clone-references.sh [--minimal|--all|--support-studio]' >&2
   exit 2
+fi
+
+if [[ "$mode" == '--support-studio' ]]; then
+  target="$ROOT/references/support_businessforge"
+  url='https://github.com/hieugc/support_businessforge.git'
+  revision='aa3172134644e29f2a4c09d5a335e7585cda9f1c'
+
+  if [[ -L "$target" ]]; then
+    printf 'Support reference path is a symlink: %s\n' "$target" >&2
+    exit 1
+  elif [[ -e "$target" ]]; then
+    if [[ ! -d "$target/.git" ]] || [[ "$(git -C "$target" remote get-url origin)" != "$url" ]]; then
+      printf 'Support reference has an unexpected repository or origin: %s\n' "$target" >&2
+      exit 1
+    fi
+    if [[ "$(git -C "$target" rev-parse HEAD)" != "$revision" ]] || git -C "$target" symbolic-ref -q HEAD >/dev/null; then
+      printf 'Support reference must be at detached HEAD %s: %s\n' "$revision" "$target" >&2
+      exit 1
+    fi
+  else
+    mkdir -p "$ROOT/references"
+    git clone "$url" "$target"
+    git -C "$target" checkout --detach "$revision"
+  fi
+
+  if [[ -n "$(git -C "$target" status --porcelain)" ]]; then
+    printf 'Support reference has local changes: %s\n' "$target" >&2
+    exit 1
+  fi
+  printf 'Support reference verified at %s: %s\n' "$revision" "$target"
+  exit 0
 fi
 
 mkdir -p "$ROOT/.references" "$ROOT/.businessforge"

@@ -11,15 +11,9 @@ import {
 import { SpecificationFactoryPanel } from './SpecificationFactoryPanel';
 import { ImplementationFactoryPanel } from './ImplementationFactoryPanel';
 import { AgentManagementPanel } from './AgentManagementPanel';
+import './implementation-factory.css';
 
 type WorkbenchTab = 'spec-factory' | 'impl-factory' | 'agents';
-
-const LIFECYCLE_STAGES = [
-  'USER REQUEST', 'INTENT ALIGNMENT', 'SPECIFICATION FACTORY', 'ARCHITECTURE ARENA',
-  'PROTOTYPE', 'CROSS-MODEL REVIEW', 'SPEC APPROVAL', 'IMPLEMENTATION PLAN',
-  'TASK DAG', 'AGENT ASSIGNMENT', 'TOOL IMPLEMENTATION', 'TDD',
-  'VERIFICATION', 'INDEPENDENT REVIEW', 'ACCEPTANCE', 'RELEASE',
-];
 
 export interface AgentWorkbenchProps {
   token: string;
@@ -66,31 +60,11 @@ export function AgentWorkbench({ token, projectId, role, onSignOut }: AgentWorkb
   }, [refreshAll]);
 
   return (
-    <div style={{ display: 'grid', gap: '16px' }}>
+    <div className="bf-agent-workbench">
       <PageHeader
-        eyebrow="AGENT ORCHESTRATION"
         title="Agent Workbench"
-        description="Unified Specification Factory, Implementation Factory, and Agent Management backed by PostgreSQL."
+        description="Specifications, implementation tasks and agent activity."
       />
-      <div
-        aria-label="Unified Agent Lifecycle"
-        style={{
-          display: 'flex',
-          gap: '6px',
-          flexWrap: 'wrap',
-          padding: '8px 12px',
-          borderRadius: '8px',
-          border: '1px solid var(--bf-color-border)',
-          fontSize: '11px',
-        }}
-      >
-        {LIFECYCLE_STAGES.map((stage, idx) => (
-          <span key={stage}>
-            <strong>{stage}</strong>
-            {idx < LIFECYCLE_STAGES.length - 1 ? ' → ' : ''}
-          </span>
-        ))}
-      </div>
 
       {error && <StatusMessage kind="error" message={error} />}
 

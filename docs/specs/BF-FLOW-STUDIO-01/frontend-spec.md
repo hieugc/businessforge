@@ -40,3 +40,7 @@ Build on existing Workbench session and shell, reuse StatusMessage and tokens. C
 
 ## 11. Non-goals and unresolved questions
 No open-ended node marketplace, drag actual server jobs onto design canvas, nested subflows or live deployment. Library choice conditional on review.
+
+## Lưu Flow của Studio qua Project revision
+
+Workbench áp dụng graph vào bản nháp Business Definition hiện có. Người dùng bấm Save revision để ghi qua A05. Lát cắt dùng ID `studio-flow` và Flow `1.0` với Start, End và If đọc một biến boolean (`flag == true`). Khi mở lại, Workbench đọc từ `businessFlows` và giữ các Flow khác cùng dữ liệu dự án. Tọa độ, lịch sử thao tác và trace thuộc phiên. Mô phỏng đã có tiếp tục dùng được với hành động giữ preview trong phiên. Graph ngoài khả năng ánh xạ của dialog được bảo toàn. Viewer đọc được graph đã lưu trong phạm vi hiện có. Kiểm dirty guard, commit 201, tải lại đúng graph và digest, cơ chế 409 stale của revision và bảo toàn các graph khác.

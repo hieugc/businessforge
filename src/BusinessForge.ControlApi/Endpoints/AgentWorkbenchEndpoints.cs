@@ -11,7 +11,8 @@ internal static class AgentWorkbenchEndpoints
 {
     internal sealed record CreateSpecTaskRequest(string ProjectId, string Title, string RequirementSummary, string? ModelId, IReadOnlyList<string>? Skills);
     internal sealed record TransitionSpecRequest(string Action, string? AgentId, string? ModelId, IReadOnlyList<string>? Skills, string? ResearchNotes, string? ArchitectureCandidatesJson, string? PrototypeSummaryJson, string? SpecContent, string? ReviewNotes, string? ExecutionPlanJson);
-    internal sealed record CreateImplTaskRequest(Guid SpecTaskId, string Title, IReadOnlyList<Guid>? DependsOn, string? AssignedAgentId, string? WorktreePath);
+    internal sealed record CreateImplTaskRequest(Guid SpecTaskId, string Title, IReadOnlyList<Guid>? DependsOn,
+        string? AssignedAgentId, string? WorktreePath, int? ExpectedSpecVersion, string? ExpectedSpecSha256);
     internal sealed record TransitionImplRequest(string Action, string? AssignedAgentId, string? WorktreePath, string? ChangedFilesJson, string? TestSummaryJson, string? CodeReviewNotes, string? AcceptanceEvidenceJson, string? CheckpointJson);
     internal sealed record UpsertAgentRequest(string AgentKey, string Role, string ModelId, string? CurrentWorkflow, string? CurrentTaskId, string? Status, IReadOnlyList<string>? LoadedSkills, IReadOnlyList<string>? AvailableTools, int ContextTokensUsed, int ContextTokenBudget, string? CurrentCheckpoint, string? LastCompletedAction, string? CurrentBlocker, string? NextAction);
 
@@ -68,6 +69,7 @@ internal static class AgentWorkbenchEndpoints
             if (req.ResearchNotes is not null) item.ResearchNotes = req.ResearchNotes;
             if (req.ArchitectureCandidatesJson is not null) item.ArchitectureCandidatesJson = req.ArchitectureCandidatesJson;
             if (req.PrototypeSummaryJson is not null) item.PrototypeSummaryJson = req.PrototypeSummaryJson;
+            var specificationChanged = req.SpecContent is not null && req.SpecContent != item.SpecContent;
             if (req.SpecContent is not null) item.SpecContent = req.SpecContent;
             if (req.ExecutionPlanJson is not null) item.ExecutionPlanJson = req.ExecutionPlanJson;
 
@@ -97,6 +99,16 @@ internal static class AgentWorkbenchEndpoints
                 item.ReviewNotes = req.ReviewNotes ?? "";
                 if (req.Action == "approve") item.ApprovedAt = DateTimeOffset.UtcNow;
             }
+            if (req.Action == "approve" && !string.IsNullOrWhiteSpace(item.SpecContent))
+            {
+                item.ApprovedSpecVersion = item.Version;
+                item.ApprovedSpecSha256 = item.ComputeContentSha256();
+            }
+            else if (specificationChanged || req.Action is "approve" or "version" || item.Status is not ("Approved" or "HandedOff"))
+            {
+                item.ApprovedSpecVersion = null;
+                item.ApprovedSpecSha256 = null;
+            }
             item.UpdatedAt = DateTimeOffset.UtcNow;
 
             await store.SaveSpecificationTransitionAsync(item, actorId, req.Action, ct);
@@ -118,15 +130,28 @@ internal static class AgentWorkbenchEndpoints
             WorkspaceAccessor workspaceAccessor,
             CancellationToken ct) =>
         {
-            var ws = workspaceAccessor.GetRequiredWorkspaceId();
-            var spec = await store.GetSpecificationAsync(ws, req.SpecTaskId, ct);
-            if (spec is null) return Results.NotFound(new { error = "Specification task not found." });
-            if (spec.Status is not ("Approved" or "HandedOff"))
-                return Results.UnprocessableEntity(new { error = "Implementation tasks require an Approved or HandedOff specification." });
+            AgentWorkbenchStore.ExpectedSpecApproval? expectedApproval = null;
+            if (req.ExpectedSpecVersion is not null || req.ExpectedSpecSha256 is not null)
+            {
+                if (req.ExpectedSpecVersion is not > 0 || req.ExpectedSpecSha256 is not { Length: 64 } sha || !sha.All(Uri.IsHexDigit))
+                    return Results.BadRequest(new { error = "Provide both an approved specification version and a 64-character hexadecimal SHA-256." });
+                expectedApproval = new(req.ExpectedSpecVersion.Value, sha);
+            }
 
-            var task = await store.CreateImplementationAsync(
-                ws, spec, req.Title, req.DependsOn, req.AssignedAgentId, req.WorktreePath, ct);
-            return Results.Created($"/api/agent/implementations/{task.Id:D}", task);
+            var ws = workspaceAccessor.GetRequiredWorkspaceId();
+            var (result, task) = await store.CreateImplementationAsync(
+                ws, req.SpecTaskId, req.Title, req.DependsOn, req.AssignedAgentId, req.WorktreePath, expectedApproval, ct);
+            return result switch
+            {
+                AgentWorkbenchStore.DispatchResult.NotFound => Results.NotFound(new { error = "Specification task not found." }),
+                AgentWorkbenchStore.DispatchResult.NotApproved => Results.UnprocessableEntity(new { error = "Implementation tasks require an Approved or HandedOff specification." }),
+                AgentWorkbenchStore.DispatchResult.ApprovalConflict => Results.Conflict(new
+                {
+                    code = "SPEC_APPROVAL_CONFLICT",
+                    error = "The specification does not have the expected current approval. Refresh it and obtain approval for the current revision."
+                }),
+                _ => Results.Created($"/api/agent/implementations/{task!.Id:D}", task)
+            };
         }).RequireAuthorization(PolicyClaims.RequireEditor);
 
         app.MapPost("/api/agent/implementations/{id:guid}/transition", async (

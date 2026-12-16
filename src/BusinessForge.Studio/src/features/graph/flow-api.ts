@@ -7,10 +7,11 @@ export interface FlowValidationResponse {
 }
 
 export interface FlowSimulationResponse {
-  status: 'Completed' | 'Invalid';
+  status: 'Completed' | 'Invalid' | 'Blocked' | 'Failed';
   projectId: string;
-  trace: string[];
+  trace: (string | FlowDiagnostic)[];
   branchTaken?: string | null;
+  errorCode?: string | null;
 }
 
 export async function validateFlowViaApi(

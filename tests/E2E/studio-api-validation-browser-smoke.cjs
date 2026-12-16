@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 
-async function verifyStudioApiValidation(page) {
+async function verifyStudioApiValidation(page,baseRevisionId) {
   const revisions='/api/projects/crm/revisions';
   let commits=0;
   const inspect=request=>{
@@ -25,20 +25,25 @@ async function verifyStudioApiValidation(page) {
       assert.equal(actual.status(),expectedHttp);
       const request=actual.request().postDataJSON();
       assert.equal(request.digest,createHash('sha256').update(request.canonicalSnapshot,'utf8').digest('hex'));
-      assert.equal(request.baseRevisionId,null);
+      assert.equal(request.baseRevisionId,baseRevisionId);
       return {actual,designer,request};
     }
     const accepted=await validateDraft(200);
     assert.equal(JSON.parse(accepted.request.canonicalSnapshot).description,changed.description);
     await accepted.designer.getByText('Validation status: accepted',{exact:true}).waitFor();
     const headers={authorization:accepted.actual.request().headers().authorization};
-    assert.equal((await page.request.get(new URL(revisions+'/head',page.url()).href,{headers})).status(),204);
+    async function assertHeadUnchanged() {
+      const head=await page.request.get(new URL(revisions+'/head',page.url()).href,{headers});
+      assert.equal(head.status(),200);
+      assert.equal((await head.json()).id,baseRevisionId);
+    }
+    await assertHeadUnchanged();
     await page.getByRole('tab',{name:'JSON source',exact:true}).click();
     changed.entities[0].fields[0].type='NoSuchType';
     await json.fill(JSON.stringify(changed,null,2));
     const rejected=await validateDraft(422);
     await rejected.designer.getByRole('alert').filter({hasText:'NoSuchType'}).waitFor();
-    assert.equal((await page.request.get(new URL(revisions+'/head',page.url()).href,{headers})).status(),204);
+    await assertHeadUnchanged();
     assert.equal(commits,0);
     await page.getByRole('tab',{name:'JSON source',exact:true}).click();
     assert.match(await json.inputValue(),/NoSuchType/);

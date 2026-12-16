@@ -11,6 +11,7 @@ export interface StudioButtonProps extends ActionProps {
   className?: string;
   unstyled?: boolean;
   'aria-current'?: AriaAttributes['aria-current'];
+  'aria-pressed'?: AriaAttributes['aria-pressed'];
   'data-tour'?: string;
 }
 
@@ -28,6 +29,7 @@ export function Button({
   className,
   unstyled = false,
   'aria-current': ariaCurrent,
+  'aria-pressed': ariaPressed,
   'data-tour': tourTarget,
 }: StudioButtonProps) {
   const interactive = isButtonInteractive({ disabled, busy });
@@ -49,6 +51,7 @@ export function Button({
       aria-label={ariaLabel}
       aria-busy={busy || undefined}
       aria-current={ariaCurrent}
+      aria-pressed={ariaPressed}
       data-tour={tourTarget}
       onClick={() => {
         if (interactive && onActivate) onActivate();

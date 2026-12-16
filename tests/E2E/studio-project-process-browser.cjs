@@ -35,6 +35,7 @@ async function checkProjectNavigation(browser, site, viewport) {
     })));
     page.setDefaultTimeout(7000);
     await page.goto(site);
+    if (viewport.width < 1024) await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
     const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
     await nav.waitFor().catch(error => {
       if (pageErrors.length) throw new Error(pageErrors.join("; "), { cause: error });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
 import { Panel } from '../../shared/ui/Panel';
@@ -20,7 +20,8 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedKey, setSelectedKey] = useState(agents[0]?.agentKey ?? '');
-  const [history, setHistory] = useState<AgentExecutionEventItem[]>([]);
+  const [historyResult, setHistoryResult] = useState<{ key: string; events: AgentExecutionEventItem[]; error?: string } | null>(null);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [agentKey, setAgentKey] = useState('');
   const [role, setRole] = useState('Coder');
   const [modelId, setModelId] = useState('gemini-hydrogen-medium');
@@ -35,15 +36,20 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
   });
 
   const selected = filtered.find(a => a.agentKey === selectedKey) ?? filtered[0] ?? null;
+  const activeKey = selected?.agentKey;
+  const activeHistory = activeKey && historyResult?.key === activeKey ? historyResult : null;
+  const history = activeHistory?.events ?? [];
 
-  async function loadHistory(key: string) {
-    setSelectedKey(key);
-    try {
-      setHistory(await agentWorkbenchApi.getAgentHistory(token, key));
-    } catch {
-      setHistory([]);
-    }
-  }
+  useEffect(() => {
+    if (!activeKey) return;
+    let active = true;
+    void agentWorkbenchApi.getAgentHistory(token, activeKey).then(events => {
+      if (active) setHistoryResult({ key: activeKey, events });
+    }).catch(error => {
+      if (active) setHistoryResult({ key: activeKey, events: [], error: String(error) });
+    });
+    return () => { active = false; };
+  }, [activeKey, token, historyRevision]);
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +73,8 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
       });
       setAgentKey('');
       await onRefresh();
-      await loadHistory(saved.agentKey);
+      setSelectedKey(saved.agentKey);
+      setHistoryRevision(revision => revision + 1);
       setMsg({ kind: 'success', text: `Registered agent "${saved.agentKey}".` });
     } catch (err) {
       setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to save agent.' });
@@ -92,7 +99,7 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
         </select>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) minmax(360px, 2fr)', gap: '16px' }}>
+      <div className="bf-impl-grid">
         <Panel heading="Registered Agents" variant="surface">
           <form onSubmit={handleRegister} style={{ display: 'grid', gap: '8px', marginBottom: '12px' }}>
             <input aria-label="Agent key" value={agentKey} onChange={e => setAgentKey(e.target.value)} placeholder="Agent Key (e.g. coder-2)" required />
@@ -107,15 +114,9 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
               <button
                 key={a.id}
                 type="button"
-                onClick={() => loadHistory(a.agentKey)}
-                style={{
-                  textAlign: 'left',
-                  padding: '8px',
-                  borderRadius: '8px',
-                  border: a.agentKey === selected?.agentKey ? '2px solid var(--bf-color-primary)' : '1px solid var(--bf-color-border)',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                }}
+                aria-pressed={a.agentKey === activeKey}
+                className={a.agentKey === activeKey ? 'bf-impl-task-btn is-selected' : 'bf-impl-task-btn'}
+                onClick={() => setSelectedKey(a.agentKey)}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <strong>{a.agentKey}</strong>
@@ -140,12 +141,17 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
               <div><strong>Current Blocker:</strong> {selected.currentBlocker || 'none'}</div>
               <div><strong>Next Action:</strong> {selected.nextAction || 'none'}</div>
               <hr />
-              <strong>Execution History ({history.length})</strong>
-              <ul style={{ margin: 0, paddingLeft: '18px' }}>
-                {history.slice(0, 8).map(ev => (
-                  <li key={ev.id}><code>{ev.eventType}</code> — {ev.summary}</li>
-                ))}
-              </ul>
+              <section aria-label="Agent event history">
+                <strong>Execution History ({history.length})</strong>
+                {!activeHistory && <StatusMessage kind="status" message="Loading agent history…" />}
+                {activeHistory?.error && <StatusMessage kind="error" message={activeHistory.error} />}
+                {activeHistory && !activeHistory.error && history.length === 0 && <p>No execution events for this agent.</p>}
+                <ul style={{ margin: 0, paddingLeft: '18px' }}>
+                  {history.slice(0, 8).map(ev => (
+                    <li key={ev.id}><code>{ev.eventType}</code> — {ev.summary}</li>
+                  ))}
+                </ul>
+              </section>
               <strong>Error History ({errorEvents.length})</strong>
               <ul style={{ margin: 0, paddingLeft: '18px' }}>
                 {errorEvents.slice(0, 5).map(ev => (

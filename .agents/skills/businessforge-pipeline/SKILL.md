@@ -69,6 +69,8 @@ component. Small UI fixes and backend-only tasks skip Pencil. Use the current
 frontend spec template and the reviewed export; do not treat mockups as
 business authority or waive real Playwright acceptance.
 
+Mapped BF-STUDIO-UI-01 Support surfaces use the pinned source and screenshots as the visual handoff. Verify the local reference through the setup command in [agent context](../../../docs/guides/agent-context.md) and retain all technical and runtime gates.
+
 ## Gate 1: before editing production source
 
 Replace `<T>` with the task ID and `<agent>` with `antigravity` or `codex`. Use `<kind>` = `frontend`, `backend`, `fullstack`, `devops` or `docs`.

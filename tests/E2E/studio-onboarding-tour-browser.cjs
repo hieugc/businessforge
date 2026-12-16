@@ -39,11 +39,11 @@ const { pathToFileURL } = require('node:url');
     await page.getByRole('button', { name: 'User Onboarding Tour', exact: true }).click();
     const popover = page.locator('.driver-popover');
     await popover.waitFor();
-    await popover.getByText('Điều hướng Studio', { exact: true }).waitFor();
+    await popover.getByText('Chọn Dự án để vào tiến trình làm ứng dụng.', { exact: true }).waitFor();
 
     // Advance to Step 2
     await popover.getByRole('button', { name: 'Tiếp →', exact: true }).click();
-    await popover.getByText('1. Quản lý & Tạo Project', { exact: true }).waitFor();
+    await popover.getByText('Đổi ngôn ngữ hoặc chọn chủ đề theo hệ thống.', { exact: true }).waitFor();
 
     // Close via Escape
     await page.keyboard.press('Escape');
@@ -53,7 +53,7 @@ const { pathToFileURL } = require('node:url');
     await page.getByLabel('Ngôn ngữ').selectOption('en');
     await page.getByRole('button', { name: 'User Onboarding Tour', exact: true }).click();
     await popover.waitFor();
-    await popover.getByText('Studio Navigation', { exact: true }).waitFor();
+    await popover.getByText('Open Projects to start the application journey.', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
 
     console.log('PASS: Driver.js User Onboarding Tour verified in VI/EN with step progression and Escape close.');

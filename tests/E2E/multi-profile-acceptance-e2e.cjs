@@ -174,7 +174,7 @@ async function runProfile(projectId, gitSha) {
     await studioPage.getByLabel('Tên đăng nhập').fill(`${projectId}admin`);
     await studioPage.getByLabel('Mật khẩu').fill('MpPass123!');
     await studioPage.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-    await studioPage.getByRole('button', { name: 'Projects', exact: true }).click();
+    await studioPage.locator('[data-tour="nav-projects"]').click();
     await studioPage.locator('article').filter({ has: studioPage.locator('code').filter({ hasText: new RegExp(`^${projectId}$`) }) }).getByRole('button', { name: 'Open Studio' }).click();
 
     let finalJob = job1.json;

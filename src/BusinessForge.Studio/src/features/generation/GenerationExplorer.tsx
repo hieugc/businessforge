@@ -1,6 +1,9 @@
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import {EmptyState} from '../../shared/ui/EmptyState';
-import React,{useEffect,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useId,useMemo,useRef,useState} from 'react';
+import {Badge, type BadgeTone} from '../../shared/ui/Badge';
+import {Button} from '../../shared/ui/Button';
+import {FormField} from '../../shared/ui/FormField';
 import {ApiError,artifactDownload,getArtifactJson,getGenerationJob} from '../../shared/api/session-api';
 import type {ArtifactRef,GenerationJob,Session} from '../../shared/api/session-api';
 import {
@@ -14,8 +17,10 @@ import {
   parseBuildTestReport,
   StaleArtifactError,
 } from './generation-explorer';
+import './generation-explorer.css';
 
 const POLL_INTERVAL_MS = 1500;
+const stageTones: Readonly<Record<string, BadgeTone>> = { Passed:'success', Failed:'danger', Running:'info', Pending:'warning' };
 
 export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{session:Session;onSignOut:()=>void;initialJobId?:string;projectId?:string}) {
   const gateway = useMemo(()=>createGenerationExplorerGateway({
@@ -23,8 +28,9 @@ export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{s
     readJson: getArtifactJson,
     download: artifactDownload,
   }),[]);
+  const jobFieldId=useId();
   const [id,setId]=useState('');
-  const [activeJobId,setActiveJobId]=useState<string|null>(initialJobId??null);
+  const [lookup,setLookup]=useState<{jobId:string}|null>(initialJobId?{jobId:initialJobId}:null);
   const [job,setJob]=useState<GenerationJob|null>(null);
   const [phase,setPhase]=useState<string|null>(null);
   const [report,setReport]=useState('');
@@ -32,22 +38,24 @@ export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{s
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const actionController=useRef<AbortController|null>(null);
+  const stages=job ? buildAttemptStagePipeline(job.attemptCount??1,job.artifactRefs,job.status) : [];
+  const summary=summarizeStagePipeline(stages);
 
   useEffect(()=>()=>actionController.current?.abort(),[]);
 
   useEffect(()=>{
     if(!initialJobId) return;
     setId(initialJobId);
-    setActiveJobId(initialJobId);
+    setLookup(current=>current?.jobId===initialJobId?current:{jobId:initialJobId});
   },[initialJobId]);
 
   useEffect(()=>{
-    if(!activeJobId) return;
+    if(!lookup) return;
     const controller=new AbortController();
     setBusy(true);setError('');setJob(null);setPhase(null);setReport('');setParsedReport(null);
     void (async ()=>{
       try {
-        for await (const view of gateway.watch(session,activeJobId,{pollMs:POLL_INTERVAL_MS},controller.signal)) {
+        for await (const view of gateway.watch(session,lookup.jobId,{pollMs:POLL_INTERVAL_MS},controller.signal)) {
           if(controller.signal.aborted) return;
           if(projectId&&view.job.projectId!==projectId) {
             setError('Job không thuộc Project đang mở.');
@@ -66,7 +74,7 @@ export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{s
       }
     })();
     return ()=>controller.abort();
-  },[activeJobId,gateway,session,onSignOut,projectId]);
+  },[lookup,gateway,session,onSignOut,projectId]);
 
   async function perform(action:(signal:AbortSignal)=>Promise<void>) {
     actionController.current?.abort();
@@ -87,7 +95,7 @@ export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{s
     event.preventDefault();
     const trimmed=id.trim();
     if(!trimmed) return;
-    setActiveJobId(trimmed);
+    setLookup({jobId:trimmed});
   }
 
   function inspect(artifact:ArtifactRef, view:'json'|'text') {
@@ -121,38 +129,57 @@ export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{s
     });
   }
 
-  return <section className="panel" style={{maxWidth:'100%'}}>
+  return <section className="panel bf-generation-explorer">
     <h2>Generation job explorer</h2>
     <p>Tra cứu job và artifact thuộc Project hiện tại.</p>
-    <form onSubmit={load}><label>Job ID<input value={id} onChange={e=>setId(e.target.value)} required /></label>
-      <button disabled={busy}>Tải job</button></form>
-    {!activeJobId && !job && !busy && !error && <EmptyState illustration="generation" title="Chưa có generation job" description="Nhập Job ID để kiểm tra tiến trình và artifact được cấp quyền trong workspace." compact />}
+    <form className="bf-generation-lookup" onSubmit={load}>
+      <FormField id={jobFieldId} label="Job ID" value={id} onValueChange={setId} required />
+      <Button type="submit" disabled={busy} label="Tải job" variant="secondary" />
+    </form>
+    {!lookup && !job && !busy && !error && <EmptyState illustration="generation" title="Chưa có generation job" description="Nhập Job ID để kiểm tra tiến trình và artifact được cấp quyền trong workspace." compact />}
     <StatusMessage kind="error" message={error} />
     <StatusMessage kind="status" message={busy?'Đang theo dõi job…':''} />
-    {job&&<div><h3>{job.projectId} · {job.status}{phase&&phase!==job.status?` (${phase})`:''}</h3>
+    {job&&<div className="bf-generation-job"><h3>{job.projectId} · {job.status}{phase&&phase!==job.status?` (${phase})`:''}</h3>
       <p>Manifest: {job.manifestVersion} · Attempt #{job.attemptCount ?? 1}</p>
       <p style={{overflowWrap:'anywhere'}}>SHA-256: {job.manifestSha256}</p>
-      {(()=>{const stages=buildAttemptStagePipeline(job.attemptCount??1,job.artifactRefs,job.status);const summary=summarizeStagePipeline(stages);return <details open><summary>Stage receipts (Attempt #{job.attemptCount??1}: {summary.passed}/{summary.total} Passed)</summary><ul>{stages.map(s=><li key={s.stageId}><strong>{s.title}</strong>: {s.status}{s.outputSha256?` (${s.outputSha256.slice(0,12)}…)`:''}</li>)}</ul></details>;})()}
+      <details open className="bf-generation-receipts">
+        <summary>Stage receipts (Attempt #{job.attemptCount??1}: {summary.passed}/{summary.total} Passed)</summary>
+        <ol className="bf-generation-stages" aria-label="Generation stage receipts">
+          {stages.map(stage=><li key={stage.stageId}>
+            <div><strong>{stage.title}</strong><Badge tone={stageTones[stage.status]??'neutral'}>{stage.status}</Badge></div>
+            {stage.outputSha256&&<code title={stage.outputSha256}>{stage.outputSha256.slice(0,12)}…</code>}
+          </li>)}
+        </ol>
+      </details>
+      <h4>Artifacts</h4>
       {job.artifactRefs.length===0&&<p>Chưa có artifact.</p>}
-      <ul>{job.artifactRefs.map(a=>{
+      <ul className="bf-generation-artifacts">{job.artifactRefs.map(a=>{
         const canPreviewText=isTextArtifactPath(a.relativePath)&&a.sizeBytes<=MAX_INLINE_PREVIEW_BYTES;
-        return <li key={a.id} style={{marginBottom:12}}>
-          <div><strong>{a.kind}</strong> · {a.relativePath} · {a.sizeBytes} bytes</div>
-          <small style={{overflowWrap:'anywhere'}}>SHA-256: {a.sha256}</small><div>
-            {a.relativePath.endsWith('.json')&&canPreviewText&&<button disabled={busy} onClick={()=>inspect(a,'json')}>Xem JSON</button>}
-            {!a.relativePath.endsWith('.json')&&canPreviewText&&<button disabled={busy} onClick={()=>inspect(a,'text')}>Xem nội dung</button>}
-            {' '}<button disabled={busy} onClick={()=>download(a)}>{a.relativePath.toLowerCase().endsWith('.zip')?'Tải ứng dụng ZIP':a.kind==='manifest'?'Tải định nghĩa JSON':'Tải artifact'}</button></div>
+        return <li key={a.id}>
+          <div><Badge>{a.kind}</Badge> {a.relativePath} · {a.sizeBytes} bytes</div>
+          <small>SHA-256: {a.sha256}</small>
+          <div className="bf-generation-artifact-actions">
+            {a.relativePath.endsWith('.json')&&canPreviewText&&<Button size="sm" variant="secondary" disabled={busy} onActivate={()=>inspect(a,'json')} label="Xem JSON" />}
+            {!a.relativePath.endsWith('.json')&&canPreviewText&&<Button size="sm" variant="secondary" disabled={busy} onActivate={()=>inspect(a,'text')} label="Xem nội dung" />}
+            <Button size="sm" variant="secondary" disabled={busy} onActivate={()=>download(a)}
+              label={a.relativePath.toLowerCase().endsWith('.zip')?'Tải ứng dụng ZIP':a.kind==='manifest'?'Tải định nghĩa JSON':'Tải artifact'} />
+          </div>
         </li>;
       })}</ul>
     </div>}
-    {parsedReport&&<div>
+    {parsedReport&&<section aria-label="Build and test checks">
       <h4>Kết quả kiểm tra ({parsedReport.overallStatus})</h4>
-      <p>Passed: {parsedReport.counts.passed} · Failed: {parsedReport.counts.failed} · NotRun: {parsedReport.counts.notRun}</p>
+      <dl className="bf-generation-stats">
+        <div><dt>Passed</dt><dd>{parsedReport.counts.passed}</dd></div>
+        <div><dt>Failed</dt><dd>{parsedReport.counts.failed}</dd></div>
+        <div><dt>Skipped</dt><dd>{parsedReport.counts.skipped}</dd></div>
+        <div><dt>NotRun</dt><dd>{parsedReport.counts.notRun}</dd></div>
+      </dl>
       <ul>{parsedReport.checks.map((c,idx)=><li key={`${c.name}-${idx}`}>
         <strong>{c.name}</strong>: {c.status}{c.message?` — ${c.message}`:''}
         {c.sourcePath&&c.line?` (${c.sourcePath}:${c.line})`:''}
       </li>)}</ul>
-    </div>}
+    </section>}
     {report&&<pre style={{maxHeight:420,overflow:'auto',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{report}</pre>}
   </section>;
 }

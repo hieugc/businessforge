@@ -37,6 +37,8 @@ const fixture = require('../../business/projects/crm.json');
       await page.getByLabel('Tên đăng nhập').fill('fixture');
       await page.getByLabel('Mật khẩu').fill('fixture');
       await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+      await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+      await page.locator('[data-tour="nav-projects"]').click();
       await page.getByRole('button', { name: 'Open Studio' }).click();
       await page.getByRole('tab', { name: 'Data model' }).waitFor();
       return page;
@@ -82,7 +84,7 @@ const fixture = require('../../business/projects/crm.json');
     await textarea.fill('second unsaved draft');
     await back.click();
     await confirm.getByRole('button', { name: 'Bỏ bản nháp' }).click();
-    await editor.getByRole('heading', { name: 'Dự án', exact: true }).waitFor();
+    await editor.getByRole('main').getByRole('heading', { name: 'Projects', exact: true }).waitFor();
     assert.equal(unexpectedWrites, 0);
 
     const viewer = await enter('Viewer');

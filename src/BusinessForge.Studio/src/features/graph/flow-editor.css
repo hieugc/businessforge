@@ -1,0 +1,126 @@
+.bf-modal.bf-flow-dialog {
+  inline-size: min(72rem, calc(100% - var(--bf-space-6)));
+  max-block-size: calc(100dvh - var(--bf-space-6));
+}
+
+.bf-modal.bf-flow-dialog--full {
+  inline-size: 100%;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  border-radius: 0;
+  --bf-flow-canvas-height: max(380px, 58dvh);
+}
+
+.bf-flow-toolbar,
+.bf-flow-toolbar__group,
+.bf-flow-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bf-space-2);
+}
+
+.bf-flow-toolbar {
+  justify-content: space-between;
+}
+
+.bf-flow-session-note {
+  margin-block-start: 0;
+  color: var(--bf-color-text-muted);
+}
+
+.bf-flow-editor,
+.bf-flow-workspace,
+.bf-flow-palette,
+.bf-flow-inspector {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--bf-space-3);
+}
+
+.bf-flow-editor {
+  margin-block-start: var(--bf-space-4);
+}
+
+.bf-flow-workspace {
+  grid-template-columns: minmax(9rem, .55fr) minmax(0, 1.8fr);
+  align-items: start;
+}
+
+.bf-flow-workspace:has(.bf-flow-inspector) {
+  grid-template-columns: minmax(9rem, .55fr) minmax(0, 1.8fr) minmax(12rem, .8fr);
+}
+
+.bf-flow-toolbar,
+.bf-flow-palette,
+.bf-flow-canvas,
+.bf-flow-inspector,
+.bf-flow-trace {
+  padding: var(--bf-space-3);
+  border: 1px solid var(--bf-color-border);
+  border-radius: var(--bf-radius-md);
+  background: var(--bf-color-surface);
+}
+
+.bf-flow-canvas {
+  min-inline-size: 0;
+  block-size: var(--bf-flow-canvas-height, 380px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.bf-flow-palette h3,
+.bf-flow-inspector h3,
+.bf-flow-trace h3,
+.bf-flow-confirm p {
+  margin: 0;
+}
+
+.bf-flow-palette__nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bf-space-2);
+}
+
+.bf-flow-palette label,
+.bf-flow-inspector label {
+  display: grid;
+  gap: var(--bf-space-1);
+  color: var(--bf-color-text-muted);
+  font-size: var(--bf-type-sm);
+}
+
+.bf-flow-palette details[open] > :not(summary) {
+  margin-block-start: var(--bf-space-2);
+}
+
+.bf-flow-select {
+  min-inline-size: 0;
+  min-block-size: 32px;
+  padding: var(--bf-space-1) var(--bf-space-2);
+  border: 1px solid var(--bf-color-control-border);
+  border-radius: var(--bf-radius-sm);
+  background: var(--bf-color-surface);
+  color: var(--bf-color-text);
+}
+
+.bf-flow-trace li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .bf-flow-workspace:has(.bf-flow-inspector) {
+    grid-template-columns: minmax(9rem, .55fr) minmax(0, 1.8fr);
+  }
+
+  .bf-flow-inspector {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 620px) {
+  .bf-flow-workspace,
+  .bf-flow-workspace:has(.bf-flow-inspector) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

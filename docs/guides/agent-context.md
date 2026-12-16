@@ -17,6 +17,8 @@ assert a clean checkout or current release status.
 | What dependencies are allowed | [Policy](../../config/dependencies/dependency-policy.json) and [reference inventory](dependencies.md) |
 | Proof needed to publish | [Acceptance](../operations/acceptance.md), never a status label alone |
 
+For Support adoption, verify the local reference with `bash scripts/bootstrap/clone-references.sh --support-studio`. Under `references/support_businessforge/`, read `src/` for React source to port, `docs/frontend/` for UX and backend handoffs, `references/stitch/` for original designs, and `docs/frontend/acceptance/` for screenshots and prototype evidence. Keep the clone out of Git and build inputs. [Scope and pinned visual baseline](../specs/BF-STUDIO-UI-01/support-adoption.md)
+
 At handoff, record **task ID, base/candidate SHA, business manifest and
 contract paths, owned files, observed commands and results, gaps, and the
 next action** in the existing task/evidence location. Do not clone the

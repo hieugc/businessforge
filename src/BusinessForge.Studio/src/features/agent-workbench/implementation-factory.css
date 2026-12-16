@@ -1,8 +1,24 @@
+.bf-agent-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bf-space-4);
+}
+
 .bf-impl-grid {
   display: grid;
   grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
   gap: var(--bf-space-4, 16px);
   align-items: start;
+}
+
+.bf-impl-grid > *,
+.bf-impl-grid :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bf-impl-grid code {
+  overflow-wrap: anywhere;
 }
 
 .bf-impl-task-btn {
@@ -73,7 +89,7 @@
 @media (max-width: 768px) {
   .bf-impl-grid,
   .bf-impl-meta-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .bf-impl-state-card {

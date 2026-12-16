@@ -22,3 +22,9 @@ test('parseBuildTestReport rejects non-objects and parses valid report object', 
   });
   assert.ok(parsed);
 });
+
+test('real worker report counters keep skipped tests separate from not run', () => {
+  const result = parseBuildTestReport({status: 'Failed', executed: true, passed: 9, failed: 1, skipped: 2});
+  assert.deepEqual(result?.counts, {passed: 9, failed: 1, skipped: 2, notRun: 0});
+  assert.equal(result?.overallStatus, 'Failed');
+});

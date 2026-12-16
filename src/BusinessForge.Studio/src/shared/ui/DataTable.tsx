@@ -28,17 +28,13 @@ export function DataTable<T>({
   }
 
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table aria-label={hideCaption ? caption : undefined} style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-        {!hideCaption && <caption style={{ textAlign: 'left', fontWeight: 600, marginBottom: '8px' }}>{caption}</caption>}
+    <div className="bf-data-table">
+      <table aria-label={hideCaption ? caption : undefined}>
+        {!hideCaption && <caption>{caption}</caption>}
         <thead>
           <tr>
             {columns.map((col) => (
-              <th
-                key={col.key}
-                scope="col"
-                style={{ textAlign: 'left', padding: '8px', borderBottom: '1px solid var(--bf-color-border, #dfe5ee)' }}
-              >
+              <th key={col.key} scope="col">
                 {col.header}
               </th>
             ))}
@@ -48,12 +44,7 @@ export function DataTable<T>({
           {rows.map((row) => (
             <tr key={rowKey(row)}>
               {columns.map((col) => (
-                <td
-                  key={col.key}
-                  style={{ padding: '8px', borderBottom: '1px solid var(--bf-color-border, #dfe5ee)' }}
-                >
-                  {col.render(row)}
-                </td>
+                <td key={col.key}>{col.render(row)}</td>
               ))}
             </tr>
           ))}

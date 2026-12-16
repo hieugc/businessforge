@@ -24,28 +24,12 @@
     "button": 5,
     "input": 2
   },
-  "features/business-definition/BusinessDesignerForms.tsx": {
-    "input": 7,
-    "button": 3
-  },
   "features/business-definition/DraftDiscardDialog.tsx": {
     "dialog": 1,
     "button": 2
   },
   "features/business-definition/ProjectWorkbench.tsx": {
     "button": 6
-  },
-  "features/generation/GenerationExplorer.tsx": {
-    "input": 1,
-    "button": 4
-  },
-  "features/graph/FlowCanvas.tsx": {
-    "button": 10,
-    "input": 2
-  },
-  "features/graph/FlowEditorDialog.tsx": {
-    "dialog": 1,
-    "button": 5
   },
   "features/graph/GraphViews.tsx": {
     "button": 6
@@ -76,9 +60,6 @@
   },
   "features/projects/ProjectCreateForm.tsx": {
     "input": 2,
-    "button": 1
-  },
-  "features/template-catalog/ComponentCatalogPanel.tsx": {
     "button": 1
   },
   "features/template-catalog/TemplateCatalogPanel.tsx": {

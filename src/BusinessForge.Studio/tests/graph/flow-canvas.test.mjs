@@ -13,6 +13,45 @@ import {
   validateFlowDraft,
 } from '../../src/features/graph/flow-canvas.ts';
 import { simulateFlowViaApi, validateFlowViaApi } from '../../src/features/graph/flow-api.ts';
+import { readStudioFlow, replaceStudioFlow } from '../../src/features/graph/flow-revision.ts';
+
+test('revision adapter stores typed Flow semantics and leaves other definitions and layout alone', () => {
+  let draft = addFlowNode(createEmptyFlowDraft(), 'If');
+  draft = addFlowNode(addFlowNode(draft, 'End'), 'End');
+  draft = addFlowNode(draft, 'If');
+  draft = updateFlowNodeCondition(draft, 'node-if-2', { leftOperand: 'eligible', operator: '==', rightOperand: 'true' });
+  draft = updateFlowNodeCondition(draft, 'node-if-5', { leftOperand: 'approved', operator: '==', rightOperand: 'true' });
+  draft = connectFlowNodes(draft, 'node-start', 'node-if-2');
+  draft = connectFlowNodes(draft, 'node-if-2', 'node-if-5', 'true');
+  draft = connectFlowNodes(draft, 'node-if-2', 'node-end-4', 'false');
+  draft = connectFlowNodes(draft, 'node-if-5', 'node-end-3', 'true');
+  draft = connectFlowNodes(draft, 'node-if-5', 'node-end-4', 'false');
+  const other = { id: 'existing-flow', version: '1.1', legacyFeature: { id: 'feature', version: '1' } };
+  const draftFlows = replaceStudioFlow([other], draft);
+  assert.equal(draftFlows[0], other);
+  assert.deepEqual(draftFlows[1].inputs, [{ id: 'eligible', type: 'bool' }, { id: 'approved', type: 'bool' }]);
+  assert.deepEqual(draftFlows[1].nodes[1], { id: 'node-if-2', operator: 'if', input: 'eligible' });
+  const restored = readStudioFlow(draftFlows);
+  assert.equal(restored.editable, true);
+  assert.equal(restored.draft.nodes[1].condition, 'eligible == true');
+  assert.deepEqual(replaceStudioFlow(draftFlows, moveFlowNode(restored.draft, 'node-if-2', 400, 250)), draftFlows);
+  const { id, inputs, nodes, edges, version } = draftFlows[1];
+  const reordered = [other, { version, edges, id, inputs: inputs.toReversed(), nodes }];
+  const moved = moveFlowNode(readStudioFlow(reordered).draft, 'node-if-2', 123, 456);
+  assert.equal(replaceStudioFlow(reordered, moved), reordered);
+});
+
+test('revision adapter refuses richer session previews and unsupported existing Studio Flow without changing data', () => {
+  const legacy = [{ id: 'studio-flow', version: '1.0', legacyFeature: { id: 'feature', version: '1' } }];
+  const malformed = { id: 'studio-flow' };
+  assert.deepEqual(readStudioFlow(legacy), { draft: null, editable: false });
+  assert.equal(replaceStudioFlow(legacy, createEmptyFlowDraft()), null);
+  assert.equal(replaceStudioFlow(malformed, createEmptyFlowDraft()), null);
+  assert.equal(replaceStudioFlow([...legacy, ...legacy], createEmptyFlowDraft()), null);
+  const rich = updateFlowNodeCondition(addFlowNode(createEmptyFlowDraft(), 'If'), 'node-if-2',
+    { leftOperand: 'amount', operator: '>', rightOperand: '100' });
+  assert.equal(replaceStudioFlow([], rich), null);
+});
 
 test('toReactFlowNodesAndEdges maps VisualGraph nodes, edges, and selected state', () => {
   const result = toReactFlowNodesAndEdges(

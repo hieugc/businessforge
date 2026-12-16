@@ -1,0 +1,33 @@
+.bf-operations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bf-space-4);
+}
+
+.bf-operations-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: var(--bf-space-3);
+}
+
+.bf-operations-metrics > div,
+.bf-checkpoint-row {
+  padding: var(--bf-space-3);
+  border: 1px solid var(--bf-color-border);
+  border-radius: var(--bf-radius-md);
+  overflow-wrap: anywhere;
+}
+
+.bf-operations-metrics dd {
+  margin: var(--bf-space-2) 0 0;
+  font-size: var(--bf-type-lg);
+  font-weight: 700;
+}
+
+.bf-checkpoint-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bf-space-2);
+}

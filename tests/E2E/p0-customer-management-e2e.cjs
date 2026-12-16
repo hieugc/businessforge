@@ -12,7 +12,9 @@ const {
 } = require('./p0-e2e-helpers.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const EVIDENCE_DIR = path.join(REPO_ROOT, 'docs/specs/BF-APPLICATION-FACTORY-01/evidence/p0-end-to-end');
+const EVIDENCE_DIR = process.env.BF_SMOKE_EVIDENCE_DIR
+  ? path.resolve(process.env.BF_SMOKE_EVIDENCE_DIR)
+  : path.join(REPO_ROOT, 'docs/specs/BF-APPLICATION-FACTORY-01/evidence/p0-end-to-end');
 const SCREENSHOTS_DIR = path.join(EVIDENCE_DIR, 'screenshots');
 const LOGS_DIR = path.join(EVIDENCE_DIR, 'logs');
 const STUDIO_ROOT = path.join(REPO_ROOT, 'src/BusinessForge.Studio');
@@ -110,7 +112,7 @@ const PLAYWRIGHT_PKG = process.env.BF_SMOKE_PLAYWRIGHT_MODULE || '/tmp/pw-runner
     await page.getByLabel('Tên đăng nhập').fill('p0admin');
     await page.getByLabel('Mật khẩu').fill('P0AdminPass123!');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-    await page.getByRole('button', { name: 'Projects', exact: true }).click();
+    await page.locator('[data-tour="nav-projects"]').click();
     await page.getByRole('button', { name: 'Tạo project', exact: true }).first().click();
 
     const dialog = page.locator('dialog[open]');

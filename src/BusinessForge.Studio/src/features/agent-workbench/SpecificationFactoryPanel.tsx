@@ -122,7 +122,7 @@ export function SpecificationFactoryPanel({
       {statusMsg && <StatusMessage kind={statusMsg.kind} message={statusMsg.text} />}
       <Tabs idBase="spec-factory-views" label="Specification Factory Stages" activeId={subView} items={SPEC_VIEWS} onChange={setSubView} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) minmax(360px, 2fr)', gap: '16px' }}>
+      <div className="bf-impl-grid">
         <Panel heading="Specification Tasks" variant="surface">
           <div style={{ display: 'grid', gap: '8px' }}>
             {specs.length === 0 ? (
@@ -132,18 +132,12 @@ export function SpecificationFactoryPanel({
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={item.id === selected?.id}
+                  className={item.id === selected?.id ? 'bf-impl-task-btn is-selected' : 'bf-impl-task-btn'}
                   onClick={() => {
                     setSelectedId(item.id);
                     setResearchNotes(item.researchNotes || '');
                     setSpecContent(item.specContent || '');
-                  }}
-                  style={{
-                    textAlign: 'left',
-                    padding: '10px',
-                    borderRadius: '8px',
-                    border: item.id === selected?.id ? '2px solid var(--bf-color-primary)' : '1px solid var(--bf-color-border)',
-                    background: 'transparent',
-                    cursor: 'pointer',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
@@ -231,10 +225,10 @@ export function SpecificationFactoryPanel({
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <Button variant="secondary" disabled={!canEdit || busy} label="Analyze" onActivate={() => runTransition('analyze', { researchNotes })} />
                 <Button variant="secondary" disabled={!canEdit || busy} label="Start Research" onActivate={() => runTransition('research', { researchNotes })} />
-                <Button variant="secondary" disabled={!canEdit || busy} label="Architecture Arena" onActivate={() => runTransition('arena', { architectureCandidatesJson: JSON.stringify([{ id: 'arch-a', summary: specContent || '5-layer .NET + React' }]) })} />
-                <Button variant="secondary" disabled={!canEdit || busy} label="Prototype" onActivate={() => runTransition('prototype', { prototypeSummaryJson: JSON.stringify({ verified: true }) })} />
+                <Button variant="secondary" disabled={!canEdit || busy} label="Architecture Arena" onActivate={() => runTransition('arena')} />
+                <Button variant="secondary" disabled={!canEdit || busy} label="Prototype" onActivate={() => runTransition('prototype')} />
                 <Button variant="secondary" disabled={!canEdit || busy} label="Cross-Model Review" onActivate={() => runTransition('review', { reviewNotes })} />
-                <Button variant="secondary" disabled={!canEdit || busy} label="Validate" onActivate={() => runTransition('validate', { specContent: specContent || selected.specContent || '# Validated Spec' })} />
+                <Button variant="secondary" disabled={!canEdit || busy} label="Validate" onActivate={() => runTransition('validate', { specContent: specContent || selected.specContent })} />
                 <Button variant="secondary" disabled={!canEdit || busy} label="New Version" onActivate={() => runTransition('version', { specContent })} />
                 <Button variant="primary" disabled={!isAdmin || busy} label="Approve" onActivate={() => runTransition('approve', { reviewNotes: reviewNotes || 'Approved' })} />
                 <Button variant="secondary" disabled={!isAdmin || busy} label="Reject" onActivate={() => runTransition('reject', { reviewNotes: reviewNotes || 'Rejected' })} />

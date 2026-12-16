@@ -112,11 +112,12 @@ test('ST-06: build/test report keeps NotRun distinct from Failed and only includ
       {name: 'Build', status: 'Passed'},
       {name: 'UnitTests', status: 'Failed', message: '1 assertion failed', sourcePath: 'tests/LeadTests.cs', line: 42},
       {name: 'E2E', status: 'NotRun', message: 'Browser missing'},
+      {name: 'Optional checks', status: 'Skipped'},
     ],
   });
 
   assert.equal(report.overallStatus, 'Failed');
-  assert.deepEqual(report.counts, {passed: 1, failed: 1, notRun: 1});
+  assert.deepEqual(report.counts, {passed: 1, failed: 1, skipped: 1, notRun: 1});
   assert.equal(report.checks[1].sourcePath, 'tests/LeadTests.cs');
   assert.equal(report.checks[1].line, 42);
   assert.equal('sourcePath' in report.checks[2], false);

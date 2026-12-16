@@ -17,6 +17,30 @@ import {
 
 type EvalTab = 'comparison' | 'models' | 'benchmarks' | 'runs' | 'tokens' | 'skills' | 'regressions';
 
+const scoreFields = [
+  'requirementUnderstanding', 'specificationCompleteness', 'architectureCorrectness', 'interfaceCompliance',
+  'businessLogicCorrectness', 'codeQuality', 'testQuality', 'security', 'runtimeCorrectness', 'uiUxCompliance',
+  'toolUsageEfficiency', 'tokenConsumption', 'taskCompletionTime', 'retryCountScore', 'regressionRateScore',
+];
+const measuredCounters = ['promptTokens', 'completionTokens', 'durationMs', 'retryCount', 'regressionCount'];
+
+function parseMeasuredEvidence(source: string) {
+  const measured: Record<string, unknown> | null = JSON.parse(source);
+  const scores = measured?.scores as Record<string, unknown> | undefined;
+  const validScores = scores && !Array.isArray(scores) && scoreFields.every(field => {
+    const value = scores[field];
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
+  });
+  const validCounters = measured && measuredCounters.every(field => {
+    const value = measured[field];
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  });
+  if (!validScores || !validCounters || typeof measured?.explicitCriticalFailure !== 'boolean') {
+    throw new Error('Complete measured evidence requires all 15 scores (0–100), token counts, duration, retries, regressions, and a critical failure flag.');
+  }
+  return measured;
+}
+
 export interface AgentEvaluationPanelProps {
   token: string;
   role: string;
@@ -39,7 +63,8 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
   const [runScenarioId, setRunScenarioId] = useState('');
   const [skillMode, setSkillMode] = useState<'None' | 'SingleRelevant' | 'MultipleRelevant'>('SingleRelevant');
   const [tokenSource, setTokenSource] = useState<'ProviderReported' | 'Estimated'>('ProviderReported');
-  const [worktreeId, setWorktreeId] = useState('wt-eval-01');
+  const [worktreeId, setWorktreeId] = useState('');
+  const [measuredEvidence, setMeasuredEvidence] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -129,25 +154,22 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
     setBusy(true);
     setMsg(null);
     try {
+      const measured = parseMeasuredEvidence(measuredEvidence);
       const created = await agentEvaluationApi.executeRun(token, {
         scenarioId: sId,
         modelId: mId,
         skillMode,
-        loadedSkills: skillMode === 'None' ? [] : ['businessforge-spec'],
-        worktreeId,
-        scores: {
-          requirementUnderstanding: 92, specificationCompleteness: 90, architectureCorrectness: 91,
-          interfaceCompliance: 94, businessLogicCorrectness: 90, codeQuality: 89, testQuality: 88,
-          security: 95, runtimeCorrectness: 92, uiUxCompliance: 89, toolUsageEfficiency: 87,
-          tokenEfficiency: 86, executionTimeEfficiency: 85, retryEfficiency: 90, regressionStability: 96,
-        },
-        explicitCriticalFailure: false,
-        promptTokens: 3200,
-        completionTokens: 1100,
+        loadedSkills: skillMode === 'None' ? [] : measured.loadedSkills,
+        worktreeId: worktreeId.trim(),
+        scores: measured.scores,
+        explicitCriticalFailure: measured.explicitCriticalFailure,
+        promptTokens: measured.promptTokens,
+        completionTokens: measured.completionTokens,
         tokenSource,
-        durationMs: 4200,
-        retryCount: 0,
-        regressionCount: 0,
+        durationMs: measured.durationMs,
+        retryCount: measured.retryCount,
+        regressionCount: measured.regressionCount,
+        evidenceJson: measured.evidenceJson,
       });
       await refresh();
       setMsg({ kind: 'success', text: `Recorded evaluation run (${created.weightedScore}% weighted score).` });
@@ -233,7 +255,7 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
       )}
 
       {tab === 'runs' && (
-        <Panel heading="Execute & Inspect Evaluation Runs" variant="surface">
+        <Panel heading="Evaluation Runs and Scorecards" variant="surface">
           <form onSubmit={handleExecuteRun} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
             <select aria-label="Evaluation model" value={runModelId || models[0]?.modelId || ''} onChange={e => setRunModelId(e.target.value)}>
               {models.map(m => <option key={m.id} value={m.modelId}>{m.modelId}</option>)}
@@ -251,6 +273,19 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
               <option value="Estimated">Estimated</option>
             </select>
             <input aria-label="Worktree ID" value={worktreeId} onChange={e => setWorktreeId(e.target.value)} placeholder="Worktree ID" required />
+            <div className="bf-evaluation-evidence">
+              <label>
+                Measured evidence (JSON)
+                <textarea rows={5} value={measuredEvidence} disabled={!canEdit || busy} required
+                  onChange={event => setMeasuredEvidence(event.target.value)} spellCheck={false} />
+              </label>
+              <details>
+                <summary>Required evidence fields</summary>
+                <p><code>scores</code> contains these dimensions, each from 0 to 100.</p>
+                <p><code>{scoreFields.join(', ')}</code></p>
+                <p>Include <code>{measuredCounters.join(', ')}</code> as non-negative integers and <code>explicitCriticalFailure</code> as a boolean.</p>
+              </details>
+            </div>
             <Button type="submit" variant="primary" disabled={!canEdit || busy || models.length === 0 || scenarios.length === 0} label="Record Evaluation Run" />
           </form>
           <div style={{ display: 'grid', gap: '8px' }}>

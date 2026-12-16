@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Persistence;
@@ -89,6 +90,41 @@ public sealed class ValidateRevisionDraftTests
             Assert.Equal(before.Digest, headAfter.Digest);
             Assert.Equal(before.CanonicalSnapshot, headAfter.CanonicalSnapshot);
             Assert.Equal(1, await metadata.ProjectRevisions.CountAsync());
+
+            var flowSnapshot = JsonNode.Parse(Snapshot)!.AsObject();
+            flowSnapshot["businessFlows"] = JsonNode.Parse("""
+                [{
+                    "id":"lead-review", "version":"1.0", "inputs":[],
+                    "nodes":[{"id":"start", "operator":"start"}, {"id":"end", "operator":"end"}],
+                    "edges":[{"id":"next", "from":"start", "to":"end", "branch":"next"}]
+                }]
+                """);
+            var flow = Request(before.Id, flowSnapshot.ToJsonString());
+            await AssertStatusAsync(editor, flow, HttpStatusCode.OK, status: "accepted");
+            Assert.Equal(1, await metadata.ProjectRevisions.CountAsync());
+            var invalidFlow = Request(before.Id, flow.CanonicalSnapshot.Replace("\"to\":\"end\"", "\"to\":\"missing\"", StringComparison.Ordinal));
+            await AssertStatusAsync(editor, invalidFlow, HttpStatusCode.UnprocessableEntity,
+                code: "MANIFEST_SEMANTIC_INVALID", status: "rejected");
+            using var invalidCommit = await editor.PostAsJsonAsync(Path, invalidFlow);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, invalidCommit.StatusCode);
+            using var forbidden = await viewer.PostAsJsonAsync(Path, flow);
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+            using var foreign = await otherEditor.PostAsJsonAsync(Path, flow);
+            Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+            Assert.Equal(1, await metadata.ProjectRevisions.CountAsync());
+
+            using var savedFlow = await editor.PostAsJsonAsync(Path, flow);
+            Assert.Equal(HttpStatusCode.Created, savedFlow.StatusCode);
+            var newHead = await viewer.GetFromJsonAsync<ProjectRevision>(Path + "/head");
+            Assert.NotNull(newHead);
+            Assert.Equal(before.Id, newHead.ParentRevisionId);
+            Assert.Equal(flow.Digest, newHead.Digest);
+            Assert.Equal(flow.CanonicalSnapshot, newHead.CanonicalSnapshot);
+            var storedFlow = await metadata.ProjectRevisions.AsNoTracking().SingleAsync(row => row.Id == newHead.Id);
+            Assert.Equal(flow.CanonicalSnapshot, storedFlow.CanonicalSnapshot);
+            using var staleFlow = await editor.PostAsJsonAsync(Path, flow);
+            Assert.Equal(HttpStatusCode.Conflict, staleFlow.StatusCode);
+            Assert.Equal(2, await metadata.ProjectRevisions.CountAsync());
         }
         finally
         {

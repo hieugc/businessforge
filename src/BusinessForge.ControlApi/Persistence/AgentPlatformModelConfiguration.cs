@@ -30,6 +30,8 @@ internal static class AgentPlatformModelConfiguration
         spec.Property(x => x.ReviewNotes).HasColumnName("review_notes").HasColumnType("text");
         spec.Property(x => x.ExecutionPlanJson).HasColumnName("execution_plan_json").HasColumnType("text").IsRequired();
         spec.Property(x => x.ApprovedAt).HasColumnName("approved_at");
+        spec.Property(x => x.ApprovedSpecVersion).HasColumnName("approved_spec_version");
+        spec.Property(x => x.ApprovedSpecSha256).HasColumnName("approved_spec_sha256").HasMaxLength(64);
         spec.Property(x => x.CreatedAt).HasColumnName("created_at");
         spec.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         spec.HasIndex(x => new { x.WorkspaceId, x.ProjectId, x.Status });
@@ -40,6 +42,9 @@ internal static class AgentPlatformModelConfiguration
         impl.Property(x => x.Id).HasColumnName("id");
         impl.Property(x => x.WorkspaceId).HasColumnName("workspace_id");
         impl.Property(x => x.SpecTaskId).HasColumnName("spec_task_id");
+        impl.Property(x => x.SpecVersion).HasColumnName("spec_version");
+        impl.Property(x => x.SpecSha256).HasColumnName("spec_sha256").HasMaxLength(64);
+        impl.Property(x => x.SpecContentSnapshot).HasColumnName("spec_content_snapshot").HasColumnType("text");
         impl.Property(x => x.ProjectId).HasColumnName("project_id").HasMaxLength(100).IsRequired();
         impl.Property(x => x.Title).HasColumnName("title").HasMaxLength(200).IsRequired();
         impl.Property(x => x.Status).HasColumnName("status").HasMaxLength(40).IsRequired();

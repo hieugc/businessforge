@@ -6,6 +6,10 @@ namespace BusinessForge.ControlApi.Persistence;
 
 public sealed class AgentWorkbenchStore(MetadataDbContext db)
 {
+    internal enum DispatchResult { Created, NotFound, NotApproved, ApprovalConflict }
+
+    internal sealed record ExpectedSpecApproval(int Version, string Sha256);
+
     public Task<List<SpecificationTask>> ListSpecificationsAsync(Guid workspaceId, CancellationToken ct) =>
         db.SpecificationTasks.AsNoTracking()
             .Where(x => x.WorkspaceId == workspaceId)
@@ -42,9 +46,6 @@ public sealed class AgentWorkbenchStore(MetadataDbContext db)
     public Task<SpecificationTask?> GetSpecificationTrackedAsync(Guid workspaceId, Guid id, CancellationToken ct) =>
         db.SpecificationTasks.SingleOrDefaultAsync(x => x.Id == id && x.WorkspaceId == workspaceId, ct);
 
-    public Task<SpecificationTask?> GetSpecificationAsync(Guid workspaceId, Guid id, CancellationToken ct) =>
-        db.SpecificationTasks.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.WorkspaceId == workspaceId, ct);
-
     public async Task SaveSpecificationTransitionAsync(SpecificationTask item, string actorId, string action, CancellationToken ct)
     {
         db.AgentExecutionEvents.Add(new AgentExecutionEvent
@@ -65,14 +66,33 @@ public sealed class AgentWorkbenchStore(MetadataDbContext db)
             .OrderBy(x => x.CreatedAt)
             .ToListAsync(ct);
 
-    public async Task<ImplementationTask> CreateImplementationAsync(
-        Guid workspaceId, SpecificationTask spec, string title,
-        IReadOnlyList<Guid>? dependsOn, string? assignedAgentId, string? worktreePath, CancellationToken ct)
+    internal async Task<(DispatchResult Result, ImplementationTask? Task)> CreateImplementationAsync(
+        Guid workspaceId, Guid specTaskId, string title, IReadOnlyList<Guid>? dependsOn,
+        string? assignedAgentId, string? worktreePath, ExpectedSpecApproval? expectedApproval, CancellationToken ct)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Hold the approval row until the task and its event have been committed.
+        var spec = await db.SpecificationTasks.FromSqlInterpolated($"""
+            SELECT * FROM specification_tasks WHERE workspace_id = {workspaceId} AND id = {specTaskId} FOR SHARE
+            """).AsNoTracking().SingleOrDefaultAsync(ct);
+        if (spec is null)
+            return (DispatchResult.NotFound, null);
+        if (spec.Status is not ("Approved" or "HandedOff"))
+            return (DispatchResult.NotApproved, null);
+
+        var approvedSha = spec.ApprovedSpecVersion == spec.Version &&
+            spec.ApprovedSpecSha256 is { } recordedSha && recordedSha == spec.ComputeContentSha256() ? recordedSha : null;
+        if (expectedApproval is not null && (approvedSha is null || expectedApproval.Version != spec.Version ||
+            !string.Equals(expectedApproval.Sha256, approvedSha, StringComparison.OrdinalIgnoreCase)))
+            return (DispatchResult.ApprovalConflict, null);
+
         var task = new ImplementationTask
         {
             WorkspaceId = workspaceId,
             SpecTaskId = spec.Id,
+            SpecVersion = approvedSha is null ? null : spec.Version,
+            SpecSha256 = approvedSha,
+            SpecContentSnapshot = approvedSha is null ? null : spec.SpecContent,
             ProjectId = spec.ProjectId,
             Title = title.Trim(),
             DependsOnJson = JsonSerializer.Serialize(dependsOn ?? []),
@@ -90,7 +110,8 @@ public sealed class AgentWorkbenchStore(MetadataDbContext db)
             Summary = $"Implementation task planned: {task.Title}"
         });
         await db.SaveChangesAsync(ct);
-        return task;
+        await transaction.CommitAsync(ct);
+        return (DispatchResult.Created, task);
     }
 
     public Task<ImplementationTask?> GetImplementationTrackedAsync(Guid workspaceId, Guid id, CancellationToken ct) =>

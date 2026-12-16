@@ -1,10 +1,12 @@
-import type { Ref } from 'react';
+import type { KeyboardEventHandler, Ref } from 'react';
 import { buildDescribedBy } from './ui-primitives';
 import type { TextFieldProps } from './ui-primitives';
 
 export interface FormFieldProps extends TextFieldProps {
   placeholder?: string;
   inputRef?: Ref<HTMLInputElement>;
+  combobox?: { listId: string; expanded: boolean; activeId?: string };
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
 }
 
 export function FormField({
@@ -21,6 +23,8 @@ export function FormField({
   onValueChange,
   placeholder,
   inputRef,
+  combobox,
+  onKeyDown,
 }: FormFieldProps) {
   const describedBy = buildDescribedBy(id, hint, error);
 
@@ -39,6 +43,12 @@ export function FormField({
         disabled={disabled}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={describedBy}
+        role={combobox ? 'combobox' : undefined}
+        aria-autocomplete={combobox ? 'list' : undefined}
+        aria-controls={combobox?.listId}
+        aria-expanded={combobox?.expanded}
+        aria-activedescendant={combobox?.activeId}
+        onKeyDown={onKeyDown}
         onChange={(e) => onValueChange(e.target.value)}
       />
       {hint && (

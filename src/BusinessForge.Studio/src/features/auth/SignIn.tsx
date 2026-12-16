@@ -56,12 +56,10 @@ export function SignIn({ onLogin }: SignInProps) {
       <aside className="bf-auth-aside">
         <BrandLogo variant="inverse" size="lg" />
         <div className="bf-auth-aside__message">
-          <p className="bf-eyebrow">ENTERPRISE APPLICATION FACTORY</p>
-          <h1>Turn business ideas into working software.</h1>
-          <p>Define your business, model your data and workflows, then generate a standalone application with a verifiable architecture.</p>
+          <h2>{locale==='vi'?'Từ đặc tả nghiệp vụ đến ứng dụng':'From business definition to application'}</h2>
+          <p>{locale==='vi'?'Mô hình hóa dữ liệu, quy tắc và luồng xử lý. Sinh ứng dụng độc lập từ revision đã lưu.':'Model data, rules and workflows. Generate a standalone application from a saved revision.'}</p>
         </div>
         <img className="bf-auth-aside__art" src="/illustrations/empty-generation.svg" alt="" aria-hidden="true" />
-        <div className="bf-auth-aside__footer">DEFINE · MODEL · GENERATE · DELIVER</div>
       </aside>
 
       <main className="bf-auth-main">
@@ -70,8 +68,7 @@ export function SignIn({ onLogin }: SignInProps) {
         </div>
         <section className="bf-auth-card" aria-labelledby="signin-title" data-tour="sign-in">
           <BrandLogo size="sm" />
-          <p className="bf-eyebrow">WELCOME BACK</p>
-          <h2 id="signin-title">{t('signIn')}</h2>
+          <h1 id="signin-title">{t('signIn')}</h1>
           <p className="bf-auth-card__description">{t('signInIntro')}</p>
           <form className="bf-auth-form" onSubmit={submit} aria-busy={busy}>
             <label htmlFor="bf-username">

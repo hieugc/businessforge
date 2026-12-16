@@ -23,12 +23,16 @@ export interface SpecificationTaskItem {
   createdAt: string;
   updatedAt: string;
   approvedAt: string | null;
+  approvedSpecVersion: number | null;
+  approvedSpecSha256: string | null;
 }
 
 export interface ImplementationTaskItem {
   id: string;
   workspaceId: string;
   specTaskId: string;
+  specVersion: number | null;
+  specSha256: string | null;
   projectId: string;
   title: string;
   status: string;
@@ -201,10 +205,10 @@ export interface OperationsObservabilityResponse {
 export interface OperationsHealthResponse {
   status: string;
   databaseReachable: boolean;
-  pendingGenerationJobs: number;
-  runningGenerationJobs: number;
-  activeAgents: number;
-  resumableCheckpoints: number;
+  pendingGenerationJobs: number | null;
+  runningGenerationJobs: number | null;
+  activeAgents: number | null;
+  resumableCheckpoints: number | null;
   checkedAtUtc: string;
 }
 
@@ -225,7 +229,8 @@ export const agentWorkbenchApi = {
   transitionSpec: (token: string, id: string, body: Record<string, unknown>) =>
     apiJson<SpecificationTaskItem>(`/api/agent/specifications/${id}/transition`, token, { method: 'POST', body: JSON.stringify(body) }),
   listImpls: (token: string) => apiJson<ImplementationTaskItem[]>('/api/agent/implementations', token),
-  createImpl: (token: string, body: { specTaskId: string; title: string; dependsOn?: string[]; assignedAgentId?: string; worktreePath?: string }) =>
+  createImpl: (token: string, body: { specTaskId: string; title: string; expectedSpecVersion: number; expectedSpecSha256: string;
+    dependsOn?: string[]; assignedAgentId?: string; worktreePath?: string }) =>
     apiJson<ImplementationTaskItem>('/api/agent/implementations', token, { method: 'POST', body: JSON.stringify(body) }),
   transitionImpl: (token: string, id: string, body: Record<string, unknown>) =>
     apiJson<ImplementationTaskItem>(`/api/agent/implementations/${id}/transition`, token, { method: 'POST', body: JSON.stringify(body) }),

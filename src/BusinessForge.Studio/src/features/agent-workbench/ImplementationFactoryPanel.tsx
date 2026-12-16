@@ -4,6 +4,7 @@ import { Button } from '../../shared/ui/Button';
 import { Panel } from '../../shared/ui/Panel';
 import { Tabs } from '../../shared/ui/Tabs';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
+import { ApiError } from '../../shared/api/api-error';
 import {
   agentWorkbenchApi,
   type AgentRecordItem,
@@ -15,7 +16,6 @@ import {
   resolveImplementationViewState,
   resolveLinkedTaskContext,
 } from './implementation-task-state';
-import './implementation-factory.css';
 
 type ImplSubView =
   | 'approved-specs'
@@ -87,6 +87,11 @@ export function ImplementationFactoryPanel({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
+  const targetSpec = approvedSpecs.find(spec => spec.id === (specTaskId || approvedSpecs[0]?.id));
+  const approval = targetSpec && targetSpec.approvedSpecVersion === targetSpec.version &&
+    targetSpec.approvedSpecSha256 && /^[a-f0-9]{64}$/.test(targetSpec.approvedSpecSha256)
+    ? { expectedSpecVersion: targetSpec.version, expectedSpecSha256: targetSpec.approvedSpecSha256 }
+    : null;
   const selected = impls.find(t => t.id === selectedImplId) ?? impls[0] ?? null;
   const viewState = resolveImplementationViewState({ loading, loadError, taskCount: impls.length });
   const linked = selected ? resolveLinkedTaskContext(selected, agents) : null;
@@ -94,13 +99,14 @@ export function ImplementationFactoryPanel({
 
   async function handleCreateImpl(e: React.FormEvent) {
     e.preventDefault();
-    const targetSpecId = specTaskId || approvedSpecs[0]?.id;
-    if (!targetSpecId || !title.trim()) return;
+    if (!canEdit || busy || loading || loadError || !targetSpec || !approval || !title.trim()) return;
+    setSpecTaskId(targetSpec.id);
     setBusy(true);
     setMsg(null);
     try {
       const created = await agentWorkbenchApi.createImpl(token, {
-        specTaskId: targetSpecId,
+        specTaskId: targetSpec.id,
+        ...approval,
         title: title.trim(),
         assignedAgentId: agentId.trim() || undefined,
         worktreePath: worktreePath.trim() || undefined,
@@ -110,7 +116,12 @@ export function ImplementationFactoryPanel({
       await onRefresh();
       setMsg({ kind: 'success', text: `Planned implementation task "${created.title}".` });
     } catch (err) {
-      setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to create implementation task.' });
+      if (err instanceof ApiError && err.status === 409) {
+        setMsg({ kind: 'error', text: 'Phê duyệt spec đã thay đổi. Kiểm tra bản duyệt hiện tại trước khi thử lại.' });
+        await onRefresh();
+      } else {
+        setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to create implementation task.' });
+      }
     } finally {
       setBusy(false);
     }
@@ -123,8 +134,6 @@ export function ImplementationFactoryPanel({
     try {
       const updated = await agentWorkbenchApi.transitionImpl(token, selected.id, {
         action,
-        assignedAgentId: agentId.trim() || undefined,
-        worktreePath: worktreePath.trim() || undefined,
         ...extra,
       });
       await onRefresh();
@@ -147,21 +156,17 @@ export function ImplementationFactoryPanel({
             <form onSubmit={handleCreateImpl} style={{ display: 'grid', gap: '8px', marginBottom: '12px' }}>
               <label>
                 <span>Approved Spec</span>
-                <select className="bf-impl-input" value={specTaskId || approvedSpecs[0]?.id || ''} onChange={e => setSpecTaskId(e.target.value)}>
-                  {approvedSpecs.length === 0 ? (
-                    <option value="">Chưa có spec đã duyệt</option>
-                  ) : (
-                    approvedSpecs.map(s => (
-                      <option key={s.id} value={s.id}>{s.title} (v{s.version})</option>
-                    ))
-                  )}
+                <select className="bf-impl-input" value={targetSpec?.id ?? ''} onChange={e => setSpecTaskId(e.target.value)}>
+                  <option value="" disabled>{approvedSpecs.length === 0 ? 'Chưa có spec đã duyệt' : 'Chọn spec đã duyệt'}</option>
+                  {approvedSpecs.map(s => <option key={s.id} value={s.id}>{s.title} (v{s.version})</option>)}
                 </select>
               </label>
               <label>
                 <span>Implementation Task</span>
                 <input className="bf-impl-input" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Implement API + tests" required />
               </label>
-              <Button type="submit" variant="primary" disabled={busy || approvedSpecs.length === 0} label="Generate Plan Task" />
+              {targetSpec && !approval && <StatusMessage kind="status" message="Spec này cần được duyệt lại để khóa version và SHA-256." />}
+              <Button type="submit" variant="primary" disabled={busy || loading || !!loadError || !approval} label="Generate Plan Task" />
             </form>
           )}
 
@@ -251,6 +256,9 @@ export function ImplementationFactoryPanel({
               <div className="bf-impl-meta-grid" style={{ fontSize: '13px' }}>
                 <div><strong>Bước cuối thành công:</strong> {linked?.lastCompletedAction ?? 'Chưa liên kết'}</div>
                 <div><strong>Trạng thái Agent:</strong> {linked?.agentStatus ?? 'Chưa liên kết'}</div>
+                <div><strong>Spec:</strong> {selected.specVersion != null && selected.specSha256
+                  ? <>v{selected.specVersion} · <code title={selected.specSha256}>{selected.specSha256.slice(0,12)}</code></>
+                  : 'Chưa ghi khóa phê duyệt'}</div>
               </div>
 
               {linked?.blocked && (
@@ -304,15 +312,17 @@ export function ImplementationFactoryPanel({
                     <textarea className="bf-impl-input" rows={3} value={reviewNotes} onChange={e => setReviewNotes(e.target.value)} />
                   </label>
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    <Button variant="secondary" disabled={busy} label="Assign" onActivate={() => runAction('assign')} />
+                    <Button variant="secondary" disabled={busy} label="Assign" onActivate={() => runAction('assign', {
+                      assignedAgentId: agentId.trim() || undefined, worktreePath: worktreePath.trim() || undefined,
+                    })} />
                     <Button variant="primary" disabled={busy} label="Start" onActivate={() => runAction('start')} />
                     <Button variant="secondary" disabled={busy} label="Pause" onActivate={() => runAction('pause')} />
                     <Button variant="secondary" disabled={busy} label="Resume" onActivate={() => runAction('resume')} />
                     <Button variant="secondary" disabled={busy} label="Retry" onActivate={() => runAction('retry')} />
-                    <Button variant="secondary" disabled={busy} label="Submit Review" onActivate={() => runAction('submit-review', { changedFilesJson: JSON.stringify(['Program.cs']), testSummaryJson: JSON.stringify({ passed: 1, failed: 0 }) })} />
+                    <Button variant="secondary" disabled={busy} label="Submit Review" onActivate={() => runAction('submit-review', { codeReviewNotes: reviewNotes.trim() || undefined })} />
                     {isAdmin && (
                       <>
-                        <Button variant="primary" disabled={busy} label="Accept" onActivate={() => runAction('accept', { codeReviewNotes: reviewNotes || 'Accepted', acceptanceEvidenceJson: JSON.stringify({ verified: true }) })} />
+                        <Button variant="primary" disabled={busy} label="Accept" onActivate={() => runAction('accept', { codeReviewNotes: reviewNotes.trim() || undefined })} />
                         <Button variant="secondary" disabled={busy} label="Reject" onActivate={() => runAction('reject', { codeReviewNotes: reviewNotes || 'Rejected' })} />
                         <Button variant="primary" disabled={busy || selected.status !== 'Accepted'} label="Release" onActivate={() => runAction('release')} />
                       </>

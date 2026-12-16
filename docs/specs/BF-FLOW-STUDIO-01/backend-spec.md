@@ -43,3 +43,9 @@ Safe codes/trace; no raw exception, token, user data or simulation inputs in log
 
 ## 11. Non-goals and unresolved questions
 No release/push or full API certification. Other Studio surfaces (template catalog, permission review, scenarios) require their own inventory next; run no destructive checks on current dev workspace.
+
+## 12. Project scope for the existing draft endpoints
+
+`POST /api/projects/{projectId}/flows/validate` and `/flows/simulate` require Editor or Admin. Resolve the project through the same workspace-scoped catalog as the existing project detail endpoint, before validating the graph or invoking simulation. Return 400 for a malformed project ID and the same 404 for a missing project and a project that belongs to another workspace. Keep existing request/response shapes for valid scope, graph diagnostics and trace. These endpoints evaluate only the submitted draft and create no revision. Durable editing is a separate change to the canonical `businessFlows` revision lifecycle under A04/A05.
+
+A04/A05 already support canonical `businessFlows`. The PostgreSQL integration test validates a typed Flow without writing, rejects an invalid edge with 422, commits a valid snapshot with 201, and verifies the original bytes, digest and parent revision on reload. Viewer and out-of-workspace writers receive 403 and 404, and stale commit receives 409. The Studio draft dialog still needs the mapping to canonical `businessFlows` and a save/reload interaction.

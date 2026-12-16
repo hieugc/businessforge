@@ -10,7 +10,7 @@ For product-wide work, use the [Application Factory master specification](BF-APP
 | [BF-FLOW-STUDIO-01](BF-FLOW-STUDIO-01/README.md) | Canvas kéo-thả và kiểm API theo thao tác | Draft |
 | [BF-MCP-READ-01](BF-MCP-READ-01/README.md) | MCP stdio chỉ đọc và nghiệm thu qua host thật | Draft |
 | [UIX-04](UIX-04/README.md) | Studio Sign In and Projects | Draft |
-| [BF-STUDIO-UI-01](BF-STUDIO-UI-01/README.md) | Đặc tả giao diện hệ thống theo ba bảng showcase, hành trình và nghiệm thu | Draft |
+| [BF-STUDIO-UI-01](BF-STUDIO-UI-01/README.md) | [Support UI adoption](BF-STUDIO-UI-01/support-adoption.md), 48 surfaces, capability và nghiệm thu | Draft |
 | [BF-STYLE-01](BF-STYLE-01/README.md) | Shared code style | Phase 1 C# approved; Phase 2 draft |
 | [BF-FACTORY-CRM](BF-FACTORY-CRM/README.md) | CRM from Studio to standalone acceptance | Draft |
 | [BF-FACTORY-HRM](BF-FACTORY-HRM/README.md) | HRM from Studio to standalone acceptance | Draft |

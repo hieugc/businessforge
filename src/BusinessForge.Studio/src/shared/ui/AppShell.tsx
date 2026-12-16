@@ -1,157 +1,224 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import { PreferencesControls } from '../preferences/PreferencesControls';
+import { usePreferences } from '../preferences/PreferencesProvider';
+import { Button } from './Button';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
+import { Modal } from './Modal';
+import { StudioCommandPalette } from './studio-shell/StudioCommandPalette';
+import { StudioContextTrail, StudioNavigation } from './studio-shell/StudioNavigation';
+import type { ShellProject, StudioSection } from './studio-shell/StudioNavigation';
+import type { ThemeMode } from './theme';
+
+export type { StudioSection } from './studio-shell/StudioNavigation';
+
 export interface AppShellSession {
   userId: string;
   workspaceId: string;
   role: string;
 }
-import { BrandLogo } from './BrandLogo';
-import { Button } from './Button';
-import { Icon } from './Icon';
-import type { IconName } from './Icon';
-import { PreferencesControls } from '../preferences/PreferencesControls';
-import { usePreferences } from '../preferences/PreferencesProvider';
-import type { ThemeMode } from './theme';
 
-export type StudioSection =
-  | 'overview'
-  | 'projects'
-  | 'workbench'
-  | 'entities'
-  | 'graph'
-  | 'generation'
-  | 'templates'
-  | 'factory'
-  | 'agent-workbench'
-  | 'agent-evaluation'
-  | 'operations'
-  | 'guide';
+const navigation: readonly { id: StudioSection; vi: string; en: string; icon: IconName }[] = [
+  { id: 'overview', vi: 'Tổng quan', en: 'Overview', icon: 'home' },
+  { id: 'projects', vi: 'Dự án', en: 'Projects', icon: 'folder' },
+  { id: 'templates', vi: 'Mẫu', en: 'Template Catalog', icon: 'package' },
+  { id: 'factory', vi: 'Danh mục nhà máy', en: 'Factory Inventory', icon: 'grid' },
+  { id: 'agent-workbench', vi: 'Không gian Agent', en: 'Agent Workbench', icon: 'workflow' },
+  { id: 'agent-evaluation', vi: 'Đánh giá Agent', en: 'Agent Evaluation', icon: 'chart' },
+  { id: 'operations', vi: 'Vận hành', en: 'Operations', icon: 'shield' },
+  { id: 'guide', vi: 'Hướng dẫn', en: 'Guide', icon: 'book-open' },
+  { id: 'workbench', vi: 'Định nghĩa nghiệp vụ', en: 'Business Workbench', icon: 'briefcase' },
+  { id: 'entities', vi: 'Mô hình dữ liệu', en: 'Data model', icon: 'database' },
+  { id: 'graph', vi: 'Sơ đồ / ERD', en: 'Graph / ERD', icon: 'network' },
+  { id: 'generation', vi: 'Sinh ứng dụng', en: 'Generation Explorer', icon: 'play' },
+];
+const projectSections = new Set<StudioSection>(['workbench', 'entities', 'graph', 'generation']);
+const navIds = new Set<string>(navigation.map(item => item.id));
+const mobileQuery = '(max-width: 1023px)';
 
-interface NavigationItem {
-  id: StudioSection;
-  label: string;
-  icon: IconName;
+function subscribeToViewport(listener: () => void) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener('change', listener);
+  return () => media.removeEventListener('change', listener);
 }
 
-const navigation: NavigationItem[] = [
-  { id: 'overview', label: 'Tổng quan', icon: 'home' },
-  { id: 'projects', label: 'Projects', icon: 'folder' },
-  { id: 'templates', label: 'Templates', icon: 'package' },
-  { id: 'factory', label: 'Factory inventory', icon: 'grid' },
-  { id: 'agent-workbench', label: 'Agent Workbench', icon: 'workflow' },
-  { id: 'agent-evaluation', label: 'Agent Evaluation', icon: 'chart' },
-  { id: 'operations', label: 'Operations', icon: 'shield' },
-  { id: 'guide', label: 'Hướng dẫn', icon: 'book-open' },
-];
+function readMobileViewport() {
+  return window.matchMedia(mobileQuery).matches;
+}
 
-const pageTitles: Record<StudioSection, string> = {
-  overview: 'Tổng quan',
-  projects: 'Projects',
-  workbench: 'Business Workbench',
-  entities: 'Entity Designer',
-  graph: 'Graph / ERD',
-  generation: 'Generation Explorer',
-  templates: 'Template Catalog',
-  factory: 'Factory Inventory',
-  'agent-workbench': 'Agent Workbench',
-  'agent-evaluation': 'Agent Evaluation',
-  operations: 'Operations Ecosystem',
-  guide: 'Hướng dẫn',
-};
+function readSections(key: string): StudioSection[] {
+  try {
+    const values: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(values) ? values.filter(id => typeof id === 'string' && navIds.has(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePreference(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage is optional for navigation.
+  }
+}
+
+function readCollapsed(key: string) {
+  try {
+    return localStorage.getItem(key) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 export interface AppShellProps {
   session: AppShellSession;
   section: StudioSection;
-  onNavigate: (section: StudioSection) => void;
+  onNavigate: (section: StudioSection, returnFocus?: HTMLElement) => void;
   onSignOut: () => void;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onOpenGuide?: () => void;
   onStartTour?: () => void;
+  projects?: readonly ShellProject[];
+  project?: ShellProject;
+  onSelectProject?: (id: string, returnFocus?: HTMLElement) => void;
   children: ReactNode;
 }
 
 export function AppShell({
-  session,
-  section,
-  onNavigate,
-  onSignOut,
-  onOpenGuide,
-  onStartTour,
-  children,
+  session, section, onNavigate, onSignOut, onOpenGuide, onStartTour, projects = [], project, onSelectProject, children,
 }: AppShellProps) {
-  const { t } = usePreferences();
-  const selectedNav = ['workbench','entities','graph','generation'].includes(section) ? 'projects' : section;
-  const role = session.role || 'Member';
-  const workspaceShort = session.workspaceId.slice(0, 8);
+  const { locale } = usePreferences();
+  const isVi = locale === 'vi';
+  const mobile = useSyncExternalStore(subscribeToViewport, readMobileViewport);
+  const main = useRef<HTMLElement>(null);
+  const [overlay, setOverlay] = useState<'drawer' | 'palette' | null>(null);
+  const preferenceKey = 'bf.studio.nav.v1.' + JSON.stringify([session.workspaceId, session.userId]);
+  const [collapsed, setCollapsed] = useState(() => readCollapsed(preferenceKey + '.collapsed'));
+  const [favorites, setFavorites] = useState(() => readSections(preferenceKey + '.favorites'));
+  const [recent, setRecent] = useState(() => readSections(preferenceKey + '.recent'));
+  const destinations = navigation.filter(item => project || !projectSections.has(item.id))
+    .map(item => ({ id: item.id, icon: item.icon, label: item[locale] }));
+  const workspaceItems = destinations.filter(item => !projectSections.has(item.id));
+  const projectItems = destinations.filter(item => projectSections.has(item.id) && item.id !== 'entities');
+  const projectSection = projectSections.has(section);
+  const title = destinations.find(item => item.id === section)?.label ?? 'Studio';
+  const navSection = projectSection ? 'projects' : section;
+  const paletteTitle = isVi ? 'Tìm nhanh' : 'Quick search';
+  const contextKey = JSON.stringify([section, project?.id]);
+  const previousContext = useRef(contextKey);
+
+  useEffect(() => {
+    if (previousContext.current === contextKey) return;
+    previousContext.current = contextKey;
+    const frame = requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [contextKey]);
+
+  useEffect(() => {
+    if (!mobile) setOverlay(open => open === 'drawer' ? null : open);
+  }, [mobile]);
+
+  useEffect(() => {
+    function openSearch(event: KeyboardEvent) {
+      if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) ||
+        event.isComposing || document.querySelector('dialog[open], .driver-popover')) return;
+      event.preventDefault();
+      setOverlay('palette');
+    }
+    window.addEventListener('keydown', openSearch);
+    return () => window.removeEventListener('keydown', openSearch);
+  }, []);
+
+  useEffect(() => {
+    if (projectSections.has(section)) return;
+    setRecent(previous => previous[0] === section ? previous : [section, ...previous.filter(id => id !== section)].slice(0, 8));
+  }, [section]);
+
+  useEffect(() => savePreference(preferenceKey + '.recent', recent), [preferenceKey, recent]);
+
+  function toggleFavorite() {
+    const next = favorites.includes(section) ? favorites.filter(id => id !== section) : [...favorites, section];
+    setFavorites(next);
+    savePreference(preferenceKey + '.favorites', next);
+  }
+
+  function navigate(next: StudioSection) {
+    const returnFocus = overlay
+      ? document.querySelector<HTMLElement>(`[data-tour="${overlay === 'drawer' ? 'mobile-nav-trigger' : 'palette-trigger'}"]`) ?? undefined
+      : undefined;
+    setOverlay(null);
+    onNavigate(next, returnFocus);
+  }
+
+  const sidebarProps = {
+    items: workspaceItems,
+    section: navSection,
+    locale,
+    role: session.role,
+    workspaceId: session.workspaceId,
+    projects,
+    project,
+    onNavigate: navigate,
+    onSelectProject: (id: string) => {
+      const returnFocus = overlay === 'drawer'
+        ? document.querySelector<HTMLElement>('[data-tour="mobile-nav-trigger"]') ?? undefined : undefined;
+      setOverlay(null);
+      onSelectProject?.(id, returnFocus);
+    },
+    onSignOut,
+  };
 
   return (
-    <div className="bf-shell">
-      <aside className="bf-sidebar">
-        <div className="bf-sidebar__brand">
-          <BrandLogo variant="inverse" size="md" />
-        </div>
-        <p className="bf-sidebar__caption">WORKSPACE</p>
-        <nav className="bf-sidebar__nav" aria-label="Điều hướng chính" data-tour="sidebar-nav">
-          {navigation.map(item => (
-            <Button
-              key={item.id}
-              unstyled
-              data-tour={`nav-${item.id}`}
-              className={selectedNav === item.id ? 'bf-nav-item is-active' : 'bf-nav-item'}
-              aria-current={selectedNav === item.id ? 'page' : undefined}
-              label={item.label}
-              icon={item.icon}
-              iconSize={18}
-              onActivate={() => onNavigate(item.id)}
-            />
-          ))}
-        </nav>
-        <div className="bf-sidebar__bottom">
-          <div className="bf-workspace-identity">
-            <span className="bf-workspace-identity__avatar">{role.slice(0, 1).toUpperCase()}</span>
-            <span className="bf-workspace-identity__copy">
-              <strong>{role}</strong>
-              <small>Workspace · {workspaceShort}</small>
-            </span>
-          </div>
-          <Button unstyled className="bf-signout" icon="log-out" label={t('signOut')} onActivate={onSignOut} />
-        </div>
-      </aside>
-
+    <div className="bf-shell" data-rail-collapsed={!mobile && collapsed}>
+      <a className="bf-skip-link" href="#studio-content">{isVi ? 'Đến nội dung chính' : 'Skip to content'}</a>
+      {!mobile && <StudioNavigation {...sidebarProps} collapsed={collapsed} onToggle={() => {
+        setCollapsed(!collapsed);
+        savePreference(preferenceKey + '.collapsed', !collapsed);
+      }} />}
       <div className="bf-shell__main">
         <header className="bf-topbar">
           <div className="bf-topbar__title">
-            <p>BusinessForge <span>/</span> Studio</p>
-            <h1>{pageTitles[section]}</h1>
+            <div data-tour={mobile ? 'sidebar-nav' : undefined}>
+              {mobile && <Button size="sm" variant="secondary" icon="layers" data-tour="mobile-nav-trigger" label={isVi ? 'Mở điều hướng' : 'Open navigation'}
+                onActivate={() => setOverlay('drawer')} />}
+            </div>
+            <StudioContextTrail project={projectSection ? project : undefined} label={title} locale={locale}
+              onProjects={() => navigate('projects')} />
+            {!projectSection && <h1>{title}</h1>}
           </div>
           <div className="bf-topbar__actions">
-            {onStartTour ? (
-              <Button
-                unstyled
-                data-tour="tour-trigger"
-                className="bf-button bf-button--secondary bf-button--sm"
-                label="User Onboarding Tour"
-                icon="play"
-                iconSize={15}
-                onActivate={onStartTour}
-              />
-            ) : null}
-            {onOpenGuide ? (
-              <Button unstyled className="bf-button bf-button--secondary bf-button--sm"
-                label="Hướng dẫn nhanh" icon="book-open" iconSize={15} onActivate={onOpenGuide} />
-            ) : null}
-            <div data-tour="preferences">
-              <PreferencesControls />
-            </div>
-            <span className="bf-role-chip"><Icon name="shield" size={15} />{role}</span>
+            <Button size="sm" variant="secondary" icon="search" data-tour="palette-trigger" label={paletteTitle} onActivate={() => setOverlay('palette')} />
+            {!projectSection && (
+              <Button size="sm" variant="quiet" icon="sparkles"
+                label={favorites.includes(section) ? (isVi ? 'Bỏ ghim trang' : 'Unpin screen') : (isVi ? 'Ghim trang' : 'Pin screen')}
+                onActivate={toggleFavorite} />
+            )}
+            {onStartTour && <Button size="sm" variant="secondary" data-tour="tour-trigger" icon="play"
+              label="User Onboarding Tour" onActivate={onStartTour} />}
+            {onOpenGuide && <Button size="sm" variant="secondary" icon="book-open"
+              label={isVi ? 'Hướng dẫn nhanh' : 'Quick guide'} onActivate={onOpenGuide} />}
+            <div data-tour="preferences"><PreferencesControls /></div>
+            <span className="bf-role-chip"><Icon name="shield" size={15} />{session.role}</span>
           </div>
         </header>
-        <main className="bf-content">{children}</main>
-        <footer className="bf-footer">
-          <span>BusinessForge Studio</span>
-          <span>Business Definition · Model · Generate</span>
-        </footer>
+        <main ref={main} className="bf-content" id="studio-content" tabIndex={-1}>
+          {projectSection && project && <nav className="bf-project-context-nav" aria-label={isVi ? 'Điều hướng dự án' : 'Project navigation'}>
+            {projectItems.map(item => <Button key={item.id} variant="quiet" size="sm" label={item.label} icon={item.icon}
+              aria-current={(section === item.id || (section === 'entities' && item.id === 'workbench')) ? 'page' : undefined}
+              onActivate={() => navigate(item.id)} />)}
+          </nav>}
+          {children}
+        </main>
+        <footer className="bf-footer"><span>BusinessForge Studio</span></footer>
       </div>
+      <Modal open={overlay === 'drawer'} title={isVi ? 'Điều hướng Studio' : 'Studio navigation'} onClose={() => setOverlay(null)}>
+        <StudioNavigation {...sidebarProps} drawer />
+      </Modal>
+      <StudioCommandPalette open={overlay === 'palette'} destinations={destinations} favorites={favorites} recent={recent}
+        locale={locale} onClose={() => setOverlay(null)} onNavigate={navigate} />
     </div>
   );
 }

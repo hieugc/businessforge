@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react';
+import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent} from 'react';
 import {
   reconcileSelection,
   renderSequence,
@@ -13,24 +13,33 @@ import {Background, Controls, ReactFlow} from '@xyflow/react';
 import {FlowEditorDialog} from './FlowEditorDialog';
 import {toReactFlowNodesAndEdges, type FlowDraftState} from './flow-canvas';
 import type {PinnedSourceLocation} from './impact-analysis';
+import {FormField} from '../../shared/ui/FormField';
+import './graph-views.css';
 
 export interface GraphViewsProps {
   readonly graph: BusinessGraph | null;
   readonly flowAccess?: {projectId:string;bearer:string};
   readonly flowDraft?: FlowDraftState | null;
-  readonly onApplyFlow?: (draft:FlowDraftState)=>void;
+  readonly flowRevisionBlocked?: boolean;
+  readonly onApplyFlow?: (draft:FlowDraftState)=>boolean;
+  readonly onPreviewFlow?: (draft:FlowDraftState)=>void;
   readonly sourceLocations?: Readonly<Record<string, PinnedSourceLocation>>;
   readonly readSourceBlob?: (location: PinnedSourceLocation, signal: AbortSignal) => Promise<string | null>;
 }
 
-export function GraphViews({graph, flowAccess, flowDraft, onApplyFlow, sourceLocations, readSourceBlob}: GraphViewsProps) {
+export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, onApplyFlow, onPreviewFlow, sourceLocations, readSourceBlob}: GraphViewsProps) {
   const [view, setView] = useState<'business' | 'erd' | 'sequence' | 'flow'>('erd');
   const [editing,setEditing]=useState(false);
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const zoom=1;
   const [visual, setVisual] = useState<VisualGraph | null>(null);
   const [layoutError, setLayoutError] = useState<string>('');
+  const [entityQuery, setEntityQuery] = useState('');
+  const queryId = useId();
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const isErd = view === 'erd';
+  const query = isErd ? entityQuery.trim().toLowerCase() : '';
+  const visibleNodes = (visual?.nodes ?? []).filter(node => node.label.toLowerCase().includes(query));
 
   const activeSelectedId = useMemo(() => {
     if (!graph) return undefined;
@@ -72,7 +81,7 @@ export function GraphViews({graph, flowAccess, flowDraft, onApplyFlow, sourceLoc
   }, [graph, view, activeSelectedId, zoom]);
 
   function handleListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const nodes = visual?.nodes ?? [];
+    const nodes = visibleNodes;
     if (nodes.length === 0) return;
     let nextIndex = -1;
     const currentIndex = nodes.findIndex((n) => n.id === activeSelectedId);
@@ -102,6 +111,30 @@ export function GraphViews({graph, flowAccess, flowDraft, onApplyFlow, sourceLoc
     );
   }
 
+  const nodeList = <div className="field-list" role="listbox" aria-label="Accessible graph nodes"
+    tabIndex={0} onKeyDown={handleListKeyDown}>
+    {visibleNodes.map(node => <button
+      key={node.id}
+      ref={element => { optionRefs.current[node.id] = element; }}
+      type="button"
+      role="option"
+      data-node-id={node.id}
+      aria-selected={node.id === activeSelectedId}
+      className={node.id === activeSelectedId ? 'tab active' : 'tab'}
+      onClick={() => setSelectedId(node.id)}
+    >{node.label}</button>)}
+  </div>;
+  const inspector = <>
+    {graph.partial&&<p>Thiếu dữ liệu: {graph.missingInputs.join(', ')}.</p>}
+    <ImpactPanel
+      graph={graph}
+      selectedNodeId={activeSelectedId}
+      sourceLocations={sourceLocations}
+      readSourceBlob={readSourceBlob}
+      onFocusNode={setSelectedId}
+    />
+  </>;
+
   return (
     <section className="workbench" aria-label="Business-to-Code graph explorer">
       <div className="workbench-toolbar">
@@ -121,7 +154,13 @@ export function GraphViews({graph, flowAccess, flowDraft, onApplyFlow, sourceLoc
 
       {layoutError && <p role="alert" className="error">{layoutError}</p>}
 
-      <div>
+      <div className={isErd ? 'bf-erd-layout' : undefined}>
+        {isErd && <section className="panel designer-panel bf-erd-palette" aria-label="Entity palette">
+          <h2>Entities</h2>
+          <FormField id={queryId} label="Find entities" type="search" value={entityQuery} onValueChange={setEntityQuery} />
+          {nodeList}
+          {query && visibleNodes.length === 0 && <p role="status">No matching entities.</p>}
+        </section>}
         <div className="panel designer-panel">
           {view === 'sequence' ? (
             sequence?.mermaidText ? (
@@ -131,52 +170,25 @@ export function GraphViews({graph, flowAccess, flowDraft, onApplyFlow, sourceLoc
             )
           ) : (
             <>
-              {view==='flow'&&!flowDraft?<p>Chưa có Flow trong phiên chỉnh sửa này.</p>:<div className="bf-graph-preview">
+              {view==='flow'&&!flowDraft?<p>{flowRevisionBlocked
+                ? 'Flow đã lưu cần được xem hoặc chỉnh sửa trong Business Definition JSON.'
+                : 'Chưa có Flow trong bản nháp Project.'}</p>:<div className="bf-graph-preview">
                 <ReactFlow key={view} {...toReactFlowNodesAndEdges(view==='flow'?null:visual,activeSelectedId,view==='flow'?flowDraft??undefined:undefined)}
                   nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} fitView onNodeClick={(_,node)=>setSelectedId(node.id)}>
                   <Background /><Controls showInteractive={false} />
                 </ReactFlow>
               </div>}
               {view==='flow'&&flowAccess&&onApplyFlow&&<button type="button" onClick={()=>setEditing(true)}>Chỉnh sửa Flow</button>}
-              {view!=='flow'&&<details><summary>Danh sách khối</summary>
-              <div
-                className="field-list"
-                role="listbox"
-                aria-label="Accessible graph nodes"
-                tabIndex={0}
-                onKeyDown={handleListKeyDown}
-              >
-                {(visual?.nodes ?? []).map((node) => (
-                  <button
-                    key={node.id}
-                    ref={(el) => {
-                      optionRefs.current[node.id] = el;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={node.id === activeSelectedId}
-                    className={node.id === activeSelectedId ? 'tab active' : 'tab'}
-                    onClick={() => setSelectedId(node.id)}
-                  >
-                    {node.label} ({node.id})
-                  </button>
-                ))}
-              </div></details>}
+              {view==='business'&&<details><summary>Danh sách khối</summary>{nodeList}</details>}
             </>
           )}
         </div>
 
-        {view!=='flow'&&<details><summary>Chi tiết kỹ thuật</summary>
-        {graph.partial&&<p>Thiếu dữ liệu: {graph.missingInputs.join(', ')}.</p>}
-        <ImpactPanel
-          graph={graph}
-          selectedNodeId={activeSelectedId}
-          sourceLocations={sourceLocations}
-          readSourceBlob={readSourceBlob}
-          onFocusNode={(id) => setSelectedId(id)}
-        /></details>}
+        {isErd ? <div className="bf-erd-inspector">{inspector}</div> :
+          view!=='flow'&&<details><summary>Chi tiết kỹ thuật</summary>{inspector}</details>}
       </div>
-      {editing&&flowAccess&&onApplyFlow&&<FlowEditorDialog {...flowAccess} initialDraft={flowDraft??null} onApply={onApplyFlow} onClose={()=>setEditing(false)} />}
+      {editing&&flowAccess&&onApplyFlow&&onPreviewFlow&&<FlowEditorDialog {...flowAccess} initialDraft={flowDraft??null}
+        onApply={onApplyFlow} onPreview={onPreviewFlow} onClose={()=>setEditing(false)} />}
     </section>
   );
 }

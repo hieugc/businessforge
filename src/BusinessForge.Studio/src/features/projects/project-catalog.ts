@@ -227,9 +227,10 @@ export function createProjectCatalogController(options: ProjectCatalogController
         options.onSignOut?.();
         return;
       }
+      const denied = mapped.diagnostic.code === 'FORBIDDEN' || mapped.diagnostic.code === 'NOT_FOUND';
       updateSnapshot({
         workspaceId: expectedWorkspaceId,
-        projects: clearProjects ? [] : snapshot.projects,
+        projects: clearProjects || denied ? [] : snapshot.projects,
         loading: false,
         error: mapped.diagnostic,
       });

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
@@ -12,6 +13,7 @@ import {
   type ToolPermissionPolicyItem,
   type WorkflowCheckpointItem,
 } from '../../shared/api/agent-platform-api';
+import './operations.css';
 
 type OpsTab = 'health' | 'checkpoints' | 'observability' | 'policies';
 
@@ -34,32 +36,50 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
   const [requiresIsolation, setRequiresIsolation] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [loadIssues, setLoadIssues] = useState<Partial<Record<OpsTab, string>>>({});
+  const [loading, setLoading] = useState(true);
+  const requestVersion = useRef(0);
+  const invalidate = useCallback(() => { requestVersion.current++; }, []);
 
   const normalizedRole = role.toLowerCase();
   const canEdit = normalizedRole === 'admin' || normalizedRole === 'editor';
   const isAdmin = normalizedRole === 'admin';
+  const loadError = loadIssues[tab];
 
   const refresh = useCallback(async () => {
-    try {
-      const [h, c, o, p] = await Promise.all([
-        operationsApi.getHealth(token),
-        operationsApi.listCheckpoints(token),
-        operationsApi.getObservability(token),
-        operationsApi.listPolicies(token),
-      ]);
-      setHealth(h);
-      setCheckpoints(c);
-      setObs(o);
-      setPolicies(p);
-    } catch (err) {
-      if (onSignOut && err instanceof Error && err.message.includes('401')) onSignOut();
-      setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to load operations telemetry.' });
+    const request = ++requestVersion.current;
+    setLoading(true);
+    setLoadIssues({});
+    setHealth(null);
+    setObs(null);
+    setCheckpoints([]);
+    setPolicies([]);
+    const [h, c, o, p] = await Promise.allSettled([
+      operationsApi.getHealth(token),
+      operationsApi.listCheckpoints(token),
+      operationsApi.getObservability(token),
+      operationsApi.listPolicies(token),
+    ]);
+    if (request !== requestVersion.current) return;
+    const issues: Partial<Record<OpsTab, string>> = {};
+    for (const [section, result] of [['health', h], ['checkpoints', c], ['observability', o], ['policies', p]] as const) {
+      if (result.status === 'fulfilled') continue;
+      const error: unknown = result.reason;
+      issues[section] = error instanceof Error ? error.message : 'Failed to load operations data.';
     }
+    if (Object.values(issues).some(message => message.includes('401')) && onSignOut) onSignOut();
+    setHealth(h.status === 'fulfilled' ? h.value : null);
+    setCheckpoints(c.status === 'fulfilled' ? c.value : []);
+    setObs(o.status === 'fulfilled' ? o.value : null);
+    setPolicies(p.status === 'fulfilled' ? p.value : []);
+    setLoadIssues(issues);
+    setLoading(false);
   }, [onSignOut, token]);
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    return invalidate;
+  }, [invalidate, refresh]);
 
   async function handleSaveCheckpoint(e: React.FormEvent) {
     e.preventDefault();
@@ -123,13 +143,14 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
   }
 
   return (
-    <div style={{ display: 'grid', gap: '16px' }}>
+    <div className="bf-operations">
       <PageHeader
         eyebrow="OPERATIONS ECOSYSTEM"
         title="Operations, Checkpoints & Security"
         description="Real PostgreSQL health probes, resumable workflow checkpoints, execution observability, and tool permission policies."
       />
       {msg && <StatusMessage kind={msg.kind} message={msg.text} />}
+      {loadError && <StatusMessage kind="error" message={loadError} />}
       <Tabs
         idBase="operations-tabs"
         label="Operations Sections"
@@ -145,15 +166,20 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
 
       {tab === 'health' && (
         <Panel heading="Live PostgreSQL & Worker Health" variant="surface">
-          {!health ? <p className="bf-muted">Checking health...</p> : (
-            <div style={{ display: 'grid', gap: '8px' }}>
-              <div>Status: <Badge tone={health.databaseReachable ? 'success' : 'danger'}>{health.status}</Badge></div>
-              <div>Database Reachable: <strong>{String(health.databaseReachable)}</strong></div>
-              <div>Pending Generation Jobs: <strong>{health.pendingGenerationJobs}</strong> | Running: <strong>{health.runningGenerationJobs}</strong></div>
-              <div>Active Working Agents: <strong>{health.activeAgents}</strong> | Resumable Checkpoints: <strong>{health.resumableCheckpoints}</strong></div>
-              <Button variant="secondary" label="Refresh Health Probe" onActivate={() => void refresh()} />
-            </div>
-          )}
+          {!health ? <p role="status">{loadError ? 'Health data unavailable.' : 'Checking health…'}</p> : <>
+            <p><Badge tone={health.databaseReachable ? 'success' : 'danger'}>{health.status}</Badge></p>
+            <dl className="bf-operations-metrics">
+              <div><dt>Database Reachable</dt><dd>{String(health.databaseReachable)}</dd></div>
+              {health.databaseReachable && <>
+                <div><dt>Pending Generation Jobs</dt><dd>{health.pendingGenerationJobs}</dd></div>
+                <div><dt>Running Generation Jobs</dt><dd>{health.runningGenerationJobs}</dd></div>
+                <div><dt>Active Working Agents</dt><dd>{health.activeAgents}</dd></div>
+                <div><dt>Resumable Checkpoints</dt><dd>{health.resumableCheckpoints}</dd></div>
+              </>}
+            </dl>
+            {!health.databaseReachable && <p role="status">Workspace metrics are unavailable.</p>}
+          </>}
+          <Button variant="secondary" label="Refresh Health Probe" onActivate={() => void refresh()} />
         </Panel>
       )}
 
@@ -165,34 +191,41 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
             <input aria-label="Checkpoint stage" value={cpStage} onChange={e => setCpStage(e.target.value)} placeholder="Workflow Stage" required />
             <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Save Checkpoint" />
           </form>
+          {loading && <p role="status">Loading workflow checkpoints…</p>}
+          {!loading && !loadError && checkpoints.length === 0 && <p>No workflow checkpoints.</p>}
           <div style={{ display: 'grid', gap: '8px' }}>
-            {checkpoints.map(cp => (
-              <div key={cp.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', border: '1px solid var(--bf-color-border)', borderRadius: '6px' }}>
+            {checkpoints.map(cp => {
+              const expired = Date.parse(cp.expiresAt) <= Date.now();
+              return <div key={cp.id} className="bf-checkpoint-row">
                 <div>
                   <strong>{cp.taskId}</strong> ({cp.workflowStage}) · Agent: {cp.agentKey} ·{' '}
-                  <Badge tone={cp.resumed ? 'success' : 'neutral'}>{cp.resumed ? 'Resumed' : 'Resumable'}</Badge>
+                  <Badge tone={cp.resumed ? 'success' : expired ? 'warning' : 'neutral'}>{cp.resumed ? 'Resumed' : expired ? 'Expired' : 'Resumable'}</Badge>
                 </div>
-                <Button variant="secondary" disabled={!canEdit || busy || cp.resumed} label="Resume" onActivate={() => void handleResume(cp.id)} />
+                <Button variant="secondary" disabled={!canEdit || busy || cp.resumed || expired} label="Resume" onActivate={() => void handleResume(cp.id)} />
               </div>
-            ))}
+            })}
           </div>
         </Panel>
       )}
 
       {tab === 'observability' && (
         <Panel heading="Observability Logs, Tool Calls & Errors" variant="surface">
-          {obs && (
-            <div style={{ display: 'grid', gap: '8px' }}>
-              <div>Total Events: <strong>{obs.totalEvents}</strong> · Tool Calls: <strong>{obs.toolCalls}</strong> · Errors/Denials: <strong>{obs.errorCount}</strong></div>
-              <ul>
-                {obs.events.slice(0, 25).map(ev => (
-                  <li key={ev.id}>
-                    <code>{ev.eventType}</code> [{ev.workflowKind}] ({ev.agentKey}): {ev.summary}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <Button variant="secondary" label="Refresh Events" onActivate={() => void refresh()} />
+          {!obs ? <p role="status">{loadError ? 'Event data unavailable.' : 'Loading workspace events…'}</p> : <>
+            <dl className="bf-operations-metrics">
+              <div><dt>Total Events</dt><dd>{obs.totalEvents}</dd></div>
+              <div><dt>Tool Calls</dt><dd>{obs.toolCalls}</dd></div>
+              <div><dt>Errors and Denials</dt><dd>{obs.errorCount}</dd></div>
+            </dl>
+            <DataTable caption="Workspace agent events" emptyMessage="No workspace agent events."
+              rows={obs.events.slice(0, 25)} rowKey={event=>event.id}
+              columns={[
+                {key:'event',header:'Event',render:event=><code>{event.eventType}</code>},
+                {key:'workflow',header:'Workflow',render:event=>event.workflowKind},
+                {key:'agent',header:'Agent',render:event=>event.agentKey},
+                {key:'summary',header:'Summary',render:event=>event.summary},
+              ]} />
+          </>}
         </Panel>
       )}
 
@@ -206,13 +239,15 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
             </label>
             <Button type="submit" variant="primary" disabled={!isAdmin || busy} label="Save Policy (Admin)" />
           </form>
-          <ul>
-            {policies.map(p => (
-              <li key={p.id}>
-                <strong>{p.toolName}</strong> · Roles: <code>{p.allowedRolesJson}</code> · Isolation: {String(p.requiresWorktreeIsolation)} · Rate: {p.rateLimitPerMinute}/min
-              </li>
-            ))}
-          </ul>
+          {loading && <p role="status">Loading workspace tool policies…</p>}
+          {!loading && !loadError && <DataTable caption="Workspace tool policies" emptyMessage="No workspace tool policies."
+            rows={policies} rowKey={policy=>policy.id}
+            columns={[
+              {key:'tool',header:'Tool',render:policy=><strong>{policy.toolName}</strong>},
+              {key:'roles',header:'Roles',render:policy=><code>{policy.allowedRolesJson}</code>},
+              {key:'isolation',header:'Isolation required',render:policy=>String(policy.requiresWorktreeIsolation)},
+              {key:'rate',header:'Requests per minute',render:policy=>policy.rateLimitPerMinute},
+            ]} />}
         </Panel>
       )}
     </div>

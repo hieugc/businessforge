@@ -1,8 +1,18 @@
 using System.Text.Json;
 using BusinessForge.ControlApi.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace BusinessForge.ControlApi.Persistence;
+
+public sealed record OperationsHealthReport(
+    string Status,
+    bool DatabaseReachable,
+    int? PendingGenerationJobs,
+    int? RunningGenerationJobs,
+    int? ActiveAgents,
+    int? ResumableCheckpoints,
+    DateTimeOffset CheckedAtUtc);
 
 public sealed class OperationsEcosystemStore(MetadataDbContext db)
 {
@@ -86,22 +96,22 @@ public sealed class OperationsEcosystemStore(MetadataDbContext db)
         return policy;
     }
 
-    public async Task<object> GetHealthAsync(Guid workspaceId, CancellationToken ct)
+    public async Task<OperationsHealthReport> GetHealthAsync(Guid workspaceId, CancellationToken ct)
     {
-        var dbReachable = await db.Database.CanConnectAsync(ct);
-        var pendingJobs = await db.GenerationJobs.AsNoTracking().CountAsync(x => x.WorkspaceId == workspaceId && x.Status == "Pending", ct);
-        var runningJobs = await db.GenerationJobs.AsNoTracking().CountAsync(x => x.WorkspaceId == workspaceId && x.Status == "Running", ct);
-        var activeAgents = await db.AgentRecords.AsNoTracking().CountAsync(x => x.WorkspaceId == workspaceId && x.Status == "Working", ct);
-        var checkpoints = await db.WorkflowCheckpoints.AsNoTracking().CountAsync(x => x.WorkspaceId == workspaceId && !x.Resumed && x.ExpiresAt > DateTimeOffset.UtcNow, ct);
-        return new
+        try
         {
-            status = dbReachable ? "Healthy" : "Degraded",
-            databaseReachable = dbReachable,
-            pendingGenerationJobs = pendingJobs,
-            runningGenerationJobs = runningJobs,
-            activeAgents,
-            resumableCheckpoints = checkpoints,
-            checkedAtUtc = DateTimeOffset.UtcNow,
-        };
+            var now = DateTimeOffset.UtcNow;
+            var pendingJobs = await db.GenerationJobs.AsNoTracking().CountAsync(x => x.WorkspaceId == workspaceId && x.Status == "Pending", ct);
+            var runningJobs = await db.GenerationJobs.AsNoTracking().CountAsync(x => x.WorkspaceId == workspaceId && x.Status == "Running", ct);
+            var activeAgents = await db.AgentRecords.AsNoTracking().CountAsync(x => x.WorkspaceId == workspaceId && x.Status == "Working", ct);
+            var checkpoints = await db.WorkflowCheckpoints.AsNoTracking()
+                .CountAsync(x => x.WorkspaceId == workspaceId && !x.Resumed && x.ExpiresAt > now, ct);
+            return new("Healthy", true, pendingJobs, runningJobs, activeAgents, checkpoints, DateTimeOffset.UtcNow);
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested && exception is
+            NpgsqlException { IsTransient: true } or InvalidOperationException { InnerException: NpgsqlException { IsTransient: true } })
+        {
+            return new("Degraded", false, null, null, null, null, DateTimeOffset.UtcNow);
+        }
     }
 }

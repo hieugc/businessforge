@@ -25,7 +25,7 @@ export interface BuildTestCheck {
 export interface BuildTestReportView {
   readonly overallStatus: string;
   readonly checks: readonly BuildTestCheck[];
-  readonly counts: {readonly passed: number; readonly failed: number; readonly notRun: number};
+  readonly counts: {readonly passed: number; readonly failed: number; readonly skipped: number; readonly notRun: number};
 }
 
 export function isTerminalJobStatus(status: string): boolean {
@@ -87,6 +87,7 @@ export function parseBuildTestReport(data: unknown): BuildTestReportView | null 
   const checks: BuildTestCheck[] = [];
   let passed = 0;
   let failed = 0;
+  let skipped = 0;
   let notRun = 0;
 
   for (const item of rawSteps ?? []) {
@@ -96,6 +97,7 @@ export function parseBuildTestReport(data: unknown): BuildTestReportView | null 
     const status = normalizeCheckStatus(entry.status);
     if (status === 'Passed') passed++;
     else if (status === 'Failed') failed++;
+    else if (status === 'Skipped') skipped++;
     else if (status === 'NotRun') notRun++;
 
     // Only include source line links when structured source mapping actually exists.
@@ -110,10 +112,14 @@ export function parseBuildTestReport(data: unknown): BuildTestReportView | null 
     });
   }
 
+  const counter = (key: 'passed' | 'failed' | 'skipped', fromChecks: number) => {
+    const value = record[key];
+    return !rawSteps && typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : fromChecks;
+  };
   return {
     overallStatus: typeof record.status === 'string' ? record.status : 'NotRun',
     checks,
-    counts: {passed, failed, notRun},
+    counts: {passed: counter('passed', passed), failed: counter('failed', failed), skipped: counter('skipped', skipped), notRun},
   };
 }
 

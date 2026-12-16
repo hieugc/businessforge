@@ -58,7 +58,7 @@ const { pathToFileURL } = require('node:url');
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
 
     // Navigate to Projects: wizard card must NOT be inline; open via "Tạo project" modal
-    await page.getByRole('button', { name: 'Projects', exact: true }).click();
+    await page.locator('[data-tour="nav-projects"]').click();
     await page.locator('dialog[open]').waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Tạo project', exact: true }).first().click();
     const dialog = page.locator('dialog[open]');

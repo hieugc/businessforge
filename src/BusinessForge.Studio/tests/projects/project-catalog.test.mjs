@@ -75,6 +75,31 @@ test('ST-01: duplicate slug create receives 409 conflict without losing draft or
   assert.deepEqual(controller.projects, existing);
 });
 
+test('ST-01: denied catalog rows stay cleared during a delayed retry', async () => {
+  for (const status of [403, 404]) {
+    const refresh = deferred();
+    let attempt = 0;
+    const catalog = createProjectCatalogController({
+      listProjects: async () => {
+        attempt++;
+        if (attempt === 1) return [{ id: 'old', name: 'Previously visible' }];
+        if (attempt === 2) throw new ApiError(status, 'Scope lost');
+        return refresh.promise;
+      },
+    });
+    await catalog.setSession(sessionA);
+    assert.deepEqual(catalog.projects.map(project => project.id), ['old']);
+    await catalog.reload();
+    assert.deepEqual(catalog.projects, []);
+    const retry = catalog.reload();
+    assert.equal(catalog.loading, true);
+    assert.deepEqual(catalog.projects, []);
+    refresh.resolve([{ id: 'new', name: 'Current scope' }]);
+    await retry;
+    assert.deepEqual(catalog.projects.map(project => project.id), ['new']);
+  }
+});
+
 test('ST-01: refresh retry recovers from error and 401 signs out cleanly', async () => {
   let attempt = 0;
   let signedOut = 0;

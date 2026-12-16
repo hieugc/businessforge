@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
@@ -228,6 +230,112 @@ public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
         var health = await _editor.GetFromJsonAsync<JsonElement>("/api/operations/health");
         Assert.Equal("Healthy", health.GetProperty("status").GetString());
         Assert.True(health.GetProperty("databaseReachable").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Dispatch_locks_the_current_approved_spec_version_and_content()
+    {
+        const string implementations = "/api/agent/implementations";
+        const string original = "# Reviewed spec\n- Xuất khách hàng đúng phạm vi\n";
+        const string replacement = "# Second approved revision\n- Export leads only\n";
+        var originalSha = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(original)));
+        var updatedSha = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(replacement)));
+        using var created = await _editor.PostAsJsonAsync("/api/agent/specifications", new { projectId = "crm", title = "Pinned approval" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var transition = $"/api/agent/specifications/{id:D}/transition";
+
+        Task<HttpResponseMessage> Approve(string content) =>
+            _admin.PostAsJsonAsync(transition, new { action = "approve", specContent = content });
+        Task<HttpResponseMessage> Dispatch(int version, string sha) => _editor.PostAsJsonAsync(implementations,
+            new { specTaskId = id, title = "Implement pinned spec", expectedSpecVersion = version, expectedSpecSha256 = sha });
+
+        using var approved = await Approve(original);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        using var wrong = await Dispatch(1, new string('0', 64));
+        Assert.Equal(HttpStatusCode.Conflict, wrong.StatusCode);
+        Assert.Equal("SPEC_APPROVAL_CONFLICT", (await wrong.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+
+        using var incomplete = await _editor.PostAsJsonAsync(implementations, new { specTaskId = id, title = "Incomplete", expectedSpecVersion = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+        using var unknown = await _editor.PostAsJsonAsync(implementations,
+            new { specTaskId = Guid.NewGuid(), title = "Unknown", expectedSpecVersion = 1, expectedSpecSha256 = originalSha });
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Empty(await _editor.GetFromJsonAsync<JsonElement[]>(implementations) ?? []);
+
+        using var pinned = await Dispatch(1, originalSha.ToUpperInvariant());
+        Assert.Equal(HttpStatusCode.Created, pinned.StatusCode);
+        var result = await pinned.Content.ReadFromJsonAsync<JsonElement>();
+        var firstId = result.GetProperty("id").GetGuid();
+        Assert.Equal(1, result.GetProperty("specVersion").GetInt32());
+        Assert.Equal(originalSha, result.GetProperty("specSha256").GetString());
+        Assert.Equal(original, result.GetProperty("specContentSnapshot").GetString());
+
+        using var edited = await _editor.PostAsJsonAsync(transition, new { action = "handoff", specContent = replacement });
+        Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+        using var changedWithoutApproval = await Dispatch(1, updatedSha);
+        Assert.Equal(HttpStatusCode.Conflict, changedWithoutApproval.StatusCode);
+        using var revision = await _editor.PostAsJsonAsync(transition, new { action = "version", specContent = replacement });
+        Assert.Equal(HttpStatusCode.OK, revision.StatusCode);
+        using var approvedAgain = await Approve(replacement);
+        Assert.Equal(HttpStatusCode.OK, approvedAgain.StatusCode);
+        using var stale = await Dispatch(1, originalSha);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        using var second = await Dispatch(2, updatedSha);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+
+        var tasks = await _editor.GetFromJsonAsync<JsonElement[]>(implementations) ?? [];
+        Assert.Equal(2, tasks.Length);
+        var first = Assert.Single(tasks, item => item.GetProperty("id").GetGuid() == firstId);
+        Assert.Equal(originalSha, first.GetProperty("specSha256").GetString());
+        Assert.Equal(original, first.GetProperty("specContentSnapshot").GetString());
+
+        // Serialize dispatch against a spec version change that already holds the row lock.
+        await using var changingScope = _factory.Services.CreateAsyncScope();
+        var changingDb = changingScope.ServiceProvider.GetRequiredService<MetadataDbContext>();
+        await using var revisionChange = await changingDb.Database.BeginTransactionAsync();
+        Assert.Equal(1, await changingDb.SpecificationTasks.Where(row => row.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Version, row => row.Version + 1)
+                .SetProperty(row => row.ApprovedSpecVersion, (int?)null).SetProperty(row => row.ApprovedSpecSha256, (string?)null)));
+        var concurrentDispatch = Dispatch(2, updatedSha);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var database = scope.ServiceProvider.GetRequiredService<MetadataDbContext>();
+        using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (await database.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM pg_stat_activity
+            WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock'
+              AND query LIKE '%specification_tasks%' AND query LIKE '%FOR SHARE%'
+            """).SingleAsync(wait.Token) == 0)
+            await Task.Delay(25, wait.Token);
+        await revisionChange.CommitAsync();
+        using var afterVersionChange = await concurrentDispatch;
+        Assert.Equal(HttpStatusCode.Conflict, afterVersionChange.StatusCode);
+        Assert.Equal(2, await database.ImplementationTasks.CountAsync(row => row.WorkspaceId == _workspaceId));
+        Assert.Equal(2, await database.AgentExecutionEvents.CountAsync(row => row.WorkspaceId == _workspaceId && row.EventType == "Planned"));
+    }
+
+    [Fact]
+    public async Task Operations_health_returns_unavailable_metrics_when_postgres_stops()
+    {
+        const string path = "/api/operations/health";
+        using var anonymous = _factory.CreateClient();
+        using var healthy = await _editor.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, healthy.StatusCode);
+        var report = await healthy.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Healthy", report.GetProperty("status").GetString());
+        Assert.Equal(0, report.GetProperty("pendingGenerationJobs").GetInt32());
+
+        await _postgres.StopAsync();
+
+        using var denied = await anonymous.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        using var response = await _editor.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        report = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Degraded", report.GetProperty("status").GetString());
+        Assert.False(report.GetProperty("databaseReachable").GetBoolean());
+        foreach (var metric in new[] { "pendingGenerationJobs", "runningGenerationJobs", "activeAgents", "resumableCheckpoints" })
+            Assert.Equal(JsonValueKind.Null, report.GetProperty(metric).ValueKind);
     }
 
     private HttpClient ClientFor(string userId, Role role)

@@ -3,6 +3,8 @@
   color-scheme: light;
   --bf-color-bg: #f5f7fb;
   --bf-color-surface: #ffffff;
+  --bf-color-surface-subtle: #f1f3ff;
+  --bf-color-overlay: rgb(11 17 32 / 60%);
   --bf-color-text: #162239;
   --bf-color-text-muted: #56657b;
   --bf-color-border: #dfe5ee;
@@ -19,10 +21,10 @@
   --bf-color-disabled-text: #56657b;
   --bf-color-disabled-bg: #eef2f7;
   --bf-color-sidebar-bg: #102744;
-  --bf-color-sidebar-active: #2858a4;
+  --bf-color-sidebar-active: #3662e3;
   --bf-color-sidebar-active-border: #3e70bd;
-  --bf-color-sidebar-text: #dce8fa;
-  --bf-color-sidebar-muted: #8ea8c9;
+  --bf-color-sidebar-text: #f1f5f9;
+  --bf-color-sidebar-muted: #97acd0;
   --bf-color-sidebar-accent: #a9c7ff;
   --bf-color-sidebar-footer: #b8cdeb;
   --bf-color-auth-gradient-start: #17365d;
@@ -77,6 +79,7 @@
   color-scheme: dark;
   --bf-color-bg: #0b1120;
   --bf-color-surface: #131c31;
+  --bf-color-surface-subtle: #0f1b32;
   --bf-color-text: #f1f5f9;
   --bf-color-text-muted: #94a3b8;
   --bf-color-border: #25334d;
@@ -107,6 +110,7 @@
     color-scheme: dark;
     --bf-color-bg: #0b1120;
     --bf-color-surface: #131c31;
+    --bf-color-surface-subtle: #0f1b32;
     --bf-color-text: #f1f5f9;
     --bf-color-text-muted: #94a3b8;
     --bf-color-border: #25334d;

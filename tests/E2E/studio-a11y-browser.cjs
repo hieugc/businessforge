@@ -80,7 +80,13 @@ async function checkParentClose(browser, vite, url, fixtureModule) {
       await page.getByLabel('Tên đăng nhập').fill('editor');
       await page.getByLabel('Mật khẩu').fill('pass');
       await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+      const narrow = viewport.width < 1024;
+      if (narrow) await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
       await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
+      if (narrow) {
+        await page.keyboard.press('Escape');
+        await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      }
 
       // Zero horizontal clipping at desktop/tablet/200%-zoom/mobile reflow
       const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -89,7 +95,12 @@ async function checkParentClose(browser, vite, url, fixtureModule) {
       // VI/EN toggle updates html lang & UI labels
       await page.getByLabel('Ngôn ngữ').selectOption('en');
       assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+      if (narrow) await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
       await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
+      if (narrow) {
+        await page.keyboard.press('Escape');
+        await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      }
       await page.getByLabel('Language').selectOption('vi');
       assert.equal(await page.locator('html').getAttribute('lang'), 'vi');
 

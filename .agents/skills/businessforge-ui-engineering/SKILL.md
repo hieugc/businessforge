@@ -11,6 +11,8 @@ Start from the [engineering router](../../../docs/engineering-guidelines/README.
 
 Find the existing feature boundary, component and gateway. Prefer existing tokens and primitives. Define typed props, slots and state transitions, then a behavior test before implementation. Test at desktop and narrow sizes, keyboard/focus, colors, locale, and error/loading when affected. Consult composition for real API complexity, web-design-guidelines for review, building-components for primitives, or React best practices when there is measured rendering/network evidence.
 
+For BF-STUDIO-UI-01 adoption, read the verified local Support checkout described in [agent context](../../../docs/guides/agent-context.md). Merge the relevant Support JSX and CSS into the existing Studio components and semantic tokens. Use Support's backend handoff to identify capability needs and verify them against actual production routes and gateways.
+
 ## React-specific implementation
 
 - Trace route → feature → existing [session API gateway](../../../src/BusinessForge.Studio/src/shared/api/session-api.ts) → canonical contract. Change templates for generated UI, not generated output. Keep business rules authoritative in the backend.

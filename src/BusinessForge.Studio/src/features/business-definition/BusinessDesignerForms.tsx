@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ManifestDraft } from '../entity-designer/model-draft';
+import { Button } from '../../shared/ui/Button';
+import { FormField } from '../../shared/ui/FormField';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import {
   toggleDesignerGrant,
@@ -16,6 +18,7 @@ interface BusinessDesignerFormsProps {
 }
 
 export function BusinessDesignerForms({ model, canEdit, busy, onApplyDraft }: BusinessDesignerFormsProps) {
+  const id = useId();
   const firstEntity = model.entities[0]?.name ?? '';
   const firstFeature = ((model.features ?? [])[0] as Record<string, unknown> | undefined)?.id as string | undefined ?? '';
   const [error, setError] = useState('');
@@ -55,11 +58,11 @@ export function BusinessDesignerForms({ model, canEdit, busy, onApplyDraft }: Bu
       <h3>Features, Rules &amp; Permissions Form</h3>
       <StatusMessage kind="error" message={error} />
 
-      <div style={{ display: 'grid', gap: '16px', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
-        <fieldset disabled={!canEdit || busy} style={{ display: 'grid', gap: '8px' }}>
+      <div className="bf-business-forms">
+        <fieldset disabled={!canEdit || busy}>
           <legend>Add / Update Feature</legend>
-          <label>Feature ID<input value={featId} onChange={(e) => setFeatId(e.target.value)} placeholder="LIB.BOOKS.LIST" /></label>
-          <label>Feature Name<input value={featName} onChange={(e) => setFeatName(e.target.value)} placeholder="ListBooks" /></label>
+          <FormField id={id + '-feature-id'} label="Feature ID" value={featId} onValueChange={setFeatId} placeholder="LIB.BOOKS.LIST" />
+          <FormField id={id + '-feature-name'} label="Feature Name" value={featName} onValueChange={setFeatName} placeholder="ListBooks" />
           <label>Entity<select value={featEntity || firstEntity} onChange={(e) => setFeatEntity(e.target.value)}>
             {model.entities.map((ent) => <option key={ent.name} value={ent.name}>{ent.name}</option>)}
           </select></label>
@@ -67,17 +70,17 @@ export function BusinessDesignerForms({ model, canEdit, busy, onApplyDraft }: Bu
             <option value="query">Query (GET)</option>
             <option value="crud">Create Command (POST)</option>
           </select></label>
-          <label>API Path<input value={featPath} onChange={(e) => setFeatPath(e.target.value)} placeholder="/api/books" /></label>
-          <label>Operation ID<input value={featOpId} onChange={(e) => setFeatOpId(e.target.value)} placeholder="lib_books_list" /></label>
-          <button type="button" onClick={() => applyResult(upsertDesignerFeature(model, {
+          <FormField id={id + '-feature-path'} label="API Path" value={featPath} onValueChange={setFeatPath} placeholder="/api/books" />
+          <FormField id={id + '-feature-operation'} label="Operation ID" value={featOpId} onValueChange={setFeatOpId} placeholder="lib_books_list" />
+          <Button label="Save feature" onActivate={() => applyResult(upsertDesignerFeature(model, {
             id: featId, name: featName, entityId: featEntity || firstEntity,
             kind: featKind, method: featKind === 'query' ? 'GET' : 'POST', path: featPath, operationId: featOpId,
-          }))}>Save feature</button>
+          }))} />
         </fieldset>
 
-        <fieldset disabled={!canEdit || busy} style={{ display: 'grid', gap: '8px' }}>
+        <fieldset disabled={!canEdit || busy}>
           <legend>Add / Update Rule</legend>
-          <label>Rule ID<input value={ruleId} onChange={(e) => setRuleId(e.target.value)} placeholder="BOOK_TITLE_REQ" /></label>
+          <FormField id={id + '-rule-id'} label="Rule ID" value={ruleId} onValueChange={setRuleId} placeholder="BOOK_TITLE_REQ" />
           <label>Entity<select value={ruleEntity || firstEntity} onChange={(e) => setRuleEntity(e.target.value)}>
             {model.entities.map((ent) => <option key={ent.name} value={ent.name}>{ent.name}</option>)}
           </select></label>
@@ -93,16 +96,16 @@ export function BusinessDesignerForms({ model, canEdit, busy, onApplyDraft }: Bu
           {(ruleKind === 'minimum' || ruleKind === 'maximum') && (
             <label>Operand<input type="number" value={ruleOperand} onChange={(e) => setRuleOperand(e.target.value)} /></label>
           )}
-          <label>Error Code<input value={ruleCode} onChange={(e) => setRuleCode(e.target.value)} placeholder="TITLE_REQUIRED" /></label>
-          <label>Message<input value={ruleMsg} onChange={(e) => setRuleMsg(e.target.value)} placeholder="Title is required" /></label>
-          <button type="button" onClick={() => applyResult(upsertDesignerRule(model, {
+          <FormField id={id + '-rule-code'} label="Error Code" value={ruleCode} onValueChange={setRuleCode} placeholder="TITLE_REQUIRED" />
+          <FormField id={id + '-rule-message'} label="Message" value={ruleMsg} onValueChange={setRuleMsg} placeholder="Title is required" />
+          <Button label="Save rule" onActivate={() => applyResult(upsertDesignerRule(model, {
             id: ruleId, entityId: ruleEntity || firstEntity,
             fieldId: ruleField || selectedRuleEntity?.fields[0]?.id || selectedRuleEntity?.fields[0]?.name || '',
             kind: ruleKind, operand: Number(ruleOperand), errorCode: ruleCode, message: ruleMsg,
-          }))}>Save rule</button>
+          }))} />
         </fieldset>
 
-        <fieldset disabled={!canEdit || busy} style={{ display: 'grid', gap: '8px' }}>
+        <fieldset disabled={!canEdit || busy}>
           <legend>Toggle Role Grant</legend>
           <label>Role<select value={grantRole} onChange={(e) => setGrantRole(e.target.value as DesignerGrantInput['roleId'])}>
             <option value="Viewer">Viewer</option>
@@ -119,9 +122,9 @@ export function BusinessDesignerForms({ model, canEdit, busy, onApplyDraft }: Bu
             <option value="Update">Update</option>
             <option value="Delete">Delete</option>
           </select></label>
-          <button type="button" onClick={() => applyResult(toggleDesignerGrant(model, {
+          <Button label="Toggle grant" variant="secondary" onActivate={() => applyResult(toggleDesignerGrant(model, {
             roleId: grantRole, featureId: grantFeature || firstFeature, action: grantAction, scopeKind: 'workspace',
-          }))}>Toggle grant</button>
+          }))} />
         </fieldset>
       </div>
     </section>

@@ -51,7 +51,7 @@ const fixture = require('../../business/projects/crm.json');
       await page.getByLabel('Tên đăng nhập').fill('fixture');
       await page.getByLabel('Mật khẩu').fill('fixture');
       await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-      await page.getByRole('button',{name:'Projects',exact:true}).click();
+      await page.locator('[data-tour="nav-projects"]').click();
       await page.getByRole('button',{name:'Open Studio'}).click();
       await page.getByRole('heading',{name:'Entities',exact:true}).waitFor();
       return page;
@@ -86,10 +86,15 @@ const fixture = require('../../business/projects/crm.json');
     assert.equal(await a.getByLabel('From',{exact:true}).inputValue(),'Contact');
     assert.equal(await a.getByLabel('To',{exact:true}).inputValue(),'Lead');
 
-    await lead.scrollIntoViewIfNeeded();
-    await contact.scrollIntoViewIfNeeded();
+    await lead.locator('xpath=ancestor::*[local-name()="svg"]').evaluate(svg =>
+      svg.scrollIntoView({block:'center',inline:'nearest'}));
     const from=await lead.boundingBox(),to=await contact.boundingBox();
     assert.ok(from&&to);
+    for (const [name, box] of [['Lead', from], ['Contact', to]]) {
+      const hit=await a.evaluate(({x,y,width,height}) => document.elementFromPoint(x+width/2,y+height/2)
+        ?.closest('[data-relationship-node]')?.getAttribute('data-relationship-node'),box);
+      assert.equal(hit,name,'Drag endpoint must be visible and unobscured');
+    }
     await a.mouse.move(from.x+from.width/2,from.y+from.height/2);
     await a.mouse.down();
     await a.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:10});

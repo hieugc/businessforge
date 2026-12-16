@@ -1,0 +1,57 @@
+.bf-generation-explorer {
+  max-width: 100%;
+}
+
+.bf-generation-lookup,
+.bf-generation-artifact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--bf-space-2);
+}
+
+.bf-generation-job {
+  overflow-wrap: anywhere;
+}
+
+.bf-generation-stages,
+.bf-generation-artifacts,
+.bf-generation-stats {
+  display: grid;
+  gap: var(--bf-space-3);
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.bf-generation-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+}
+
+.bf-generation-stats dd {
+  margin: 0;
+  font-size: var(--bf-type-lg);
+  font-weight: 700;
+}
+
+.bf-generation-stages {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.bf-generation-stages > li,
+.bf-generation-artifacts > li,
+.bf-generation-stats > div {
+  display: grid;
+  gap: var(--bf-space-2);
+  padding: var(--bf-space-3);
+  border: 1px solid var(--bf-color-border);
+  border-radius: var(--bf-radius-md);
+  background: var(--bf-color-surface);
+}
+
+.bf-generation-stages > li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bf-space-2);
+}

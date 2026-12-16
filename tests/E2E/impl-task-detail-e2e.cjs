@@ -77,7 +77,7 @@ const PLAYWRIGHT_PKG = process.env.BF_SMOKE_PLAYWRIGHT_MODULE || '/tmp/pw-runner
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
 
     // 1. Real API empty-no-task state
-    await page.getByRole('button', { name: 'Agent Workbench', exact: true }).click();
+    await page.locator('[data-tour="nav-agent-workbench"]').click();
     await page.getByRole('tab', { name: /Implementation Factory/ }).click();
     const emptyTask = page.getByTestId('empty-no-task');
     await emptyTask.waitFor();
@@ -144,13 +144,13 @@ const PLAYWRIGHT_PKG = process.env.BF_SMOKE_PLAYWRIGHT_MODULE || '/tmp/pw-runner
     await page.route('**/api/agent/implementations', r => r.fulfill({ status: 500, json: { error: 'Simulated 500' } }));
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.reload();
-    await page.getByRole('button', { name: 'Agent Workbench', exact: true }).click().catch(() => {});
+    await page.locator('[data-tour="nav-agent-workbench"]').click().catch(() => {});
     if (await page.getByLabel('Tên đăng nhập').isVisible().catch(() => false)) {
       await page.getByLabel('Tên đăng nhập').fill('impladmin');
       await page.getByLabel('Mật khẩu').fill('ImplPass123!');
       await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
       await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Agent Workbench', exact: true }).click();
+      await page.locator('[data-tour="nav-agent-workbench"]').click();
     }
     await page.getByRole('tab', { name: /Implementation Factory/ }).click();
     await page.getByText(/Không thể tải Implementation Tasks/).waitFor();

@@ -17,7 +17,7 @@ const { pathToFileURL } = require('node:url');
     root,
     configFile: path.join(root, 'vite.config.ts'),
     logLevel: 'silent',
-    server: { host: '127.0.0.1', port: 0 },
+    server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   });
 
   const specs = [];
@@ -144,15 +144,20 @@ const { pathToFileURL } = require('node:url');
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
 
+    await page.locator('[data-tour="nav-templates"]').click();
+    const components = page.getByRole('region', { name: 'Component Catalog' });
+    await components.getByRole('tab', { name: 'Action', exact: true }).click();
+    await components.getByRole('heading', { name: 'Button', exact: true }).waitFor();
+
     // 1. Agent Workbench
-    await page.getByRole('button', { name: 'Agent Workbench', exact: true }).click();
+    await page.locator('[data-tour="nav-agent-workbench"]').click();
     await page.getByPlaceholder('e.g. Customer CSV Export').fill('Customer CSV Export');
     await page.getByRole('button', { name: 'Create Specification Task', exact: true }).click();
     await page.getByText('Created specification task "Customer CSV Export".').waitFor();
     await page.screenshot({ path: path.join(evidenceDir, 'agent-workbench.png'), fullPage: true });
 
     // 2. Agent Evaluation
-    await page.getByRole('button', { name: 'Agent Evaluation', exact: true }).click();
+    await page.locator('[data-tour="nav-agent-evaluation"]').click();
     await page.getByRole('status').filter({ hasText: 'No persisted evaluation runs yet.' }).waitFor();
     await page.getByRole('tab', { name: /Model Registry/ }).click();
     await page.getByPlaceholder('Model ID (e.g. gemini-flash)').fill('gemini-flash');
@@ -163,6 +168,17 @@ const { pathToFileURL } = require('node:url');
     await page.getByPlaceholder('Title').fill('Customer Export');
     await page.getByRole('button', { name: 'Add Benchmark', exact: true }).click();
     await page.getByRole('tab', { name: /Runs & Scorecards/ }).click();
+    await page.getByLabel('Worktree ID').fill('fixture-worktree');
+    await page.getByLabel('Measured evidence (JSON)').fill(JSON.stringify({
+      scores: {
+        requirementUnderstanding: 92, specificationCompleteness: 90, architectureCorrectness: 91,
+        interfaceCompliance: 94, businessLogicCorrectness: 91, codeQuality: 89, testQuality: 88,
+        security: 95, runtimeCorrectness: 92, uiUxCompliance: 89, toolUsageEfficiency: 87,
+        tokenConsumption: 86, taskCompletionTime: 85, retryCountScore: 90, regressionRateScore: 96,
+      },
+      explicitCriticalFailure: false,
+      promptTokens: 3200, completionTokens: 1100, durationMs: 4200, retryCount: 0, regressionCount: 0,
+    }));
     await page.getByRole('button', { name: 'Record Evaluation Run', exact: true }).click();
     await page.getByText('Recorded evaluation run (91.5% weighted score).').waitFor();
     await page.getByRole('tab', { name: /Comparison/ }).click();
@@ -173,7 +189,7 @@ const { pathToFileURL } = require('node:url');
     await page.screenshot({ path: path.join(evidenceDir, 'agent-evaluation.png'), fullPage: true });
 
     // 3. Operations
-    await page.getByRole('button', { name: 'Operations', exact: true }).click();
+    await page.locator('[data-tour="nav-operations"]').click();
     await page.getByText('Healthy').waitFor();
     await page.getByRole('tab', { name: /Checkpoints & Resume/ }).click();
     await page.getByPlaceholder('Task ID').fill('task-csv-01');

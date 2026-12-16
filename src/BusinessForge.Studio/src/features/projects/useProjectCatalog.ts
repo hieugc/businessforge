@@ -39,6 +39,10 @@ export function useProjectCatalog(
     return controllerRef.current!.reload(reloadSignal ?? signal);
   }, [signal]);
 
+  if (snapshot.workspaceId !== session.workspaceId) {
+    return { projects: [], loading: true, error: null, reload };
+  }
+
   return {
     projects: snapshot.projects,
     loading: snapshot.loading,

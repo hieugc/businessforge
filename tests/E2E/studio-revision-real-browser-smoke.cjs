@@ -20,21 +20,32 @@ async function main(){
       server:{host:'127.0.0.1',port:0,proxy:{'/api':api.origin,'/health':api.origin}}});
     await vite.listen();
     browser=await chromium.launch({headless:true});
-    async function openEditor(){
+    async function openEditor(username=process.env.BF_SMOKE_USERNAME){
       // browser.newPage creates an isolated context for each editor.
       const page=await browser.newPage();
       page.setDefaultTimeout(10000);
       await page.goto(vite.resolvedUrls.local[0]);
-      await page.getByLabel('Tên đăng nhập').fill(process.env.BF_SMOKE_USERNAME);
+      await page.getByLabel('Tên đăng nhập').fill(username);
       await page.getByLabel('Mật khẩu').fill(process.env.BF_SMOKE_PASSWORD);
       await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+      await page.locator('[data-tour="nav-projects"]').click();
+      const manifest=page.waitForResponse(response=>response.request().method()==='GET'&&
+        new URL(response.url()).pathname==='/api/projects/crm/manifest');
       await page.locator('article').filter({has:page.locator('code').filter({hasText:/^crm$/})})
         .getByRole('button',{name:'Open Studio'}).click();
+      const response=await manifest;
+      assert.equal(response.status(),200);
+      const {revisionId}=await response.json();
+      assert.match(revisionId,/^[0-9a-f-]{36}$/i);
       await page.getByRole('heading',{name:'Entities',exact:true}).waitFor();
-      return page;
+      return {page,revisionId};
     }
-    const a=await openEditor(),b=await openEditor();
-    await verifyStudioApiValidation(a);
+    const first=await openEditor(process.env.BF_SMOKE_EDITOR_USERNAME);
+    const second=await openEditor(process.env.BF_SMOKE_SECOND_EDITOR_USERNAME);
+    const {page:a,revisionId:baseRevisionId}=first;
+    const {page:b}=second;
+    assert.equal(second.revisionId,baseRevisionId);
+    await verifyStudioApiValidation(a,baseRevisionId);
     await a.getByRole('tab',{name:'JSON source',exact:true}).click();
     const json=a.getByRole('textbox',{name:'Canonical Business Definition',exact:true});
     const valid=await json.inputValue();
@@ -60,7 +71,7 @@ async function main(){
       await page.getByRole('button',{name:'Save revision',exact:true}).click();
       const response=await waiting;
       // Both editor requests were constructed from the same original head.
-      assert.equal(response.request().postDataJSON().baseRevisionId,null);
+      assert.equal(response.request().postDataJSON().baseRevisionId,baseRevisionId);
       return {page,name,response};
     }
     const results=await Promise.all(drafts.map(save));
@@ -79,7 +90,8 @@ async function main(){
     await loser.page.getByText('Xem draft và revision trên máy chủ',{exact:true}).click();
     assert.match(await loser.page.getByRole('textbox',{name:'Draft của bạn',exact:true}).inputValue(),new RegExp(loser.name));
     assert.match(await loser.page.getByRole('textbox',{name:'Revision máy chủ',exact:true}).inputValue(),new RegExp(winner.name));
-    const reader=await openEditor();
+    const {page:reader,revisionId:storedHead}=await openEditor();
+    assert.equal(storedHead,stored.id);
     await reader.getByRole('button',{name:'Đổi tên Lead.'+winner.name,exact:true}).waitFor();
     assert.equal(await reader.getByRole('button',{name:'Đổi tên Lead.'+loser.name,exact:true}).count(),0);
     await reader.getByRole('tab',{name:'Features & rules',exact:true}).click();
@@ -108,6 +120,14 @@ async function main(){
       expected:{state:'Converted',errorCode:'LEAD_TERMINAL'},
     }));
     await saveCase.click();
+    await designer.getByText(/Đã nạp case converted-assignment-browser/).waitFor();
+    await reader.reload();
+    await reader.locator('[data-tour="nav-projects"]').click();
+    await reader.locator('article').filter({has:reader.locator('code').filter({hasText:/^crm$/})})
+      .getByRole('button',{name:'Open Studio'}).click();
+    await reader.getByRole('tab',{name:'Rule tests',exact:true}).click();
+    await designer.getByLabel('Mã test case').fill('converted-assignment-browser');
+    await designer.getByRole('button',{name:'Tải case đã lưu',exact:true}).click();
     await designer.getByText(/Đã nạp case converted-assignment-browser/).waitFor();
     assert.equal(await designer.getByText('Kết quả: passed',{exact:true}).count(),0);
     await designer.getByLabel('Case JSON').fill('{}'); // Running never uses unsaved edits.

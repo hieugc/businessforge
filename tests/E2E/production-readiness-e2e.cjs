@@ -95,7 +95,7 @@ const PLAYWRIGHT_PKG = process.env.BF_SMOKE_PLAYWRIGHT_MODULE || '/tmp/pw-runner
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
 
     // Agent Workbench: verify empty state first, then create & transition real Spec + Impl + Agent
-    await page.getByRole('button', { name: 'Agent Workbench', exact: true }).click();
+    await page.locator('[data-tour="nav-agent-workbench"]').click();
     await page.getByText('No specification tasks yet.').waitFor();
     await page.getByPlaceholder('e.g. Customer CSV Export').fill('Live Audit Spec');
     await page.getByRole('button', { name: 'Create Specification Task', exact: true }).click();
@@ -121,7 +121,7 @@ const PLAYWRIGHT_PKG = process.env.BF_SMOKE_PLAYWRIGHT_MODULE || '/tmp/pw-runner
     await page.getByText('Registered agent "audit-coder-1".').waitFor();
 
     // Agent Evaluation: real PostgreSQL models, scenarios, runs, comparison
-    await page.getByRole('button', { name: 'Agent Evaluation', exact: true }).click();
+    await page.locator('[data-tour="nav-agent-evaluation"]').click();
     await page.getByText('No persisted evaluation runs yet.').waitFor();
     await page.getByRole('tab', { name: /Model Registry/ }).click();
     await page.getByPlaceholder('Model ID (e.g. gemini-flash)').fill('gemini-2.5-flash');
@@ -138,7 +138,7 @@ const PLAYWRIGHT_PKG = process.env.BF_SMOKE_PLAYWRIGHT_MODULE || '/tmp/pw-runner
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'evaluation-1440-light.png'), fullPage: true });
 
     // Operations: real PostgreSQL health, checkpoints, observability, tool policies
-    await page.getByRole('button', { name: 'Operations', exact: true }).click();
+    await page.locator('[data-tour="nav-operations"]').click();
     await page.getByText('Healthy').waitFor();
     await page.getByRole('tab', { name: /Checkpoints & Resume/ }).click();
     await page.getByPlaceholder('Task ID').fill('audit-cp-01');
@@ -168,7 +168,7 @@ const PLAYWRIGHT_PKG = process.env.BF_SMOKE_PLAYWRIGHT_MODULE || '/tmp/pw-runner
       await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
       await page.getByRole('button', { name: 'Đăng xuất', exact: true }).waitFor();
     }
-    await page.getByRole('button', { name: 'Agent Workbench', exact: true }).click();
+    await page.locator('[data-tour="nav-agent-workbench"]').click();
     await page.getByText('Live Audit Spec').waitFor();
 
     console.log('[5/6] Verifying PostgreSQL row counts...');

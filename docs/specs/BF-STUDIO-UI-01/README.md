@@ -2,6 +2,8 @@
 
 **DRAFT · 10/12/2026.** Bộ này mô tả giao diện đích để thiết kế, triển khai theo từng phần và nghiệm thu. Bắt đầu với [catalog màn hình](screens.md) và [hệ thống thị giác](visual-system.md). Cột “cơ sở” trong catalog phân biệt giao diện đã có điểm nối với giao diện cần hợp đồng mới.
 
+**Bản cập nhật 14/12/2026.** [Support UI adoption](support-adoption.md) là spec chính cho lần migration này. Dùng [mapping 48 surfaces](support-adoption-mapping.md) để tìm ảnh Support, điểm vào production và tiêu chí nghiệm thu. Các showcase và catalog bên dưới ghi lại thiết kế trước khi chốt Support làm nguồn giao diện.
+
 | Người đọc | Tài liệu |
 | --- | --- |
 | Product và thiết kế | [Hành trình và phạm vi](task-contract.md) · [Danh mục màn hình](screens.md) · [Bố cục, token, component](visual-system.md) |

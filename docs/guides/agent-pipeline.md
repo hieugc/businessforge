@@ -122,10 +122,13 @@ user-visible scope, not by its registry kind:
 
 | Change | Route |
 | --- | --- |
+| BF-STUDIO-UI-01 adoption surface with matching pinned Support source and screenshot | SPEC → pinned Support baseline → BUILD → VERIFY |
 | New screen, major layout/navigation change, or new shared visual component | SPEC → OpenPencil handoff → BUILD → VERIFY |
 | Backend-only, copy/token correction, or small UI fix with no changed interaction/layout | SPEC → BUILD → VERIFY; no Pencil step |
 
-For the first route, use the existing [frontend spec template](../../config/agent-pipeline/templates/frontend-spec.md).
+For the Support adoption route, record the verified local Support SHA, relevant source and screenshot paths, and screenshot digests alongside the unit's spec hash and ACs. Owner approval covers direct source reuse and the mapped visual baseline. Use the OpenPencil route for substantial UI work outside that baseline. Technical review, ownership, `ready`, architecture checks, and runtime acceptance apply to both routes. [Support adoption contract](../specs/BF-STUDIO-UI-01/support-adoption.md)
+
+For the OpenPencil route, use the existing [frontend spec template](../../config/agent-pipeline/templates/frontend-spec.md).
 Pin the handoff to the task/spec revision or hash. Record OpenPencil document
 and frame IDs, viewport and theme, a shareable-in-repo export path and SHA-256,
 token/component reuse, assets and the user-facing states tied to AC IDs.

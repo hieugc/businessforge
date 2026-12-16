@@ -14,6 +14,7 @@ Before editing, follow [autonomous-run](../businessforge-pipeline/playbooks/auto
    check the reviewed export and digest against the approved spec before editing.
    Return missing or mismatched evidence to SPEC. Keep the spec's approved API
    and business rules; verify visuals and real Playwright acceptance separately.
+   For the mapped BF-STUDIO-UI-01 Support surfaces, run `bash scripts/bootstrap/clone-references.sh --support-studio` and record source paths and screenshot digests from the verified local checkout. Use the owner-approved Support baseline under the same technical review and runtime checks. [Support adoption](../../../docs/specs/BF-STUDIO-UI-01/support-adoption.md)
 3. Use the existing `init-task`, `claim`, `discover`, `reserve-paths`, then `ready` before changing implementation files. Keep other agents' files intact. Create the real compiling typed interface first when the approved contract adds or changes one.
 4. Capture expected business RED; implement the smallest change; rerun to GREEN. Setup/compile errors and zero tests never count as acceptance. Record the commands, selected tests, and results.
 5. Run the matching checks, then `validate`. For acceptance that depends on UI/runtime, exercise the real app/API/fixture. Clean-room acceptance must pin the actual generated ZIP and prove behavior after extraction; a manifest, mock or successful build alone is not enough.

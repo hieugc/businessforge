@@ -1,5 +1,6 @@
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import {Tabs} from '../../shared/ui/Tabs';
+import {Badge} from '../../shared/ui/Badge';
 import {useEffect,useId,useMemo,useState} from 'react';
 import {DraftDiscardDialog} from './DraftDiscardDialog';
 import type {Project,Session} from '../../shared/api/session-api';
@@ -13,7 +14,9 @@ import {ScenarioDesigner} from '../testing/ScenarioDesigner';
 import {compareDeclaredPermissions} from '../review/permission-diff';
 import {ApiValidationDesigner} from './ApiValidationDesigner';
 import {BusinessDesignerForms} from './BusinessDesignerForms';
+import {BusinessRuleInventory,DeclaredPermissionInventory} from './BusinessDefinitionInventory';
 import type {FlowDraftState} from '../graph/flow-canvas';
+import {readStudioFlow,replaceStudioFlow} from '../graph/flow-revision';
 import {GraphViews} from '../graph/GraphViews';
 import {projectManifestToGraph} from '../graph/manifest-to-graph';
 
@@ -23,7 +26,7 @@ export function ProjectWorkbench({
   session,project,onBack,onSignOut,initialTab='model',navigationRevision=0,onDirtyChange
 }:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab;navigationRevision?:number;onDirtyChange?:(dirty:boolean)=>void}) {
   const tabsId=useId();
-  const [flowDraft,setFlowDraft]=useState<FlowDraftState|null>(null);
+  const [flowPreview,setFlowPreview]=useState<{draft:FlowDraftState;projectId:string;revisionId:string|null}|null>(null);
   const [pendingDiscard,setPendingDiscard]=useState<'back'|'reload'|null>(null);
   const [tab,setTab]=useState<WorkbenchTab>(initialTab);
   useEffect(()=>{setTab(initialTab);},[initialTab,navigationRevision]);
@@ -31,6 +34,8 @@ export function ProjectWorkbench({
     manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
   }=useProjectDraft(session,project,onSignOut);
+  const revisionFlow=useMemo(()=>readStudioFlow(parsed?.businessFlows),[parsed?.businessFlows]);
+  const preview=flowPreview?.projectId===project.id&&flowPreview.revisionId===manifest?.revisionId?flowPreview.draft:null;
   useEffect(()=>{onDirtyChange?.(isDirty);},[isDirty,onDirtyChange]);
   const declaredGraph=useMemo(()=>manifest&&parsed?projectManifestToGraph(parsed,{
     projectId:project.id,repositoryId:project.id,commitSha:manifest.revisionId??'draft',manifestSha256:manifest.digest,
@@ -46,7 +51,15 @@ export function ProjectWorkbench({
   });
   function runNavigation(action:'back'|'reload') {
     if(action==='back') onBack();
-    else void reload();
+    else {setFlowPreview(null);void reload();}
+  }
+  function applyFlow(next:FlowDraftState) {
+    if(!parsed||!canEdit||busy)return false;
+    const businessFlows=replaceStudioFlow(parsed.businessFlows,next);
+    if(!businessFlows)return false;
+    if(businessFlows!==parsed.businessFlows)recordDraft(JSON.stringify({...parsed,businessFlows},null,2));
+    setFlowPreview(null);
+    return true;
   }
   function requestNavigation(action:'back'|'reload') {
     if(busy||loading) return;
@@ -55,7 +68,13 @@ export function ProjectWorkbench({
   }
   return <section className="workbench">
     <div className="workbench-heading">
-      <div><p className="eyebrow">BUSINESS DEFINITION</p><h1>{project.name}</h1><p>{project.id} · immutable revision workflow</p></div>
+      <div>
+        <h1>{project.name}</h1>
+        <div className="bf-workbench-metadata">
+          <code>{project.id}</code>
+          {manifest?.revisionId && <Badge tone="neutral">Revision {manifest.revisionId.slice(0, 8)}</Badge>}
+        </div>
+      </div>
       <button type="button" className="button-secondary" disabled={busy||loading} onClick={()=>requestNavigation('back')}>← Projects</button>
     </div>
     <StatusMessage kind="status" message={loading?'Đang tải Business Definition…':''} />
@@ -86,7 +105,15 @@ export function ProjectWorkbench({
           renaming={renaming} setRenaming={setRenaming} onEdit={editModel} />
       </div>
       <div {...panelProps('features')} data-tour="business-workbench">
-      {activeTab==='features'&&parsed&&<section className="panel designer-panel">
+      {activeTab==='features'&&parsed&&<div className="bf-workbench-feature-layout">
+        <div className="bf-workbench-feature-editor">
+          <BusinessRuleInventory rules={parsed.rules} />
+          <BusinessDesignerForms model={parsed} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />
+          <DeclaredPermissionInventory model={parsed} />
+          <ApiValidationDesigner session={session} manifest={manifest} draftModel={parsed} canEdit={canEdit} onCommit={save} />
+        </div>
+        <aside aria-label="Business definition and review">
+        <section className="panel designer-panel">
         <h2>Business capabilities</h2>
         <div className="summary-grid">
           <div><strong>{(parsed.features??[]).length}</strong><span>Features</span></div>
@@ -94,15 +121,15 @@ export function ProjectWorkbench({
           <div><strong>{(parsed.roles??[]).length}</strong><span>Roles</span></div>
           <div><strong>{(parsed.workflows??[]).length}</strong><span>Workflows</span></div>
         </div>
-      </section>}
-      {activeTab==='features'&&parsed&&<BusinessDesignerForms model={parsed} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />}
-      {activeTab==='features'&&parsed&&<ApiValidationDesigner session={session} manifest={manifest} draftModel={parsed} canEdit={canEdit} onCommit={save} />}
-      {activeTab==='features'&&baseDraft&&parsed&&
+        </section>
+      {baseDraft&&
         <PermissionDiff before={baseDraft} after={parsed} compare={compareDeclaredPermissions} />}
-      {activeTab==='features'&&manifest.revisionId&&!isDirty&&['editor','admin'].includes(session.role.toLowerCase())&&
+      {manifest.revisionId&&!isDirty&&['editor','admin'].includes(session.role.toLowerCase())&&
         <div data-tour="project-review"><StoredRevisionReview key={JSON.stringify([session.workspaceId,session.userId,manifest.revisionId])}
           session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest}
           onSignOut={onSignOut} /></div>}
+        </aside>
+      </div>}
       </div>
       {canEdit&&<div {...panelProps('testing')} data-tour="project-testing">
       {activeTab==='testing'&&(manifest.revisionId&&!isDirty?
@@ -118,7 +145,10 @@ export function ProjectWorkbench({
       </div>
       </div>
       <div id={tabsId+'-process-panel-graph'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-graph'} hidden={activeTab!=='graph'} data-tour="project-graph">
-        {activeTab==='graph'&&<GraphViews graph={declaredGraph} flowDraft={flowDraft} onApplyFlow={setFlowDraft} flowAccess={canEdit?{projectId:project.id,bearer:session.token}:undefined} />}
+        {activeTab==='graph'&&<GraphViews graph={declaredGraph} flowDraft={preview??revisionFlow.draft}
+          flowRevisionBlocked={!revisionFlow.editable} onApplyFlow={applyFlow}
+          onPreviewFlow={next=>setFlowPreview({draft:next,projectId:project.id,revisionId:manifest.revisionId})}
+          flowAccess={canEdit&&!busy?{projectId:project.id,bearer:session.token}:undefined} />}
       </div>
       <div className="save-bar" data-tour="project-revision">
         <div><strong>{isDirty?'Unsaved changes':'Saved revision'}</strong><small>{isDirty?'Save a new immutable revision before generating.':'Generation uses this exact manifest digest.'}</small></div>

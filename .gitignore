@@ -9,6 +9,7 @@
 .vs/
 .idea/
 .references/
+/references/support_businessforge/
 connected-projects/
 generated-apps/
 *.user

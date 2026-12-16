@@ -1,3 +1,6 @@
+using BusinessForge.ControlApi.Auth.Authorization;
+using BusinessForge.ControlApi.Auth.Services;
+using BusinessForge.Infrastructure.Persistence.Projects;
 using BusinessForge.ModelGen.Execution;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -18,10 +21,14 @@ public static class FlowEndpoints
     public static IEndpointRouteBuilder MapFlowEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/projects/{projectId}/flows")
-            .RequireAuthorization("RequireEditor");
+            .RequireAuthorization(PolicyClaims.RequireEditor);
 
-        group.MapPost("/validate", IResult (string projectId, FlowDraftRequest request) =>
+        group.MapPost("/validate", async Task<IResult> (
+            string projectId, FlowDraftRequest request, ProjectRegistry projects, WorkspaceAccessor workspace, CancellationToken ct) =>
         {
+            if (await CheckProjectAsync(projectId, projects, workspace, ct) is { } error)
+                return error;
+
             var diagnostics = Validate(request.Nodes, request.Edges);
             if (diagnostics.Count > 0)
             {
@@ -30,8 +37,13 @@ public static class FlowEndpoints
             return Results.Ok(new { valid = true, projectId, diagnostics });
         });
 
-        group.MapPost("/simulate", IResult (string projectId, FlowSimulateRequest request, IFlowRuntimeExecutor executor, CancellationToken ct) =>
+        group.MapPost("/simulate", async Task<IResult> (
+            string projectId, FlowSimulateRequest request, ProjectRegistry projects, WorkspaceAccessor workspace,
+            IFlowRuntimeExecutor executor, CancellationToken ct) =>
         {
+            if (await CheckProjectAsync(projectId, projects, workspace, ct) is { } error)
+                return error;
+
             var diagnostics = Validate(request.Nodes, request.Edges);
             if (diagnostics.Count > 0)
             {
@@ -46,6 +58,20 @@ public static class FlowEndpoints
         });
 
         return endpoints;
+    }
+
+    private static async Task<IResult?> CheckProjectAsync(
+        string projectId, ProjectRegistry projects, WorkspaceAccessor workspace, CancellationToken ct)
+    {
+        try
+        {
+            var project = await projects.GetAsync(workspace.GetRequiredWorkspaceId(), projectId, ct);
+            return project is null ? Results.NotFound() : null;
+        }
+        catch (ArgumentException exception)
+        {
+            return Results.BadRequest(new { error = exception.Message });
+        }
     }
 
     private static List<object> Validate(IReadOnlyList<FlowNodeDto> nodes, IReadOnlyList<FlowEdgeDto> edges)
