@@ -16,12 +16,13 @@ import {ApiValidationDesigner} from './ApiValidationDesigner';
 import {BusinessDesignerForms} from './BusinessDesignerForms';
 import {BusinessRuleInventory,DeclaredPermissionInventory} from './BusinessDefinitionInventory';
 import {LifecycleDesignerView} from './LifecycleDesignerView';
+import {AppDesignerHubView} from '../generation/AppDesignerHubView';
 import type {FlowDraftState} from '../graph/flow-canvas';
 import {readStudioFlow,replaceStudioFlow} from '../graph/flow-revision';
 import {GraphViews} from '../graph/GraphViews';
 import {projectManifestToGraph} from '../graph/manifest-to-graph';
 
-type WorkbenchTab = 'model' | 'json' | 'features' | 'lifecycle' | 'graph' | 'testing' | 'generation';
+type WorkbenchTab = 'model' | 'json' | 'features' | 'lifecycle' | 'app-designer' | 'graph' | 'testing' | 'generation';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut,initialTab='model',navigationRevision=0,onDirtyChange
@@ -95,6 +96,7 @@ export function ProjectWorkbench({
             { id: 'model', label: 'Data model' },
             { id: 'features', label: 'Features & rules' },
             { id: 'lifecycle', label: 'Lifecycle' },
+            { id: 'app-designer', label: 'App designer' },
             ...(canEdit ? [{ id: 'testing' as const, label: 'Rule tests' }] : []),
             { id: 'json', label: 'JSON source' },
           ]}
@@ -108,6 +110,9 @@ export function ProjectWorkbench({
       </div>
       <div {...panelProps('lifecycle')}>
         {activeTab==='lifecycle'&&<LifecycleDesignerView model={parsed as Record<string,unknown>|null} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />}
+      </div>
+      <div {...panelProps('app-designer')}>
+        {activeTab==='app-designer'&&<AppDesignerHubView model={parsed as Record<string,unknown>|null} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />}
       </div>
       <div {...panelProps('features')} data-tour="business-workbench">
       {activeTab==='features'&&parsed&&<div className="bf-workbench-feature-layout">

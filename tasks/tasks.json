@@ -2479,7 +2479,7 @@
       "id": "REM-GD-01",
       "phase": "P1",
       "title": "ST-14 and AP-01..08 Generated App Designer on Business IR and ModelGen templates",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-DT-01", "REM-DT-02", "REM-DT-03"],
       "acceptance": "AC-GD-01..03: UiDesign metadata in Business IR validated and consumed by ModelGen templates; extensionRegistry.ts preserved.",
       "implementation": {

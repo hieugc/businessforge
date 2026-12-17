@@ -43,3 +43,255 @@ export function planGeneratedAppScreens(input: GeneratedScreenPlanInput): Genera
     preservedSlots: [...(input.customSlots ?? [])],
   };
 }
+
+export interface UiDesignPage {
+  id: string;
+  title: string;
+  route: string;
+  resourceId: string;
+  layoutId: string;
+  actions: string[];
+  customSlots?: string[];
+}
+
+export interface UiDesignLayout {
+  id: string;
+  name: string;
+  shell: 'Sidebar' | 'TopNav' | 'Minimal';
+  regions: string[];
+}
+
+export interface UiDesignFormField {
+  id: string;
+  resourceId: string;
+  fieldKey: string;
+  label: string;
+  control: 'Text' | 'Number' | 'Select' | 'Date' | 'Toggle';
+  required: boolean;
+}
+
+export interface UiDesignTableColumn {
+  id: string;
+  resourceId: string;
+  fieldKey: string;
+  header: string;
+  sortable: boolean;
+  filterable: boolean;
+}
+
+export interface UiDesignDashboardWidget {
+  id: string;
+  title: string;
+  kind: 'Kpi' | 'Table' | 'Chart';
+  resourceId: string;
+  span: number;
+}
+
+export interface UiDesignTheme {
+  preset: 'Enterprise' | 'Compact' | 'HighContrast';
+  primaryColor: string;
+  radiusPx: number;
+  density: 'comfortable' | 'compact';
+}
+
+export interface UiDesignApiBinding {
+  id: string;
+  resourceId: string;
+  operation: 'List' | 'Read' | 'Create' | 'Update' | 'Delete' | 'Action';
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  path: string;
+  permission: string;
+}
+
+export interface GeneratedAppUiDesign {
+  pages: UiDesignPage[];
+  layouts: UiDesignLayout[];
+  formFields: UiDesignFormField[];
+  tableColumns: UiDesignTableColumn[];
+  dashboardWidgets: UiDesignDashboardWidget[];
+  theme: UiDesignTheme;
+  apiBindings: UiDesignApiBinding[];
+  preservedSlots: string[];
+}
+
+const DEFAULT_LAYOUT: UiDesignLayout = {
+  id: 'default-shell',
+  name: 'Standard Sidebar Shell',
+  shell: 'Sidebar',
+  regions: ['header', 'sidebar', 'main', 'footer'],
+};
+
+const DEFAULT_THEME: UiDesignTheme = {
+  preset: 'Enterprise',
+  primaryColor: '#1d4ed8',
+  radiusPx: 8,
+  density: 'comfortable',
+};
+
+function mapFieldControl(fieldType: string): UiDesignFormField['control'] {
+  const lower = fieldType.toLowerCase();
+  if (lower.includes('int') || lower.includes('decimal') || lower.includes('number')) return 'Number';
+  if (lower.includes('bool')) return 'Toggle';
+  if (lower.includes('date') || lower.includes('time')) return 'Date';
+  if (lower.includes('enum') || lower.includes('status')) return 'Select';
+  return 'Text';
+}
+
+function asArray(val: unknown): Array<Record<string, unknown>> {
+  return Array.isArray(val) ? val.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object')) : [];
+}
+
+export function deriveDefaultUiDesign(model: Record<string, unknown> | null): GeneratedAppUiDesign {
+  const existing = (model && typeof model.uiDesign === 'object' && model.uiDesign !== null
+    ? model.uiDesign
+    : null) as Partial<GeneratedAppUiDesign> | null;
+
+  const entities = asArray(model?.entities);
+  const pages: UiDesignPage[] = existing?.pages ? [...existing.pages] : [];
+  const formFields: UiDesignFormField[] = existing?.formFields ? [...existing.formFields] : [];
+  const tableColumns: UiDesignTableColumn[] = existing?.tableColumns ? [...existing.tableColumns] : [];
+  const apiBindings: UiDesignApiBinding[] = existing?.apiBindings ? [...existing.apiBindings] : [];
+
+  if (pages.length === 0) {
+    for (const entity of entities) {
+      const resourceId = String(entity.id ?? entity.name ?? 'resource');
+      const title = String(entity.name ?? resourceId);
+      const plan = planGeneratedAppScreens({
+        resourceId,
+        operations: ['List', 'Read', 'Create', 'Update'],
+        grants: [`${resourceId}.LIST`, `${resourceId}.READ`, `${resourceId}.CREATE`, `${resourceId}.UPDATE`],
+      });
+      pages.push({
+        id: `${resourceId}-list`,
+        title: `${title} Workspace`,
+        route: plan.routes[0] ?? `/${resourceId}`,
+        resourceId,
+        layoutId: DEFAULT_LAYOUT.id,
+        actions: plan.actions,
+      });
+
+      if (apiBindings.every(b => b.resourceId !== resourceId)) {
+        apiBindings.push(
+          { id: `${resourceId}-list-api`, resourceId, operation: 'List', method: 'GET', path: `/api/${resourceId}`, permission: `${resourceId}.LIST` },
+          { id: `${resourceId}-create-api`, resourceId, operation: 'Create', method: 'POST', path: `/api/${resourceId}`, permission: `${resourceId}.CREATE` },
+        );
+      }
+
+      const fields = asArray(entity.fields);
+      for (const field of fields) {
+        const fieldKey = String(field.id ?? field.name ?? '');
+        if (!fieldKey) continue;
+        const label = String(field.name ?? fieldKey);
+        if (!formFields.some(f => f.resourceId === resourceId && f.fieldKey === fieldKey)) {
+          formFields.push({
+            id: `${resourceId}-${fieldKey}-field`,
+            resourceId,
+            fieldKey,
+            label,
+            control: mapFieldControl(String(field.type ?? 'string')),
+            required: Boolean(field.required),
+          });
+        }
+        if (!tableColumns.some(c => c.resourceId === resourceId && c.fieldKey === fieldKey)) {
+          tableColumns.push({
+            id: `${resourceId}-${fieldKey}-col`,
+            resourceId,
+            fieldKey,
+            header: label,
+            sortable: true,
+            filterable: true,
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    pages,
+    layouts: existing?.layouts?.length ? [...existing.layouts] : [DEFAULT_LAYOUT],
+    formFields,
+    tableColumns,
+    dashboardWidgets: existing?.dashboardWidgets ? [...existing.dashboardWidgets] : [],
+    theme: existing?.theme ? { ...DEFAULT_THEME, ...existing.theme } : { ...DEFAULT_THEME },
+    apiBindings,
+    preservedSlots: existing?.preservedSlots ? [...existing.preservedSlots] : [],
+  };
+}
+
+export function withUpdatedUiDesign(
+  model: Record<string, unknown>,
+  uiDesign: GeneratedAppUiDesign,
+): Record<string, unknown> {
+  return {
+    ...model,
+    uiDesign,
+  };
+}
+
+function upsertById<T extends { id: string }>(items: readonly T[], next: T): T[] {
+  const index = items.findIndex(item => item.id === next.id);
+  if (index === -1) return [...items, next];
+  return items.map((item, idx) => (idx === index ? next : item));
+}
+
+export function upsertUiDesignPage(
+  design: GeneratedAppUiDesign,
+  page: UiDesignPage,
+): { ok: true; design: GeneratedAppUiDesign } | { ok: false; error: string } {
+  if (!page.id.trim() || !page.title.trim() || !page.route.trim()) {
+    return { ok: false, error: 'Page id, title, and route are required.' };
+  }
+  return { ok: true, design: { ...design, pages: upsertById(design.pages, { ...page, id: page.id.trim() }) } };
+}
+
+export function upsertUiDesignFormField(
+  design: GeneratedAppUiDesign,
+  field: UiDesignFormField,
+): { ok: true; design: GeneratedAppUiDesign } | { ok: false; error: string } {
+  if (!field.id.trim() || !field.fieldKey.trim() || !field.label.trim()) {
+    return { ok: false, error: 'Form field id, key, and label are required.' };
+  }
+  return { ok: true, design: { ...design, formFields: upsertById(design.formFields, { ...field, id: field.id.trim() }) } };
+}
+
+export function upsertUiDesignTableColumn(
+  design: GeneratedAppUiDesign,
+  column: UiDesignTableColumn,
+): { ok: true; design: GeneratedAppUiDesign } | { ok: false; error: string } {
+  if (!column.id.trim() || !column.fieldKey.trim() || !column.header.trim()) {
+    return { ok: false, error: 'Table column id, key, and header are required.' };
+  }
+  return { ok: true, design: { ...design, tableColumns: upsertById(design.tableColumns, { ...column, id: column.id.trim() }) } };
+}
+
+export function upsertUiDesignDashboardWidget(
+  design: GeneratedAppUiDesign,
+  widget: UiDesignDashboardWidget,
+): { ok: true; design: GeneratedAppUiDesign } | { ok: false; error: string } {
+  if (!widget.id.trim() || !widget.title.trim()) {
+    return { ok: false, error: 'Widget id and title are required.' };
+  }
+  return { ok: true, design: { ...design, dashboardWidgets: upsertById(design.dashboardWidgets, { ...widget, id: widget.id.trim() }) } };
+}
+
+export function updateUiDesignTheme(
+  design: GeneratedAppUiDesign,
+  patch: Partial<UiDesignTheme>,
+): GeneratedAppUiDesign {
+  return {
+    ...design,
+    theme: {
+      ...design.theme,
+      ...patch,
+    },
+  };
+}
+
+export function preserveCustomSlot(design: GeneratedAppUiDesign, slot: string): GeneratedAppUiDesign {
+  const trimmed = slot.trim();
+  if (!trimmed || design.preservedSlots.includes(trimmed)) return design;
+  return {
+    ...design,
+    preservedSlots: [...design.preservedSlots, trimmed],
+  };
+}
