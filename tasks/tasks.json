@@ -2388,7 +2388,7 @@
       "id": "REM-DT-02",
       "phase": "P0",
       "title": "ST-12 Dedicated Execution Flow entry and full DAG operators",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["BF-FACTORY-P0-E2E-01"],
       "acceptance": "AC-DT-02: Dedicated nav entry opens FlowCanvas supporting Start/End/Action/If/Switch/While/DoWhile with real simulate trace and revision save.",
       "implementation": {

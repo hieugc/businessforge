@@ -32,7 +32,7 @@ import type { ThemeMode } from '../../shared/ui/theme';
 
 type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing' | 'generation';
 type PendingNavigation = ({ section: StudioSection } | { project: Project }) & { returnFocus?: HTMLElement };
-const workbenchSections: readonly StudioSection[] = ['workbench', 'entities', 'graph', 'generation'];
+const workbenchSections: readonly StudioSection[] = ['workbench', 'entities', 'graph', 'execution-flow', 'generation'];
 
 export interface WorkspaceDashboardProps {
   session: Session;
@@ -95,7 +95,7 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
 
   function applyNavigate(next: StudioSection) {
     if (next === 'workbench' || next === 'entities') setWorkbenchTab('model');
-    if (next === 'graph') setWorkbenchTab('graph');
+    if (next === 'graph' || next === 'execution-flow') setWorkbenchTab('graph');
     if (next === 'generation') setWorkbenchTab('generation');
     if (workbenchSections.includes(next)) {
       setWorkbenchNavigationRevision(value => value + 1);
