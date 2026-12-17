@@ -24,6 +24,7 @@ internal static class ControlApiRoutes
         }
         app.MapUserEndpoints();
         app.MapWorkspaceEndpoints();
+        app.MapMcpHostEndpoints();
         app.MapWorkspaceAssignmentEligibility();
         app.MapConfiguredTemplateCatalog();
     }

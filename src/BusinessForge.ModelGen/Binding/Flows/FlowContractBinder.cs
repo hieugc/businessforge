@@ -32,9 +32,9 @@ internal static class FlowContractBinder
                 var inputNode = Optional(item, "inputNode");
                 var hasCallable = item.TryGetProperty("callable", out var call);
                 FlowCallable? target = null;
-                if (op is "if" or "switch")
+                if (op is "if" or "switch" or "while" or "doWhile")
                 {
-                    var required = op == "if" ? "bool" : "string";
+                    var required = op == "switch" ? "string" : "bool";
                     if (input is null || (inputNode is null &&
                         (!inputIndex.TryGetValue(input, out var selector) || selector.Type != required)))
                         throw Error(id, $"Node {nodeId} needs a {required} Flow input.");

@@ -51,10 +51,36 @@ async function createProject(page) {
   await page.getByRole('heading', { name: 'U03 Orders', exact: true }).waitFor();
 }
 
+async function verifyPermissionTableKeyboard(page, permissions, featureTab, evidence) {
+  const scrollport = permissions.locator('.bf-data-table');
+  const focused = () => scrollport.evaluate(element => document.activeElement === element);
+  assert(await scrollport.evaluate(element => element.scrollWidth > element.clientWidth),
+    'The fixture must put the permission scope outside the initial narrow scrollport');
+  await featureTab.focus();
+  for (let step = 0; step < 30 && !(await focused()); step++) await page.keyboard.press('Tab');
+  assert(await focused(), 'Tab must reach the horizontally scrollable permission table');
+  assert(await scrollport.evaluate(element => element.matches(':focus-visible') && getComputedStyle(element).outlineStyle !== 'none'),
+    'The permission table must show keyboard focus');
+
+  for (let step = 0; step < 10; step++) await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(element => element.scrollLeft > 0, await scrollport.elementHandle());
+  const scope = permissions.getByRole('row', { name: /Viewer CRM\.LEADS\.LIST/ })
+    .getByRole('cell', { name: 'workspace', exact: true });
+  await scope.waitFor();
+  await page.waitForFunction(element => {
+    const { right } = element.getBoundingClientRect();
+    return right <= element.closest('.bf-data-table').getBoundingClientRect().right + 1;
+  }, await scope.elementHandle());
+  assert.equal(await page.evaluate(() => window.scrollX), 0, 'Arrow keys scroll the table without scrolling the page sideways');
+  if (evidence) await permissions.screenshot({ path: path.join(evidence, 'business-permissions-keyboard-390.png') });
+  console.log('PASS permission-table keyboard scrolling at 390px');
+}
+
 async function verifyWorkbench(page, viewport, evidence) {
   await page.locator('article').filter({ has: page.getByRole('heading', { name: 'CRM acceptance', exact: true }) })
     .getByRole('button', { name: 'Open Studio' }).click();
-  await page.getByRole('tab', { name: 'Features & rules' }).click();
+  const featureTab = page.getByRole('tab', { name: 'Features & rules' });
+  await featureTab.click();
   await page.getByRole('heading', { name: 'Business capabilities' }).waitFor();
   assert(await page.locator('.bf-workbench-feature-layout .summary-grid').evaluate(grid =>
     [...grid.children].every(card => card.getBoundingClientRect().right <= grid.getBoundingClientRect().right + 1)));
@@ -68,6 +94,7 @@ async function verifyWorkbench(page, viewport, evidence) {
     await rules.screenshot({ path: path.join(evidence, `business-rules-${viewport.width}.png`) });
     await permissions.screenshot({ path: path.join(evidence, `business-permissions-${viewport.width}.png`) });
   }
+  if (viewport.width === 390) await verifyPermissionTableKeyboard(page, permissions, featureTab, evidence);
 }
 
 (async () => {

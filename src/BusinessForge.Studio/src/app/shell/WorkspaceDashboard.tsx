@@ -48,7 +48,13 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
   const { locale } = usePreferences();
   const { projects, loading, error, reload } = useProjectCatalog(session, onSignOut);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [section, setSection] = useState<StudioSection>('overview');
+  const [section, setSection] = useState<StudioSection>(() => {
+    const m = typeof window !== 'undefined' ? window.location.hash.match(/section=([a-z-]+)/) : null;
+    return (m?.[1] as StudioSection | undefined) ?? 'overview';
+  });
+  useEffect(() => {
+    if (typeof window !== 'undefined') window.history.replaceState(null, '', `#section=${section}`);
+  }, [section]);
   const [guideOpen, setGuideOpen] = useState(false);
   const [wizardState, setWizardState] = useState<{ open: boolean; mode: 'create' | 'edit'; project?: Project }>({
     open: false,

@@ -167,6 +167,7 @@ builder.Services.AddSingleton(new OpsRegistryStore(workspaceRoot));
 builder.Services.AddSingleton<ArchitectureProfileCatalog>();
 builder.Services.AddSingleton(new WorkspaceMigrationWizard(workspaceRoot));
 builder.Services.AddSingleton(new GenerationArtifactStore(workspaceRoot));
+builder.Services.AddControlApiSecurityHardening(builder.Configuration);
 builder.Services.AddOpenTelemetry()
     .WithTracing(tracing => tracing
         .AddSource(GenerationWorker.ActivitySource.Name)
@@ -181,6 +182,7 @@ if (!string.IsNullOrWhiteSpace(metadataConnectionString))
     builder.Services.AddScoped<AgentWorkbenchStore>();
     builder.Services.AddScoped<AgentEvaluationStore>();
     builder.Services.AddScoped<OperationsEcosystemStore>();
+    builder.Services.AddScoped<ControlApiAdminPostgresStore>();
     builder.Services.AddHttpClient<BusinessForge.ControlApi.Services.ILlmProviderClient, BusinessForge.ControlApi.Services.HttpLlmProviderClient>();
     builder.Services.AddScoped<BusinessForge.ControlApi.Services.LiveBenchmarkRunner>();
     builder.Services.AddScoped<IAcceptanceRevisionResolver, StoredAcceptanceRevisionResolver>();
@@ -246,6 +248,7 @@ if (bootstrapAdmin is not null)
 app.UseAuthProblemResponses();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseControlApiSecurityHardening();
 app.MapControlApiRoutes();
 app.MapFlowEndpoints();
 app.UseDevelopmentApiDocs();

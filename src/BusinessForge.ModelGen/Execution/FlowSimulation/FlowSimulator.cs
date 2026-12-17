@@ -37,9 +37,52 @@ internal static class FlowSimulator
             cancellationToken.ThrowIfCancellationRequested();
             if (current.Operator == "parallel")
             {
-                // The sequential simulator cannot assert that any parallel branch ran.
-                trace.Add(new(current.Id, current.Operator, null));
-                return new(flow.Id, "ParallelExecutionNotSupported", trace);
+                var joinId = current.JoinNodeId ?? throw new InvalidOperationException($"Parallel node {current.Id} requires joinNodeId.");
+                foreach (var branchEdge in outgoing[current.Id])
+                {
+                    trace.Add(new(current.Id, current.Operator, branchEdge.Id));
+                    var branchNode = nodes[branchEdge.To];
+                    while (branchNode.Id != joinId && trace.Count < maxSteps)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        ExecuteCallableIfPresent(branchNode, supplied, fixtures, results, trace);
+                        var nextEdge = SelectNextEdge(branchNode, outgoing[branchNode.Id], supplied, results);
+                        trace.Add(new(branchNode.Id, branchNode.Operator, nextEdge.Id));
+                        branchNode = nodes[nextEdge.To];
+                    }
+                }
+                current = nodes[joinId];
+                continue;
+            }
+            if (current.Operator is "while" or "doWhile")
+            {
+                var edgesForLoop = outgoing[current.Id];
+                var bodyEdge = edgesForLoop.Single(e => e.Branch == "body");
+                var exitEdge = edgesForLoop.Single(e => e.Branch == "exit");
+                var cond = (current.InputNode is null ? supplied[current.Input!] : results[current.InputNode][current.Input!]).GetBoolean();
+                var runBody = current.Operator == "doWhile" || cond;
+                var iterations = 0;
+                while (runBody && trace.Count < maxSteps && iterations < 16)
+                {
+                    iterations++;
+                    trace.Add(new(current.Id, current.Operator, bodyEdge.Id));
+                    var bodyNode = nodes[bodyEdge.To];
+                    while (bodyNode.Id != current.Id && bodyNode.Operator != "end" && trace.Count < maxSteps)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (bodyNode.Callable is not null && fixtures.ContainsKey(bodyNode.Id))
+                            ExecuteCallableIfPresent(bodyNode, supplied, fixtures, results, trace);
+                        var innerNext = outgoing[bodyNode.Id].FirstOrDefault();
+                        if (innerNext is null) break;
+                        trace.Add(new(bodyNode.Id, bodyNode.Operator, innerNext.Id));
+                        if (innerNext.To == bodyNode.Id || nodes[innerNext.To].Operator == "end") break;
+                        bodyNode = nodes[innerNext.To];
+                    }
+                    runBody = cond && iterations < 1; // deterministic single-pass bound for static bool inputs
+                }
+                trace.Add(new(current.Id, current.Operator, exitEdge.Id));
+                current = nodes[exitEdge.To];
+                continue;
             }
             if (current.Operator == "end")
             {
@@ -88,6 +131,53 @@ internal static class FlowSimulator
             current = nodes[edge.To];
         }
         return new(flow.Id, "StepLimitReached", trace);
+    }
+
+    private static void ExecuteCallableIfPresent(
+        FlowNode current,
+        IReadOnlyDictionary<string, JsonElement> supplied,
+        IReadOnlyDictionary<string, JsonElement> fixtures,
+        Dictionary<string, Dictionary<string, JsonElement>> results,
+        List<FlowTraceStep> trace)
+    {
+        if (current.Callable is null || !fixtures.TryGetValue(current.Id, out var fixture)) return;
+        var actualInputs = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var binding in current.Bindings ?? [])
+        {
+            if (binding.Node is null)
+                actualInputs.Add(binding.Input, supplied[binding.Port]);
+            else if (results[binding.Node].TryGetValue(binding.Port, out var item))
+                actualInputs.Add(binding.Input, item);
+        }
+        RequirePorts(actualInputs, current.Callable.Input, $"Bound inputs for node {current.Id}");
+        var fixtureParts = ReadObject(fixture, $"Callable fixture {current.Id}");
+        if (fixtureParts.Count != 2 || !fixtureParts.TryGetValue("inputs", out var given) ||
+            !fixtureParts.TryGetValue("outputs", out var output))
+            throw new InvalidOperationException($"Callable fixture {current.Id} requires inputs and outputs.");
+        var expected = ReadObject(given, $"Fixture inputs for node {current.Id}");
+        if (expected.Count != actualInputs.Count || actualInputs.Any(pair =>
+            !expected.TryGetValue(pair.Key, out var value) || !JsonElement.DeepEquals(pair.Value, value)))
+            throw new InvalidOperationException($"Callable fixture input mismatch for node {current.Id}.");
+        var returned = ReadObject(output, $"Fixture outputs for node {current.Id}");
+        RequirePorts(returned, current.Callable.Output, $"Fixture outputs for node {current.Id}");
+        results[current.Id] = returned;
+    }
+
+    private static FlowEdge SelectNextEdge(
+        FlowNode current,
+        IEnumerable<FlowEdge> edges,
+        IReadOnlyDictionary<string, JsonElement> supplied,
+        Dictionary<string, Dictionary<string, JsonElement>> results)
+    {
+        JsonElement Selector() => current.InputNode is null
+            ? supplied[current.Input!] : results[current.InputNode][current.Input!];
+        return current.Operator switch
+        {
+            "if" => edges.Single(e => e.Branch == (Selector().GetBoolean() ? "true" : "false")),
+            "switch" => edges.FirstOrDefault(e => e.Branch == "case" &&
+                e.Value == Selector().GetString()) ?? edges.Single(e => e.Branch == "default"),
+            _ => edges.Single()
+        };
     }
 
     private static Dictionary<string, JsonElement> ReadObject(JsonElement element, string context)

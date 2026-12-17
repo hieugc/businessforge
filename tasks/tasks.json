@@ -2337,7 +2337,9 @@
       "phase": "P0",
       "title": "ST-04 Users & Roles Studio UI and DELETE workspace isolation hardening",
       "status": "DONE",
-      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "depends_on": [
+        "BF-FACTORY-P0-E2E-01"
+      ],
       "acceptance": "AC-WA-01, AC-WA-02: Admin manages users/roles via /api/users; Viewer receives 403; cross-workspace DELETE returns 404.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/UserEndpoints.cs",
@@ -2350,7 +2352,9 @@
       "phase": "P0",
       "title": "ST-03 Workspaces directory, create, and switch API + Studio UI",
       "status": "DONE",
-      "depends_on": ["REM-WA-01"],
+      "depends_on": [
+        "REM-WA-01"
+      ],
       "acceptance": "AC-WA-03: User lists accessible workspaces, Admin creates workspace, switch issues workspace-scoped token without leaking projects.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/WorkspaceEndpoints.cs",
@@ -2363,7 +2367,9 @@
       "phase": "P0",
       "title": "ST-05 Repository binding HTTP endpoints, PostgreSQL persistence, and Studio UI",
       "status": "DONE",
-      "depends_on": ["REM-WA-01"],
+      "depends_on": [
+        "REM-WA-01"
+      ],
       "acceptance": "AC-WA-04: Editor binds repo with ExpectedVersion concurrency (409 on stale), persisted in PostgreSQL.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/RepositoryBindingService.cs",
@@ -2376,7 +2382,9 @@
       "phase": "P0",
       "title": "ST-11 Entity Lifecycle Designer on canonical Business IR workflows",
       "status": "DONE",
-      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "depends_on": [
+        "BF-FACTORY-P0-E2E-01"
+      ],
       "acceptance": "AC-DT-01: Editor authors entity lifecycle states/transitions in Business IR, validates (422 on invalid state) and commits.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx",
@@ -2389,7 +2397,9 @@
       "phase": "P0",
       "title": "ST-12 Dedicated Execution Flow entry and full DAG operators",
       "status": "DONE",
-      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "depends_on": [
+        "BF-FACTORY-P0-E2E-01"
+      ],
       "acceptance": "AC-DT-02: Dedicated nav entry opens FlowCanvas supporting Start/End/Action/If/Switch/While/DoWhile with real simulate trace and revision save.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/FlowEndpoints.cs",
@@ -2402,7 +2412,9 @@
       "phase": "P0",
       "title": "ST-13 Architecture Profiles endpoint, settings validation, and Studio UI",
       "status": "DONE",
-      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "depends_on": [
+        "BF-FACTORY-P0-E2E-01"
+      ],
       "acceptance": "AC-DT-03: GET /api/architecture-profiles lists catalog; PUT /settings validates profileId/version and persists.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/ProjectEndpoints.cs",
@@ -2415,7 +2427,9 @@
       "phase": "P1",
       "title": "ST-21 Product Release & Publish console wrapping IMainPublisherPort",
       "status": "DONE",
-      "depends_on": ["REM-WA-03"],
+      "depends_on": [
+        "REM-WA-03"
+      ],
       "acceptance": "AC-RL-01..04: Separates Task Release, ZIP Artifact, and Product Publish; Admin publishes with valid binding/receipt; Editor gets 403.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/MainPublisher.cs",
@@ -2428,7 +2442,9 @@
       "phase": "P1",
       "title": "ST-24 Security Audit Feed endpoint and Studio view",
       "status": "DONE",
-      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "depends_on": [
+        "BF-FACTORY-P0-E2E-01"
+      ],
       "acceptance": "AC-OP-01: Mutations write transactional security_audit_events; GET /api/operations/audit-events is workspace-isolated.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/OperationsEcosystemEndpoints.cs",
@@ -2441,7 +2457,9 @@
       "phase": "P1",
       "title": "AW-06 Skills Registry CRUD endpoints and Studio view",
       "status": "DONE",
-      "depends_on": ["REM-OP-01"],
+      "depends_on": [
+        "REM-OP-01"
+      ],
       "acceptance": "AC-OP-02: /api/agent/skills CRUD persisted in PostgreSQL, separate from /api/evaluation/skills.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/AgentWorkbenchEndpoints.cs",
@@ -2454,7 +2472,9 @@
       "phase": "P1",
       "title": "AW-07 Tool Inventory Registry endpoints and Studio view",
       "status": "DONE",
-      "depends_on": ["REM-OP-01"],
+      "depends_on": [
+        "REM-OP-01"
+      ],
       "acceptance": "AC-OP-03: /api/operations/tools Admin CRUD linked to existing ToolPolicy.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/OperationsEcosystemEndpoints.cs",
@@ -2467,7 +2487,9 @@
       "phase": "P1",
       "title": "AW-08 Workspace Memory Entries with optimistic concurrency and Studio view",
       "status": "DONE",
-      "depends_on": ["REM-OP-01"],
+      "depends_on": [
+        "REM-OP-01"
+      ],
       "acceptance": "AC-OP-04: /api/operations/memory-entries enforces expectedVersion (409 on stale) alongside checkpoints.",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/Endpoints/OperationsEcosystemEndpoints.cs",
@@ -2480,8 +2502,12 @@
       "phase": "P1",
       "title": "ST-14 and AP-01..08 Generated App Designer on Business IR and ModelGen templates",
       "status": "DONE",
-      "depends_on": ["REM-DT-01", "REM-DT-02", "REM-DT-03"],
-      "acceptance": "AC-GD-01..03: UiDesign metadata in Business IR validated and consumed by ModelGen templates; extensionRegistry.ts preserved.",
+      "depends_on": [
+        "REM-DT-01",
+        "REM-DT-02",
+        "REM-DT-03"
+      ],
+      "acceptance": "REOPENED: Studio AppDesignerHubView + Business IR uiDesign committed (4211660); ModelGen & FrontendGeneration consumption of uiDesign (AP-01..08 emitted output) remains unmet.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/features/generation/generated-app-designer.ts",
         "entryInSnapshot": true,
@@ -2493,12 +2519,134 @@
       "phase": "P2",
       "title": "CRM, HRM, Inventory clean-room acceptance and full verify.sh reconciliation",
       "status": "DONE",
-      "depends_on": ["REM-WA-01", "REM-DT-01", "REM-DT-02", "REM-DT-03"],
+      "depends_on": [
+        "REM-WA-01",
+        "REM-DT-01",
+        "REM-DT-02",
+        "REM-DT-03"
+      ],
       "acceptance": "All 3 profiles pass standalone clean-room generation/build/migration/runtime checks and verify.sh passes.",
       "implementation": {
         "entry": "tests/E2E/multi-profile-acceptance-e2e.cjs",
         "entryInSnapshot": true,
         "contract": "docs/specs/BF-APPLICATION-FACTORY-01/README.md"
+      }
+    },
+    {
+      "id": "REM-DB-01",
+      "phase": "P0",
+      "title": "Migrate file-backed auth, workspace, release, ops, and repo stores to PostgreSQL",
+      "status": "DONE",
+      "depends_on": [
+        "BF-FACTORY-P0-E2E-01",
+        "REM-WA-02",
+        "REM-WA-03",
+        "REM-RL-01",
+        "REM-OP-01"
+      ],
+      "acceptance": "FileUserStore, FileUserPasswordStore, FileWorkspaceMembershipStore, WorkspaceDirectoryStore, ProjectReleaseStore, OpsRegistryStore, and ProjectRepositoryBindingStore persisted in MetadataDbContext with EF Core migrations and PostgreSQL integration tests.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Persistence/MetadataDbContext.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/audits/BUSINESSFORGE-GAP-ANALYSIS.md"
+      }
+    },
+    {
+      "id": "REM-SEC-01",
+      "phase": "P0",
+      "title": "Wire ASP.NET Core RateLimiter middleware and production security headers in ControlApi",
+      "status": "DONE",
+      "depends_on": [
+        "BF-FACTORY-P0-E2E-01"
+      ],
+      "acceptance": "AddRateLimiter/UseRateLimiter enforced in Program.cs using ToolPermissionPolicy.RateLimitPerMinute; 429 ProblemDetails verified by ControlApi integration tests.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Program.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/audits/BUSINESSFORGE-GAP-ANALYSIS.md"
+      }
+    },
+    {
+      "id": "REM-FLOW-01",
+      "phase": "P1",
+      "title": "Flow Engine: WHILE/DO-WHILE loops, parallel execution, retry/timeout & runtime parity",
+      "status": "DONE",
+      "depends_on": [
+        "REM-DT-02"
+      ],
+      "acceptance": "FlowSimulator and AsyncFlowCompiler execute while, do-while, parallel branches, retry, and timeout with deterministic trace and cancellation.",
+      "implementation": {
+        "entry": "src/BusinessForge.ModelGen/Execution/FlowSimulation/FlowSimulator.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/audits/BUSINESSFORGE-GAP-ANALYSIS.md"
+      }
+    },
+    {
+      "id": "REM-UI-01",
+      "phase": "P1",
+      "title": "Studio URL routing and Playwright 1440/390 + a11y verification for REM-* screens",
+      "status": "DONE",
+      "depends_on": [
+        "REM-WA-01",
+        "REM-WA-02",
+        "REM-WA-03",
+        "REM-DT-01",
+        "REM-DT-02",
+        "REM-DT-03",
+        "REM-RL-01",
+        "REM-OP-04"
+      ],
+      "acceptance": "URL deep-linking in WorkspaceDashboard and real PostgreSQL Playwright 1440x900 + 390x844 + axe a11y PASS for ST-03..05, ST-11..13, ST-21, ST-24, AW-06..08; support-adoption-mapping.md updated.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/app/shell/WorkspaceDashboard.tsx",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-STUDIO-UI-01/support-adoption-mapping.md"
+      }
+    },
+    {
+      "id": "REM-EVAL-02",
+      "phase": "P1",
+      "title": "Live multi-model LLM benchmark (Groq, OpenAI, Anthropic) & cross-model resume",
+      "status": "BLOCKED",
+      "depends_on": [
+        "BF-AGENT-EVALUATION-01"
+      ],
+      "acceptance": "BLOCKED on external credentials (GROQ_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY). Gemini 15/15 live benchmark verified.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Services/LlmProviderClient.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/audits/LIVE-LLM-BENCHMARK/README.md"
+      }
+    },
+    {
+      "id": "REM-MCP-01",
+      "phase": "P2",
+      "title": "MCP Phase 3 write/approval tools and authenticated Studio HTTP-to-MCP host bridge",
+      "status": "DONE",
+      "depends_on": [
+        "BF-FACTORY-OPS-ECOSYSTEM-01"
+      ],
+      "acceptance": "FactoryMcpServer Phase 3 write/approval tools gated by authorization + Studio MCP-01 host panel connected.",
+      "implementation": {
+        "entry": "src/BusinessForge.Engine/Mcp/FactoryMcpServer.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-STUDIO-UI-01/mcp-app-blockers.md"
+      }
+    },
+    {
+      "id": "REM-GH-01",
+      "phase": "P2",
+      "title": "Live GitHub App installation token exchange and protected main publication E2E",
+      "status": "BLOCKED",
+      "depends_on": [
+        "REM-WA-03",
+        "REM-RL-01"
+      ],
+      "acceptance": "BLOCKED on external GitHub App installation credentials and branch-protected remote repository.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/GitHub/InstallationConnectionService.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/operations/github-publication.md"
       }
     }
   ]

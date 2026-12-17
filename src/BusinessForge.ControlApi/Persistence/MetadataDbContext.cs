@@ -19,6 +19,13 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
     public DbSet<AgentExecutionEvent> AgentExecutionEvents => Set<AgentExecutionEvent>();
     public DbSet<WorkflowCheckpoint> WorkflowCheckpoints => Set<WorkflowCheckpoint>();
     public DbSet<ToolPermissionPolicy> ToolPermissionPolicies => Set<ToolPermissionPolicy>();
+    public DbSet<ControlUserRecord> ControlUsers => Set<ControlUserRecord>();
+    public DbSet<WorkspaceMembershipRecord> WorkspaceMemberships => Set<WorkspaceMembershipRecord>();
+    public DbSet<WorkspaceDirectoryRecord> WorkspaceDirectory => Set<WorkspaceDirectoryRecord>();
+    public DbSet<ProjectReleaseRecord> ProjectReleases => Set<ProjectReleaseRecord>();
+    public DbSet<ProjectRepositoryBindingRecord> ProjectRepositoryBindings => Set<ProjectRepositoryBindingRecord>();
+    public DbSet<OpsRegistryAuditRecord> OpsRegistryAuditEntries => Set<OpsRegistryAuditRecord>();
+    public DbSet<OpsRegistrySkillRecord> OpsRegistrySkills => Set<OpsRegistrySkillRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -119,5 +126,6 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
         execution.HasIndex(item => new { item.JobId, item.AttemptNumber }).IsUnique();
 
         AgentPlatformModelConfiguration.Configure(modelBuilder);
+        AdminAndAuthModelConfiguration.Configure(modelBuilder);
     }
 }

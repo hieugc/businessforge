@@ -51,6 +51,7 @@ internal sealed class ExecutionGraphValidator(FeatureMethodRegistry registry) : 
                 "parallel" => routes.Length >= 2 && routes.All(edge => edge.Branch == "parallel") &&
                     routes.Select(edge => edge.To).Distinct(StringComparer.Ordinal).Count() == routes.Length,
                 "if" => labels.SequenceEqual(new[] { "false", "true" }),
+                "while" or "doWhile" => labels.SequenceEqual(new[] { "body", "exit" }),
                 "switch" => routes.Count(e => e.Branch == "default") == 1 && routes.Length > 1 &&
                     routes.Count(e => e.Branch == "case") == routes.Length - 1 &&
                     routes.Where(e => e.Branch == "case").Select(e => e.Value).Distinct().Count() == routes.Length - 1,

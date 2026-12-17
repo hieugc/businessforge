@@ -53,6 +53,7 @@ public static class FrontendGeneration
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/resources.json", resources.ToJsonString(indented) + "\n");
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/resources.ts",
             "export const resources: readonly {id:string; name:string; fields:readonly string[]}[] = " + resources.ToJsonString() + ";\n");
+        EmitUiDesignArtifacts(stageDir, projectRoot, ir, indented);
 
         var pubQueries = new JsonArray(queries.Select(q => new JsonObject
         {
@@ -167,6 +168,35 @@ public static class FrontendGeneration
             shell = WireGeneratedEdit(shell, updates);
         }
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/main.tsx", shell);
+    }
+
+    private static void EmitUiDesignArtifacts(string stageDir, string projectRoot, JsonObject ir, JsonSerializerOptions indented)
+    {
+        var uiDesign = ir["uiDesign"] as JsonObject ?? new JsonObject
+        {
+            ["pages"] = new JsonArray(),
+            ["layouts"] = new JsonArray(),
+            ["formFields"] = new JsonArray(),
+            ["tableColumns"] = new JsonArray(),
+            ["dashboardWidgets"] = new JsonArray(),
+            ["theme"] = new JsonObject
+            {
+                ["preset"] = "Enterprise",
+                ["primaryColor"] = "#1d4ed8",
+                ["radiusPx"] = 8,
+                ["density"] = "comfortable",
+            },
+            ["apiBindings"] = new JsonArray(),
+            ["preservedSlots"] = new JsonArray(),
+        };
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/uiDesign.json", uiDesign.ToJsonString(indented) + "\n");
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/uiDesign.ts",
+            $"export const uiDesign = {uiDesign.ToJsonString()} as const;\n");
+        var theme = uiDesign["theme"] as JsonObject;
+        var primary = theme?["primaryColor"]?.GetValue<string>() ?? "#1d4ed8";
+        var radius = theme?["radiusPx"]?.GetValue<int>() ?? 8;
+        GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/uiTheme.css",
+            $":root {{ --bf-generated-primary: {primary}; --bf-generated-radius: {radius}px; }}\n");
     }
 
     private static JsonObject CrmLeadCreateSurface(JsonObject leadSpec, IReadOnlyList<JsonObject> queries)
