@@ -12,6 +12,7 @@ import { describeRepositoryBinding, loadRepositoryBinding } from '../../features
 import type { RepositoryBinding, Versioned } from '../../shared/contracts/studio-authoring';
 import { RepositoryConnectionsView } from '../../features/projects/RepositoryConnectionsView';
 import { UsersAdminView } from '../../features/users/UsersAdminView';
+import { WorkspacesView } from '../../features/workspaces/WorkspacesView';
 import { ArchitectureProfilesView } from '../../features/architecture/ArchitectureProfilesView';
 import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
@@ -36,12 +37,13 @@ const workbenchSections: readonly StudioSection[] = ['workbench', 'entities', 'g
 
 export interface WorkspaceDashboardProps {
   session: Session;
+  onSessionChange?: (next: Session) => void;
   onSignOut: () => void;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
 }
 
-export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }: WorkspaceDashboardProps) {
+export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme, onThemeChange }: WorkspaceDashboardProps) {
   const { locale } = usePreferences();
   const { projects, loading, error, reload } = useProjectCatalog(session, onSignOut);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -240,6 +242,10 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
             </Panel>
           </div>
         </>
+      )}
+
+      {section === 'workspaces' && (
+        <WorkspacesView session={session} onSessionChange={onSessionChange} onSignOut={onSignOut} />
       )}
 
       {section === 'projects' && (

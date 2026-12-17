@@ -47,7 +47,7 @@ export function App() {
   return (
     <PreferencesProvider>
       {session ? (
-        <WorkspaceDashboard session={session} onSignOut={signOut} theme={theme} onThemeChange={setTheme} />
+        <WorkspaceDashboard session={session} onSessionChange={handleLogin} onSignOut={signOut} theme={theme} onThemeChange={setTheme} />
       ) : (
         <SignIn onLogin={handleLogin} theme={theme} onThemeChange={setTheme} />
       )}

@@ -2349,7 +2349,7 @@
       "id": "REM-WA-02",
       "phase": "P0",
       "title": "ST-03 Workspaces directory, create, and switch API + Studio UI",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-WA-01"],
       "acceptance": "AC-WA-03: User lists accessible workspaces, Admin creates workspace, switch issues workspace-scoped token without leaking projects.",
       "implementation": {
