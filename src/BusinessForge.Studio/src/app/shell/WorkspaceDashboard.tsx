@@ -9,6 +9,7 @@ import { OperationsPanel } from '../../features/operations/OperationsPanel';
 import { ProjectWorkbench } from '../../features/business-definition/ProjectWorkbench';
 import { UserGuideWorkbench } from '../../features/guide/UserGuideWorkbench';
 import { describeRepositoryBinding } from '../../features/projects/project-catalog';
+import { UsersAdminView } from '../../features/users/UsersAdminView';
 import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
@@ -301,6 +302,10 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
           />
           <div data-tour="factory-inventory"><FactoryViewsInventory defaultOpen /></div>
         </>
+      )}
+
+      {section === 'users' && session.role === 'Admin' && (
+        <UsersAdminView token={session.token} currentUserId={session.userId} onSignOut={onSignOut} />
       )}
 
       {section === 'agent-workbench' && (

@@ -2331,6 +2331,175 @@
         "expectedEvidence": "docs/specs/BF-APPLICATION-FACTORY-01/evidence/p0-end-to-end/acceptance-receipt.json",
         "definitionOfDone": "Acceptance receipt linking Project ID -> Revision ID -> Content SHA-256 -> Job ID -> Execution ID -> Artifact ID -> ZIP SHA-256 -> Clean-room Run ID -> DB Instance -> Created Record ID."
       }
+    },
+    {
+      "id": "REM-WA-01",
+      "phase": "P0",
+      "title": "ST-04 Users & Roles Studio UI and DELETE workspace isolation hardening",
+      "status": "DONE",
+      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "acceptance": "AC-WA-01, AC-WA-02: Admin manages users/roles via /api/users; Viewer receives 403; cross-workspace DELETE returns 404.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/UserEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-WORKSPACE-ADMIN-01/README.md"
+      }
+    },
+    {
+      "id": "REM-WA-02",
+      "phase": "P0",
+      "title": "ST-03 Workspaces directory, create, and switch API + Studio UI",
+      "status": "TODO",
+      "depends_on": ["REM-WA-01"],
+      "acceptance": "AC-WA-03: User lists accessible workspaces, Admin creates workspace, switch issues workspace-scoped token without leaking projects.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/WorkspaceEndpoints.cs",
+        "entryInSnapshot": false,
+        "contract": "docs/specs/BF-WORKSPACE-ADMIN-01/README.md"
+      }
+    },
+    {
+      "id": "REM-WA-03",
+      "phase": "P0",
+      "title": "ST-05 Repository binding HTTP endpoints, PostgreSQL persistence, and Studio UI",
+      "status": "TODO",
+      "depends_on": ["REM-WA-01"],
+      "acceptance": "AC-WA-04: Editor binds repo with ExpectedVersion concurrency (409 on stale), persisted in PostgreSQL.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/GitHub/RepositoryBindingService.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-WORKSPACE-ADMIN-01/README.md"
+      }
+    },
+    {
+      "id": "REM-DT-01",
+      "phase": "P0",
+      "title": "ST-11 Entity Lifecycle Designer on canonical Business IR workflows",
+      "status": "TODO",
+      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "acceptance": "AC-DT-01: Editor authors entity lifecycle states/transitions in Business IR, validates (422 on invalid state) and commits.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/features/business-definition/ProjectWorkbench.tsx",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-DESIGN-TOOLS-01/README.md"
+      }
+    },
+    {
+      "id": "REM-DT-02",
+      "phase": "P0",
+      "title": "ST-12 Dedicated Execution Flow entry and full DAG operators",
+      "status": "TODO",
+      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "acceptance": "AC-DT-02: Dedicated nav entry opens FlowCanvas supporting Start/End/Action/If/Switch/While/DoWhile with real simulate trace and revision save.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/FlowEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-DESIGN-TOOLS-01/README.md"
+      }
+    },
+    {
+      "id": "REM-DT-03",
+      "phase": "P0",
+      "title": "ST-13 Architecture Profiles endpoint, settings validation, and Studio UI",
+      "status": "TODO",
+      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "acceptance": "AC-DT-03: GET /api/architecture-profiles lists catalog; PUT /settings validates profileId/version and persists.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/ProjectEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-DESIGN-TOOLS-01/README.md"
+      }
+    },
+    {
+      "id": "REM-RL-01",
+      "phase": "P1",
+      "title": "ST-21 Product Release & Publish console wrapping IMainPublisherPort",
+      "status": "TODO",
+      "depends_on": ["REM-WA-03"],
+      "acceptance": "AC-RL-01..04: Separates Task Release, ZIP Artifact, and Product Publish; Admin publishes with valid binding/receipt; Editor gets 403.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/GitHub/MainPublisher.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-RELEASE-01/README.md"
+      }
+    },
+    {
+      "id": "REM-OP-01",
+      "phase": "P1",
+      "title": "ST-24 Security Audit Feed endpoint and Studio view",
+      "status": "TODO",
+      "depends_on": ["BF-FACTORY-P0-E2E-01"],
+      "acceptance": "AC-OP-01: Mutations write transactional security_audit_events; GET /api/operations/audit-events is workspace-isolated.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/OperationsEcosystemEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-OPS-AGENT-REGISTRY-01/README.md"
+      }
+    },
+    {
+      "id": "REM-OP-02",
+      "phase": "P1",
+      "title": "AW-06 Skills Registry CRUD endpoints and Studio view",
+      "status": "TODO",
+      "depends_on": ["REM-OP-01"],
+      "acceptance": "AC-OP-02: /api/agent/skills CRUD persisted in PostgreSQL, separate from /api/evaluation/skills.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/AgentWorkbenchEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-OPS-AGENT-REGISTRY-01/README.md"
+      }
+    },
+    {
+      "id": "REM-OP-03",
+      "phase": "P1",
+      "title": "AW-07 Tool Inventory Registry endpoints and Studio view",
+      "status": "TODO",
+      "depends_on": ["REM-OP-01"],
+      "acceptance": "AC-OP-03: /api/operations/tools Admin CRUD linked to existing ToolPolicy.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/OperationsEcosystemEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-OPS-AGENT-REGISTRY-01/README.md"
+      }
+    },
+    {
+      "id": "REM-OP-04",
+      "phase": "P1",
+      "title": "AW-08 Workspace Memory Entries with optimistic concurrency and Studio view",
+      "status": "TODO",
+      "depends_on": ["REM-OP-01"],
+      "acceptance": "AC-OP-04: /api/operations/memory-entries enforces expectedVersion (409 on stale) alongside checkpoints.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/OperationsEcosystemEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-OPS-AGENT-REGISTRY-01/README.md"
+      }
+    },
+    {
+      "id": "REM-GD-01",
+      "phase": "P1",
+      "title": "ST-14 and AP-01..08 Generated App Designer on Business IR and ModelGen templates",
+      "status": "TODO",
+      "depends_on": ["REM-DT-01", "REM-DT-02", "REM-DT-03"],
+      "acceptance": "AC-GD-01..03: UiDesign metadata in Business IR validated and consumed by ModelGen templates; extensionRegistry.ts preserved.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/features/generation/generated-app-designer.ts",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-GENERATED-APP-DESIGNER-01/README.md"
+      }
+    },
+    {
+      "id": "REM-ACCEPT-01",
+      "phase": "P2",
+      "title": "CRM, HRM, Inventory clean-room acceptance and full verify.sh reconciliation",
+      "status": "TODO",
+      "depends_on": ["REM-WA-01", "REM-DT-01", "REM-DT-02", "REM-DT-03"],
+      "acceptance": "All 3 profiles pass standalone clean-room generation/build/migration/runtime checks and verify.sh passes.",
+      "implementation": {
+        "entry": "tests/E2E/multi-profile-acceptance-e2e.cjs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-APPLICATION-FACTORY-01/README.md"
+      }
     }
   ]
 }

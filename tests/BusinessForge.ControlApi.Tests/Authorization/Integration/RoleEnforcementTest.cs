@@ -127,4 +127,25 @@ public sealed class RoleEnforcementTest : IAsyncLifetime
         var postUserResp = await client.PostAsJsonAsync("/api/users", new CreateUserRequest("newuser2", "Pass123!", "Viewer"));
         postUserResp.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Admin_CannotDeleteUserInOtherWorkspace()
+    {
+        var adminA = await SeedUserAsync("admin-ws-a", "Pass123!", Role.Admin);
+        var otherWorkspaceId = Guid.NewGuid();
+        var identityService = _factory.Services.GetRequiredService<IdentityService>();
+        var createdB = await identityService.CreateUserAsync("user-ws-b", "Pass123!", otherWorkspaceId, Role.Viewer, CancellationToken.None);
+        createdB.Result.Succeeded.Should().BeTrue();
+        var userB = createdB.User!;
+
+        var client = _factory.CreateClient();
+        var adminToken = CreateToken(_workspaceId, "Admin", adminA.Id);
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", adminToken);
+
+        var deleteResp = await client.DeleteAsync($"/api/users/{userB.Id}");
+        deleteResp.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var reloadedB = await identityService.LoadUserByIdAsync(userB.Id, CancellationToken.None);
+        reloadedB.Should().NotBeNull();
+    }
 }

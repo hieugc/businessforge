@@ -147,6 +147,13 @@ internal static class UserEndpoints
         {
             try
             {
+                var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+                var user = await identityService.LoadUserByIdAsync(userId, cancellationToken);
+                if (user is null || user.WorkspaceId != workspaceId)
+                {
+                    return Results.NotFound(new { error = "User not found in workspace" });
+                }
+
                 await identityService.DeleteUserAsync(userId, cancellationToken);
                 return Results.Ok(new { message = "User deleted" });
             }

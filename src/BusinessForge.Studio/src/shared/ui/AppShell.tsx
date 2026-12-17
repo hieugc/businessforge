@@ -22,6 +22,7 @@ export interface AppShellSession {
 const navigation: readonly { id: StudioSection; vi: string; en: string; icon: IconName }[] = [
   { id: 'overview', vi: 'Tổng quan', en: 'Overview', icon: 'home' },
   { id: 'projects', vi: 'Dự án', en: 'Projects', icon: 'folder' },
+  { id: 'users', vi: 'Người dùng & quyền', en: 'Users & Roles', icon: 'shield' },
   { id: 'templates', vi: 'Mẫu', en: 'Template Catalog', icon: 'package' },
   { id: 'factory', vi: 'Danh mục nhà máy', en: 'Factory Inventory', icon: 'grid' },
   { id: 'agent-workbench', vi: 'Không gian Agent', en: 'Agent Workbench', icon: 'workflow' },
@@ -99,7 +100,8 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(() => readCollapsed(preferenceKey + '.collapsed'));
   const [favorites, setFavorites] = useState(() => readSections(preferenceKey + '.favorites'));
   const [recent, setRecent] = useState(() => readSections(preferenceKey + '.recent'));
-  const destinations = navigation.filter(item => project || !projectSections.has(item.id))
+  const destinations = navigation
+    .filter(item => (item.id !== 'users' || session.role === 'Admin') && (project || !projectSections.has(item.id)))
     .map(item => ({ id: item.id, icon: item.icon, label: item[locale] }));
   const workspaceItems = destinations.filter(item => !projectSections.has(item.id));
   const projectItems = destinations.filter(item => projectSections.has(item.id) && item.id !== 'entities');
