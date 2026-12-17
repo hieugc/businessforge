@@ -76,6 +76,11 @@
       "id": "BF-RELEASE-01",
       "kind": "fullstack",
       "directory": "docs/specs/BF-RELEASE-01"
+    },
+    {
+      "id": "BF-DESIGN-TOOLS-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-DESIGN-TOOLS-01"
     }
   ],
   "tools": {
