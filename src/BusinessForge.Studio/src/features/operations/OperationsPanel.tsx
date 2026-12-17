@@ -14,8 +14,9 @@ import {
   type WorkflowCheckpointItem,
 } from '../../shared/api/agent-platform-api';
 import './operations.css';
+import { OpsRegistryView } from './OpsRegistryView';
 
-type OpsTab = 'health' | 'checkpoints' | 'observability' | 'policies';
+type OpsTab = 'health' | 'checkpoints' | 'observability' | 'policies' | 'registry';
 
 export interface OperationsPanelProps {
   token: string;
@@ -160,6 +161,7 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
           { id: 'checkpoints', label: `Checkpoints & Resume (${checkpoints.length})` },
           { id: 'observability', label: `Observability (${obs?.totalEvents ?? 0})` },
           { id: 'policies', label: `Tool Policies (${policies.length})` },
+          { id: 'registry', label: 'Audit & Registries' },
         ]}
         onChange={setTab}
       />
@@ -250,6 +252,8 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
             ]} />}
         </Panel>
       )}
+
+      {tab === 'registry' && <OpsRegistryView token={token} role={role} />}
     </div>
   );
 }

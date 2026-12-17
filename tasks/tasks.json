@@ -2427,7 +2427,7 @@
       "id": "REM-OP-01",
       "phase": "P1",
       "title": "ST-24 Security Audit Feed endpoint and Studio view",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["BF-FACTORY-P0-E2E-01"],
       "acceptance": "AC-OP-01: Mutations write transactional security_audit_events; GET /api/operations/audit-events is workspace-isolated.",
       "implementation": {
@@ -2440,7 +2440,7 @@
       "id": "REM-OP-02",
       "phase": "P1",
       "title": "AW-06 Skills Registry CRUD endpoints and Studio view",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-OP-01"],
       "acceptance": "AC-OP-02: /api/agent/skills CRUD persisted in PostgreSQL, separate from /api/evaluation/skills.",
       "implementation": {
@@ -2453,7 +2453,7 @@
       "id": "REM-OP-03",
       "phase": "P1",
       "title": "AW-07 Tool Inventory Registry endpoints and Studio view",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-OP-01"],
       "acceptance": "AC-OP-03: /api/operations/tools Admin CRUD linked to existing ToolPolicy.",
       "implementation": {
@@ -2466,7 +2466,7 @@
       "id": "REM-OP-04",
       "phase": "P1",
       "title": "AW-08 Workspace Memory Entries with optimistic concurrency and Studio view",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-OP-01"],
       "acceptance": "AC-OP-04: /api/operations/memory-entries enforces expectedVersion (409 on stale) alongside checkpoints.",
       "implementation": {

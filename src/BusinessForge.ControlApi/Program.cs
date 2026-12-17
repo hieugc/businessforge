@@ -163,6 +163,7 @@ builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
 builder.Services.AddSingleton(new ProjectRepositoryBindingStore(workspaceRoot));
 builder.Services.AddSingleton(new WorkspaceDirectoryStore(workspaceRoot));
 builder.Services.AddSingleton(new ProjectReleaseStore(workspaceRoot));
+builder.Services.AddSingleton(new OpsRegistryStore(workspaceRoot));
 builder.Services.AddSingleton<ArchitectureProfileCatalog>();
 builder.Services.AddSingleton(new WorkspaceMigrationWizard(workspaceRoot));
 builder.Services.AddSingleton(new GenerationArtifactStore(workspaceRoot));
