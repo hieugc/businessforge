@@ -2492,7 +2492,7 @@
       "id": "REM-ACCEPT-01",
       "phase": "P2",
       "title": "CRM, HRM, Inventory clean-room acceptance and full verify.sh reconciliation",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-WA-01", "REM-DT-01", "REM-DT-02", "REM-DT-03"],
       "acceptance": "All 3 profiles pass standalone clean-room generation/build/migration/runtime checks and verify.sh passes.",
       "implementation": {

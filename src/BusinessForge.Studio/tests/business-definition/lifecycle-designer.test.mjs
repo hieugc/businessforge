@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addWorkflowTransition } from '../../src/features/business-definition/LifecycleDesignerView.tsx';
+import { addWorkflowTransition } from '../../src/features/business-definition/lifecycle-designer.ts';
 
 test('ST-11: addWorkflowTransition appends valid transition and rejects unknown state', () => {
   const workflows = [
