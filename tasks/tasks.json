@@ -2375,7 +2375,7 @@
       "id": "REM-DT-01",
       "phase": "P0",
       "title": "ST-11 Entity Lifecycle Designer on canonical Business IR workflows",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["BF-FACTORY-P0-E2E-01"],
       "acceptance": "AC-DT-01: Editor authors entity lifecycle states/transitions in Business IR, validates (422 on invalid state) and commits.",
       "implementation": {

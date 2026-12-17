@@ -15,12 +15,13 @@ import {compareDeclaredPermissions} from '../review/permission-diff';
 import {ApiValidationDesigner} from './ApiValidationDesigner';
 import {BusinessDesignerForms} from './BusinessDesignerForms';
 import {BusinessRuleInventory,DeclaredPermissionInventory} from './BusinessDefinitionInventory';
+import {LifecycleDesignerView} from './LifecycleDesignerView';
 import type {FlowDraftState} from '../graph/flow-canvas';
 import {readStudioFlow,replaceStudioFlow} from '../graph/flow-revision';
 import {GraphViews} from '../graph/GraphViews';
 import {projectManifestToGraph} from '../graph/manifest-to-graph';
 
-type WorkbenchTab = 'model' | 'json' | 'features' | 'graph' | 'testing' | 'generation';
+type WorkbenchTab = 'model' | 'json' | 'features' | 'lifecycle' | 'graph' | 'testing' | 'generation';
 
 export function ProjectWorkbench({
   session,project,onBack,onSignOut,initialTab='model',navigationRevision=0,onDirtyChange
@@ -93,6 +94,7 @@ export function ProjectWorkbench({
           items={[
             { id: 'model', label: 'Data model' },
             { id: 'features', label: 'Features & rules' },
+            { id: 'lifecycle', label: 'Lifecycle' },
             ...(canEdit ? [{ id: 'testing' as const, label: 'Rule tests' }] : []),
             { id: 'json', label: 'JSON source' },
           ]}
@@ -103,6 +105,9 @@ export function ProjectWorkbench({
       <div {...panelProps('model')} data-tour="entity-designer">
         <EntityDesigner model={parsed} visible={activeTab==='model'} canEdit={canEdit} busy={busy}
           renaming={renaming} setRenaming={setRenaming} onEdit={editModel} />
+      </div>
+      <div {...panelProps('lifecycle')}>
+        {activeTab==='lifecycle'&&<LifecycleDesignerView model={parsed as Record<string,unknown>|null} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />}
       </div>
       <div {...panelProps('features')} data-tour="business-workbench">
       {activeTab==='features'&&parsed&&<div className="bf-workbench-feature-layout">
