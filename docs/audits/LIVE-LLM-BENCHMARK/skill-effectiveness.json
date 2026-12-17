@@ -1,0 +1,30 @@
+{
+  "executedAtUtc": "2026-12-17T17:25:06.034Z",
+  "commitSha": "317fb1abc1718050ad70e3860c3f040cf657d315",
+  "skillModes": [
+    {
+      "skillMode": "MultipleRelevant",
+      "runCount": 5,
+      "passRate": 100,
+      "avgWeightedScore": 91.09,
+      "avgTokens": 487,
+      "avgDurationMs": 4720.2
+    },
+    {
+      "skillMode": "SingleRelevant",
+      "runCount": 5,
+      "passRate": 100,
+      "avgWeightedScore": 92.88,
+      "avgTokens": 453,
+      "avgDurationMs": 6939.4
+    },
+    {
+      "skillMode": "None",
+      "runCount": 5,
+      "passRate": 100,
+      "avgWeightedScore": 94.36,
+      "avgTokens": 436,
+      "avgDurationMs": 5565
+    }
+  ]
+}

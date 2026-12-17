@@ -1,0 +1,23 @@
+{
+  "status": "PARTIAL_PASS",
+  "reason": "Gemini live API (15/15 inferences across 5 scenarios x 3 skill modes) and PostgreSQL persistence PASS; Groq live API BLOCKED pending GROQ_API_KEY.",
+  "executedAtUtc": "2026-12-17T17:25:06.034Z",
+  "commitSha": "317fb1abc1718050ad70e3860c3f040cf657d315",
+  "gemini": {
+    "status": "PASS",
+    "modelId": "gemini-3.5-flash-lite",
+    "requests": 15,
+    "succeeded": 15,
+    "failed": 0
+  },
+  "groq": {
+    "status": "BLOCKED",
+    "modelId": "llama-3.3-70b-versatile",
+    "missingEnv": "GROQ_API_KEY"
+  },
+  "scenariosCount": 5,
+  "skillModesCount": 3,
+  "persistedInPostgres": true,
+  "totalTokens": 6877,
+  "totalEstimatedCostUsd": 0.002121
+}

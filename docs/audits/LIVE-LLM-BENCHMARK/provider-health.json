@@ -1,0 +1,26 @@
+{
+  "checkedAtUtc": "2026-12-17T17:25:06.034Z",
+  "commitSha": "317fb1abc1718050ad70e3860c3f040cf657d315",
+  "providers": [
+    {
+      "provider": "Gemini",
+      "modelId": "gemini-3.5-flash-lite",
+      "envVar": "GEMINI_API_KEY",
+      "credentialsPresent": true,
+      "status": "PASS",
+      "httpStatus": 200,
+      "successfulInferences": 15,
+      "failedInferences": 0
+    },
+    {
+      "provider": "Groq",
+      "modelId": "llama-3.3-70b-versatile",
+      "envVar": "GROQ_API_KEY",
+      "credentialsPresent": false,
+      "status": "BLOCKED",
+      "httpStatus": 422,
+      "errorCode": "MissingCredentials",
+      "reason": "GROQ_API_KEY is not configured in environment; live inference blocked without mocking."
+    }
+  ]
+}

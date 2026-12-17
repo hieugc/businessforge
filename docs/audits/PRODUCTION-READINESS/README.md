@@ -13,9 +13,11 @@
 - Executed `ProductionReadinessTests.Phase2_full_workbench_lifecycle_persists_dag_retries_and_history_in_postgres` against real PostgreSQL 17 (`postgres:17-alpine` via Testcontainers).
 - Verified full persisted lifecycle: Specification creation -> `analyze` -> `research` -> `arena` -> `prototype` -> `review` -> `validate` -> `version` (v2) -> `approve` -> `handoff` -> Implementation DAG (`dependsOn`) -> `assign` -> `start` -> `pause` -> `resume` -> `fail` -> `retry` (`RetryCount == 1`) -> `submit-review` -> `accept` -> `release` (`Released`) + `/api/agent/agents/{key}/history`.
 
-## 3. Model Benchmark Results — `BLOCKED` (Live LLM Execution) / `VERIFIED` (Scoring & Persistence Engine)
-- **Live Model Execution (`>= 2` actual LLM providers)**: **`BLOCKED`** — No live LLM provider client (`OpenAI`/`Anthropic`/`Gemini`/`IChatClient`) exists in `BusinessForge.ControlApi` or `BusinessForge.Engine`, and no provider API keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, etc.) are present in the environment. No synthetic benchmark results were manufactured.
-- **Evaluation Scoring & Persistence**: **`VERIFIED`** — Weighted 15-dimension scoring, critical-failure gating, isolated `worktreeId` enforcement, `ProviderReported` vs `Estimated` token accounting, and Skill Mode (`None`/`SingleRelevant`/`MultipleRelevant`) persistence verified on PostgreSQL 17 (`AgentPlatformIntegrationTests`, `production-readiness-e2e.cjs`).
+## 3. Model Benchmark Results — `PARTIAL_PASS` (Gemini Live `PASS` / Groq Live `BLOCKED` pending `GROQ_API_KEY`)
+- **Live Model Execution**:
+  - **Gemini (`gemini-3.5-flash-lite`)**: **`PASS`** — `15/15` live inferences across `5` benchmark scenarios (`SC-01..SC-05`) and `3` skill modes (`None`, `SingleRelevant`, `MultipleRelevant`) executed via `POST /api/evaluation/runs/execute-live` and persisted to PostgreSQL 17 (`6,877` `ProviderReported` tokens, `\$0.002121` estimated cost, `92.78` avg weighted score). Receipt: [LIVE-LLM-BENCHMARK](../LIVE-LLM-BENCHMARK/README.md).
+  - **Groq (`llama-3.3-70b-versatile`)**: **`BLOCKED`** — Adapter (`https://api.groq.com/openai/v1/chat/completions`) implemented and unit-tested (`LlmProviderClientTests`), live call fails closed with `422 MissingCredentials` because `GROQ_API_KEY` is not set.
+- **Evaluation Scoring & Persistence**: **`VERIFIED`** — Weighted 15-dimension scoring, critical-failure gating, isolated `worktreeId` enforcement, `ProviderReported` vs `Estimated` token accounting, and Skill Mode (`None`/`SingleRelevant`/`MultipleRelevant`) persistence verified on PostgreSQL 17 (`AgentPlatformIntegrationTests`, `production-readiness-e2e.cjs`, `LIVE-LLM-BENCHMARK`).
 
 ## 4. Operations & Recovery Results — `VERIFIED`
 - Executed `ProductionReadinessTests.Phase4_checkpoint_recovery_expired_rejection_and_concurrent_execution` on real PostgreSQL 17:

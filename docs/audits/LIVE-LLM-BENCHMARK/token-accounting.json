@@ -1,0 +1,9 @@
+{
+  "executedAtUtc": "2026-12-17T17:25:06.034Z",
+  "commitSha": "317fb1abc1718050ad70e3860c3f040cf657d315",
+  "tokenSource": "ProviderReported",
+  "totalPromptTokens": 2098,
+  "totalCompletionTokens": 4779,
+  "totalTokens": 6877,
+  "totalEstimatedCostUsd": 0.002121
+}

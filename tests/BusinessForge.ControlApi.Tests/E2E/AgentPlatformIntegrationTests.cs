@@ -206,6 +206,25 @@ public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
         Assert.Single(comparison!);
         var skills = await _editor.GetFromJsonAsync<JsonElement[]>("/api/evaluation/skills");
         Assert.Equal(2, skills!.Length);
+
+        var groqReg = await _editor.PostAsJsonAsync("/api/evaluation/models", new
+        {
+            modelId = "llama-3.3-70b-versatile", provider = "Groq", displayName = "Groq Llama 3.3 70B", tier = "Standard",
+            inputCostPer1K = 0.00059m, outputCostPer1K = 0.00079m, maxContextTokens = 131072
+        });
+        Assert.Equal(HttpStatusCode.Created, groqReg.StatusCode);
+
+        var liveMissing = await _editor.PostAsJsonAsync("/api/evaluation/runs/execute-live", new
+        {
+            scenarioId, modelId = "llama-3.3-70b-versatile", skillMode = "None",
+            loadedSkills = Array.Empty<string>(), worktreeId = "wt-groq-missing"
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, liveMissing.StatusCode);
+        var liveBody = await liveMissing.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("MissingCredentials", liveBody.GetProperty("code").GetString());
+
+        var comparisonAfter = await _editor.GetFromJsonAsync<JsonElement[]>("/api/evaluation/comparison");
+        Assert.Single(comparisonAfter!);
     }
 
     [Fact]

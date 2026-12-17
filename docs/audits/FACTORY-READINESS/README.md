@@ -49,10 +49,10 @@
 - **Skills Loaded**: `businessforge-pipeline`, `businessforge-build`, `businessforge-spec`.
 - **Tools Invoked**: Terminal/Shell, Git, `gh` CLI, BusinessForge MCP v2.0.0 stdio fallback, Playwright Chromium, Docker `postgres:17-alpine`, `dotnet` Release build/test, `pnpm` / Vite.
 - **Blocked / Missing Credentials**:
-  1. Live multi-model LLM benchmarks (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` absent).
+  1. Groq live multi-model LLM benchmark (`GROQ_API_KEY` absent; Gemini `gemini-3.5-flash-lite` 15/15 live benchmark **PASS** at [LIVE-LLM-BENCHMARK](../LIVE-LLM-BENCHMARK/README.md)).
   2. OpenPencil visual frame comparison (`open-pencil-desktop` has no open document / no reviewed export in repo).
 - **Next Remaining Work Items** (beyond `tasks.json` `open: 0`):
-  1. Export `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` and execute the 5-scenario live model + Skill effectiveness benchmark.
+  1. Export `GROQ_API_KEY` and execute the 5-scenario live Groq + Skill effectiveness comparison against Gemini.
   2. Create & export reviewed OpenPencil `1440×900` / `390×844` frames for `Implementation Factory → Task Detail` and complete Viewer UI E2E case in `impl-task-detail-e2e.cjs`.
 
 ## 6. Multi-Profile Factory Acceptance — CRM, HRM, Inventory (`VERIFIED` with noted headless OIDC limitation)

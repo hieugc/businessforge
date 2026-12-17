@@ -27,6 +27,13 @@ internal static class AgentEvaluationEndpoints
         int RetryCount,
         int RegressionCount,
         string? EvidenceJson);
+    internal sealed record ExecuteLiveRunRequest(
+        Guid ScenarioId,
+        string ModelId,
+        string SkillMode,
+        IReadOnlyList<string>? LoadedSkills,
+        string WorktreeId,
+        int MaxOutputTokens = 512);
 
     internal static void MapAgentEvaluationEndpoints(this WebApplication app)
     {
@@ -125,6 +132,44 @@ internal static class AgentEvaluationEndpoints
                 ws, scenario, model, req.SkillMode, req.LoadedSkills, req.WorktreeId,
                 req.Scores, req.ExplicitCriticalFailure, req.PromptTokens, req.CompletionTokens,
                 req.TokenSource, req.DurationMs, req.RetryCount, req.RegressionCount, req.EvidenceJson, ct);
+            return Results.Created($"/api/evaluation/runs/{run.Id:D}", run);
+        }).RequireAuthorization(PolicyClaims.RequireEditor);
+
+        app.MapPost("/api/evaluation/runs/execute-live", async (
+            ExecuteLiveRunRequest req,
+            [FromServices] AgentEvaluationStore store,
+            [FromServices] LiveBenchmarkRunner runner,
+            WorkspaceAccessor workspaceAccessor,
+            CancellationToken ct) =>
+        {
+            var ws = workspaceAccessor.GetRequiredWorkspaceId();
+            var scenario = await store.GetScenarioAsync(ws, req.ScenarioId, ct);
+            if (scenario is null) return Results.NotFound(new { error = "Benchmark scenario not found." });
+            var model = await store.GetModelAsync(ws, req.ModelId, ct);
+            if (model is null) return Results.NotFound(new { error = "Evaluation model not registered." });
+            if (req.SkillMode is not ("None" or "SingleRelevant" or "MultipleRelevant"))
+                return Results.BadRequest(new { error = "SkillMode must be None, SingleRelevant, or MultipleRelevant." });
+            if (string.IsNullOrWhiteSpace(req.WorktreeId))
+                return Results.BadRequest(new { error = "Isolated WorktreeId is required for fair benchmarking." });
+
+            var (completion, scores, evidenceJson) = await runner.ExecuteAsync(
+                scenario, model, req.SkillMode, req.LoadedSkills, req.MaxOutputTokens, ct);
+            if (!completion.Succeeded || scores is null)
+            {
+                var statusCode = completion.ErrorCode == "MissingCredentials" ? 422 : 503;
+                return Results.Json(new
+                {
+                    code = completion.ErrorCode ?? "ProviderUnavailable",
+                    error = completion.ErrorMessage ?? "Live LLM execution failed.",
+                    provider = model.Provider,
+                    modelId = model.ModelId,
+                }, statusCode: statusCode);
+            }
+
+            var run = await store.RecordRunAsync(
+                ws, scenario, model, req.SkillMode, req.LoadedSkills, req.WorktreeId,
+                scores, explicitCriticalFailure: false, completion.PromptTokens, completion.CompletionTokens,
+                completion.TokenSource, completion.DurationMs, retryCount: 0, regressionCount: 0, evidenceJson, ct);
             return Results.Created($"/api/evaluation/runs/{run.Id:D}", run);
         }).RequireAuthorization(PolicyClaims.RequireEditor);
 
