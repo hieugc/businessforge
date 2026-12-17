@@ -2414,7 +2414,7 @@
       "id": "REM-RL-01",
       "phase": "P1",
       "title": "ST-21 Product Release & Publish console wrapping IMainPublisherPort",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-WA-03"],
       "acceptance": "AC-RL-01..04: Separates Task Release, ZIP Artifact, and Product Publish; Admin publishes with valid binding/receipt; Editor gets 403.",
       "implementation": {

@@ -37,8 +37,9 @@ const navigation: readonly { id: StudioSection; vi: string; en: string; icon: Ic
   { id: 'graph', vi: 'Sơ đồ / ERD', en: 'Graph / ERD', icon: 'network' },
   { id: 'execution-flow', vi: 'Luồng thực thi', en: 'Execution Flow', icon: 'workflow' },
   { id: 'generation', vi: 'Sinh ứng dụng', en: 'Generation Explorer', icon: 'play' },
+  { id: 'releases', vi: 'Phát hành', en: 'Releases', icon: 'package' },
 ];
-const projectSections = new Set<StudioSection>(['workbench', 'entities', 'graph', 'execution-flow', 'generation']);
+const projectSections = new Set<StudioSection>(['workbench', 'entities', 'graph', 'execution-flow', 'generation', 'releases']);
 const navIds = new Set<string>(navigation.map(item => item.id));
 const mobileQuery = '(max-width: 1023px)';
 

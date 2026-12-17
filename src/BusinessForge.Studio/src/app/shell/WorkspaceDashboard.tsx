@@ -13,6 +13,7 @@ import type { RepositoryBinding, Versioned } from '../../shared/contracts/studio
 import { RepositoryConnectionsView } from '../../features/projects/RepositoryConnectionsView';
 import { UsersAdminView } from '../../features/users/UsersAdminView';
 import { WorkspacesView } from '../../features/workspaces/WorkspacesView';
+import { ReleasesView } from '../../features/generation/ReleasesView';
 import { ArchitectureProfilesView } from '../../features/architecture/ArchitectureProfilesView';
 import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
@@ -332,6 +333,16 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
           projectId={activeProject?.id}
           projectName={activeProject?.name}
           onBindingChange={setActiveBinding}
+          onSignOut={onSignOut}
+        />
+      )}
+
+      {section === 'releases' && (
+        <ReleasesView
+          token={session.token}
+          role={session.role}
+          projectId={activeProject?.id}
+          projectName={activeProject?.name}
           onSignOut={onSignOut}
         />
       )}
