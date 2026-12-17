@@ -10,6 +10,7 @@ import { ProjectWorkbench } from '../../features/business-definition/ProjectWork
 import { UserGuideWorkbench } from '../../features/guide/UserGuideWorkbench';
 import { describeRepositoryBinding } from '../../features/projects/project-catalog';
 import { UsersAdminView } from '../../features/users/UsersAdminView';
+import { ArchitectureProfilesView } from '../../features/architecture/ArchitectureProfilesView';
 import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
@@ -306,6 +307,16 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
 
       {section === 'users' && session.role === 'Admin' && (
         <UsersAdminView token={session.token} currentUserId={session.userId} onSignOut={onSignOut} />
+      )}
+
+      {section === 'architecture-profiles' && (
+        <ArchitectureProfilesView
+          token={session.token}
+          role={session.role}
+          projectId={activeProject?.id}
+          projectName={activeProject?.name}
+          onSignOut={onSignOut}
+        />
       )}
 
       {section === 'agent-workbench' && (

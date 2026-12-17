@@ -4,7 +4,7 @@ import { BrandLogo } from '../BrandLogo';
 import { Button } from '../Button';
 
 export type StudioSection =
-  | 'overview' | 'projects' | 'users' | 'workbench' | 'entities' | 'graph' | 'generation'
+  | 'overview' | 'projects' | 'users' | 'architecture-profiles' | 'workbench' | 'entities' | 'graph' | 'generation'
   | 'templates' | 'factory' | 'agent-workbench' | 'agent-evaluation' | 'operations' | 'guide';
 
 export type StudioDestination = {

@@ -9,6 +9,19 @@ public sealed record PinnedArchitectureProfile(
     string Id, string Version, string Snapshot, string Sha256,
     string ToolchainSnapshot, string ToolchainSha256);
 
+public sealed record ArchitectureProfileSummary(
+    string Id,
+    string Version,
+    string DeploymentTopology,
+    string ApplicationArchitecture,
+    string DomainModel,
+    string CodeOrganization,
+    string ApiPresentation,
+    string FrontendPresentation,
+    string PersistenceProvider,
+    IReadOnlyList<string> EnabledCapabilities,
+    string Sha256);
+
 internal sealed record ArchitectureProfileDefinition(
     string SchemaVersion, string Id, string Version, string DeploymentTopology,
     string ApplicationArchitecture, string DomainModel, string CodeOrganization,
@@ -29,6 +42,27 @@ public sealed class ArchitectureProfileCatalog
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
+
+    public IReadOnlyList<ArchitectureProfileSummary> ListAll()
+    {
+        var pinned = Resolve(SupportedProfileId, SupportedProfileVersion);
+        var definition = ParseAndValidate(pinned.Snapshot, pinned.Id, pinned.Version);
+        return
+        [
+            new ArchitectureProfileSummary(
+                definition.Id,
+                definition.Version,
+                definition.DeploymentTopology,
+                definition.ApplicationArchitecture,
+                definition.DomainModel,
+                definition.CodeOrganization,
+                definition.ApiPresentation,
+                definition.FrontendPresentation,
+                definition.PersistenceProvider,
+                definition.EnabledCapabilities,
+                pinned.Sha256)
+        ];
+    }
 
     public PinnedArchitectureProfile Resolve(string profileId, string profileVersion)
     {

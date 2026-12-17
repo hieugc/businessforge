@@ -2401,7 +2401,7 @@
       "id": "REM-DT-03",
       "phase": "P0",
       "title": "ST-13 Architecture Profiles endpoint, settings validation, and Studio UI",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["BF-FACTORY-P0-E2E-01"],
       "acceptance": "AC-DT-03: GET /api/architecture-profiles lists catalog; PUT /settings validates profileId/version and persists.",
       "implementation": {

@@ -24,6 +24,7 @@ const navigation: readonly { id: StudioSection; vi: string; en: string; icon: Ic
   { id: 'projects', vi: 'Dự án', en: 'Projects', icon: 'folder' },
   { id: 'users', vi: 'Người dùng & quyền', en: 'Users & Roles', icon: 'shield' },
   { id: 'templates', vi: 'Mẫu', en: 'Template Catalog', icon: 'package' },
+  { id: 'architecture-profiles', vi: 'Hồ sơ kiến trúc', en: 'Architecture Profiles', icon: 'layers' },
   { id: 'factory', vi: 'Danh mục nhà máy', en: 'Factory Inventory', icon: 'grid' },
   { id: 'agent-workbench', vi: 'Không gian Agent', en: 'Agent Workbench', icon: 'workflow' },
   { id: 'agent-evaluation', vi: 'Đánh giá Agent', en: 'Agent Evaluation', icon: 'chart' },

@@ -356,6 +356,10 @@ internal static class ProjectEndpoints
         })
         .RequireAuthorization(PolicyClaims.RequireAdmin);
 
+        app.MapGet("/api/architecture-profiles", (ArchitectureProfileCatalog catalog) =>
+            Results.Ok(catalog.ListAll()))
+        .RequireAuthorization(PolicyClaims.RequireViewer);
+
         app.MapGet("/api/projects/{projectId}/settings", async (
             string projectId,
             ProjectRegistry registry,
@@ -379,11 +383,13 @@ internal static class ProjectEndpoints
             string projectId,
             ProjectSettings settings,
             ProjectRegistry registry,
+            ArchitectureProfileCatalog profileCatalog,
             WorkspaceAccessor workspaceAccessor,
             CancellationToken cancellationToken) =>
         {
             try
             {
+                profileCatalog.Resolve(settings.ArchitectureProfileId, settings.ArchitectureProfileVersion);
                 var updated = await registry.UpdateSettingsAsync(
                     workspaceAccessor.GetRequiredWorkspaceId(), projectId, settings, cancellationToken);
                 return updated is null ? Results.NotFound() : Results.Ok(updated);
