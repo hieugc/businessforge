@@ -1,12 +1,12 @@
 {
   "status": "PASS",
-  "artifactId": "5a9c051c-7021-4e46-a299-4006a42ac1d5",
-  "zipPath": "/private/var/folders/6v/2_3_2w1507s4dwz6lz07lg480000gn/T/bf-mp-hrm-Vy7T7B/generated-source.zip",
-  "expectedSha256": "626ac3f06aadad0c76c6c4be801d51df2d2e080ea94f85adfe0468dda81474ae",
-  "expectedSizeBytes": 52650,
-  "archiveReceipt": {"status":"ZipExtracted","sha256":"626ac3f06aadad0c76c6c4be801d51df2d2e080ea94f85adfe0468dda81474ae","archiveBytes":52650,"expandedBytes":183400,"fileCount":47},
+  "artifactId": "4710999c-7eaf-4de0-873a-966b9b2fc33f",
+  "zipPath": "/private/var/folders/6v/2_3_2w1507s4dwz6lz07lg480000gn/T/bf-mp-hrm-ObUdiL/generated-source.zip",
+  "expectedSha256": "e3225ca12dcde98c4147eb0c5a270a8ba0e043cd6f17a0cf099ed387510a94bf",
+  "expectedSizeBytes": 52649,
+  "archiveReceipt": {"status":"ZipExtracted","sha256":"e3225ca12dcde98c4147eb0c5a270a8ba0e043cd6f17a0cf099ed387510a94bf","archiveBytes":52649,"expandedBytes":183400,"fileCount":47},
   "backendBuild": "passed",
   "backendTests": "not_present",
   "frontendBuild": "passed",
-  "verifiedAtUtc": "2026-12-10T19:00:28Z"
+  "verifiedAtUtc": "2026-12-17T17:56:57Z"
 }

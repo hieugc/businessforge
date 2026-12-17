@@ -1,7 +1,7 @@
 {
-  "runId": "mp-crm-1796929152576",
-  "gitCommit": "e9e630feebba8493abced96e8baffc672a86a4f9",
-  "workspaceId": "59f4c142-cc63-446f-ad1d-3c942135cdf4",
+  "runId": "mp-crm-1797530129413",
+  "gitCommit": "421166065f4443fd2abcf89b4fdf1366af85a158",
+  "workspaceId": "fc99a20d-beff-476a-a906-a304a4b6762d",
   "projectId": "crm",
-  "database": "bf-mp-crm-1796929152576:bf_app_crm"
+  "database": "bf-mp-crm-1797530129413:bf_app_crm"
 }
