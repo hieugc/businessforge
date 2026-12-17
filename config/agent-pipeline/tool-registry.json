@@ -61,6 +61,11 @@
       "id": "BF-STUDIO-PREFS-01",
       "kind": "fullstack",
       "directory": "docs/specs/BF-STUDIO-PREFS-01"
+    },
+    {
+      "id": "BF-WORKSPACE-ADMIN-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-WORKSPACE-ADMIN-01"
     }
   ],
   "tools": {
