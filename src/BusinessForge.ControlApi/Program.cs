@@ -160,6 +160,7 @@ builder.Services.AddSingleton(new FileWorkspaceMembershipStore(workspaceRoot));
     builder.Services.AddSingleton<IWorkspaceAssignmentEligibility, WorkspaceAssignmentEligibility>();
 builder.Services.AddSingleton<WorkspaceAccessor>();
 builder.Services.AddSingleton(new ProjectRegistry(workspaceRoot));
+builder.Services.AddSingleton(new ProjectRepositoryBindingStore(workspaceRoot));
 builder.Services.AddSingleton<ArchitectureProfileCatalog>();
 builder.Services.AddSingleton(new WorkspaceMigrationWizard(workspaceRoot));
 builder.Services.AddSingleton(new GenerationArtifactStore(workspaceRoot));

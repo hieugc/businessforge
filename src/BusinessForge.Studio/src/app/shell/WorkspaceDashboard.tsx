@@ -8,7 +8,9 @@ import { AgentEvaluationPanel } from '../../features/agent-evaluation/AgentEvalu
 import { OperationsPanel } from '../../features/operations/OperationsPanel';
 import { ProjectWorkbench } from '../../features/business-definition/ProjectWorkbench';
 import { UserGuideWorkbench } from '../../features/guide/UserGuideWorkbench';
-import { describeRepositoryBinding } from '../../features/projects/project-catalog';
+import { describeRepositoryBinding, loadRepositoryBinding } from '../../features/projects/project-catalog';
+import type { RepositoryBinding, Versioned } from '../../shared/contracts/studio-authoring';
+import { RepositoryConnectionsView } from '../../features/projects/RepositoryConnectionsView';
 import { UsersAdminView } from '../../features/users/UsersAdminView';
 import { ArchitectureProfilesView } from '../../features/architecture/ArchitectureProfilesView';
 import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
@@ -54,13 +56,26 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
   const [workbenchDirty, setWorkbenchDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<PendingNavigation | null>(null);
   const canCreate = ['admin', 'editor'].includes(session.role.toLowerCase());
-  const bindingStatus = describeRepositoryBinding(null);
+  const [activeBinding, setActiveBinding] = useState<Versioned<RepositoryBinding> | null>(null);
+  const bindingStatus = describeRepositoryBinding(activeBinding);
   const entityCount = projects.reduce((total, project) => total + (project.entityCount ?? 0), 0);
   const isWorkbenchSection = workbenchSections.includes(section);
   const catalogDenied = error?.code === 'FORBIDDEN' || error?.code === 'NOT_FOUND';
   const projectRevoked = selectedProject !== null &&
     (catalogDenied || (!loading && !error && !projects.some(row => row.id === selectedProject.id)));
   const activeProject = projectRevoked ? null : selectedProject;
+
+  useEffect(() => {
+    if (!activeProject) {
+      setActiveBinding(null);
+      return;
+    }
+    const controller = new AbortController();
+    void loadRepositoryBinding(session, activeProject.id, controller.signal)
+      .then(result => setActiveBinding(result))
+      .catch(() => setActiveBinding(null));
+    return () => controller.abort();
+  }, [activeProject, session]);
 
   useEffect(() => {
     setSelectedProject(null);
@@ -303,6 +318,16 @@ export function WorkspaceDashboard({ session, onSignOut, theme, onThemeChange }:
           />
           <div data-tour="factory-inventory"><FactoryViewsInventory defaultOpen /></div>
         </>
+      )}
+
+      {section === 'repositories' && (
+        <RepositoryConnectionsView
+          session={session}
+          projectId={activeProject?.id}
+          projectName={activeProject?.name}
+          onBindingChange={setActiveBinding}
+          onSignOut={onSignOut}
+        />
       )}
 
       {section === 'users' && session.role === 'Admin' && (

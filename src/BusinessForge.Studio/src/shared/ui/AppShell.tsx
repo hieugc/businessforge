@@ -22,6 +22,7 @@ export interface AppShellSession {
 const navigation: readonly { id: StudioSection; vi: string; en: string; icon: IconName }[] = [
   { id: 'overview', vi: 'Tổng quan', en: 'Overview', icon: 'home' },
   { id: 'projects', vi: 'Dự án', en: 'Projects', icon: 'folder' },
+  { id: 'repositories', vi: 'Kho mã nguồn', en: 'Repositories', icon: 'code' },
   { id: 'users', vi: 'Người dùng & quyền', en: 'Users & Roles', icon: 'shield' },
   { id: 'templates', vi: 'Mẫu', en: 'Template Catalog', icon: 'package' },
   { id: 'architecture-profiles', vi: 'Hồ sơ kiến trúc', en: 'Architecture Profiles', icon: 'layers' },

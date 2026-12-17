@@ -12,6 +12,7 @@ internal static class ControlApiRoutes
         app.MapGenerationEndpoints();
         app.MapSessionEndpoints();
         app.MapProjectEndpoints();
+        app.MapRepositoryBindingEndpoints();
         if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Metadata")))
         {
             app.MapAcceptanceCaseEndpoints();

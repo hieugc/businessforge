@@ -2362,7 +2362,7 @@
       "id": "REM-WA-03",
       "phase": "P0",
       "title": "ST-05 Repository binding HTTP endpoints, PostgreSQL persistence, and Studio UI",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": ["REM-WA-01"],
       "acceptance": "AC-WA-04: Editor binds repo with ExpectedVersion concurrency (409 on stale), persisted in PostgreSQL.",
       "implementation": {

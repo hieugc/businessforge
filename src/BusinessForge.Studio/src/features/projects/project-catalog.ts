@@ -75,6 +75,25 @@ export async function loadRepositoryBinding(
   };
 }
 
+export async function deleteRepositoryBinding(
+  session: Session,
+  projectId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  const response = await fetcher(projectBindingPath(projectId), {
+    method: 'DELETE',
+    redirect: 'error',
+    cache: 'no-store',
+    headers: {accept: 'application/json', authorization: `Bearer ${session.token}`},
+  });
+  if (!response.ok && response.status !== 204) {
+    const body = await response.json().catch(() => null) as {error?: unknown} | null;
+    const error = new Error(typeof body?.error === 'string' ? body.error : `HTTP ${response.status}`);
+    (error as {status?: number}).status = response.status;
+    throw error;
+  }
+}
+
 export async function saveRepositoryBinding(
   session: Session,
   projectId: string,
