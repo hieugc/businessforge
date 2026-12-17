@@ -66,6 +66,11 @@
       "id": "BF-WORKSPACE-ADMIN-01",
       "kind": "fullstack",
       "directory": "docs/specs/BF-WORKSPACE-ADMIN-01"
+    },
+    {
+      "id": "BF-OPS-AGENT-REGISTRY-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-OPS-AGENT-REGISTRY-01"
     }
   ],
   "tools": {
