@@ -117,6 +117,17 @@ public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
         {
             var tr = await _editor.PostAsJsonAsync($"/api/agent/implementations/{implId:D}/transition", new { action = act });
             Assert.Equal(HttpStatusCode.OK, tr.StatusCode);
+            if (act == "retry")
+            {
+                var retry = await tr.Content.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal("Running", retry.GetProperty("status").GetString());
+                Assert.Equal(1, retry.GetProperty("retryCount").GetInt32());
+
+                var tasks = await _editor.GetFromJsonAsync<JsonElement>("/api/agent/implementations");
+                var stored = Assert.Single(tasks.EnumerateArray(), item => item.GetProperty("id").GetGuid() == implId);
+                Assert.Equal("Running", stored.GetProperty("status").GetString());
+                Assert.Equal(1, stored.GetProperty("retryCount").GetInt32());
+            }
         }
         var accept = await _admin.PostAsJsonAsync($"/api/agent/implementations/{implId:D}/transition", new { action = "accept" });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);

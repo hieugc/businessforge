@@ -37,12 +37,13 @@ async function verifySelectionContrast(button) {
   assert(contrast >= 4.5, 'Agent and specification selections meet AA text contrast');
 }
 
-async function mutate(page, button, endpoint, status, expectedApproval) {
+async function mutate(page, button, endpoint, status, expectedApproval, expectedAction) {
   const reply = page.waitForResponse(response => response.request().method() === 'POST' &&
     new URL(response.url()).pathname === endpoint);
   await page.getByRole('button', { name: button, exact: true }).click();
   const response = await reply;
   assert.equal(response.status(), status, await response.text());
+  if (expectedAction) assert.equal(response.request().postDataJSON().action, expectedAction);
   if (expectedApproval) {
     const { expectedSpecVersion, expectedSpecSha256 } = response.request().postDataJSON();
     assert.deepEqual([expectedSpecVersion, expectedSpecSha256], expectedApproval);
@@ -105,6 +106,41 @@ async function mutate(page, button, endpoint, status, expectedApproval) {
     await reviewer.getByRole('button', { name: /Implement Export Acceptance/ }).press('Enter');
     await snapshot(reviewer, dir, 'implementation-1440');
     const taskTransition = taskPath + '/' + task.id + '/transition';
+    const releaseButton = reviewer.getByRole('button', { name: 'Release', exact: true });
+    for (const [label, action, status] of [
+      ['Start', 'start', 'Running'], ['Pause', 'pause', 'Paused'], ['Resume', 'resume', 'Running'],
+    ]) {
+      assert(await releaseButton.isDisabled(), 'Release must stay disabled before acceptance');
+      const changed = await mutate(reviewer, label, taskTransition, 200, undefined, action);
+      assert.equal(changed.status, status);
+      assert.equal(changed.retryCount, task.retryCount, action + ' must not increment retries');
+      await reviewer.getByRole('button', { name: /Implement Export Acceptance/ })
+        .getByText(status, { exact: true }).waitFor();
+    }
+    const retryToken = await reviewer.evaluate(() => JSON.parse(sessionStorage.getItem('bf.studio.session')).token);
+    const failReply = await reviewer.request.post(new URL(taskTransition, origin).href, {
+      headers: { Authorization: 'Bearer ' + retryToken }, data: { action: 'fail' },
+    });
+    assert.equal(failReply.status(), 200);
+    const failed = await failReply.json();
+    assert.equal(failed.status, 'Failed');
+    const retryRow = reviewer.getByRole('button', { name: /Implement Export Acceptance/ });
+    for (const status of ['Failed', 'Running']) {
+      await reviewer.reload();
+      await navigateWorkbench(reviewer, false);
+      await reviewer.getByRole('tab', { name: /Implementation Factory/ }).click();
+      await retryRow.getByText(status, { exact: true }).waitFor();
+      await retryRow.press('Enter');
+      if (status === 'Failed') {
+        const running = await mutate(reviewer, 'Retry', taskTransition, 200, undefined, 'retry');
+        assert.equal(running.status, 'Running');
+        assert.equal(running.retryCount, failed.retryCount + 1);
+        await retryRow.getByText('Running', { exact: true }).waitFor();
+      } else {
+        const detail = reviewer.getByRole('region', { name: 'Chi tiết Task' });
+        await detail.getByText('Retries: ' + (failed.retryCount + 1), { exact: true }).waitFor();
+      }
+    }
     await reviewer.getByLabel('Assigned Agent').fill('coder-2');
     await reviewer.getByLabel('Worktree Path').fill('/tmp/other-fixture-worktree');
     const review = await mutate(reviewer, 'Submit Review', taskTransition, 200);
@@ -116,6 +152,9 @@ async function mutate(page, button, endpoint, status, expectedApproval) {
     await reviewer.getByLabel('Code Review / Evidence Notes').fill('Accepted UI fixture transition');
     const accepted = await mutate(reviewer, 'Accept', taskTransition, 200);
     assert.equal(accepted.status, 'Accepted');
+    await reviewer.getByRole('region', { name: 'Chi tiết Task' })
+      .getByText('Accepted', { exact: true }).waitFor();
+    assert(await releaseButton.isEnabled(), 'Admin can release an accepted task');
     assert.deepEqual(JSON.parse(accepted.acceptanceEvidenceJson), {});
     await reviewer.getByRole('tab', { name: /Agent Management/ }).click();
     await reviewer.getByLabel('Agent key', { exact: true }).fill('coder-1');
@@ -132,6 +171,12 @@ async function mutate(page, button, endpoint, status, expectedApproval) {
     await mobile.getByRole('tab', { name: /Implementation Factory/ }).click();
     assert.equal(await mobile.getByRole('button', { name: 'Generate Plan Task' }).count(), 0);
     await mobile.getByRole('button', { name: /Implement Export Acceptance/ }).press('Enter');
+    const viewerDetail = mobile.getByRole('region', { name: 'Chi tiết Task' });
+    await viewerDetail.getByText('Accepted', { exact: true }).waitFor();
+    for (const action of ['Start', 'Pause', 'Resume', 'Retry', 'Submit Review', 'Accept', 'Reject', 'Release']) {
+      assert.equal(await viewerDetail.getByRole('button', { name: action, exact: true }).count(), 0,
+        'Viewer cannot use ' + action);
+    }
     await snapshot(mobile, dir, 'implementation-390');
     await mobile.getByRole('tab', { name: /Agent Management/ }).click();
     await mobile.getByRole('button', { name: /coder-1/ }).press('Enter');
@@ -176,6 +221,10 @@ async function mutate(page, button, endpoint, status, expectedApproval) {
     const mobileEditor = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await openWorkbench(mobileEditor, origin, editor, password, true);
     await mobileEditor.getByRole('tab', { name: /Implementation Factory/ }).click();
+    await mobileEditor.getByRole('button', { name: /Implement Export Acceptance/ }).press('Enter');
+    const editorDetail = mobileEditor.getByRole('region', { name: 'Chi tiết Task' });
+    await editorDetail.getByText('Accepted', { exact: true }).waitFor();
+    assert.equal(await editorDetail.getByRole('button', { name: 'Release', exact: true }).count(), 0);
     const dispatcher = mobileEditor.getByRole('region', { name: 'Danh sách Task triển khai' });
     const mobileTitle = 'Implement Mobile Export Acceptance';
     await dispatcher.getByPlaceholder('e.g. Implement API + tests').fill(mobileTitle);
