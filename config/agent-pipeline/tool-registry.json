@@ -81,6 +81,11 @@
       "id": "BF-DESIGN-TOOLS-01",
       "kind": "fullstack",
       "directory": "docs/specs/BF-DESIGN-TOOLS-01"
+    },
+    {
+      "id": "BF-GENERATED-APP-DESIGNER-01",
+      "kind": "fullstack",
+      "directory": "docs/specs/BF-GENERATED-APP-DESIGNER-01"
     }
   ],
   "tools": {
