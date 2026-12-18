@@ -33,6 +33,7 @@ public sealed class ReleaseEndpointsTests : IAsyncLifetime
 
         var config = new Dictionary<string, string?>
         {
+            ["ConnectionStrings:Metadata"] = "",
             ["BootstrapAdmin:Username"] = "admin",
             ["BootstrapAdmin:Password"] = "AdminPass123!",
             ["BootstrapAdmin:WorkspaceName"] = "ReleaseWorkspace",
@@ -40,7 +41,10 @@ public sealed class ReleaseEndpointsTests : IAsyncLifetime
 
         _factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
-                builder.ConfigureAppConfiguration((_, cfg) => cfg.AddInMemoryCollection(config)));
+            {
+                builder.UseSetting("ConnectionStrings:Metadata", "");
+                builder.ConfigureAppConfiguration((_, cfg) => cfg.AddInMemoryCollection(config));
+            });
 
         _signingCredentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestSecret)),

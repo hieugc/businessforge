@@ -30,4 +30,3 @@ public sealed partial class EfconstraintsPerson
     public string Name { get; set; } = string.Empty;
     public EfconstraintsPassport? Passport { get; set; }
 }
-

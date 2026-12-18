@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using BusinessForge.ControlApi.Auth.Services;
+using BusinessForge.ControlApi.Persistence;
 using BusinessForge.Engine.Mcp;
 
 namespace BusinessForge.ControlApi.Endpoints;
@@ -8,7 +9,7 @@ namespace BusinessForge.ControlApi.Endpoints;
 internal static class McpHostEndpoints
 {
     internal sealed record McpToolDescriptor(string Name, string Phase, string Mode, string RequiredRole);
-    internal sealed record McpInvokeRequest(string ToolName, string? ProjectId, string? TaskId, string? SpecId);
+    internal sealed record McpInvokeRequest(string ToolName, string? ProjectId, string? TaskId, string? SpecId, string? IdempotencyKey);
 
     private static readonly McpToolDescriptor[] Catalog =
     [
@@ -29,11 +30,13 @@ internal static class McpHostEndpoints
         app.MapGet("/api/mcp/tools", () => Results.Ok(Catalog))
             .RequireAuthorization();
 
-        app.MapPost("/api/mcp/invoke", (
+        app.MapPost("/api/mcp/invoke", async (
             McpInvokeRequest request,
             ClaimsPrincipal user,
             WorkspaceAccessor workspaceAccessor,
-            IConfiguration configuration) =>
+            IConfiguration configuration,
+            IServiceProvider services,
+            CancellationToken ct) =>
         {
             var descriptor = Catalog.FirstOrDefault(t => string.Equals(t.Name, request.ToolName, StringComparison.Ordinal));
             if (descriptor is null)
@@ -53,33 +56,86 @@ internal static class McpHostEndpoints
                     statusCode: StatusCodes.Status403Forbidden);
             }
 
-            var workspaceId = workspaceAccessor.GetRequiredWorkspaceId().ToString();
+            var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+            var actorId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.Identity?.Name ?? "unknown";
             var repoRoot = configuration["Generation:TrustedRepositoryRoot"] ?? Directory.GetCurrentDirectory();
             var intelligence = new ProjectIntelligenceService(repoRoot, null);
             var projectId = string.IsNullOrWhiteSpace(request.ProjectId) ? "crm" : request.ProjectId.Trim();
 
-            JsonObject payload = descriptor.Name switch
+            if (descriptor.Mode == "read")
             {
-                "list_project_tasks" => intelligence.ListProjectTasks(projectId, null, null, null, null),
-                "get_project_status" => intelligence.GetProjectStatus(projectId),
-                "approve_task" => new JsonObject
+                JsonObject readPayload = descriptor.Name switch
+                {
+                    "list_project_tasks" => intelligence.ListProjectTasks(projectId, null, null, null, null),
+                    "get_project_status" => intelligence.GetProjectStatus(projectId),
+                    _ => new JsonObject
+                    {
+                        ["tool"] = descriptor.Name,
+                        ["workspaceId"] = workspaceId.ToString(),
+                        ["projectId"] = projectId,
+                        ["status"] = "Executed",
+                    },
+                };
+                return Results.Ok(readPayload);
+            }
+
+            var adminStore = services.GetService<ControlApiAdminPostgresStore>();
+            if (adminStore is null)
+            {
+                return Results.Problem(
+                    title: "Metadata database required",
+                    detail: $"MCP write tool '{descriptor.Name}' requires PostgreSQL Metadata persistence.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            if (descriptor.Name == "approve_task")
+            {
+                if (!Guid.TryParse(request.TaskId, out var taskGuid))
+                {
+                    return Results.Problem(
+                        title: "Invalid taskId",
+                        detail: "approve_task requires a valid specification task UUID.",
+                        statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                var (statusCode, error, specTask) = await adminStore.ApproveSpecificationViaMcpAsync(workspaceId, taskGuid, actorId, ct);
+                if (specTask is null)
+                {
+                    return Results.Problem(
+                        title: statusCode == StatusCodes.Status409Conflict ? "Self-approval forbidden" : "Specification task not found",
+                        detail: error,
+                        statusCode: statusCode);
+                }
+
+                return Results.Ok(new JsonObject
                 {
                     ["tool"] = "approve_task",
-                    ["workspaceId"] = workspaceId,
-                    ["taskId"] = request.TaskId ?? string.Empty,
-                    ["approvedBy"] = user.Identity?.Name ?? "admin",
-                    ["status"] = "Approved",
-                },
-                _ => new JsonObject
-                {
-                    ["tool"] = descriptor.Name,
-                    ["workspaceId"] = workspaceId,
-                    ["projectId"] = projectId,
-                    ["status"] = "Executed",
-                },
-            };
+                    ["workspaceId"] = workspaceId.ToString(),
+                    ["taskId"] = specTask.Id.ToString("D"),
+                    ["approvedBy"] = actorId,
+                    ["approvedSpecSha256"] = specTask.ApprovedSpecSha256 ?? string.Empty,
+                    ["status"] = specTask.Status,
+                });
+            }
 
-            return Results.Ok(payload);
+            var head = await adminStore.VerifyRevisionForMcpGenerationAsync(workspaceId, projectId, actorId, ct);
+            if (head is null)
+            {
+                return Results.Problem(
+                    title: "Revision required",
+                    detail: $"No persisted Business IR revision exists for '{projectId}' in this workspace.",
+                    statusCode: StatusCodes.Status422UnprocessableEntity);
+            }
+
+            return Results.Ok(new JsonObject
+            {
+                ["tool"] = "run_generation",
+                ["workspaceId"] = workspaceId.ToString(),
+                ["projectId"] = projectId,
+                ["revisionId"] = head.Id.ToString("D"),
+                ["manifestSha256"] = head.Digest,
+                ["status"] = "RevisionVerified",
+            });
         })
         .RequireAuthorization();
     }

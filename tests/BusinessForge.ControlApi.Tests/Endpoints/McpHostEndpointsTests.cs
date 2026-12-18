@@ -2,15 +2,24 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BusinessForge.ControlApi.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace BusinessForge.ControlApi.Tests.Endpoints;
 
-public sealed class McpHostEndpointsTests
+public sealed class McpHostEndpointsTests : IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    public Task InitializeAsync() => _postgres.StartAsync();
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+
     [Fact]
-    public async Task McpHostEndpoints_Enforce_Role_Gates_And_List_Phase2_Phase3_Tools()
+    public async Task McpHostEndpoints_Enforce_Role_Gates_And_Persist_Real_Approval_And_Audit_In_Postgres()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), $"bf-mcp-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempRoot);
@@ -19,11 +28,18 @@ public sealed class McpHostEndpointsTests
             await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseSetting("ControlApi:WorkspaceRoot", tempRoot);
+                builder.UseSetting("ConnectionStrings:Metadata", _postgres.GetConnectionString());
                 builder.UseSetting("Jwt:SecretKey", "test-secret-key-minimum-32-chars-long-012345");
                 builder.UseSetting("BootstrapAdmin:Username", "mcpadmin");
                 builder.UseSetting("BootstrapAdmin:Password", "McpAdminPass123!");
                 builder.UseSetting("BootstrapAdmin:WorkspaceName", "McpWorkspace");
             });
+
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<MetadataDbContext>();
+                await db.Database.MigrateAsync();
+            }
 
             using var client = factory.CreateClient();
             var loginRes = await client.PostAsJsonAsync("/api/auth/login", new { username = "mcpadmin", password = "McpAdminPass123!" });
@@ -39,10 +55,32 @@ public sealed class McpHostEndpointsTests
             var badRes = await client.PostAsJsonAsync("/api/mcp/invoke", new { toolName = "non_existent_tool" });
             Assert.Equal(HttpStatusCode.BadRequest, badRes.StatusCode);
 
-            var approveRes = await client.PostAsJsonAsync("/api/mcp/invoke", new { toolName = "approve_task", taskId = "REM-MCP-01" });
+            var missingTaskRes = await client.PostAsJsonAsync("/api/mcp/invoke", new { toolName = "approve_task", taskId = Guid.NewGuid().ToString("D") });
+            Assert.Equal(HttpStatusCode.NotFound, missingTaskRes.StatusCode);
+
+            // Create a real SpecificationTask first via AgentWorkbench API
+            var createSpecRes = await client.PostAsJsonAsync("/api/agent/specifications", new
+            {
+                projectId = "crm",
+                title = "MCP Spec Approval Target",
+                requirementSummary = "Verify durable PostgreSQL MCP approval",
+            });
+            createSpecRes.EnsureSuccessStatusCode();
+            var specId = (await createSpecRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+
+            var approveRes = await client.PostAsJsonAsync("/api/mcp/invoke", new { toolName = "approve_task", taskId = specId });
             approveRes.EnsureSuccessStatusCode();
             var approveBody = await approveRes.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal("Approved", approveBody.GetProperty("status").GetString());
+
+            using (var verifyScope = factory.Services.CreateScope())
+            {
+                var verifyDb = verifyScope.ServiceProvider.GetRequiredService<MetadataDbContext>();
+                var persistedSpec = await verifyDb.SpecificationTasks.SingleAsync(x => x.Id == Guid.Parse(specId!));
+                Assert.Equal("Approved", persistedSpec.Status);
+                var audit = await verifyDb.OpsRegistryAuditEntries.SingleOrDefaultAsync(x => x.Action == "mcp.approve_task" && x.Target == specId);
+                Assert.NotNull(audit);
+            }
         }
         finally
         {

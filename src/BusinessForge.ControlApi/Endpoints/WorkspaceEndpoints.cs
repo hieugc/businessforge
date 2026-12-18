@@ -3,6 +3,8 @@ using System.Security.Claims;
 using BusinessForge.ControlApi.Auth.Authorization;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
+using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Persistence.Models;
 using BusinessForge.Infrastructure.Persistence.Projects;
 
 namespace BusinessForge.ControlApi.Endpoints;
@@ -39,6 +41,7 @@ internal static class WorkspaceEndpoints
             CreateWorkspaceRequest request,
             ClaimsPrincipal user,
             WorkspaceDirectoryStore store,
+            IServiceProvider services,
             CancellationToken ct) =>
         {
             var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
@@ -53,6 +56,19 @@ internal static class WorkspaceEndpoints
                     request.DefaultTargetStack ?? ".NET 10 + React + PostgreSQL",
                     userId,
                     ct);
+                if (services.GetService<ControlApiAdminPostgresStore>() is { } pgStore)
+                {
+                    await pgStore.UpsertWorkspaceAsync(new WorkspaceDirectoryRecord
+                    {
+                        Id = created.Id,
+                        Slug = created.Slug,
+                        Name = created.Name,
+                        Region = created.Region,
+                        DefaultTargetStack = created.DefaultTargetStack,
+                        OwnerUserId = userId,
+                        CreatedAt = DateTimeOffset.UtcNow,
+                    }, ct);
+                }
                 return Results.Created($"/api/workspaces/{created.Id:D}", created);
             }
             catch (WorkspaceSlugConflictException exception)

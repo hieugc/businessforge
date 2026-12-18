@@ -98,4 +98,98 @@ public sealed class ControlApiAdminPostgresStore(MetadataDbContext db)
         await db.SaveChangesAsync(ct);
         return record;
     }
+
+    public async Task<(int StatusCode, string? Error, SpecificationTask? Task)> ApproveSpecificationViaMcpAsync(
+        Guid workspaceId,
+        Guid taskId,
+        string actorId,
+        CancellationToken ct)
+    {
+        var specTask = await db.SpecificationTasks
+            .SingleOrDefaultAsync(x => x.Id == taskId && x.WorkspaceId == workspaceId, ct);
+        if (specTask is null)
+            return (StatusCodes.Status404NotFound, $"Specification task '{taskId}' does not exist in this workspace.", null);
+
+        if (string.Equals(specTask.AssignedAgentId, actorId, StringComparison.OrdinalIgnoreCase))
+            return (StatusCodes.Status409Conflict, "Independent reviewer must differ from the assigned author.", null);
+
+        var now = DateTimeOffset.UtcNow;
+        specTask.Status = "Approved";
+        specTask.ReviewDecision = "Approved";
+        specTask.ReviewerId = actorId;
+        specTask.ApprovedAt = now;
+        specTask.ApprovedSpecVersion = specTask.Version;
+        specTask.ApprovedSpecSha256 = specTask.ComputeContentSha256();
+        specTask.UpdatedAt = now;
+
+        db.AgentExecutionEvents.Add(new AgentExecutionEvent
+        {
+            WorkspaceId = workspaceId,
+            AgentKey = actorId,
+            TaskId = specTask.Id.ToString("D"),
+            WorkflowKind = "SpecificationFactory",
+            EventType = "McpApproved",
+            Summary = $"Approved via MCP by {actorId}",
+        });
+        db.OpsRegistryAuditEntries.Add(new OpsRegistryAuditRecord
+        {
+            Id = Guid.NewGuid(),
+            WorkspaceId = workspaceId,
+            Actor = actorId,
+            Action = "mcp.approve_task",
+            Target = specTask.Id.ToString("D"),
+            Outcome = "Approved",
+            RecordedAt = now,
+        });
+        await db.SaveChangesAsync(ct);
+        return (StatusCodes.Status200OK, null, specTask);
+    }
+
+    public async Task<ProjectRevision?> VerifyRevisionForMcpGenerationAsync(
+        Guid workspaceId,
+        string projectId,
+        string actorId,
+        CancellationToken ct)
+    {
+        var head = await db.ProjectRevisions
+            .AsNoTracking()
+            .Where(r => r.WorkspaceId == workspaceId && r.ProjectId == projectId)
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+        if (head is null) return null;
+
+        db.OpsRegistryAuditEntries.Add(new OpsRegistryAuditRecord
+        {
+            Id = Guid.NewGuid(),
+            WorkspaceId = workspaceId,
+            Actor = actorId,
+            Action = "mcp.run_generation",
+            Target = $"{projectId}@{head.Digest}",
+            Outcome = "RevisionVerified",
+            RecordedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync(ct);
+        return head;
+    }
+
+    public async Task RecordAuditAsync(
+        Guid workspaceId,
+        string actor,
+        string action,
+        string target,
+        string outcome,
+        CancellationToken ct)
+    {
+        db.OpsRegistryAuditEntries.Add(new OpsRegistryAuditRecord
+        {
+            Id = Guid.NewGuid(),
+            WorkspaceId = workspaceId,
+            Actor = actor,
+            Action = action,
+            Target = target,
+            Outcome = outcome,
+            RecordedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync(ct);
+    }
 }

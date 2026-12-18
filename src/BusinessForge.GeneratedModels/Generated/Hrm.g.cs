@@ -22,4 +22,3 @@ public sealed partial class HrmLeaveRequest
     public HrmLeaveStatus Status { get; set; }
     public HrmEmployee Employee { get; set; } = null!;
 }
-

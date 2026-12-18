@@ -24,4 +24,3 @@ export interface CrmLead {
   Amount: number;
   Contacts: CrmContact[];
 }
-

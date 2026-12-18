@@ -109,6 +109,6 @@ internal sealed class ModelSourceEmitter : IModelSourceEmitter
             cs.Append("}\n\n");
             ts.Append("}\n\n");
         }
-        return new(project, prefix, entities.Length, types.Length, cs.ToString(), ts.ToString());
+        return new(project, prefix, entities.Length, types.Length, cs.ToString().TrimEnd() + "\n", ts.ToString().TrimEnd() + "\n");
     }
 }

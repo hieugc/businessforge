@@ -1,5 +1,7 @@
 using BusinessForge.ControlApi.Auth.Authorization;
 using BusinessForge.ControlApi.Auth.Services;
+using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Persistence.Models;
 using BusinessForge.Infrastructure.Persistence.Projects;
 
 namespace BusinessForge.ControlApi.Endpoints;
@@ -44,6 +46,7 @@ internal static class ReleaseEndpoints
             ProjectRegistry registry,
             ProjectReleaseStore releases,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken ct) =>
         {
             try
@@ -53,6 +56,21 @@ internal static class ReleaseEndpoints
                 if (project is null) return Results.NotFound();
                 var created = await releases.CreateCandidateAsync(
                     ws, projectId, req.VersionTag, req.GenerationJobId, req.ArtifactId, req.ArtifactSha256, req.Notes ?? string.Empty, ct);
+                if (services.GetService<ControlApiAdminPostgresStore>() is { } pgStore)
+                {
+                    await pgStore.AddReleaseAsync(new BusinessForge.ControlApi.Persistence.Models.ProjectReleaseRecord
+                    {
+                        Id = created.Id,
+                        WorkspaceId = ws,
+                        ProjectId = projectId,
+                        VersionTag = created.VersionTag,
+                        SourceJobId = req.GenerationJobId,
+                        ArtifactSha256 = req.ArtifactSha256,
+                        Status = created.Status,
+                        CreatedBy = "api",
+                        CreatedAt = DateTimeOffset.UtcNow,
+                    }, ct);
+                }
                 return Results.Created($"/api/projects/{projectId}/releases/{created.Id:D}", created);
             }
             catch (ReleaseTagConflictException ex)

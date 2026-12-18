@@ -33,4 +33,3 @@ public sealed partial class CrmLead
     public decimal Amount { get; set; }
     public System.Collections.Generic.ICollection<CrmContact> Contacts { get; set; } = new System.Collections.Generic.List<CrmContact>();
 }
-

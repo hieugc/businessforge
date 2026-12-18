@@ -18,4 +18,3 @@ export interface HrmLeaveRequest {
   Status: HrmLeaveStatus;
   Employee: HrmEmployee;
 }
-

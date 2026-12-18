@@ -21,4 +21,3 @@ public sealed partial class InventoryStockItem
     public InventoryStockStatus Status { get; set; }
     public InventoryProduct Product { get; set; } = null!;
 }
-
