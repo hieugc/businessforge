@@ -8,10 +8,12 @@ export interface ErpPurchaseInvoice {
   VendorId: string;
   TotalAmount: number;
   Status: ErpInvoiceStatus;
+  Vendor: ErpVendor;
 }
 
 export interface ErpVendor {
   Id: string;
   Name: string;
   TaxCode: string;
+  Invoices: ErpPurchaseInvoice[];
 }

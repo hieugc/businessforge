@@ -26,6 +26,7 @@ public sealed class ProductionReadinessTests : IAsyncLifetime
     private HttpClient _adminB = null!;
     private string _adminAId = string.Empty;
     private string _editorAId = string.Empty;
+    private readonly string? _previousMetadataConnection = Environment.GetEnvironmentVariable("ConnectionStrings__Metadata");
 
     public async Task InitializeAsync()
     {
@@ -72,6 +73,7 @@ public sealed class ProductionReadinessTests : IAsyncLifetime
         _adminB.Dispose();
         await _factory.DisposeAsync();
         await _postgres.DisposeAsync();
+        Environment.SetEnvironmentVariable("ConnectionStrings__Metadata", _previousMetadataConnection);
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
     }
 

@@ -25,6 +25,7 @@ public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
     private HttpClient _admin = null!;
     private HttpClient _editor = null!;
     private string _editorId = string.Empty;
+    private readonly string? _previousMetadataConnection = Environment.GetEnvironmentVariable("ConnectionStrings__Metadata");
 
     public async Task InitializeAsync()
     {
@@ -63,6 +64,7 @@ public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
         _editor.Dispose();
         await _factory.DisposeAsync();
         await _postgres.DisposeAsync();
+        Environment.SetEnvironmentVariable("ConnectionStrings__Metadata", _previousMetadataConnection);
         Directory.Delete(_root, recursive: true);
     }
 

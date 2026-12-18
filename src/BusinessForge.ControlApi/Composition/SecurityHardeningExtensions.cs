@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Threading.RateLimiting;
+using BusinessForge.ControlApi.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -6,6 +8,8 @@ namespace BusinessForge.ControlApi.Composition;
 
 public static class SecurityHardeningExtensions
 {
+    private static readonly ConcurrentDictionary<string, (DateTimeOffset WindowStart, int Count)> DynamicCounters = new(StringComparer.Ordinal);
+
     public static IServiceCollection AddControlApiSecurityHardening(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -53,6 +57,44 @@ public static class SecurityHardeningExtensions
             context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
             context.Response.Headers.TryAdd("X-Frame-Options", "DENY");
             context.Response.Headers.TryAdd("Referrer-Policy", "no-referrer");
+
+            var pgStore = context.RequestServices.GetService<ControlApiAdminPostgresStore>();
+            var wsClaim = context.User.FindFirst("workspace_id")?.Value;
+            if (pgStore is not null && Guid.TryParse(wsClaim, out var wsId))
+            {
+                var dynamicLimit = int.MaxValue;
+                try
+                {
+                    dynamicLimit = await pgStore.GetEffectiveRateLimitPerMinuteAsync(wsId, int.MaxValue, context.RequestAborted);
+                }
+                catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+                {
+                    // Allow degraded/health endpoints to report DB unavailability instead of failing in rate-limit lookup.
+                }
+                if (dynamicLimit < int.MaxValue)
+                {
+                    var key = wsId.ToString("D");
+                    var now = DateTimeOffset.UtcNow;
+                    var entry = DynamicCounters.AddOrUpdate(
+                        key,
+                        _ => (now, 1),
+                        (_, existing) => (now - existing.WindowStart) >= TimeSpan.FromMinutes(1)
+                            ? (now, 1)
+                            : (existing.WindowStart, existing.Count + 1));
+                    if (entry.Count > dynamicLimit)
+                    {
+                        context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                        await context.Response.WriteAsJsonAsync(new ProblemDetails
+                        {
+                            Status = StatusCodes.Status429TooManyRequests,
+                            Title = "Workspace policy rate limit exceeded",
+                            Detail = $"Exceeded ToolPermissionPolicy limit ({dynamicLimit}/min).",
+                            Extensions = { ["code"] = "RateLimitExceeded" },
+                        }, context.RequestAborted);
+                        return;
+                    }
+                }
+            }
             await next();
         });
         app.UseRateLimiter();

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json.Nodes;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Persistence;
+using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Engine.Mcp;
 
 namespace BusinessForge.ControlApi.Endpoints;
@@ -127,14 +128,46 @@ internal static class McpHostEndpoints
                     statusCode: StatusCodes.Status422UnprocessableEntity);
             }
 
-            return Results.Ok(new JsonObject
+            var jobRegistry = services.GetService<GenerationJobRegistry>();
+            if (jobRegistry is null)
+            {
+                return Results.Problem(
+                    title: "Generation registry unavailable",
+                    detail: "GenerationJobRegistry is required to enqueue MCP generation jobs.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var idempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey)
+                ? $"mcp-{projectId}-{head.Digest[..12]}"
+                : request.IdempotencyKey.Trim();
+            var (job, created) = await jobRegistry.CreateAsync(
+                workspaceId,
+                idempotencyKey,
+                projectId,
+                "1.0",
+                head.Digest,
+                head.CanonicalSnapshot,
+                head.Id,
+                ct);
+
+            await adminStore.RecordAuditAsync(
+                workspaceId,
+                actorId,
+                "mcp.run_generation.enqueued",
+                $"{projectId}@{job.Id:D}",
+                created ? "Enqueued" : "IdempotentReplay",
+                ct);
+
+            return Results.Accepted($"/api/generation-jobs/{job.Id:D}", new JsonObject
             {
                 ["tool"] = "run_generation",
                 ["workspaceId"] = workspaceId.ToString(),
                 ["projectId"] = projectId,
+                ["jobId"] = job.Id.ToString("D"),
+                ["created"] = created,
                 ["revisionId"] = head.Id.ToString("D"),
                 ["manifestSha256"] = head.Digest,
-                ["status"] = "RevisionVerified",
+                ["status"] = job.Status,
             });
         })
         .RequireAuthorization();

@@ -24,6 +24,7 @@ internal static class ReleaseEndpoints
             ProjectRegistry registry,
             ProjectReleaseStore releases,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken ct) =>
         {
             try
@@ -31,7 +32,14 @@ internal static class ReleaseEndpoints
                 var ws = workspaceAccessor.GetRequiredWorkspaceId();
                 var project = await registry.GetAsync(ws, projectId, ct);
                 if (project is null) return Results.NotFound();
-                return Results.Ok(await releases.ListAsync(ws, projectId, ct));
+                var fileRows = await releases.ListAsync(ws, projectId, ct);
+                if (services.GetService<ControlApiAdminPostgresStore>() is { } pgStore)
+                {
+                    var pgRows = await pgStore.ListReleasesAsync(ws, projectId, ct);
+                    if (pgRows.Count > 0 && fileRows.Count == 0)
+                        return Results.Ok(pgRows);
+                }
+                return Results.Ok(fileRows);
             }
             catch (ArgumentException ex)
             {

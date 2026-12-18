@@ -32,6 +32,8 @@ async function useFixture(page) {
     if (pathname === '/api/operations/skills') return route.fulfill({ json: [] });
     if (pathname === '/api/operations/tools') return route.fulfill({ json: [] });
     if (pathname === '/api/operations/memory-entries') return route.fulfill({ json: [] });
+    if (pathname === '/api/mcp/tools') return route.fulfill({ json: [{ name: 'describe_project', phase: 'Phase2', mode: 'read', requiredRole: 'Viewer' }] });
+    if (pathname === '/api/mcp/invoke') return route.fulfill({ json: { tool: 'describe_project', status: 'Executed' } });
     return route.fulfill({ json: [] });
   });
 }
@@ -69,6 +71,12 @@ async function useFixture(page) {
         assert(page.url().includes('#section='), `URL hash should sync for ${navTour}: ${page.url()}`);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No horizontal overflow at ${viewport.width} on ${navTour}`);
       }
+
+      // Verify MCP Host (MCP-01) tab inside Operations
+      await page.getByRole('tab', { name: 'MCP Host' }).click();
+      await page.getByRole('heading', { name: /MCP Host Bridge/ }).waitFor();
+      await page.getByRole('button', { name: 'Run' }).first().click();
+      await page.getByText(/Executed MCP tool/).waitFor();
 
       // Open ProjectWorkbench and verify Lifecycle + App designer tabs
       if (mobile) await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();

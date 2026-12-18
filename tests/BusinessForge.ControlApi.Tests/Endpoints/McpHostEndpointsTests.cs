@@ -80,6 +80,32 @@ public sealed class McpHostEndpointsTests : IAsyncLifetime
                 Assert.Equal("Approved", persistedSpec.Status);
                 var audit = await verifyDb.OpsRegistryAuditEntries.SingleOrDefaultAsync(x => x.Action == "mcp.approve_task" && x.Target == specId);
                 Assert.NotNull(audit);
+
+                // Seed a canonical revision for CRM and invoke run_generation via MCP
+                var crmJson = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../business/projects/crm.json")));
+                var sha = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(crmJson)));
+                verifyDb.ProjectRevisions.Add(new BusinessForge.ControlApi.Persistence.Models.ProjectRevision
+                {
+                    WorkspaceId = persistedSpec.WorkspaceId,
+                    ProjectId = "crm",
+                    BaseRevisionKey = "ROOT",
+                    Digest = sha,
+                    CanonicalSnapshot = crmJson,
+                });
+                await verifyDb.SaveChangesAsync();
+            }
+
+            var genRes = await client.PostAsJsonAsync("/api/mcp/invoke", new { toolName = "run_generation", projectId = "crm", idempotencyKey = "mcp-crm-1" });
+            Assert.Equal(HttpStatusCode.Accepted, genRes.StatusCode);
+            var genBody = await genRes.Content.ReadFromJsonAsync<JsonElement>();
+            var jobId = Guid.Parse(genBody.GetProperty("jobId").GetString()!);
+
+            using (var verifyJobScope = factory.Services.CreateScope())
+            {
+                var verifyDb = verifyJobScope.ServiceProvider.GetRequiredService<MetadataDbContext>();
+                var job = await verifyDb.GenerationJobs.SingleOrDefaultAsync(j => j.Id == jobId);
+                Assert.NotNull(job);
+                Assert.Equal("crm", job.ProjectId);
             }
         }
         finally

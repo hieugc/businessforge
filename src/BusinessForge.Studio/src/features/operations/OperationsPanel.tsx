@@ -15,8 +15,9 @@ import {
 } from '../../shared/api/agent-platform-api';
 import './operations.css';
 import { OpsRegistryView } from './OpsRegistryView';
+import { McpHostView } from './McpHostView';
 
-type OpsTab = 'health' | 'checkpoints' | 'observability' | 'policies' | 'registry';
+type OpsTab = 'health' | 'checkpoints' | 'observability' | 'policies' | 'registry' | 'mcp';
 
 export interface OperationsPanelProps {
   token: string;
@@ -162,6 +163,7 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
           { id: 'observability', label: `Observability (${obs?.totalEvents ?? 0})` },
           { id: 'policies', label: `Tool Policies (${policies.length})` },
           { id: 'registry', label: 'Audit & Registries' },
+          { id: 'mcp', label: 'MCP Host' },
         ]}
         onChange={setTab}
       />
@@ -254,6 +256,7 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
       )}
 
       {tab === 'registry' && <OpsRegistryView token={token} role={role} />}
+      {tab === 'mcp' && <McpHostView token={token} role={role} />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ public sealed partial class ErpPurchaseInvoice
     public System.Guid VendorId { get; set; }
     public decimal TotalAmount { get; set; }
     public ErpInvoiceStatus Status { get; set; }
+    public ErpVendor Vendor { get; set; } = null!;
 }
 
 public sealed partial class ErpVendor
@@ -18,4 +19,5 @@ public sealed partial class ErpVendor
     public System.Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string TaxCode { get; set; } = string.Empty;
+    public System.Collections.Generic.ICollection<ErpPurchaseInvoice> Invoices { get; set; } = new System.Collections.Generic.List<ErpPurchaseInvoice>();
 }

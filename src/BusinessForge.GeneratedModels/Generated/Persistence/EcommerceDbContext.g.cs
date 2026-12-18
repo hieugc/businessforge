@@ -27,6 +27,8 @@ public sealed class EcommerceDbContext(DbContextOptions<EcommerceDbContext> opti
             builder.Property(e => e.Quantity).IsRequired(true);
             builder.Property(e => e.Status).IsRequired(true).HasConversion(new ValueConverter<EcommerceOrderStatus, string>(v => EncodeEcommerceOrderStatus(v), v => DecodeEcommerceOrderStatus(v)));
         });
+        modelBuilder.Entity<EcommerceCatalogItem>().HasMany<EcommerceCustomerOrder>("Orders").WithOne("Item").HasForeignKey("ItemId").IsRequired(true).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_CustomerOrder_CatalogItem_ItemId");
+        modelBuilder.Entity<EcommerceCustomerOrder>().HasIndex(e => e.ItemId).HasDatabaseName("IX_CustomerOrder_ItemId");
     }
     private static string EncodeEcommerceOrderStatus(EcommerceOrderStatus value) => value switch
     {

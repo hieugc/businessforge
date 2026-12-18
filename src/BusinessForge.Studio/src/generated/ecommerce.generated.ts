@@ -7,6 +7,7 @@ export interface EcommerceCatalogItem {
   Id: string;
   Sku: string;
   UnitPrice: number;
+  Orders: EcommerceCustomerOrder[];
 }
 
 export interface EcommerceCustomerOrder {
@@ -14,4 +15,5 @@ export interface EcommerceCustomerOrder {
   ItemId: string;
   Quantity: number;
   Status: EcommerceOrderStatus;
+  Item: EcommerceCatalogItem;
 }

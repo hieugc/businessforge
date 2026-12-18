@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
+import { DataTable } from '../../shared/ui/DataTable';
+import type { DataTableColumn } from '../../shared/ui/DataTable';
+import { FormField } from '../../shared/ui/FormField';
+import { Panel } from '../../shared/ui/Panel';
+import { StatusMessage } from '../../shared/ui/StatusMessage';
+
+export interface McpToolDescriptor {
+  name: string;
+  phase: string;
+  mode: string;
+  requiredRole: string;
+}
+
+export function McpHostView({ token, role }: { token: string; role: string }) {
+  const [tools, setTools] = useState<McpToolDescriptor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [projectId, setProjectId] = useState('crm');
+  const [resultJson, setResultJson] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loadTools = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/mcp/tools', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`Failed to load MCP tools (${res.status})`);
+      const data = (await res.json()) as McpToolDescriptor[];
+      setTools(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load MCP tools.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void loadTools();
+  }, [loadTools]);
+
+  async function invokeTool(toolName: string) {
+    setBusy(true);
+    setError('');
+    setStatus('');
+    try {
+      const res = await fetch('/api/mcp/invoke', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ toolName, projectId: projectId.trim() || 'crm' }),
+      });
+      const body = await res.text();
+      if (!res.ok) throw new Error(body || `Invoke failed (${res.status})`);
+      setResultJson(body);
+      setStatus(`Executed MCP tool '${toolName}'.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'MCP invocation failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const columns: DataTableColumn<McpToolDescriptor>[] = [
+    { key: 'name', header: 'Tool', render: t => <code>{t.name}</code> },
+    { key: 'phase', header: 'Phase', render: t => <Badge tone="neutral">{t.phase}</Badge> },
+    { key: 'mode', header: 'Mode', render: t => <Badge tone={t.mode === 'write' ? 'warning' : 'info'}>{t.mode}</Badge> },
+    { key: 'role', header: 'Required Role', render: t => t.requiredRole },
+    {
+      key: 'action',
+      header: 'Invoke',
+      render: t => (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          label={t.mode === 'read' ? 'Run' : 'Invoke'}
+          onActivate={() => void invokeTool(t.name)}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <Panel heading="MCP Host Bridge (MCP-01)">
+      <p className="muted">
+        Signed-in role: <Badge tone="info">{role}</Badge> · Connected to <code>/api/mcp/tools</code> and{' '}
+        <code>/api/mcp/invoke</code>.
+      </p>
+      <StatusMessage kind="error" message={error} />
+      <StatusMessage kind="success" message={status} />
+      <FormField
+        id="mcp-project-id"
+        label="Target Project ID"
+        value={projectId}
+        onValueChange={setProjectId}
+        placeholder="crm"
+      />
+      {loading ? (
+        <p role="status">Loading MCP tool catalog…</p>
+      ) : (
+        <DataTable
+          caption="MCP Tools"
+          hideCaption
+          emptyMessage="No MCP tools available."
+          columns={columns}
+          rows={tools}
+          rowKey={t => t.name}
+        />
+      )}
+      {resultJson && (
+        <pre aria-label="MCP tool result" style={{ overflowX: 'auto', padding: '12px' }}>
+          {resultJson}
+        </pre>
+      )}
+    </Panel>
+  );
+}

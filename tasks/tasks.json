@@ -2642,7 +2642,7 @@
         "REM-WA-03",
         "REM-RL-01"
       ],
-      "acceptance": "BLOCKED on external GitHub App installation credentials and branch-protected remote repository.",
+      "acceptance": "Target repo hieugc/businessforge-target-test created and verified at cb99543fe1a7f435eee90ac02ec8ea177976b86c (docs/audits/REM-GH-01-TARGET-REPO.md); live GitHub App installation token exchange remains BLOCKED on external GitHub App credentials (AppId, PrivateKeyPem, InstallationId).",
       "implementation": {
         "entry": "src/BusinessForge.ControlApi/GitHub/InstallationConnectionService.cs",
         "entryInSnapshot": true,

@@ -27,6 +27,8 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbCon
             builder.Property(e => e.Name).IsRequired(true);
             builder.Property(e => e.TaxCode).IsRequired(true);
         });
+        modelBuilder.Entity<ErpVendor>().HasMany<ErpPurchaseInvoice>("Invoices").WithOne("Vendor").HasForeignKey("VendorId").IsRequired(true).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_PurchaseInvoice_Vendor_VendorId");
+        modelBuilder.Entity<ErpPurchaseInvoice>().HasIndex(e => e.VendorId).HasDatabaseName("IX_PurchaseInvoice_VendorId");
     }
     private static string EncodeErpInvoiceStatus(ErpInvoiceStatus value) => value switch
     {

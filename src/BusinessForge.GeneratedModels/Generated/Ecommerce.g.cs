@@ -10,6 +10,7 @@ public sealed partial class EcommerceCatalogItem
     public System.Guid Id { get; set; }
     public string Sku { get; set; } = string.Empty;
     public decimal UnitPrice { get; set; }
+    public System.Collections.Generic.ICollection<EcommerceCustomerOrder> Orders { get; set; } = new System.Collections.Generic.List<EcommerceCustomerOrder>();
 }
 
 public sealed partial class EcommerceCustomerOrder
@@ -18,4 +19,5 @@ public sealed partial class EcommerceCustomerOrder
     public System.Guid ItemId { get; set; }
     public int Quantity { get; set; }
     public EcommerceOrderStatus Status { get; set; }
+    public EcommerceCatalogItem Item { get; set; } = null!;
 }

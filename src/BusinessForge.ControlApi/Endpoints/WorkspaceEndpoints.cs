@@ -23,6 +23,7 @@ internal static class WorkspaceEndpoints
             ClaimsPrincipal user,
             WorkspaceDirectoryStore store,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken ct) =>
         {
             var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value
@@ -33,6 +34,21 @@ internal static class WorkspaceEndpoints
                 ?? "Viewer";
             var currentWs = workspaceAccessor.GetRequiredWorkspaceId();
             var list = await store.ListForUserAsync(userId, currentWs, role, ct);
+            if (services.GetService<ControlApiAdminPostgresStore>() is { } pgStore)
+            {
+                var pgRows = await pgStore.ListWorkspacesAsync(ct);
+                var existingIds = list.Select(x => x.Id).ToHashSet();
+                var merged = list.ToList();
+                foreach (var row in pgRows)
+                {
+                    if (existingIds.Add(row.Id))
+                    {
+                        merged.Add(new WorkspaceDirectoryEntry(
+                            row.Id, row.Name, row.Slug, row.Region, row.DefaultTargetStack, "Active", role, row.CreatedAt));
+                    }
+                }
+                return Results.Ok(merged);
+            }
             return Results.Ok(list);
         })
         .RequireAuthorization();

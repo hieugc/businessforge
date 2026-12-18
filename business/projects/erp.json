@@ -26,5 +26,16 @@
         { "name": "Status", "type": "InvoiceStatus", "required": true }
       ]
     }
+  ],
+  "relationships": [
+    {
+      "name": "Invoices",
+      "from": "Vendor",
+      "to": "PurchaseInvoice",
+      "cardinality": "oneToMany",
+      "foreignKey": "VendorId",
+      "inverseName": "Vendor",
+      "onDelete": "restrict"
+    }
   ]
 }

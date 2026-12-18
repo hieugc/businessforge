@@ -167,6 +167,16 @@ public static class FrontendGeneration
             GenerationArtifacts.Write(stageDir, projectRoot + "/src/EditForm.tsx", File.ReadAllText(Path.Combine(templates, "EditForm.tsx")));
             shell = WireGeneratedEdit(shell, updates);
         }
+        shell = shell
+            .Replace("import { resources } from './generated/resources';",
+                "import './generated/uiTheme.css';\nimport { uiDesign } from './generated/uiDesign';\nimport { resources } from './generated/resources';",
+                StringComparison.Ordinal)
+            .Replace("<strong>Application resources</strong>",
+                "<strong data-ui-preset={uiDesign.theme.preset}>Application resources</strong>",
+                StringComparison.Ordinal)
+            .Replace("<p>Read-only business query starter. Mutations are not enabled.</p>",
+                "<p>Read-only business query starter. Mutations are not enabled.</p>{uiDesign.pages.length > 0 && <div data-ui-pages={uiDesign.pages.length}>{uiDesign.pages.map((p: {id:string;title:string}) => <span key={p.id}>{p.title} </span>)}</div>}",
+                StringComparison.Ordinal);
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/main.tsx", shell);
     }
 

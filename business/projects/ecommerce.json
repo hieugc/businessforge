@@ -26,5 +26,16 @@
         { "name": "Status", "type": "OrderStatus", "required": true }
       ]
     }
+  ],
+  "relationships": [
+    {
+      "name": "Orders",
+      "from": "CatalogItem",
+      "to": "CustomerOrder",
+      "cardinality": "oneToMany",
+      "foreignKey": "ItemId",
+      "inverseName": "Item",
+      "onDelete": "restrict"
+    }
   ]
 }

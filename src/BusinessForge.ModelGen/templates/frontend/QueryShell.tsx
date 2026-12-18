@@ -173,7 +173,7 @@ function App() {
       .bf-query-layout {display:grid;grid-template-columns:232px minmax(0,1fr);}
       .bf-query-layout main {padding:20px;}
       .bf-query-shell nav {display:grid; gap:4px; padding:12px; align-content:start;}
-      .bf-query-shell nav a {padding:8px; color:#3157a7; border-radius:4px;}
+      .bf-query-shell nav a {padding:8px; color:var(--bf-generated-primary, #3157a7); border-radius:var(--bf-generated-radius, 4px);}
       .bf-query-shell nav a[aria-current] {background:#eaf1ff;font-weight:600;}
       .bf-query-shell :focus-visible {outline:2px solid #3157a7; outline-offset:2px;}
       .bf-query-menu {display:none;}

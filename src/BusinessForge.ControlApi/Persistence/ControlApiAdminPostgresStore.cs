@@ -192,4 +192,31 @@ public sealed class ControlApiAdminPostgresStore(MetadataDbContext db)
         });
         await db.SaveChangesAsync(ct);
     }
+
+    public async Task<int> GetEffectiveRateLimitPerMinuteAsync(Guid workspaceId, int defaultLimit, CancellationToken ct)
+    {
+        var limits = await db.ToolPermissionPolicies
+            .AsNoTracking()
+            .Where(p => p.WorkspaceId == workspaceId && p.Enabled && p.RateLimitPerMinute > 0)
+            .Select(p => p.RateLimitPerMinute)
+            .ToListAsync(ct);
+        return limits.Count > 0 ? limits.Min() : defaultLimit;
+    }
+
+    public Task<List<OpsRegistryAuditRecord>> ListAuditEntriesAsync(Guid workspaceId, CancellationToken ct)
+        => db.OpsRegistryAuditEntries.AsNoTracking()
+            .Where(x => x.WorkspaceId == workspaceId)
+            .OrderByDescending(x => x.RecordedAt)
+            .Take(200)
+            .ToListAsync(ct);
+
+    public Task<List<OpsRegistrySkillRecord>> ListSkillsAsync(Guid workspaceId, CancellationToken ct)
+        => db.OpsRegistrySkills.AsNoTracking()
+            .Where(x => x.WorkspaceId == workspaceId)
+            .OrderBy(x => x.SkillId)
+            .ToListAsync(ct);
+
+    public Task<ProjectRepositoryBindingRecord?> GetRepoBindingAsync(Guid workspaceId, string projectId, CancellationToken ct)
+        => db.ProjectRepositoryBindings.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.WorkspaceId == workspaceId && x.ProjectId == projectId, ct);
 }

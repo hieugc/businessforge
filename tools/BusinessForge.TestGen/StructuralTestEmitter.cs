@@ -35,12 +35,13 @@ public static class StructuralTestEmitter
         sb.AppendLine("    private static Type FindAppType(string shortName) =>");
         sb.AppendLine("        LoadGeneratedAssemblies()");
         sb.AppendLine("            .SelectMany(a => { try { return a.GetTypes(); } catch { return Array.Empty<Type>(); } })");
-        sb.AppendLine($"            .FirstOrDefault(t => (t.Namespace == \"BusinessForge.Generated.Models\" || t.Namespace == \"BusinessForge.Generated.Persistence\") && (t.Name == shortName || t.Name == \"{Escape(prefix)}\" + shortName))");
+        var rawPascal = project.Length > 0 ? char.ToUpperInvariant(project[0]) + project[1..] : "";
+        sb.AppendLine($"            .FirstOrDefault(t => (t.Namespace == \"BusinessForge.Generated.Models\" || t.Namespace == \"BusinessForge.Generated.Persistence\") && (t.Name == shortName || t.Name == \"{Escape(prefix)}\" + shortName || t.Name == \"{Escape(rawPascal)}\" + shortName))");
         sb.AppendLine("            ?? throw new InvalidOperationException($\"Type '{shortName}' not found in generated assemblies.\");");
         sb.AppendLine();
         sb.AppendLine("    private static DbContext CreateDbContext()");
         sb.AppendLine("    {");
-        sb.AppendLine($"        var ctxType = FindAppType(\"{Escape(prefix)}DbContext\");");
+        sb.AppendLine($"        var ctxType = LoadGeneratedAssemblies().SelectMany(a => {{ try {{ return a.GetTypes(); }} catch {{ return Array.Empty<Type>(); }} }}).FirstOrDefault(t => t.Namespace == \"BusinessForge.Generated.Persistence\" && typeof(DbContext).IsAssignableFrom(t)) ?? FindAppType(\"{Escape(prefix)}DbContext\");");
         sb.AppendLine("        var optsBuilderType = typeof(DbContextOptionsBuilder<>).MakeGenericType(ctxType);");
         sb.AppendLine("        var optsBuilder = (DbContextOptionsBuilder)Activator.CreateInstance(optsBuilderType)!;");
         sb.AppendLine("        NpgsqlDbContextOptionsBuilderExtensions.UseNpgsql(optsBuilder, \"Host=127.0.0.1;Database=structural_check;Username=postgres;Password=postgres\");");
