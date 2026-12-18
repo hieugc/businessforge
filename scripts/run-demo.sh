@@ -12,7 +12,19 @@ bf_select_node22
 command -v dotnet >/dev/null || { echo 'dotnet not installed' >&2; exit 1; }
 [[ -d "$ROOT/src/BusinessForge.Studio/node_modules" ]] || { echo 'Run scripts/init.sh first' >&2; exit 1; }
 export BUSINESSFORGE_ROOT="$ROOT"
+if [[ -f "$ROOT/.env.local" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT/.env.local"
+  set +a
+fi
+if [[ -z "${JWT_SECRET:-}" ]]; then
+  export JWT_SECRET="$(openssl rand -hex 32)"
+fi
 cd "$ROOT"
+if [[ -n "${ConnectionStrings__Metadata:-}" ]]; then
+  dotnet run --project src/BusinessForge.ControlApi --no-launch-profile -- --migrate-metadata
+fi
 dotnet run --project src/BusinessForge.ControlApi --no-launch-profile --urls http://127.0.0.1:5070 &
 api_pid=$!
 cleanup() { kill "$api_pid" 2>/dev/null || :; }

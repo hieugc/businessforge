@@ -5,11 +5,13 @@ using System.Threading;
 using BusinessForge.ControlApi.Auth.Configuration;
 using BusinessForge.ControlApi.Auth.Models;
 using BusinessForge.ControlApi.Auth.Services;
+using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Persistence.Models;
 using Microsoft.Extensions.Options;
 
-namespace BusinessForge.ControlApi.Auth.Services
-{
-    /// <summary>
+namespace BusinessForge.ControlApi.Auth.Services;
+
+/// <summary>
     /// Seeds bootstrap admin user and workspace at startup from configuration.
     /// Idempotent: skips creation if user already exists.
     /// </summary>
@@ -41,6 +43,7 @@ namespace BusinessForge.ControlApi.Auth.Services
             var existing = await identityService.UserStore.FindByNameAsync(options.Username, CancellationToken.None);
             if (existing is not null)
             {
+                await SyncBootstrapToPostgresAsync(serviceProvider, existing, options.WorkspaceName, logger);
                 logger?.LogInformation("Bootstrap admin user '{0}' already exists. Skipping seeding.", options.Username);
                 return;
             }
@@ -84,12 +87,17 @@ namespace BusinessForge.ControlApi.Auth.Services
                 logger?.LogInformation("Bootstrap workspace '{0}' (ID: {1}) ensured.", options.WorkspaceName, workspaceId);
 
                 // Create the admin user (this also creates the workspace membership)
-                await identityService.CreateUserAsync(
+                var created = await identityService.CreateUserAsync(
                     username: options.Username,
                     password: options.Password,
                     workspaceId: workspaceId,
                     role: Role.Admin,
                     cancellationToken: CancellationToken.None);
+
+                if (created.User is not null)
+                {
+                    await SyncBootstrapToPostgresAsync(serviceProvider, created.User, options.WorkspaceName, logger);
+                }
 
                 logger?.LogInformation("Bootstrap admin user '{0}' created successfully.", options.Username);
             }
@@ -99,5 +107,45 @@ namespace BusinessForge.ControlApi.Auth.Services
                 throw new InvalidOperationException($"Failed to create bootstrap admin user: {ex.Message}", ex);
             }
         }
+
+        private static async Task SyncBootstrapToPostgresAsync(
+            IServiceProvider serviceProvider,
+            User adminUser,
+            string workspaceName,
+            ILogger? logger)
+        {
+            await using var scope = serviceProvider.CreateAsyncScope();
+            var pgAdmin = scope.ServiceProvider.GetService<ControlApiAdminPostgresStore>();
+            var pgOps = scope.ServiceProvider.GetService<ControlApiOpsAndRepoPostgresStore>();
+            if (pgAdmin is null || pgOps is null) return;
+
+            try
+            {
+                await pgAdmin.UpsertUserAsync(new ControlUserRecord
+                {
+                    Id = adminUser.Id,
+                    Username = adminUser.UserName ?? "admin",
+                    NormalizedUsername = adminUser.NormalizedUserName ?? "ADMIN",
+                    PasswordHash = adminUser.PasswordHash ?? string.Empty,
+                    Role = adminUser.Role.ToString(),
+                    DefaultWorkspaceId = adminUser.WorkspaceId,
+                    CreatedAt = adminUser.CreatedAt,
+                }, CancellationToken.None);
+                await pgAdmin.UpsertWorkspaceAsync(new WorkspaceDirectoryRecord
+                {
+                    Id = adminUser.WorkspaceId,
+                    Slug = workspaceName.Trim().ToLowerInvariant().Replace(' ', '-'),
+                    Name = workspaceName,
+                    Region = "local",
+                    DefaultTargetStack = "dotnet10-react",
+                    OwnerUserId = adminUser.Id,
+                    CreatedAt = adminUser.CreatedAt,
+                }, CancellationToken.None);
+                await pgOps.UpsertMembershipAsync(adminUser.WorkspaceId, adminUser.Id, adminUser.Role.ToString(), CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger?.LogWarning(ex, "Skipping PostgreSQL bootstrap sync because Metadata database is not yet migrated.");
+            }
+        }
     }
-}

@@ -19,6 +19,7 @@ import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
+import { ProductJourneyPanel } from './ProductJourneyPanel';
 import { readInitialSection, readInitialWorkbenchTab, useDashboardHashSync } from './useDashboardHashSync';
 import type { StudioSection } from '../../shared/ui/AppShell';
 import { DraftDiscardDialog } from '../../features/business-definition/DraftDiscardDialog';
@@ -205,6 +206,14 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
           </div>
           <StatusMessage kind="status" message={loading ? 'Đang tải danh sách project…' : ''} />
           <StatusMessage kind="error" message={error?.message ?? ''} />
+          <ProductJourneyPanel
+            projectCount={projects.length}
+            selectedProjectName={activeProject?.name || activeProject?.id}
+            canCreate={canCreate}
+            onNavigate={navigate}
+            onOpenGuide={() => setGuideOpen(true)}
+            onStartTour={() => startOnboardingTour(locale)}
+          />
           <div className="bf-overview-grid">
             <Panel heading="Projects gần đây">
               {projects.length > 0 ? (
