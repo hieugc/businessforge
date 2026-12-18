@@ -27,6 +27,7 @@ for project in \
 done
 pnpm --dir src/BusinessForge.Studio install --frozen-lockfile --ignore-scripts
 pnpm --dir quality/frontend install --frozen-lockfile --ignore-scripts
+pnpm --dir quality/performance/frontend install --frozen-lockfile --ignore-scripts
 # Install the pinned official application template (not used for the Studio control plane itself).
 dotnet new install Clean.Architecture.Solution.Template@10.8.0 --force
 # Generate backend and frontend models from the same source-of-truth manifests.
