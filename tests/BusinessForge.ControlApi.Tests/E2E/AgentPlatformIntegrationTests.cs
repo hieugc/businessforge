@@ -15,6 +15,10 @@ using Testcontainers.PostgreSql;
 
 namespace BusinessForge.ControlApi.Tests.E2E;
 
+[CollectionDefinition("MetadataEnv", DisableParallelization = true)]
+public sealed class MetadataEnvCollection;
+
+[Collection("MetadataEnv")]
 public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
 {
     private const string Secret = "agent-platform-test-secret-key-at-least-32-chars";

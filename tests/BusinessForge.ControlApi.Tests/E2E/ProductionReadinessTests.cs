@@ -12,6 +12,7 @@ using Testcontainers.PostgreSql;
 
 namespace BusinessForge.ControlApi.Tests.E2E;
 
+[Collection("MetadataEnv")]
 public sealed class ProductionReadinessTests : IAsyncLifetime
 {
     private const string Secret = "prod-readiness-test-secret-key-at-least-32-chars";

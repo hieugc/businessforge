@@ -17,6 +17,7 @@ using Testcontainers.PostgreSql;
 
 namespace BusinessForge.ControlApi.Tests.Endpoints;
 
+[Collection("MetadataEnv")]
 public sealed class ValidateRevisionDraftTests
 {
     private const string Slug = "revision-validation";
