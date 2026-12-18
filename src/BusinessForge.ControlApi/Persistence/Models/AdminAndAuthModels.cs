@@ -77,3 +77,25 @@ public sealed class OpsRegistrySkillRecord
     public bool Enabled { get; set; } = true;
     public DateTimeOffset UpdatedAt { get; set; }
 }
+
+public sealed class OpsRegistryToolRecord
+{
+    public Guid WorkspaceId { get; set; }
+    public string ToolName { get; set; } = string.Empty;
+    public string Kind { get; set; } = "CLI";
+    public string Description { get; set; } = string.Empty;
+    public string SchemaJson { get; set; } = "{}";
+    public long Version { get; set; } = 1;
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class OpsRegistryMemoryRecord
+{
+    public Guid WorkspaceId { get; set; }
+    public string EntryKey { get; set; } = string.Empty;
+    public string Scope { get; set; } = "workspace";
+    public string? ProjectId { get; set; }
+    public string ValueJson { get; set; } = "{}";
+    public long Version { get; set; } = 1;
+    public DateTimeOffset UpdatedAt { get; set; }
+}

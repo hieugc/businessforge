@@ -36,15 +36,15 @@ internal static class WorkspaceEndpoints
             var list = await store.ListForUserAsync(userId, currentWs, role, ct);
             if (services.GetService<ControlApiAdminPostgresStore>() is { } pgStore)
             {
-                var pgRows = await pgStore.ListWorkspacesAsync(ct);
+                var pgRows = await pgStore.ListAuthorizedWorkspacesAsync(userId, currentWs, role, ct);
                 var existingIds = list.Select(x => x.Id).ToHashSet();
                 var merged = list.ToList();
-                foreach (var row in pgRows)
+                foreach (var (row, effectiveRole) in pgRows)
                 {
                     if (existingIds.Add(row.Id))
                     {
                         merged.Add(new WorkspaceDirectoryEntry(
-                            row.Id, row.Name, row.Slug, row.Region, row.DefaultTargetStack, "Active", role, row.CreatedAt));
+                            row.Id, row.Name, row.Slug, row.Region, row.DefaultTargetStack, "Active", effectiveRole, row.CreatedAt));
                     }
                 }
                 return Results.Ok(merged);

@@ -1,5 +1,5 @@
 {
-  "database": "bf-mp-inventory-1797534792097:bf_app_inventory",
+  "database": "bf-mp-inventory-1797572698685:bf_app_inventory",
   "checks": {
     "uniqueSkuVerified": true,
     "decimal18_2Verified": true,

@@ -26,7 +26,7 @@ internal static class FlowSimulator
             ? new Dictionary<string, JsonElement>(StringComparer.Ordinal)
             : ReadObject(callableFixtures, "Callable fixtures");
         foreach (var nodeId in fixtures.Keys)
-            if (!nodes.TryGetValue(nodeId, out var node) || node.Callable is null)
+            if (!nodes.TryGetValue(nodeId, out var node) || (node.Callable is null && node.Operator is not ("while" or "doWhile")))
                 throw new InvalidOperationException($"Unknown callable fixture node: {nodeId}.");
         var results = new Dictionary<string, Dictionary<string, JsonElement>>(StringComparer.Ordinal);
         var outgoing = flow.Edges.ToLookup(edge => edge.From, StringComparer.Ordinal);
@@ -59,7 +59,17 @@ internal static class FlowSimulator
                 var edgesForLoop = outgoing[current.Id];
                 var bodyEdge = edgesForLoop.Single(e => e.Branch == "body");
                 var exitEdge = edgesForLoop.Single(e => e.Branch == "exit");
-                var cond = (current.InputNode is null ? supplied[current.Input!] : results[current.InputNode][current.Input!]).GetBoolean();
+                bool EvalLoopCond(int iter)
+                {
+                    if (fixtures.TryGetValue(current.Id, out var loopSeq) && loopSeq.ValueKind == JsonValueKind.Array)
+                    {
+                        var arr = loopSeq.EnumerateArray().ToArray();
+                        return iter < arr.Length && arr[iter].GetBoolean();
+                    }
+                    return (current.InputNode is null ? supplied[current.Input!] : results[current.InputNode][current.Input!]).GetBoolean();
+                }
+                var hasDynamicCond = fixtures.ContainsKey(current.Id) || current.InputNode is not null;
+                var cond = EvalLoopCond(0);
                 var runBody = current.Operator == "doWhile" || cond;
                 var iterations = 0;
                 while (runBody && trace.Count < maxSteps && iterations < 16)
@@ -78,7 +88,7 @@ internal static class FlowSimulator
                         if (innerNext.To == bodyNode.Id || nodes[innerNext.To].Operator == "end") break;
                         bodyNode = nodes[innerNext.To];
                     }
-                    runBody = cond && iterations < 1; // deterministic single-pass bound for static bool inputs
+                    runBody = hasDynamicCond ? EvalLoopCond(iterations) : (cond && iterations < 1);
                 }
                 trace.Add(new(current.Id, current.Operator, exitEdge.Id));
                 current = nodes[exitEdge.To];

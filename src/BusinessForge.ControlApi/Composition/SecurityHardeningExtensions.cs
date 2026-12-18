@@ -63,9 +63,10 @@ public static class SecurityHardeningExtensions
             if (pgStore is not null && Guid.TryParse(wsClaim, out var wsId))
             {
                 var dynamicLimit = int.MaxValue;
+                var requestPath = context.Request.Path.Value ?? string.Empty;
                 try
                 {
-                    dynamicLimit = await pgStore.GetEffectiveRateLimitPerMinuteAsync(wsId, int.MaxValue, context.RequestAborted);
+                    dynamicLimit = await pgStore.GetEffectiveRateLimitPerMinuteAsync(wsId, requestPath, int.MaxValue, context.RequestAborted);
                 }
                 catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
                 {
@@ -73,7 +74,7 @@ public static class SecurityHardeningExtensions
                 }
                 if (dynamicLimit < int.MaxValue)
                 {
-                    var key = wsId.ToString("D");
+                    var key = $"{wsId:D}:{requestPath}";
                     var now = DateTimeOffset.UtcNow;
                     var entry = DynamicCounters.AddOrUpdate(
                         key,
@@ -84,6 +85,7 @@ public static class SecurityHardeningExtensions
                     if (entry.Count > dynamicLimit)
                     {
                         context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                        context.Response.Headers.RetryAfter = "60";
                         await context.Response.WriteAsJsonAsync(new ProblemDetails
                         {
                             Status = StatusCodes.Status429TooManyRequests,

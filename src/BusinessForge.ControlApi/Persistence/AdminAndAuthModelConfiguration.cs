@@ -90,5 +90,27 @@ internal static class AdminAndAuthModelConfiguration
         skill.Property(x => x.Version).HasColumnName("version").HasMaxLength(40).IsRequired();
         skill.Property(x => x.Enabled).HasColumnName("enabled");
         skill.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+
+        var tool = modelBuilder.Entity<OpsRegistryToolRecord>();
+        tool.ToTable("ops_registry_tools");
+        tool.HasKey(x => new { x.WorkspaceId, x.ToolName });
+        tool.Property(x => x.WorkspaceId).HasColumnName("workspace_id");
+        tool.Property(x => x.ToolName).HasColumnName("tool_name").HasMaxLength(120);
+        tool.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(40).IsRequired();
+        tool.Property(x => x.Description).HasColumnName("description").HasMaxLength(500).IsRequired();
+        tool.Property(x => x.SchemaJson).HasColumnName("schema_json").HasColumnType("text").IsRequired();
+        tool.Property(x => x.Version).HasColumnName("version");
+        tool.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+
+        var memory = modelBuilder.Entity<OpsRegistryMemoryRecord>();
+        memory.ToTable("ops_registry_memory_entries");
+        memory.HasKey(x => new { x.WorkspaceId, x.EntryKey });
+        memory.Property(x => x.WorkspaceId).HasColumnName("workspace_id");
+        memory.Property(x => x.EntryKey).HasColumnName("entry_key").HasMaxLength(160);
+        memory.Property(x => x.Scope).HasColumnName("scope").HasMaxLength(64).IsRequired();
+        memory.Property(x => x.ProjectId).HasColumnName("project_id").HasMaxLength(100);
+        memory.Property(x => x.ValueJson).HasColumnName("value_json").HasColumnType("text").IsRequired();
+        memory.Property(x => x.Version).HasColumnName("version");
+        memory.Property(x => x.UpdatedAt).HasColumnName("updated_at");
     }
 }

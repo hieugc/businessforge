@@ -1,6 +1,8 @@
 using BusinessForge.ControlApi.Auth.Authorization;
 using BusinessForge.ControlApi.Auth.Services;
+using BusinessForge.ControlApi.Persistence;
 using BusinessForge.Infrastructure.Persistence.Projects;
+using PgRepoBindingRecord = BusinessForge.ControlApi.Persistence.Models.ProjectRepositoryBindingRecord;
 
 namespace BusinessForge.ControlApi.Endpoints;
 
@@ -19,6 +21,7 @@ internal static class RepositoryBindingEndpoints
             ProjectRegistry registry,
             ProjectRepositoryBindingStore bindings,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             try
@@ -26,6 +29,12 @@ internal static class RepositoryBindingEndpoints
                 var ws = workspaceAccessor.GetRequiredWorkspaceId();
                 var project = await registry.GetAsync(ws, projectId, cancellationToken);
                 if (project is null) return Results.NotFound();
+                if (services.GetService<ControlApiAdminPostgresStore>() is { } pg)
+                {
+                    var pgBinding = await pg.GetRepoBindingAsync(ws, projectId, cancellationToken);
+                    if (pgBinding is not null)
+                        return Results.Ok(new { pgBinding.ProjectId, RemoteUrl = pgBinding.RepositoryFullName, Branch = pgBinding.DefaultBranch, ProjectRoot = $"generated-apps/{projectId}", Version = 1L, pgBinding.UpdatedAt });
+                }
                 var binding = await bindings.GetAsync(ws, projectId, cancellationToken);
                 return binding is null ? Results.NotFound() : Results.Ok(binding);
             }
@@ -42,6 +51,7 @@ internal static class RepositoryBindingEndpoints
             ProjectRegistry registry,
             ProjectRepositoryBindingStore bindings,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             try
@@ -53,6 +63,14 @@ internal static class RepositoryBindingEndpoints
                     ws, projectId, request.RemoteUrl, request.Branch,
                     request.ProjectRoot ?? $"generated-apps/{projectId}",
                     request.ExpectedVersion, cancellationToken);
+                if (services.GetService<ControlApiAdminPostgresStore>() is { } pg)
+                {
+                    await pg.UpsertRepoBindingAsync(new PgRepoBindingRecord
+                    {
+                        Id = Guid.NewGuid(), WorkspaceId = ws, ProjectId = projectId, Provider = "github",
+                        RepositoryFullName = saved.Origin, DefaultBranch = saved.MainRef, UpdatedAt = saved.UpdatedAtUtc,
+                    }, cancellationToken);
+                }
                 return Results.Ok(saved);
             }
             catch (RepositoryBindingConflictException exception)
@@ -71,6 +89,7 @@ internal static class RepositoryBindingEndpoints
             ProjectRegistry registry,
             ProjectRepositoryBindingStore bindings,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             try
@@ -79,6 +98,8 @@ internal static class RepositoryBindingEndpoints
                 var project = await registry.GetAsync(ws, projectId, cancellationToken);
                 if (project is null) return Results.NotFound();
                 var deleted = await bindings.DeleteAsync(ws, projectId, cancellationToken);
+                if (services.GetService<ControlApiOpsAndRepoPostgresStore>() is { } pgOps)
+                    deleted |= await pgOps.DeleteRepoBindingAsync(ws, projectId, cancellationToken);
                 return deleted ? Results.NoContent() : Results.NotFound();
             }
             catch (ArgumentException exception)

@@ -171,11 +171,19 @@ public static class FrontendGeneration
             .Replace("import { resources } from './generated/resources';",
                 "import './generated/uiTheme.css';\nimport { uiDesign } from './generated/uiDesign';\nimport { resources } from './generated/resources';",
                 StringComparison.Ordinal)
+            .Replace("const columns = query?.fields ?? [];",
+                "const uiCols = (uiDesign.tableColumns ?? []).filter((c: {entityId:string;visible?:boolean}) => c.entityId === query?.entity && c.visible !== false);\n  const columns = uiCols.length > 0 ? uiCols.map((c: {fieldName:string}) => c.fieldName) : (query?.fields ?? []);",
+                StringComparison.Ordinal)
             .Replace("<strong>Application resources</strong>",
-                "<strong data-ui-preset={uiDesign.theme.preset}>Application resources</strong>",
+                "<strong data-ui-preset={uiDesign.theme.preset} data-ui-density={uiDesign.theme.density}>Application resources</strong>",
+                StringComparison.Ordinal)
+            .Replace("<div className=\"bf-query-layout\">",
+                "<div className=\"bf-query-layout\" data-ui-layout={(uiDesign.layouts as readonly {shell?:string}[])?.[0]?.shell ?? 'sidebar'}>",
                 StringComparison.Ordinal)
             .Replace("<p>Read-only business query starter. Mutations are not enabled.</p>",
-                "<p>Read-only business query starter. Mutations are not enabled.</p>{uiDesign.pages.length > 0 && <div data-ui-pages={uiDesign.pages.length}>{uiDesign.pages.map((p: {id:string;title:string}) => <span key={p.id}>{p.title} </span>)}</div>}",
+                "<p>Read-only business query starter. Mutations are not enabled.</p>" +
+                "{uiDesign.pages.length > 0 && <div data-ui-pages={uiDesign.pages.length} style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>{uiDesign.pages.map((p: {id:string;title:string;route?:string}) => <a key={p.id} href={'#' + (p.route ?? '/')} style={{padding:'4px 10px',border:'1px solid var(--bf-generated-primary, #1d4ed8)',borderRadius:'var(--bf-generated-radius, 8px)',color:'var(--bf-generated-primary, #1d4ed8)',textDecoration:'none'}}>{p.title}</a>)}</div>}" +
+                "{(uiDesign.dashboardWidgets ?? []).length > 0 && <section data-ui-widgets={uiDesign.dashboardWidgets.length} style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:16}}>{uiDesign.dashboardWidgets.map((w: {id:string;title:string;metricType:string;entityId:string}) => <article key={w.id} style={{background:'#fff',border:'1px solid #dfe5ee',borderRadius:'var(--bf-generated-radius, 8px)',padding:12}}><div style={{fontSize:12,color:'#526077'}}>{w.metricType} · {w.entityId}</div><strong style={{color:'var(--bf-generated-primary, #1d4ed8)'}}>{w.title}</strong></article>)}</section>}",
                 StringComparison.Ordinal);
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/main.tsx", shell);
     }
@@ -205,8 +213,9 @@ public static class FrontendGeneration
         var theme = uiDesign["theme"] as JsonObject;
         var primary = theme?["primaryColor"]?.GetValue<string>() ?? "#1d4ed8";
         var radius = theme?["radiusPx"]?.GetValue<int>() ?? 8;
+        var density = theme?["density"]?.GetValue<string>() ?? "comfortable";
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/uiTheme.css",
-            $":root {{ --bf-generated-primary: {primary}; --bf-generated-radius: {radius}px; }}\n");
+            $":root {{ --bf-generated-primary: {primary}; --bf-generated-radius: {radius}px; --bf-generated-density: {density}; }}\n");
     }
 
     private static JsonObject CrmLeadCreateSurface(JsonObject leadSpec, IReadOnlyList<JsonObject> queries)

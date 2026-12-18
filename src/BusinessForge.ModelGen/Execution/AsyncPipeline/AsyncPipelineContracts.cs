@@ -16,7 +16,10 @@ public sealed record AsyncPipelineNode(
     string Id,
     AsyncPipelineOperationKind Kind,
     IReadOnlyList<string> DependsOn,
-    string? DbContextKey = null);
+    string? DbContextKey = null,
+    int RetryCount = 0,
+    int RetryDelayMs = 0,
+    int TimeoutMs = 0);
 
 /// <summary>A topologically ordered stage in an awaited pipeline.</summary>
 public sealed record AsyncPipelineStage(

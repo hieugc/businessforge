@@ -20,7 +20,7 @@ internal sealed class AsyncFlowMapper(FeatureMethodRegistry registry) : IAsyncFl
         {
             var node = flowNodes[id];
             var dependencies = graph.DependenciesByNode[id].SelectMany(parent => predecessors[parent]);
-            if (node.Operator is "start" or "end" or "parallel" or "join")
+            if (node.Operator is "start" or "end" or "parallel" or "join" or "while" or "doWhile")
             {
                 predecessors.Add(id, dependencies.Distinct(StringComparer.Ordinal).ToArray());
                 continue;
@@ -43,8 +43,14 @@ internal sealed class AsyncFlowMapper(FeatureMethodRegistry registry) : IAsyncFl
             // Flow 1.1 has no resource identity. Ambient reads must share a context key.
             var contextKey = descriptor.SideEffect switch { "pure" => id + ":pure", "read" => "ambient", _ => null };
             var dataDependencies = (node.Bindings ?? []).Select(binding => binding.Node).OfType<string>();
-            pipeline.Add(new(id, kind, dependencies.Concat(dataDependencies).Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal).ToArray(), contextKey));
+            pipeline.Add(new(
+                id,
+                kind,
+                dependencies.Concat(dataDependencies).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+                contextKey,
+                Math.Clamp(node.RetryCount ?? 0, 0, 5),
+                Math.Clamp(node.RetryDelayMs ?? 0, 0, 5000),
+                Math.Clamp(node.TimeoutMs ?? 0, 0, 300_000)));
             predecessors.Add(id, [id]);
         }
 

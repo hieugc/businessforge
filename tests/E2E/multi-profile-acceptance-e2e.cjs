@@ -8,6 +8,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const https = require('node:https');
 const { freePort, waitForHttp, waitForPostgres, sha256Hex, signJwtRs256, writeJson, stopChild } = require('./p0-e2e-helpers.cjs');
+const { studioChromium, launchStudioChromium } = require('./studio-smoke-playwright.cjs');
 
 function startLocalOidcAuthority(certsDir) {
   const certPath = path.join(certsDir, 'localhost.pem');
@@ -160,7 +161,6 @@ async function runProfile(projectId, gitSha) {
 
     // Open in real Studio Chromium & wait for job completion
     const { createServer } = await import(pathToFileURL(path.join(STUDIO_ROOT, 'node_modules/vite/dist/node/index.js')));
-    const { chromium } = require(PLAYWRIGHT_PKG);
     const studioPort = await freePort();
     process.env.BF_STUDIO_API_PORT = String(controlApiPort);
     studioVite = await createServer({
@@ -168,7 +168,7 @@ async function runProfile(projectId, gitSha) {
       server: { host: '127.0.0.1', port: studioPort, strictPort: true, hmr: false, proxy: { '/api': controlApiUrl, '/health': controlApiUrl } },
     });
     await studioVite.listen();
-    browser = await chromium.launch({ headless: true, executablePath: fs.existsSync(CHROME_PATH) ? CHROME_PATH : undefined });
+    browser = await launchStudioChromium(studioChromium());
     const studioPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await studioPage.goto(`http://127.0.0.1:${studioPort}`);
     await studioPage.getByLabel('Tên đăng nhập').fill(`${projectId}admin`);

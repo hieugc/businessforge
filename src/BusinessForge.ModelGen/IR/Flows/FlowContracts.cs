@@ -13,5 +13,8 @@ internal sealed record FlowNode(string Id, string Operator, string? Input, FlowC
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<FlowBinding>? Bindings,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? InputNode,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LegacyStep = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? JoinNodeId = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? JoinNodeId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? RetryCount = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? RetryDelayMs = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TimeoutMs = null);
 internal sealed record FlowEdge(string Id, string From, string To, string Branch, string? Value);

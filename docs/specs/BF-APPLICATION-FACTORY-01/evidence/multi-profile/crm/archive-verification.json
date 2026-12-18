@@ -1,12 +1,12 @@
 {
   "status": "PASS",
-  "artifactId": "960d59a0-c918-463d-a276-5ded8b587cc8",
-  "zipPath": "/private/var/folders/6v/2_3_2w1507s4dwz6lz07lg480000gn/T/bf-mp-crm-KYKlY8/generated-source.zip",
-  "expectedSha256": "17af22cc01ee8e88100a9c23e5a23265543df475f38d8698f375b41b2512997e",
-  "expectedSizeBytes": 63839,
-  "archiveReceipt": {"status":"ZipExtracted","sha256":"17af22cc01ee8e88100a9c23e5a23265543df475f38d8698f375b41b2512997e","archiveBytes":63839,"expandedBytes":232064,"fileCount":53},
+  "artifactId": "4ca27572-e9d7-4c9d-84db-87100b7766ea",
+  "zipPath": "/private/var/folders/6v/2_3_2w1507s4dwz6lz07lg480000gn/T/bf-mp-crm-mFGvWi/generated-source.zip",
+  "expectedSha256": "d73d49b929149dc56663faa7b2c06c5e7e1d2f9014c922ab52c0d85de52d27a3",
+  "expectedSizeBytes": 64373,
+  "archiveReceipt": {"status":"ZipExtracted","sha256":"d73d49b929149dc56663faa7b2c06c5e7e1d2f9014c922ab52c0d85de52d27a3","archiveBytes":64373,"expandedBytes":233732,"fileCount":53},
   "backendBuild": "passed",
   "backendTests": "not_present",
   "frontendBuild": "passed",
-  "verifiedAtUtc": "2026-12-17T19:11:51Z"
+  "verifiedAtUtc": "2026-12-18T05:44:09Z"
 }

@@ -1,28 +1,28 @@
 {
   "status": "PASS",
-  "candidateSha": "5066d08310825c90f7f548adb969f31005b13b3d",
+  "candidateSha": "4bd05001b591fe3809bcdc786d35ea7c477462ef",
   "profiles": [
     {
       "projectId": "crm",
       "status": "PASS",
-      "revisionId": "9675017b-b212-46da-a178-334d7fd1815f",
-      "zipSha256": "17af22cc01ee8e88100a9c23e5a23265543df475f38d8698f375b41b2512997e",
+      "revisionId": "e83b3b4c-55b1-478a-9b16-085f41b40772",
+      "zipSha256": "d73d49b929149dc56663faa7b2c06c5e7e1d2f9014c922ab52c0d85de52d27a3",
       "structuralTestsPassed": 7
     },
     {
       "projectId": "hrm",
       "status": "PASS",
-      "revisionId": "1bfdddcd-e6a8-4466-828f-b2f5ee26abbf",
-      "zipSha256": "39ceb2c11d69b8ae231c9ff10a21ed23de3666f03776ca99eaab79b868f3fcef",
+      "revisionId": "14f42368-7a31-4de0-8719-0f39f17f92c5",
+      "zipSha256": "78e2a832d49733d46e8e21f0f416fb3d2bfb76c4043a3909001f653d529bd1d6",
       "structuralTestsPassed": 5
     },
     {
       "projectId": "inventory",
       "status": "PASS",
-      "revisionId": "3530dea0-d61e-49a2-97fc-5e6cd8d6da00",
-      "zipSha256": "9b0c856f5723830c4b42d288c5aefacd22f7eb6c22b54e4049e1e4b882361c5c",
+      "revisionId": "f811deef-3d06-4f7e-b2d7-6e455a167897",
+      "zipSha256": "63b49d15ce9e09fda8012bf5300631be37b5c4ce59db445243cf00d70b9b1402",
       "structuralTestsPassed": 5
     }
   ],
-  "verifiedAtUtc": "2026-12-17T19:14:20.895Z"
+  "verifiedAtUtc": "2026-12-18T05:45:41.918Z"
 }

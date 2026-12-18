@@ -19,6 +19,7 @@ import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
+import { readInitialSection, readInitialWorkbenchTab, useDashboardHashSync } from './useDashboardHashSync';
 import type { StudioSection } from '../../shared/ui/AppShell';
 import { DraftDiscardDialog } from '../../features/business-definition/DraftDiscardDialog';
 import { GuideModal } from '../../features/guide/GuideModal';
@@ -48,19 +49,23 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
   const { locale } = usePreferences();
   const { projects, loading, error, reload } = useProjectCatalog(session, onSignOut);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [section, setSection] = useState<StudioSection>(() => {
-    const m = typeof window !== 'undefined' ? window.location.hash.match(/section=([a-z-]+)/) : null;
-    return (m?.[1] as StudioSection | undefined) ?? 'overview';
+  const [section, setSection] = useState<StudioSection>(() => readInitialSection<StudioSection>('overview'));
+  const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>(() => readInitialWorkbenchTab<WorkbenchTab>('model'));
+  useDashboardHashSync({
+    section,
+    setSection,
+    workbenchTab,
+    setWorkbenchTab,
+    isWorkbenchSection: workbenchSections.includes(section),
+    projects,
+    selectedProject,
+    setSelectedProject,
   });
-  useEffect(() => {
-    if (typeof window !== 'undefined') window.history.replaceState(null, '', `#section=${section}`);
-  }, [section]);
   const [guideOpen, setGuideOpen] = useState(false);
   const [wizardState, setWizardState] = useState<{ open: boolean; mode: 'create' | 'edit'; project?: Project }>({
     open: false,
     mode: 'create',
   });
-  const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>('model');
   const [workbenchNavigationRevision, setWorkbenchNavigationRevision] = useState(0);
   const [workbenchDirty, setWorkbenchDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<PendingNavigation | null>(null);

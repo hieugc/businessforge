@@ -32,13 +32,31 @@ internal static class UserEndpoints
         app.MapGet("/api/users", async (
             IdentityService identityService,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             try
             {
+                var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+                if (services.GetService<ControlApiOpsAndRepoPostgresStore>() is { } pgOps)
+                {
+                    var pgUsers = await pgOps.ListUsersByWorkspaceAsync(workspaceId, cancellationToken);
+                    if (pgUsers.Count > 0)
+                    {
+                        return Results.Ok(pgUsers.Select(u => new
+                        {
+                            u.Id,
+                            UserName = u.Username,
+                            NormalizedUserName = u.NormalizedUsername,
+                            WorkspaceId = u.DefaultWorkspaceId,
+                            Role = u.Role,
+                            u.CreatedAt,
+                            IsActive = true,
+                        }));
+                    }
+                }
                 var allUsers = await identityService.UserStore.ListAllAsync(cancellationToken);
                 // Filter users from the current workspace only
-                var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
                 var users = allUsers.Where(u => u.WorkspaceId == workspaceId).ToList();
                 return Results.Ok(users);
             }
@@ -57,12 +75,14 @@ internal static class UserEndpoints
             CreateUserRequest request,
             IdentityService identityService,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             try
             {
                 var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
-                var result = await identityService.CreateUserAsync(request.Username, request.Password, workspaceId, Enum.Parse<BusinessForge.ControlApi.Auth.Models.Role>(request.Role), cancellationToken);
+                var role = Enum.Parse<BusinessForge.ControlApi.Auth.Models.Role>(request.Role);
+                var result = await identityService.CreateUserAsync(request.Username, request.Password, workspaceId, role, cancellationToken);
 
                 if (!result.Result.Succeeded)
                 {
@@ -75,6 +95,23 @@ internal static class UserEndpoints
                         return Results.BadRequest(result.Result.Errors.Select(e => e.Description).ToList());
                     }
                     return Results.BadRequest(new { error = "Failed to create user" });
+                }
+
+                if (services.GetService<ControlApiAdminPostgresStore>() is { } pgAdmin
+                    && services.GetService<ControlApiOpsAndRepoPostgresStore>() is { } pgOps)
+                {
+                    var u = result.User!;
+                    await pgAdmin.UpsertUserAsync(new BusinessForge.ControlApi.Persistence.Models.ControlUserRecord
+                    {
+                        Id = u.Id,
+                        Username = u.UserName ?? request.Username,
+                        NormalizedUsername = u.NormalizedUserName ?? request.Username.ToUpperInvariant(),
+                        PasswordHash = u.PasswordHash ?? string.Empty,
+                        Role = role.ToString(),
+                        DefaultWorkspaceId = workspaceId,
+                        CreatedAt = u.CreatedAt,
+                    }, cancellationToken);
+                    await pgOps.UpsertMembershipAsync(workspaceId, u.Id, role.ToString(), cancellationToken);
                 }
 
                 return Results.Created($"/api/users/{result.User!.Id}", result.User);

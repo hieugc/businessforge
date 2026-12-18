@@ -20,8 +20,13 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [projectId, setProjectId] = useState('crm');
+  const [taskId, setTaskId] = useState('');
+  const [specId, setSpecId] = useState('');
   const [resultJson, setResultJson] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const roleRank = (r: string) => (r.toLowerCase() === 'admin' ? 3 : r.toLowerCase() === 'editor' ? 2 : 1);
+  const canInvoke = (requiredRole: string) => roleRank(role) >= roleRank(requiredRole);
 
   const loadTools = useCallback(async () => {
     setLoading(true);
@@ -55,7 +60,12 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ toolName, projectId: projectId.trim() || 'crm' }),
+        body: JSON.stringify({
+          toolName,
+          projectId: projectId.trim() || 'crm',
+          taskId: taskId.trim() || undefined,
+          specId: specId.trim() || undefined,
+        }),
       });
       const body = await res.text();
       if (!res.ok) throw new Error(body || `Invoke failed (${res.status})`);
@@ -80,7 +90,7 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
         <Button
           size="sm"
           variant="secondary"
-          disabled={busy}
+          disabled={busy || !canInvoke(t.requiredRole)}
           label={t.mode === 'read' ? 'Run' : 'Invoke'}
           onActivate={() => void invokeTool(t.name)}
         />
@@ -96,13 +106,29 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
       </p>
       <StatusMessage kind="error" message={error} />
       <StatusMessage kind="success" message={status} />
-      <FormField
-        id="mcp-project-id"
-        label="Target Project ID"
-        value={projectId}
-        onValueChange={setProjectId}
-        placeholder="crm"
-      />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+        <FormField
+          id="mcp-project-id"
+          label="Target Project ID"
+          value={projectId}
+          onValueChange={setProjectId}
+          placeholder="crm"
+        />
+        <FormField
+          id="mcp-task-id"
+          label="Task ID (optional)"
+          value={taskId}
+          onValueChange={setTaskId}
+          placeholder="CRM-01 or UUID"
+        />
+        <FormField
+          id="mcp-spec-id"
+          label="Spec ID (optional)"
+          value={specId}
+          onValueChange={setSpecId}
+          placeholder="BF-FACTORY-CRM"
+        />
+      </div>
       {loading ? (
         <p role="status">Loading MCP tool catalog…</p>
       ) : (

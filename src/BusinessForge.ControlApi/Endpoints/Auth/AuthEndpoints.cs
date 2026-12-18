@@ -41,6 +41,7 @@ public static class AuthEndpoints
             RegisterRequest request,
             IdentityService identityService,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             // --- Validation ---
@@ -102,6 +103,21 @@ public static class AuthEndpoints
             }
 
             var user = result.User!;
+            if (services.GetService<BusinessForge.ControlApi.Persistence.ControlApiAdminPostgresStore>() is { } pgAdmin
+                && services.GetService<BusinessForge.ControlApi.Persistence.ControlApiOpsAndRepoPostgresStore>() is { } pgOps)
+            {
+                await pgAdmin.UpsertUserAsync(new BusinessForge.ControlApi.Persistence.Models.ControlUserRecord
+                {
+                    Id = user.Id,
+                    Username = user.UserName ?? request.Username,
+                    NormalizedUsername = user.NormalizedUserName ?? request.Username.ToUpperInvariant(),
+                    PasswordHash = user.PasswordHash ?? string.Empty,
+                    Role = role.ToString(),
+                    DefaultWorkspaceId = workspaceId.Value,
+                    CreatedAt = user.CreatedAt,
+                }, cancellationToken);
+                await pgOps.UpsertMembershipAsync(workspaceId.Value, user.Id, role.ToString(), cancellationToken);
+            }
             var response = new RegisterResponse(
                 user.Id,
                 user.UserName ?? string.Empty,
@@ -116,6 +132,7 @@ public static class AuthEndpoints
             LoginRequest request,
             IdentityService identityService,
             TokenService tokenService,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             // --- Validation ---
@@ -127,6 +144,24 @@ public static class AuthEndpoints
             // Find user by username (case-insensitive as per IdentityService)
             var normalizedUsername = request.Username.ToUpperInvariant();
             var user = await GetExistingUserAsync(identityService, normalizedUsername, cancellationToken);
+            if (user is null && services.GetService<BusinessForge.ControlApi.Persistence.ControlApiAdminPostgresStore>() is { } pgAdmin)
+            {
+                var pgUser = await pgAdmin.FindUserByNormalizedNameAsync(normalizedUsername, cancellationToken);
+                if (pgUser is not null && Enum.TryParse<Role>(pgUser.Role, true, out var pgRole))
+                {
+                    user = new User
+                    {
+                        Id = pgUser.Id,
+                        UserName = pgUser.Username,
+                        NormalizedUserName = pgUser.NormalizedUsername,
+                        PasswordHash = pgUser.PasswordHash,
+                        Role = pgRole,
+                        WorkspaceId = pgUser.DefaultWorkspaceId,
+                        CreatedAt = pgUser.CreatedAt,
+                        IsActive = true,
+                    };
+                }
+            }
 
             // Validate user exists and is active
             if (user is null || !user.IsActive)

@@ -26,6 +26,8 @@ public sealed class MetadataDbContext(DbContextOptions<MetadataDbContext> option
     public DbSet<ProjectRepositoryBindingRecord> ProjectRepositoryBindings => Set<ProjectRepositoryBindingRecord>();
     public DbSet<OpsRegistryAuditRecord> OpsRegistryAuditEntries => Set<OpsRegistryAuditRecord>();
     public DbSet<OpsRegistrySkillRecord> OpsRegistrySkills => Set<OpsRegistrySkillRecord>();
+    public DbSet<OpsRegistryToolRecord> OpsRegistryTools => Set<OpsRegistryToolRecord>();
+    public DbSet<OpsRegistryMemoryRecord> OpsRegistryMemoryEntries => Set<OpsRegistryMemoryRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

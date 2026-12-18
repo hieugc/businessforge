@@ -1,9 +1,13 @@
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using BusinessForge.Application.Features.Projects;
 using BusinessForge.ControlApi.Auth.Services;
 using BusinessForge.ControlApi.Persistence;
+using BusinessForge.ControlApi.Persistence.Models;
 using BusinessForge.Domain.ArchitectureProfiles;
 using BusinessForge.Engine.Mcp;
+using BusinessForge.Infrastructure.Persistence.Projects;
 
 namespace BusinessForge.ControlApi.Endpoints;
 
@@ -65,18 +69,25 @@ internal static class McpHostEndpoints
 
             if (descriptor.Mode == "read")
             {
+                if (descriptor.Name == "get_task" && string.IsNullOrWhiteSpace(request.TaskId))
+                    return Results.Problem(title: "Missing taskId", detail: "get_task requires taskId.", statusCode: StatusCodes.Status400BadRequest);
+                if (descriptor.Name == "get_spec" && string.IsNullOrWhiteSpace(request.SpecId))
+                    return Results.Problem(title: "Missing specId", detail: "get_spec requires specId.", statusCode: StatusCodes.Status400BadRequest);
+
                 JsonObject readPayload = descriptor.Name switch
                 {
+                    "describe_project" => intelligence.GetProjectStatus(projectId),
                     "list_project_tasks" => intelligence.ListProjectTasks(projectId, null, null, null, null),
+                    "get_task" => intelligence.GetTask(projectId, request.TaskId!.Trim()),
+                    "get_spec" => intelligence.GetSpec(projectId, request.SpecId!.Trim()),
+                    "get_dependencies" => intelligence.GetDependencies(projectId, request.TaskId),
+                    "get_contract" => intelligence.GetContract(projectId, string.IsNullOrWhiteSpace(request.SpecId) ? projectId : request.SpecId.Trim()),
+                    "get_artifact" => intelligence.GetArtifact(projectId, string.IsNullOrWhiteSpace(request.TaskId) ? (request.SpecId ?? projectId) : request.TaskId.Trim(), includeContent: false),
                     "get_project_status" => intelligence.GetProjectStatus(projectId),
-                    _ => new JsonObject
-                    {
-                        ["tool"] = descriptor.Name,
-                        ["workspaceId"] = workspaceId.ToString(),
-                        ["projectId"] = projectId,
-                        ["status"] = "Executed",
-                    },
+                    _ => new JsonObject { ["tool"] = descriptor.Name, ["workspaceId"] = workspaceId.ToString(), ["projectId"] = projectId },
                 };
+                readPayload["tool"] = descriptor.Name;
+                readPayload["workspaceId"] = workspaceId.ToString();
                 return Results.Ok(readPayload);
             }
 
@@ -140,15 +151,48 @@ internal static class McpHostEndpoints
             var idempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey)
                 ? $"mcp-{projectId}-{head.Digest[..12]}"
                 : request.IdempotencyKey.Trim();
-            var (job, created) = await jobRegistry.CreateAsync(
-                workspaceId,
-                idempotencyKey,
-                projectId,
-                "1.0",
-                head.Digest,
-                head.CanonicalSnapshot,
-                head.Id,
-                ct);
+            var projectRegistry = services.GetService<ProjectRegistry>();
+            var profileCatalog = services.GetService<ArchitectureProfileCatalog>();
+            var schemaVersion = "1.0";
+            try
+            {
+                using var revDoc = JsonDocument.Parse(head.CanonicalSnapshot);
+                if (revDoc.RootElement.TryGetProperty("schemaVersion", out var sv) && sv.ValueKind == JsonValueKind.String)
+                    schemaVersion = sv.GetString() ?? "1.0";
+            }
+            catch (JsonException) { /* fallback to 1.0 */ }
+
+            (GenerationJob Job, bool Created) jobResult;
+            ProjectSettings? settings = null;
+            if (projectRegistry is not null)
+            {
+                try { settings = await projectRegistry.GetSettingsAsync(workspaceId, projectId, ct); }
+                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or InvalidOperationException or KeyNotFoundException) { }
+            }
+            if (settings is not null && profileCatalog is not null)
+            {
+                var profile = profileCatalog.Resolve(settings.ArchitectureProfileId, settings.ArchitectureProfileVersion);
+                var options = PinnedGenerationOptions.From(
+                    settings,
+                    configuration.GetValue<bool>("Generation:EnableStarterExecutor"));
+                jobResult = await jobRegistry.CreateAsync(
+                    workspaceId, idempotencyKey, projectId, schemaVersion, head.Digest, head.CanonicalSnapshot, profile, options, head.Id, ct);
+            }
+            else if (profileCatalog is not null)
+            {
+                var profile = profileCatalog.Resolve(ArchitectureProfileCatalog.SupportedProfileId, ArchitectureProfileCatalog.SupportedProfileVersion);
+                var options = PinnedGenerationOptions.From(
+                    new ProjectSettings(),
+                    configuration.GetValue<bool>("Generation:EnableStarterExecutor"));
+                jobResult = await jobRegistry.CreateAsync(
+                    workspaceId, idempotencyKey, projectId, schemaVersion, head.Digest, head.CanonicalSnapshot, profile, options, head.Id, ct);
+            }
+            else
+            {
+                jobResult = await jobRegistry.CreateAsync(
+                    workspaceId, idempotencyKey, projectId, schemaVersion, head.Digest, head.CanonicalSnapshot, head.Id, ct);
+            }
+            var (job, created) = jobResult;
 
             await adminStore.RecordAuditAsync(
                 workspaceId,

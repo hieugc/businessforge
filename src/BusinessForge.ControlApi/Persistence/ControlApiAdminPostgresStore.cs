@@ -47,6 +47,28 @@ public sealed class ControlApiAdminPostgresStore(MetadataDbContext db)
     public Task<List<WorkspaceDirectoryRecord>> ListWorkspacesAsync(CancellationToken ct)
         => db.WorkspaceDirectory.AsNoTracking().OrderBy(x => x.CreatedAt).ToListAsync(ct);
 
+    public async Task<List<(WorkspaceDirectoryRecord Workspace, string Role)>> ListAuthorizedWorkspacesAsync(
+        string userId,
+        Guid currentWorkspaceId,
+        string fallbackRole,
+        CancellationToken ct)
+    {
+        var memberships = await db.WorkspaceMemberships.AsNoTracking()
+            .Where(m => m.UserId == userId)
+            .ToDictionaryAsync(m => m.WorkspaceId, m => m.Role, ct);
+        var rows = await db.WorkspaceDirectory.AsNoTracking()
+            .Where(w => w.OwnerUserId == userId || w.Id == currentWorkspaceId || memberships.Keys.Contains(w.Id))
+            .OrderBy(w => w.CreatedAt)
+            .ToListAsync(ct);
+        return rows.Select(row =>
+        {
+            var effectiveRole = memberships.TryGetValue(row.Id, out var mRole)
+                ? mRole
+                : (string.Equals(row.OwnerUserId, userId, StringComparison.Ordinal) ? "Admin" : fallbackRole);
+            return (row, effectiveRole);
+        }).ToList();
+    }
+
     public async Task<ProjectReleaseRecord> AddReleaseAsync(ProjectReleaseRecord record, CancellationToken ct)
     {
         db.ProjectReleases.Add(record);
@@ -193,14 +215,28 @@ public sealed class ControlApiAdminPostgresStore(MetadataDbContext db)
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<int> GetEffectiveRateLimitPerMinuteAsync(Guid workspaceId, int defaultLimit, CancellationToken ct)
+    public Task<int> GetEffectiveRateLimitPerMinuteAsync(Guid workspaceId, int defaultLimit, CancellationToken ct)
+        => GetEffectiveRateLimitPerMinuteAsync(workspaceId, string.Empty, defaultLimit, ct);
+
+    public async Task<int> GetEffectiveRateLimitPerMinuteAsync(Guid workspaceId, string requestPath, int defaultLimit, CancellationToken ct)
     {
-        var limits = await db.ToolPermissionPolicies
+        var policies = await db.ToolPermissionPolicies
             .AsNoTracking()
             .Where(p => p.WorkspaceId == workspaceId && p.Enabled && p.RateLimitPerMinute > 0)
-            .Select(p => p.RateLimitPerMinute)
             .ToListAsync(ct);
-        return limits.Count > 0 ? limits.Min() : defaultLimit;
+        var matched = policies
+            .Where(p => IsPolicyApplicableToPath(p.ToolName, requestPath))
+            .Select(p => p.RateLimitPerMinute)
+            .ToList();
+        return matched.Count > 0 ? matched.Min() : defaultLimit;
+    }
+
+    private static bool IsPolicyApplicableToPath(string toolKey, string requestPath)
+    {
+        if (string.IsNullOrWhiteSpace(toolKey)) return false;
+        if (toolKey is "*" or "global" or "default") return true;
+        if (string.IsNullOrWhiteSpace(requestPath)) return true;
+        return requestPath.Contains(toolKey, StringComparison.OrdinalIgnoreCase);
     }
 
     public Task<List<OpsRegistryAuditRecord>> ListAuditEntriesAsync(Guid workspaceId, CancellationToken ct)

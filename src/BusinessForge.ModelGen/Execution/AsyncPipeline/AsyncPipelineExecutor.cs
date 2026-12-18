@@ -81,8 +81,27 @@ public static class AsyncPipelineExecutor
             dependencies.Add(dependency, result);
         }
 
-        var execution = executor.ExecuteAsync(node.Id, dependencies, cancellationToken)
-            ?? throw new InvalidOperationException("Execution adapter returned a null task for node " + node.Id);
-        return await execution.ConfigureAwait(false);
+        var maxAttempts = 1 + Math.Clamp(node.RetryCount, 0, 5);
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            using var attemptCts = node.TimeoutMs > 0
+                ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
+                : null;
+            if (attemptCts is not null)
+                attemptCts.CancelAfter(TimeSpan.FromMilliseconds(node.TimeoutMs));
+            var effectiveToken = attemptCts?.Token ?? cancellationToken;
+            try
+            {
+                var execution = executor.ExecuteAsync(node.Id, dependencies, effectiveToken)
+                    ?? throw new InvalidOperationException("Execution adapter returned a null task for node " + node.Id);
+                return await execution.ConfigureAwait(false);
+            }
+            catch (Exception) when (attempt < maxAttempts && !cancellationToken.IsCancellationRequested)
+            {
+                if (node.RetryDelayMs > 0)
+                    await Task.Delay(Math.Min(node.RetryDelayMs, 5000), cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 }

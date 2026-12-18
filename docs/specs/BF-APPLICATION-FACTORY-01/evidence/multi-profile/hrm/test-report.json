@@ -8,10 +8,10 @@
   "command": "dotnet test -c Release --disable-build-servers --logger trx;LogFileName=domain.trx",
   "exitCode": 0,
   "testIds": [
-    "GeneratedApp.StructuralTests.StructuralContractTests.Enum_LeaveStatus_matches_declared_values",
-    "GeneratedApp.StructuralTests.StructuralContractTests.Runtime_capabilities_do_not_expose_undeclared_features",
     "GeneratedApp.StructuralTests.StructuralContractTests.Entity_Employee_matches_ef_core_schema_constraints",
     "GeneratedApp.StructuralTests.StructuralContractTests.Entity_LeaveRequest_matches_ef_core_schema_constraints",
-    "GeneratedApp.StructuralTests.StructuralContractTests.Relationship_Employee_LeaveRequest_EmployeeId_enforces_restrict"
+    "GeneratedApp.StructuralTests.StructuralContractTests.Runtime_capabilities_do_not_expose_undeclared_features",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Relationship_Employee_LeaveRequest_EmployeeId_enforces_restrict",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Enum_LeaveStatus_matches_declared_values"
   ]
 }
