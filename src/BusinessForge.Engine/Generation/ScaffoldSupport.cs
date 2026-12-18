@@ -86,6 +86,8 @@ public static class ScaffoldSupport
             throw new InvalidOperationException("Missing mandatory architecture project reference");
     }
 
+    private static readonly SemaphoreSlim TestGenBuildLock = new(1, 1);
+
     public static JsonObject RunGeneratedDomainTests(
         BoundedProcessRunner runner,
         string repoRoot,
@@ -113,9 +115,17 @@ public static class ScaffoldSupport
         var hasExamples = (ir["rules"] as JsonArray ?? []).OfType<JsonObject>()
             .Any(r => r["examples"] is JsonArray ex && ex.Count > 0);
         var testTool = Path.Combine(repoRoot, "tools/BusinessForge.TestGen/BusinessForge.TestGen.csproj");
-        var buildRes = runner.Run("dotnet", ["build", testTool, "--configuration", "Release", "--disable-build-servers"], repoRoot, repoRoot);
-        if (buildRes.ExitCode != 0)
-            throw new InvalidOperationException("Failed to build BusinessForge.TestGen: " + buildRes.Stderr);
+        TestGenBuildLock.Wait();
+        try
+        {
+            var buildRes = runner.Run("dotnet", ["build", testTool, "--configuration", "Release", "--disable-build-servers"], repoRoot, repoRoot);
+            if (buildRes.ExitCode != 0)
+                throw new InvalidOperationException("Failed to build BusinessForge.TestGen: " + buildRes.Stderr + "\n" + buildRes.Stdout);
+        }
+        finally
+        {
+            TestGenBuildLock.Release();
+        }
 
         var testDir = Path.Combine(tempDir, "domain-tests");
         Directory.CreateDirectory(testDir);
