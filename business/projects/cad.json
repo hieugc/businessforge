@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "project": "cad",
+  "types": [
+    {
+      "name": "DrawingStatus",
+      "kind": "enum",
+      "values": ["InReview", "Approved", "Superseded"]
+    }
+  ],
+  "entities": [
+    {
+      "name": "CadAssembly",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "PartNumber", "type": "string", "required": true },
+        { "name": "Revision", "type": "string", "required": true },
+        { "name": "Status", "type": "DrawingStatus", "required": true }
+      ]
+    }
+  ]
+}

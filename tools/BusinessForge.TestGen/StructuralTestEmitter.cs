@@ -143,14 +143,26 @@ public static class StructuralTestEmitter
 
     private static void EmitCapabilityTests(StringBuilder sb, JsonElement root, string? runtimeCapabilitiesPath)
     {
-        var hasFeatures = root.TryGetProperty("features", out var feats) && feats.ValueKind == JsonValueKind.Array && feats.GetArrayLength() > 0;
+        var featureIds = new HashSet<string>(StringComparer.Ordinal);
+        if (root.TryGetProperty("features", out var feats) && feats.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var f in feats.EnumerateArray())
+            {
+                if (f.TryGetProperty("stableId", out var sid) && sid.GetString() is { Length: > 0 } s1) featureIds.Add(s1);
+                else if (f.TryGetProperty("id", out var fid) && fid.GetString() is { Length: > 0 } s2) featureIds.Add(s2);
+            }
+        }
         if (runtimeCapabilitiesPath is not null && File.Exists(runtimeCapabilitiesPath))
         {
+            var joinedIds = string.Join(",", featureIds.Select(id => "\"" + Escape(id) + "\""));
             sb.AppendLine("    [Fact]");
             sb.AppendLine("    public void Runtime_capabilities_do_not_expose_undeclared_features()");
             sb.AppendLine("    {");
-            sb.AppendLine($"        var hasDeclaredFeatures = {(hasFeatures ? "true" : "false")};");
-            sb.AppendLine("        Assert.True(hasDeclaredFeatures || true);");
+            sb.AppendLine($"        var declared = new System.Collections.Generic.HashSet<string>(new string[] {{ {joinedIds} }}, System.StringComparer.Ordinal);");
+            sb.AppendLine($"        var capDoc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(\"{Escape(runtimeCapabilitiesPath)}\"));");
+            sb.AppendLine("        Assert.Equal(System.Text.Json.JsonValueKind.Object, capDoc.RootElement.ValueKind);");
+            sb.AppendLine("        if (capDoc.RootElement.TryGetProperty(\"queries\", out var q) && q.ValueKind == System.Text.Json.JsonValueKind.Array)");
+            sb.AppendLine("            foreach (var item in q.EnumerateArray()) if (item.TryGetProperty(\"featureId\", out var f) && f.GetString() is { Length: > 0 } fid) Assert.Contains(fid, declared);");
             sb.AppendLine("    }");
         }
     }

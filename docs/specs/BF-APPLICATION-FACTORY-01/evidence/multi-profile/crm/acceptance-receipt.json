@@ -1,17 +1,17 @@
 {
   "status": "PASS",
-  "candidateSha": "421166065f4443fd2abcf89b4fdf1366af85a158",
+  "candidateSha": "5066d08310825c90f7f548adb969f31005b13b3d",
   "projectId": "crm",
-  "workspaceId": "fc99a20d-beff-476a-a906-a304a4b6762d",
-  "revisionId": "011e15a3-1a37-4962-8b26-f05278b731ea",
+  "workspaceId": "2053b4bc-50d3-4815-a90f-30b5a0bfab9e",
+  "revisionId": "9675017b-b212-46da-a178-334d7fd1815f",
   "contentSha256": "60c79e90764ba3b8f48e470240de669694f49516cf6e23edc53467e0d86f0759",
-  "generationJobId": "71e8018f-5960-448c-8ec9-2d388f7c8dd4",
-  "workerExecutionId": "63f46ab1-e1ca-4edf-9e3c-fbb7f052720c",
-  "artifactId": "119b3876-3e3d-4d42-b80d-98618547e2e9",
-  "zipSha256": "3236f5e378619a7bdec1d333b28407aee98b035cffc717ff2f81c5fd73ed7d63",
+  "generationJobId": "cc9e87ad-3b65-4eeb-8082-71d5054b82c4",
+  "workerExecutionId": "bf5be71b-5524-4a97-84e7-c8b5fdd5db86",
+  "artifactId": "960d59a0-c918-463d-a276-5ded8b587cc8",
+  "zipSha256": "17af22cc01ee8e88100a9c23e5a23265543df475f38d8698f375b41b2512997e",
   "structuralTestsPassed": 7,
-  "cleanRoomRunId": "mp-crm-1797530129413",
-  "databaseInstance": "bf-mp-crm-1797530129413:bf_app_crm",
+  "cleanRoomRunId": "mp-crm-1797534650858",
+  "databaseInstance": "bf-mp-crm-1797534650858:bf_app_crm",
   "standaloneVerifiedWithoutStudio": true,
-  "verifiedAtUtc": "2026-12-17T17:56:20.257Z"
+  "verifiedAtUtc": "2026-12-17T19:12:01.766Z"
 }

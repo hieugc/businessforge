@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "project": "erp",
+  "types": [
+    {
+      "name": "InvoiceStatus",
+      "kind": "enum",
+      "values": ["Draft", "Posted", "Paid", "Cancelled"]
+    }
+  ],
+  "entities": [
+    {
+      "name": "Vendor",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "Name", "type": "string", "required": true },
+        { "name": "TaxCode", "type": "string", "required": true }
+      ]
+    },
+    {
+      "name": "PurchaseInvoice",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "VendorId", "type": "uuid", "required": true },
+        { "name": "TotalAmount", "type": "decimal", "required": true },
+        { "name": "Status", "type": "InvoiceStatus", "required": true }
+      ]
+    }
+  ]
+}

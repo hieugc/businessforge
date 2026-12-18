@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "project": "ecommerce",
+  "types": [
+    {
+      "name": "OrderStatus",
+      "kind": "enum",
+      "values": ["Cart", "Placed", "Fulfilled", "Refunded"]
+    }
+  ],
+  "entities": [
+    {
+      "name": "CatalogItem",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "Sku", "type": "string", "required": true },
+        { "name": "UnitPrice", "type": "decimal", "required": true }
+      ]
+    },
+    {
+      "name": "CustomerOrder",
+      "fields": [
+        { "name": "Id", "type": "uuid", "required": true },
+        { "name": "ItemId", "type": "uuid", "required": true },
+        { "name": "Quantity", "type": "int", "required": true },
+        { "name": "Status", "type": "OrderStatus", "required": true }
+      ]
+    }
+  ]
+}

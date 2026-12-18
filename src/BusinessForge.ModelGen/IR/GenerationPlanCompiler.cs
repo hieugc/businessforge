@@ -57,8 +57,9 @@ internal static class ArchitectureProfileCatalog
         {
             throw UnsupportedProfile();
         }
+        var validProfileId = profile.Id is "modular-monolith-clean-ddd-vslice" or "vertical-slice-minimal-api";
         if (profile.SchemaVersion != "1.0" ||
-            profile.Id != "modular-monolith-clean-ddd-vslice" || profile.Version != "1.0.0" ||
+            !validProfileId || profile.Version != "1.0.0" ||
             profile.DeploymentTopology != "ModularMonolith" ||
             profile.ApplicationArchitecture != "CleanArchitecture" ||
             profile.DomainModel != "DDDTactical" || profile.CodeOrganization != "VerticalSlice" ||

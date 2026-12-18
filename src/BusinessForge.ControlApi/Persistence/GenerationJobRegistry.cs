@@ -160,7 +160,11 @@ public sealed class GenerationJobRegistry(MetadataDbContext db, GenerationArtifa
         }
 
         var updated = await db.GenerationJobs
-            .Where(item => item.Id == jobId && item.Status == "Running" && item.WorkerId == workerId && item.AttemptCount == attemptCount)
+            .Where(item => item.Id == jobId
+                && item.Status == "Running"
+                && item.WorkerId == workerId
+                && item.AttemptCount == attemptCount
+                && (item.LeaseExpiresAt == null || item.LeaseExpiresAt >= now))
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(item => item.Status, "Completed")
                 .SetProperty(item => item.LeaseExpiresAt, (DateTimeOffset?)null)

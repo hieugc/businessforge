@@ -33,9 +33,27 @@ public sealed class ArchitectureProfileCatalog
 {
     public const string SupportedProfileId = "modular-monolith-clean-ddd-vslice";
     public const string SupportedProfileVersion = "1.0.0";
+    public const string SecondaryProfileId = "vertical-slice-minimal-api";
+    public const string SecondaryProfileVersion = "1.0.0";
     public static string ToolchainSnapshot { get; } = ReadToolchainSnapshot();
     private const string ResourceName =
         "BusinessForge.Domain.ArchitectureProfiles.modular-monolith-clean-ddd-vslice-1.0.0.json";
+    private const string SecondaryProfileJson = """
+        {
+          "schemaVersion": "1.0",
+          "id": "vertical-slice-minimal-api",
+          "version": "1.0.0",
+          "deploymentTopology": "ModularMonolith",
+          "applicationArchitecture": "CleanArchitecture",
+          "domainModel": "DDDTactical",
+          "codeOrganization": "VerticalSlice",
+          "apiPresentation": "MinimalApi",
+          "frontendPresentation": "ReactSPA",
+          "persistenceProvider": "EFCorePostgreSQL",
+          "integrationStyles": ["REST"],
+          "enabledCapabilities": ["backend", "database", "frontend", "models", "tests"]
+        }
+        """;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -45,33 +63,48 @@ public sealed class ArchitectureProfileCatalog
 
     public IReadOnlyList<ArchitectureProfileSummary> ListAll()
     {
-        var pinned = Resolve(SupportedProfileId, SupportedProfileVersion);
-        var definition = ParseAndValidate(pinned.Snapshot, pinned.Id, pinned.Version);
         return
         [
-            new ArchitectureProfileSummary(
-                definition.Id,
-                definition.Version,
-                definition.DeploymentTopology,
-                definition.ApplicationArchitecture,
-                definition.DomainModel,
-                definition.CodeOrganization,
-                definition.ApiPresentation,
-                definition.FrontendPresentation,
-                definition.PersistenceProvider,
-                definition.EnabledCapabilities,
-                pinned.Sha256)
+            ToSummary(Resolve(SupportedProfileId, SupportedProfileVersion)),
+            ToSummary(Resolve(SecondaryProfileId, SecondaryProfileVersion)),
         ];
+    }
+
+    private ArchitectureProfileSummary ToSummary(PinnedArchitectureProfile pinned)
+    {
+        var definition = ParseAndValidate(pinned.Snapshot, pinned.Id, pinned.Version);
+        return new ArchitectureProfileSummary(
+            definition.Id,
+            definition.Version,
+            definition.DeploymentTopology,
+            definition.ApplicationArchitecture,
+            definition.DomainModel,
+            definition.CodeOrganization,
+            definition.ApiPresentation,
+            definition.FrontendPresentation,
+            definition.PersistenceProvider,
+            definition.EnabledCapabilities,
+            pinned.Sha256);
     }
 
     public PinnedArchitectureProfile Resolve(string profileId, string profileVersion)
     {
-        if (profileId != SupportedProfileId || profileVersion != SupportedProfileVersion)
+        string snapshot;
+        if (profileId == SupportedProfileId && profileVersion == SupportedProfileVersion)
+        {
+            using var stream = typeof(ArchitectureProfileCatalog).Assembly.GetManifestResourceStream(ResourceName)
+                ?? throw new InvalidOperationException("The pinned architecture profile resource is missing.");
+            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            snapshot = reader.ReadToEnd();
+        }
+        else if (profileId == SecondaryProfileId && profileVersion == SecondaryProfileVersion)
+        {
+            snapshot = SecondaryProfileJson;
+        }
+        else
+        {
             throw new ArgumentException("Unsupported architecture profile selection.");
-        using var stream = typeof(ArchitectureProfileCatalog).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException("The pinned architecture profile resource is missing.");
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        var snapshot = reader.ReadToEnd();
+        }
         var definition = ParseAndValidate(snapshot, profileId, profileVersion);
         var canonical = JsonSerializer.Serialize(Canonicalize(definition), JsonOptions);
         var result = new PinnedArchitectureProfile(
@@ -120,8 +153,9 @@ public sealed class ArchitectureProfileCatalog
 
         var capabilities = definition.EnabledCapabilities?.OrderBy(value => value, StringComparer.Ordinal).ToArray();
         var integrations = definition.IntegrationStyles?.OrderBy(value => value, StringComparer.Ordinal).ToArray();
-        if (definition.SchemaVersion != "1.0" || definition.Id != SupportedProfileId
-            || definition.Version != SupportedProfileVersion || definition.Id != profileId
+        var validProfileId = (definition.Id == SupportedProfileId && definition.Version == SupportedProfileVersion)
+            || (definition.Id == SecondaryProfileId && definition.Version == SecondaryProfileVersion);
+        if (definition.SchemaVersion != "1.0" || !validProfileId || definition.Id != profileId
             || definition.Version != profileVersion || definition.DeploymentTopology != "ModularMonolith"
             || definition.ApplicationArchitecture != "CleanArchitecture" || definition.DomainModel != "DDDTactical"
             || definition.CodeOrganization != "VerticalSlice" || definition.ApiPresentation != "MinimalApi"
