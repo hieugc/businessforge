@@ -19,6 +19,10 @@ public sealed partial class ArchitectureAndContractTests
         foreach (var entry in policy.RootElement.GetProperty("activeEntryPoints").EnumerateArray())
             File.Exists(Path.Combine(RepoRoot, entry.GetString()!))
                 .Should().BeTrue($"the entry {entry.GetString()} must exist");
+
+        foreach (var file in policy.RootElement.GetProperty("featureFiles").EnumerateArray())
+            File.Exists(Path.Combine(RepoRoot, file.GetString()!))
+                .Should().BeTrue($"the feature file {file.GetString()} must exist");
     }
 
     [Fact]

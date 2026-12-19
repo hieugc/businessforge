@@ -6,7 +6,8 @@
       "ArchitectureProfiles",
       "GenerationPlans",
       "ExecutionGraph",
-      "Callables"
+      "Callables",
+      "Plugins"
     ],
     "src/BusinessForge.Application": [
       "Features/Projects/Create",
@@ -22,12 +23,22 @@
       "Persistence",
       "Git",
       "Templates",
-      "ProcessExecution"
+      "ProcessExecution",
+      "Execution",
+      "Validation"
     ],
     "src/BusinessForge.ControlApi": [
+      "Auth",
       "Endpoints",
       "Contracts",
-      "Composition"
+      "Composition",
+      "Generated",
+      "GitHub",
+      "Persistence",
+      "Properties",
+      "Services",
+      "SourceAnalysis",
+      "Workers"
     ],
     "src/BusinessForge.ModelGen": [
       "Parsing",
@@ -60,6 +71,7 @@
       "features/generation",
       "features/factory-views",
       "features/template-catalog",
+      "generated",
       "shared"
     ],
     "tests": [
@@ -68,9 +80,16 @@
       "Contract",
       "BusinessForge.Engine.Tests",
       "BusinessForge.ControlApi.Tests",
+      "BusinessForge.GeneratedApp.E2E",
+      "BusinessForge.GeneratedApp.Regression",
+      "fixtures",
       "E2E"
     ],
     "docs/architecture": [
+      "business",
+      "generation",
+      "platform",
+      "ui",
       "rules",
       "adr"
     ]
@@ -130,7 +149,7 @@
     "src/BusinessForge.Studio/src/features/generation/GenerationExplorer.tsx",
     "src/BusinessForge.Studio/src/features/factory-views/FactoryViewsInventory.tsx",
     "src/BusinessForge.Studio/src/shared/api/session-api.ts",
-    "src/BusinessForge.Studio/src/shared/styles/tokens.css",
+    "src/BusinessForge.Studio/src/shared/design-system/tokens.css",
     "src/BusinessForge.Studio/src/features/auth/SignIn.tsx"
   ],
   "legacyEntrypoints": [

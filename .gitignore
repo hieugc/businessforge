@@ -23,6 +23,7 @@ __pycache__/
 .businessforge/project-settings/
 .businessforge/acceptance-cases/
 .superpowers/
+.serena/
 .worktrees/
 
 # Shared-workspace coordination state; version templates, not local claims/receipts.

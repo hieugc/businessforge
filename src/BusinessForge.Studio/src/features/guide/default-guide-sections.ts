@@ -83,7 +83,7 @@ export const DEFAULT_GUIDE_SECTIONS: GuideSection[] = [
     title: 'Workflow & Execution Flow',
     category: 'Thiết kế',
     summary: 'Tách biệt Entity Lifecycle Workflow và Execution Flow, kiểm tra dependency và xung đột ghi.',
-    targetTab: 'workflow-designer',
+    targetTab: 'execution-flow',
     scenePreset: 'pipeline-stages',
     nodes: [
       { id: 'n-trigger', label: 'Trigger', color: '#38bdf8', position: [-2.4, 0, 0], description: 'Sự kiện hoặc API kích hoạt' },

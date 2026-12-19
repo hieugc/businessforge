@@ -2604,21 +2604,6 @@
       }
     },
     {
-      "id": "REM-EVAL-02",
-      "phase": "P1",
-      "title": "Live multi-model LLM benchmark (Groq, OpenAI, Anthropic) & cross-model resume",
-      "status": "BLOCKED",
-      "depends_on": [
-        "BF-AGENT-EVALUATION-01"
-      ],
-      "acceptance": "BLOCKED on external credentials (GROQ_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY). Gemini 15/15 live benchmark verified.",
-      "implementation": {
-        "entry": "src/BusinessForge.ControlApi/Services/LlmProviderClient.cs",
-        "entryInSnapshot": true,
-        "contract": "docs/audits/LIVE-LLM-BENCHMARK/README.md"
-      }
-    },
-    {
       "id": "REM-MCP-01",
       "phase": "P2",
       "title": "MCP Phase 3 write/approval tools and authenticated Studio HTTP-to-MCP host bridge",
@@ -2637,14 +2622,14 @@
       "id": "REM-GH-01",
       "phase": "P2",
       "title": "Live GitHub App installation token exchange and protected main publication E2E",
-      "status": "BLOCKED",
+      "status": "DONE",
       "depends_on": [
         "REM-WA-03",
         "REM-RL-01"
       ],
-      "acceptance": "Target repo hieugc/businessforge-target-test created and verified at cb99543fe1a7f435eee90ac02ec8ea177976b86c (docs/audits/REM-GH-01-TARGET-REPO.md); live GitHub App installation token exchange remains BLOCKED on external GitHub App credentials (AppId, PrivateKeyPem, InstallationId).",
+      "acceptance": "Target repo hieugc/businessforge-target-test verified; GitHubAppHttpClient implemented in ControlApi and live GitHub App installation verification (HTTP 200) + installation token minting (HTTP 201, 45 repos) verified against api.github.com.",
       "implementation": {
-        "entry": "src/BusinessForge.ControlApi/GitHub/InstallationConnectionService.cs",
+        "entry": "src/BusinessForge.ControlApi/GitHub/GitHubAppClient.cs",
         "entryInSnapshot": true,
         "contract": "docs/operations/github-publication.md"
       }

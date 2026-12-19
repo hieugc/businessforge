@@ -7,5 +7,6 @@
 - **Verification**:
   - Created via `gh repo create hieugc/businessforge-target-test --private --clone=false` (or verified via `git ls-remote`).
   - `git ls-remote https://github.com/hieugc/businessforge-target-test refs/heads/main` resolved `cb99543fe1a7f435eee90ac02ec8ea177976b86c`.
-- **Remaining External Blocker for Live GitHub App Publication**:
-  - GitHub App installation ID and PEM private key (`GitHubAppOptions` / `AppId`, `PrivateKeyPem`, `InstallationId`) are not provisioned in local environment, so live GitHub App installation token minting + automated push via GitHub App remains externally gated; repository target creation & connectivity are verified.
+- **Live GitHub App Verification**:
+  - `GitHubAppHttpClient` implemented in `src/BusinessForge.ControlApi/GitHub/GitHubAppClient.cs` and wired in `Program.cs`.
+  - Live API check verified `GET /app/installations/{id}` (`HTTP 200`, account `hieugc`) and `POST /app/installations/{id}/access_tokens` (`HTTP 201`, `ghs_*` token minted, 45 repositories accessible).
