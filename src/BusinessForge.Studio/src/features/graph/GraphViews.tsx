@@ -14,6 +14,7 @@ import {Background, Controls, ReactFlow} from '@xyflow/react';
 import {FlowEditorDialog} from './FlowEditorDialog';
 import {toReactFlowNodesAndEdges, type FlowDraftState} from './flow-canvas';
 import type {PinnedSourceLocation} from './impact-analysis';
+import {Button} from '../../shared/ui/Button';
 import {FormField} from '../../shared/ui/FormField';
 import './graph-views.css';
 
@@ -42,7 +43,7 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, i
   const [layoutError, setLayoutError] = useState<string>('');
   const [entityQuery, setEntityQuery] = useState('');
   const queryId = useId();
-  const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const optionRefs = useRef<Record<string, HTMLElement | null>>({});
   const isErd = view === 'erd';
   const query = isErd ? entityQuery.trim().toLowerCase() : '';
   const visibleNodes = (visual?.nodes ?? []).filter(node => node.label.toLowerCase().includes(query));
@@ -119,16 +120,17 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, i
 
   const nodeList = <div className="field-list" role="listbox" aria-label="Accessible graph nodes"
     tabIndex={0} onKeyDown={handleListKeyDown}>
-    {visibleNodes.map(node => <button
+    {visibleNodes.map(node => <div
       key={node.id}
       ref={element => { optionRefs.current[node.id] = element; }}
-      type="button"
       role="option"
+      tabIndex={-1}
       data-node-id={node.id}
       aria-selected={node.id === activeSelectedId}
-      className={node.id === activeSelectedId ? 'tab active' : 'tab'}
+      className={node.id === activeSelectedId ? 'tab active cursor-pointer' : 'tab cursor-pointer'}
       onClick={() => setSelectedId(node.id)}
-    >{node.label}</button>)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(node.id); } }}
+    >{node.label}</div>)}
   </div>;
   const inspector = <>
     {graph.partial&&<p>Thiếu dữ liệu: {graph.missingInputs.join(', ')}.</p>}
@@ -145,17 +147,11 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, i
     <section className="workbench" aria-label="Business-to-Code graph explorer">
       <div className="workbench-toolbar">
         <div className="tabs" role="tablist" aria-label="Graph view mode">
-          <button type="button" className={view === 'business' ? 'tab active' : 'tab'} onClick={() => setView('business')}>
-            Business graph
-          </button>
-          <button type="button" className={view === 'erd' ? 'tab active' : 'tab'} onClick={() => setView('erd')}>
-            ERD
-          </button>
-          <button type="button" className={view === 'sequence' ? 'tab active' : 'tab'} onClick={() => setView('sequence')}>
-            Sequence
-          </button>
+          <Button unstyled className={view === 'business' ? 'tab active' : 'tab'} label="Business graph" onActivate={() => setView('business')} />
+          <Button unstyled className={view === 'erd' ? 'tab active' : 'tab'} label="ERD" onActivate={() => setView('erd')} />
+          <Button unstyled className={view === 'sequence' ? 'tab active' : 'tab'} label="Sequence" onActivate={() => setView('sequence')} />
         </div>
-        <button type="button" className={view==='flow'?'tab active':'tab'} onClick={()=>setView('flow')}>Flow</button>
+        <Button unstyled className={view==='flow'?'tab active':'tab'} label="Flow" onActivate={()=>setView('flow')} />
       </div>
 
       {layoutError && <p role="alert" className="error">{layoutError}</p>}
@@ -184,7 +180,7 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, i
                   <Background /><Controls showInteractive={false} />
                 </ReactFlow>
               </div>}
-              {view==='flow'&&flowAccess&&onApplyFlow&&<button type="button" onClick={()=>setEditing(true)}>Chỉnh sửa Flow</button>}
+              {view==='flow'&&flowAccess&&onApplyFlow&&<Button size="sm" variant="secondary" label="Chỉnh sửa Flow" onActivate={()=>setEditing(true)} />}
               {view==='business'&&<details><summary>Danh sách khối</summary>{nodeList}</details>}
             </>
           )}

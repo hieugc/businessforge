@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from '../../shared/ui/Button';
 import { DEFAULT_GUIDE_SECTIONS } from './default-guide-sections';
 import {
   deleteGuideSection,
@@ -101,23 +102,20 @@ export function UserGuideWorkbench({
           <h2 style={{ margin: 0 }}>Hướng dẫn sử dụng BusinessForge Studio</h2>
           <small>Chọn mục hướng dẫn hoặc bật Chế độ chỉnh sửa để cập nhật nội dung.</small>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" className={editMode ? 'bf-button bf-button--primary bf-button--sm' : 'bf-button bf-button--secondary bf-button--sm'} onClick={() => setEditMode((v) => !v)}>
-            {editMode ? 'Thoát Editor' : 'Chế độ chỉnh sửa'}
-          </button>
-          <button type="button" className="bf-button bf-button--secondary bf-button--sm" onClick={handleAddSection}>+ Thêm Section</button>
-          <button
-            type="button"
-            className="bf-button bf-button--ghost bf-button--sm"
-            onClick={() => {
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant={editMode ? 'primary' : 'secondary'} label={editMode ? 'Thoát Editor' : 'Chế độ chỉnh sửa'} onActivate={() => setEditMode((v) => !v)} />
+          <Button size="sm" variant="secondary" label="+ Thêm Section" onActivate={handleAddSection} />
+          <Button
+            size="sm"
+            variant="quiet"
+            label="Khôi phục mặc định"
+            onActivate={() => {
               setSections(DEFAULT_GUIDE_SECTIONS);
               setSelectedId(DEFAULT_GUIDE_SECTIONS[0].id);
               setActiveStepIdx(0);
             }}
-          >
-            Khôi phục mặc định
-          </button>
-          {onBack && <button type="button" className="bf-button bf-button--secondary bf-button--sm" onClick={onBack}>Quay lại Workspace</button>}
+          />
+          {onBack && <Button size="sm" variant="secondary" label="Quay lại Workspace" onActivate={onBack} />}
         </div>
       </header>
 
@@ -161,9 +159,9 @@ export function UserGuideWorkbench({
                 <div style={{ fontWeight: 600, fontSize: '13px' }}>{sec.order}. {sec.title}</div>
               </div>
               {editMode && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <button type="button" aria-label={`Di chuyển ${sec.title} lên`} disabled={idx === 0} onClick={() => setSections(reorderGuideSections(sections, idx, idx - 1))}>↑</button>
-                  <button type="button" aria-label={`Di chuyển ${sec.title} xuống`} disabled={idx === sections.length - 1} onClick={() => setSections(reorderGuideSections(sections, idx, idx + 1))}>↓</button>
+                <div className="flex flex-col gap-0.5">
+                  <Button size="sm" variant="quiet" ariaLabel={`Di chuyển ${sec.title} lên`} label="↑" disabled={idx === 0} onActivate={() => setSections(reorderGuideSections(sections, idx, idx - 1))} />
+                  <Button size="sm" variant="quiet" ariaLabel={`Di chuyển ${sec.title} xuống`} label="↓" disabled={idx === sections.length - 1} onActivate={() => setSections(reorderGuideSections(sections, idx, idx + 1))} />
                 </div>
               )}
             </div>
@@ -196,16 +194,16 @@ export function UserGuideWorkbench({
                     Khởi chạy hướng dẫn từng bước trực tiếp trên giao diện Studio (Projects, Workbench, Entity Designer, Graph / ERD, Generation).
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="bf-button bf-button--primary bf-button--sm"
-                  onClick={() => {
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className="shrink-0 whitespace-nowrap"
+                  label="Bắt đầu Tour"
+                  onActivate={() => {
                     onBack?.();
                     setTimeout(() => startOnboardingTour(document.documentElement.lang === 'en' ? 'en' : 'vi'), 50);
                   }}
-                >
-                  Bắt đầu Tour
-                </button>
+                />
               </div>
 
               {editMode ? (
@@ -250,10 +248,10 @@ export function UserGuideWorkbench({
 
               {editMode && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '8px' }}>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button type="button" onClick={handleExport}>Export JSON</button>
-                    <button type="button" onClick={handleImport}>Import JSON</button>
-                    {ioMessage && <span style={{ fontSize: '12px' }}>{ioMessage}</span>}
+                  <div className="flex gap-2 items-center">
+                    <Button size="sm" variant="secondary" label="Export JSON" onActivate={handleExport} />
+                    <Button size="sm" variant="secondary" label="Import JSON" onActivate={handleImport} />
+                    {ioMessage && <span className="text-xs">{ioMessage}</span>}
                   </div>
                   <textarea
                     aria-label="JSON bộ hướng dẫn"

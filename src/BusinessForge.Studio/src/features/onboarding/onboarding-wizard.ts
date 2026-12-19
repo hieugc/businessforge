@@ -20,6 +20,20 @@ export interface OnboardingWizardDraft {
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const ENTITY_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
+export function suggestSlugFromName(name: string): string {
+  const normalized = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 63)
+    .replace(/-+$/g, '');
+  return normalized;
+}
+
 export function validateWizardStep(draft: OnboardingWizardDraft): {
   valid: boolean;
   errors: Record<string, string>;

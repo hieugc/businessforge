@@ -64,7 +64,10 @@ export function toLifecycleNodesAndEdges(
       stroke: tr.fromStateId === simStateId ? '#0f766e' : '#3157a7',
       strokeWidth: tr.fromStateId === simStateId ? 2.5 : 1.75,
     },
-    labelStyle: { fontSize: 11, fontWeight: 600, fill: '#1e293b' },
+    labelStyle: { fontSize: 11, fontWeight: 600, fill: '#0f172a' },
+    labelBgStyle: { fill: '#f8fafc', fillOpacity: 0.92 },
+    labelBgPadding: [4, 2] as [number, number],
+    labelBgBorderRadius: 4,
   }));
 
   return { nodes, edges };

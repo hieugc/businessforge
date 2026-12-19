@@ -38,6 +38,7 @@ export function Button({
     'bf-button',
     'bf-button--' + visualVariant,
     'bf-button--' + size,
+    'inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
     variant === 'secondary' ? 'button-secondary' : variant === 'quiet' ? 'tab' : '',
     'btn-' + size,
     className,

@@ -2,6 +2,8 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ContractDiagnostic} from '../../shared/contracts/generated-frontend';
 import type {RevisionValidationResult} from '../../shared/contracts/studio-authoring';
 import {commitProjectRevision, type ProjectManifest, type Session} from '../../shared/api/session-api';
+import {Button} from '../../shared/ui/Button';
+import {FormField} from '../../shared/ui/FormField';
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import type {ManifestDraft} from '../entity-designer/model-draft';
 import {
@@ -139,17 +141,13 @@ export function ApiValidationDesigner({
           <p className="muted">Local preview from declared features, inputs, outputs, and rules. Validate contract checks the draft on the server without saving.</p>
         </div>
         <div className="button-row">
-          <button type="button" onClick={() => void handleValidateAndSave(false)} disabled={busy || !draftModel || !canEdit}>
-            {busy ? 'Validating…' : 'Validate contract'}
-          </button>
+          <Button variant="secondary" label={busy ? 'Validating…' : 'Validate contract'} onActivate={() => void handleValidateAndSave(false)} disabled={busy || !draftModel || !canEdit} />
           {canEdit && (
-            <button
-              type="button"
-              onClick={() => void handleValidateAndSave(true)}
+            <Button
+              label="Validate & save"
+              onActivate={() => void handleValidateAndSave(true)}
               disabled={busy || !draftModel || !onCommit}
-            >
-              Validate & save
-            </button>
+            />
           )}
         </div>
       </div>
@@ -174,14 +172,8 @@ export function ApiValidationDesigner({
                 })}
               </select>
             </label>
-            <label>
-              HTTP Method
-              <input type="text" readOnly value={previewValue?.method ?? ''} />
-            </label>
-            <label>
-              Route Path
-              <input ref={routeInputRef} type="text" readOnly value={previewValue?.path ?? ''} />
-            </label>
+            <FormField id="api-http-method" label="HTTP Method" readOnly value={previewValue?.method ?? ''} onValueChange={() => {}} />
+            <FormField id="api-route-path" label="Route Path" inputRef={routeInputRef} readOnly value={previewValue?.path ?? ''} onValueChange={() => {}} />
             <label>
               Sample Payload JSON
               <textarea
@@ -195,15 +187,9 @@ export function ApiValidationDesigner({
 
           <div className="designer-pane">
             <div className="tabs" role="tablist" aria-label="API preview">
-              <button type="button" className={previewTab === 'request' ? 'tab active' : 'tab'} onClick={() => setPreviewTab('request')}>
-                Request
-              </button>
-              <button type="button" className={previewTab === 'response' ? 'tab active' : 'tab'} onClick={() => setPreviewTab('response')}>
-                Response
-              </button>
-              <button type="button" className={previewTab === 'errors' ? 'tab active' : 'tab'} onClick={() => setPreviewTab('errors')}>
-                Errors ({allDiagnostics.length + sampleIssues.length})
-              </button>
+              <Button unstyled className={previewTab === 'request' ? 'tab active' : 'tab'} label="Request" onActivate={() => setPreviewTab('request')} />
+              <Button unstyled className={previewTab === 'response' ? 'tab active' : 'tab'} label="Response" onActivate={() => setPreviewTab('response')} />
+              <Button unstyled className={previewTab === 'errors' ? 'tab active' : 'tab'} label={`Errors (${allDiagnostics.length + sampleIssues.length})`} onActivate={() => setPreviewTab('errors')} />
             </div>
             <pre className="code-preview">
               {JSON.stringify(

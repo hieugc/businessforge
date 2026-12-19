@@ -1,0 +1,230 @@
+.bf-canvas-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bf-color-bg);
+  color: var(--bf-color-text);
+}
+
+.bf-canvas-topbar {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bf-color-surface);
+  border-bottom: 1px solid var(--bf-color-border);
+  z-index: 30;
+  flex-shrink: 0;
+}
+
+.bf-canvas-topbar__group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bf-canvas-topbar__project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.bf-canvas-topbar__sep {
+  width: 1px;
+  height: 20px;
+  background: var(--bf-color-border);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.bf-canvas-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--bf-color-border);
+  background: var(--bf-color-bg);
+  gap: 2px;
+}
+
+.bf-canvas-seg__btn {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+  white-space: nowrap;
+}
+
+.bf-canvas-topbar .studio-preferences {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bf-canvas-topbar .studio-preferences label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+
+.bf-canvas-topbar .studio-preferences label span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.bf-canvas-topbar .studio-preferences select {
+  height: 30px;
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+main.bf-canvas-stage,
+.bf-canvas-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--bf-color-bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--bf-color-text-muted) 26%, transparent) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+.bf-canvas-stage--no-grid {
+  background-image: none;
+}
+
+.bf-canvas-board-wrap {
+  position: absolute;
+  inset: 14px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bf-canvas-board {
+  pointer-events: auto;
+  width: min(1240px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--bf-color-border);
+  background: color-mix(in srgb, var(--bf-color-surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
+  overflow-y: auto;
+}
+
+.bf-canvas-board > * {
+  width: 100%;
+}
+
+.bf-canvas-fullbleed {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 24px;
+}
+
+.bf-canvas-fullbleed > *,
+.bf-canvas-fullbleed .bf-panel,
+.bf-canvas-fullbleed .bf-app-designer-grid,
+.bf-canvas-fullbleed .grid {
+  width: 100%;
+  max-width: none;
+}
+
+.bf-canvas-fullbleed .bf-split-pane {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+}
+
+.bf-canvas-fullbleed .bf-split-pane > * {
+  min-width: 0;
+}
+
+.bf-canvas-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--bf-color-border);
+}
+
+.bf-canvas-tools-anchor {
+  position: relative;
+}
+
+.bf-canvas-tools-popover {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  width: 260px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--bf-color-border);
+  background: var(--bf-color-surface);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bf-canvas-tools-popover__item {
+  width: 100%;
+  justify-content: flex-start !important;
+  text-align: left;
+}
+
+.bf-canvas-tools-popover__label {
+  padding: 4px 8px 2px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--bf-color-text-muted);
+}
+
+.bf-canvas-status-strip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  max-width: min(640px, 90vw);
+  pointer-events: auto;
+}

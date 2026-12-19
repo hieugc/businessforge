@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 import { ApiError, createProject } from '../../shared/api/session-api';
+import { Button } from '../../shared/ui/Button';
+import { FormField } from '../../shared/ui/FormField';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 
 export interface ProjectCreateFormProps {
@@ -59,37 +61,32 @@ export function ProjectCreateForm({
   return (
     <section className="panel">
       <h2>Tạo project</h2>
-      <form onSubmit={submit}>
-        <label>
-          Slug
-          <input
-            ref={slugInputRef}
-            required
-            pattern="[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
-            maxLength={63}
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-          />
-        </label>
-        <label>
-          Tên project
-          <input
-            required
-            minLength={2}
-            maxLength={80}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label>
-          Mô tả
+      <form onSubmit={submit} className="space-y-3">
+        <FormField
+          id="create-project-slug"
+          label="Slug"
+          inputRef={slugInputRef}
+          required
+          value={slug}
+          onValueChange={setSlug}
+        />
+        <FormField
+          id="create-project-name"
+          label="Tên project"
+          required
+          value={name}
+          onValueChange={setName}
+        />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Mô tả</span>
           <textarea
             maxLength={500}
+            className="w-full rounded-lg border px-3 py-2 text-sm"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
-        <button disabled={creating}>{creating ? 'Đang tạo…' : 'Tạo project'}</button>
+        <Button type="submit" busy={creating} label={creating ? 'Đang tạo…' : 'Tạo project'} />
       </form>
       <StatusMessage kind="error" message={createError} />
     </section>

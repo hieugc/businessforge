@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BusinessForge Studio — 25 Tailwind Wireframes</title>
+  <link rel="stylesheet" href="./tailwind.css" />
+  <style>
+    :root { --bg:#f8fafc; --surface:#ffffff; --surface2:#f1f5f9; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#0284c7; }
+    .dark { --bg:#0b1120; --surface:#111827; --surface2:#1e293b; --border:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
+    body { background:var(--bg); color:var(--text); }
+    .wf-card { background:var(--surface); border:1px solid var(--border); }
+    .wf-subtle { background:var(--surface2); border:1px solid var(--border); }
+    .wf-muted { color:var(--muted); }
+    .wf-accent { color:var(--accent); }
+  </style>
+</head>
+<body class="dark min-h-screen font-sans antialiased">
+  <div class="flex min-h-screen flex-col lg:flex-row">
+    <aside class="wf-card w-full shrink-0 border-b lg:w-72 lg:border-b-0 lg:border-r p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider wf-accent">BusinessForge</div>
+          <h1 class="text-base font-bold">25 Studio Wireframes</h1>
+        </div>
+        <a href="../index.html" class="wf-subtle rounded-md px-2.5 py-1 text-xs font-medium hover:opacity-80">Audit Hub</a>
+      </div>
+      <input id="searchInput" type="search" placeholder="Tìm màn hình (25)..."
+        class="wf-subtle w-full rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+      <nav id="navTree" class="flex-1 space-y-3 overflow-y-auto pr-1 text-sm"></nav>
+    </aside>
+
+    <main class="flex-1 p-4 lg:p-6 flex flex-col gap-4">
+      <header class="wf-card rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div id="screenMeta" class="text-xs font-medium wf-muted"></div>
+          <h2 id="screenTitle" class="text-xl font-bold mt-0.5"></h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+          <button id="langBtn" class="wf-subtle rounded-lg px-3 py-1.5 cursor-pointer">VI / EN</button>
+          <button id="viewportBtn" class="wf-subtle rounded-lg px-3 py-1.5 cursor-pointer">Desktop 1440px</button>
+          <button id="themeBtn" class="wf-subtle rounded-lg px-3 py-1.5 cursor-pointer">Light / Dark</button>
+        </div>
+      </header>
+
+      <div id="viewportFrame" class="mx-auto w-full transition-all duration-200">
+        <section id="wireframeStage" class="wf-card rounded-xl p-5 shadow-sm space-y-5"></section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { NAV_GROUPS, SCREENS } from './screens-data.js';
+    let lang = 'vi', mobile = false, query = '';
+    const getScreenId = () => {
+      const m = location.hash.match(/screen=([a-z0-9-]+)/);
+      return m && SCREENS[m[1]] ? m[1] : 'overview';
+    };
+    const renderNav = () => {
+      const active = getScreenId();
+      const q = query.trim().toLowerCase();
+      document.getElementById('navTree').innerHTML = NAV_GROUPS.map(g => {
+        const items = g.ids.filter(id => !q || id.includes(q) || SCREENS[id].vi.toLowerCase().includes(q) || SCREENS[id].en.toLowerCase().includes(q));
+        if (!items.length) return '';
+        return `<div>
+          <div class="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider wf-muted">${lang === 'vi' ? g.vi : g.en} (${items.length})</div>
+          <div class="space-y-1">${items.map(id => {
+            const s = SCREENS[id], isOn = id === active;
+            return `<a href="#screen=${id}" class="flex items-center justify-between rounded-lg px-2.5 py-1.5 transition ${isOn ? 'bg-sky-500/15 text-sky-400 font-semibold border border-sky-500/40' : 'hover:bg-slate-500/10'}">
+              <span>${lang === 'vi' ? s.vi : s.en}</span>
+              <span class="text-[10px] wf-muted">#${id}</span>
+            </a>`;
+          }).join('')}</div>
+        </div>`;
+      }).join('');
+    };
+    const renderStage = () => {
+      const id = getScreenId(), s = SCREENS[id];
+      const grp = NAV_GROUPS.find(g => g.ids.includes(id));
+      document.getElementById('screenMeta').textContent = `${lang === 'vi' ? grp.vi : grp.en} · #screen=${id} · Tailwind Wireframe`;
+      document.getElementById('screenTitle').textContent = `${s.vi} (${s.en})`;
+      const frame = document.getElementById('viewportFrame');
+      frame.className = mobile ? 'mx-auto w-[390px] transition-all duration-200' : 'mx-auto w-full transition-all duration-200';
+
+      const actionsHtml = (s.actions || []).map((a, i) =>
+        `<button class="${i === 0 ? 'bg-sky-600 text-white hover:bg-sky-500' : 'wf-subtle hover:opacity-80'} rounded-lg px-3 py-1.5 text-xs font-semibold">${a}</button>`
+      ).join('');
+
+      let bodyHtml = '';
+      if (s.kind === 'dashboard') {
+        bodyHtml = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${s.metrics.map(([k, v]) =>
+          `<div class="wf-subtle rounded-lg p-3"><div class="text-xs wf-muted">${k}</div><div class="text-lg font-bold mt-1">${v}</div></div>`
+        ).join('')}</div>
+        <div class="wf-subtle rounded-lg p-3 space-y-2"><div class="text-xs font-semibold uppercase wf-muted">Recent Items</div>${s.rows.map(r =>
+          `<div class="flex items-center justify-between border-t border-slate-500/20 pt-2 text-sm"><span><strong>${r[0]}</strong> — ${r[1]}</span><span class="text-xs wf-accent">${r[2]}</span></div>`
+        ).join('')}</div>`;
+      } else if (s.kind === 'table') {
+        bodyHtml = `<div class="overflow-x-auto rounded-lg wf-subtle"><table class="w-full text-left text-sm">
+          <thead><tr class="border-b border-slate-500/20 text-xs uppercase wf-muted">${s.cols.map(c => `<th class="px-3 py-2">${c}</th>`).join('')}</tr></thead>
+          <tbody>${s.rows.map(r => `<tr class="border-t border-slate-500/15">${r.map((c, idx) => `<td class="px-3 py-2 ${idx === 0 ? 'font-semibold' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table></div>`;
+      } else if (s.kind === 'canvas') {
+        bodyHtml = `<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 wf-subtle rounded-xl p-4 min-h-56 flex flex-col justify-between bg-[radial-gradient(#64748b44_1px,transparent_1px)] [background-size:16px_16px]">
+            <div class="text-xs font-semibold uppercase wf-muted">Interactive Canvas Surface</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">${s.nodes.map(n => `<div class="wf-card rounded-lg p-3 text-xs font-semibold shadow-sm">${n}</div>`).join('')}</div>
+            <div class="flex flex-wrap gap-2">${s.edges.map(e => `<span class="wf-card rounded px-2 py-0.5 text-[11px] wf-accent">${e}</span>`).join('')}</div>
+          </div>
+          <div class="wf-subtle rounded-xl p-4 space-y-2"><div class="text-xs font-semibold uppercase wf-muted">Inspector</div>
+            <div class="text-xs wf-muted">Selected Node Properties, Validation &amp; Source Binding</div>
+            <div class="wf-card rounded-lg p-2.5 text-xs space-y-1"><div><strong>ID:</strong> stable_node_01</div><div><strong>Owner:</strong> Business IR</div><div><strong>Status:</strong> Validated</div></div>
+          </div>
+        </div>`;
+      } else if (s.kind === 'workbench') {
+        bodyHtml = `<div class="flex flex-wrap gap-2 border-b border-slate-500/20 pb-3">${s.tabs.map((t, i) =>
+          `<span class="rounded-lg px-3 py-1 text-xs font-medium ${i === 0 ? 'bg-sky-600 text-white' : 'wf-subtle'}">${t}</span>`
+        ).join('')}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">${s.entities.map(e =>
+          `<div class="wf-subtle rounded-lg p-4 text-sm font-medium">${e}</div>`
+        ).join('')}</div>`;
+      } else if (s.kind === 'kanban') {
+        bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${s.lanes.map(([title, items]) =>
+          `<div class="wf-subtle rounded-xl p-3 space-y-2"><div class="text-xs font-bold uppercase wf-muted">${title} (${items.length})</div>${items.map(it =>
+            `<div class="wf-card rounded-lg p-2.5 text-xs font-medium">${it}</div>`
+          ).join('')}</div>`
+        ).join('')}</div>`;
+      } else if (s.kind === 'cards') {
+        bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${s.cards.map(([t, d, b]) =>
+          `<div class="wf-subtle rounded-xl p-4 space-y-2"><div class="flex items-center justify-between gap-2"><strong class="text-sm">${t}</strong><span class="rounded bg-sky-500/15 px-2 py-0.5 text-[11px] wf-accent">${b}</span></div><p class="text-xs wf-muted">${d}</p></div>`
+        ).join('')}</div>`;
+      } else {
+        bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${s.fields.map(([k, v]) =>
+          `<div class="wf-subtle rounded-lg p-3"><div class="text-xs wf-muted">${k}</div><div class="mt-1 text-sm font-semibold">${v}</div></div>`
+        ).join('')}</div>`;
+      }
+
+      document.getElementById('wireframeStage').innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-500/20 pb-4">
+          <p class="text-sm wf-muted max-w-2xl">${s.desc}</p>
+          <div class="flex flex-wrap gap-2">${actionsHtml}</div>
+        </div>
+        ${bodyHtml}`;
+    };
+
+    document.getElementById('searchInput').addEventListener('input', e => { query = e.target.value; renderNav(); });
+    document.getElementById('langBtn').addEventListener('click', () => { lang = lang === 'vi' ? 'en' : 'vi'; renderNav(); renderStage(); });
+    document.getElementById('viewportBtn').addEventListener('click', e => { mobile = !mobile; e.target.textContent = mobile ? 'Mobile 390px' : 'Desktop 1440px'; renderStage(); });
+    document.getElementById('themeBtn').addEventListener('click', () => { document.body.classList.toggle('dark'); });
+    window.addEventListener('hashchange', () => { renderNav(); renderStage(); });
+    renderNav(); renderStage();
+  </script>
+</body>
+</html>

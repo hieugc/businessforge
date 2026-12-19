@@ -47,16 +47,8 @@ const NAV_GROUPS: readonly {
   defaultCollapsed?: boolean;
   ids: readonly StudioSection[];
 }[] = [
-  { id: 'workspace', vi: 'Không gian làm việc', en: 'Workspace', ids: ['overview', 'projects', 'workspaces'] },
-  { id: 'business-design', vi: 'Thiết kế nghiệp vụ', en: 'Business Design', ids: ['workbench', 'entities', 'graph', 'execution-flow', 'architecture-profiles'] },
-  { id: 'spec-factory', vi: 'Xưởng đặc tả', en: 'Specification Factory', ids: ['spec-factory'] },
-  { id: 'impl-factory', vi: 'Xưởng triển khai', en: 'Implementation Factory', ids: ['impl-factory', 'generation', 'releases'] },
-  { id: 'agent-workbench', vi: 'Điều phối Agent', en: 'Agent Workbench', ids: ['agent-workbench'] },
-  { id: 'evaluation', vi: 'Đánh giá & Benchmark', en: 'Evaluation', ids: ['agent-evaluation'] },
-  { id: 'app-designer', vi: 'Thiết kế ứng dụng', en: 'Application Designer', ids: ['app-designer', 'templates', 'component-catalog', 'design-system'] },
-  { id: 'operations', vi: 'Vận hành & Giám sát', en: 'Operations', ids: ['operations', 'factory'] },
-  { id: 'administration', vi: 'Quản trị hệ thống', en: 'Administration', ids: ['repositories', 'users', 'settings'] },
-  { id: 'surfaces', vi: 'Bề mặt mở rộng', en: 'Platform Surfaces', defaultCollapsed: true, ids: ['mcp-host', 'guide'] },
+  { id: 'workspace', vi: 'Không gian làm việc', en: 'Workspace', ids: ['projects', 'overview', 'workspaces'] },
+  { id: 'administration', vi: 'Cấu hình & Hệ thống', en: 'Settings & Admin', ids: ['repositories', 'users', 'settings', 'guide'] },
 ];
 
 function readCollapsedGroups(): Record<string, boolean> {
@@ -69,8 +61,8 @@ function readCollapsedGroups(): Record<string, boolean> {
 }
 
 export function StudioNavigation({
-  items, section, locale, role, workspaceId, projects, project,
-  drawer, collapsed, onToggle, onNavigate, onSelectProject, onStartTour, onOpenGuide, onSignOut,
+  items, section, locale, workspaceId,
+  drawer, collapsed, onToggle, onNavigate, onStartTour, onOpenGuide, onSignOut,
 }: StudioNavigationProps) {
   const isVi = locale === 'vi';
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(readCollapsedGroups);
@@ -103,15 +95,6 @@ export function StudioNavigation({
       </div>
       <div className="bf-sidebar__context">
         <p>{isVi ? 'Không gian làm việc' : 'Workspace'} · {workspaceId.slice(0, 8)}</p>
-        {(projects.length > 0 || project) && (
-          <label>
-            <span>{isVi ? 'Dự án đang mở' : 'Active project'}</span>
-            <select value={project?.id ?? ''} onChange={event => onSelectProject(event.target.value)}>
-              <option value="" disabled>{isVi ? 'Chọn dự án' : 'Select project'}</option>
-              {projects.map(row => <option key={row.id} value={row.id}>{row.name || row.id}</option>)}
-            </select>
-          </label>
-        )}
       </div>
       <nav className="bf-sidebar__nav" data-tour="sidebar-nav" aria-label={isVi ? 'Điều hướng chính' : 'Main navigation'}>
         {grouped.map(group => {
@@ -145,15 +128,14 @@ export function StudioNavigation({
         })}
       </nav>
       <div className="bf-sidebar__bottom">
+        {onOpenGuide && (
+          <Button unstyled className="bf-nav-item" data-tour="guide-trigger" icon="book-open" iconSize={18}
+            label={isVi ? 'Hướng dẫn nhanh' : 'Quick guide'} onActivate={onOpenGuide} />
+        )}
         {onStartTour && (
           <Button unstyled className="bf-nav-item" data-tour="tour-trigger" icon="play" iconSize={18}
             label="User Onboarding Tour" onActivate={onStartTour} />
         )}
-        {onOpenGuide && (
-          <Button unstyled className="bf-nav-item" icon="book-open" iconSize={18}
-            label={isVi ? 'Hướng dẫn nhanh' : 'Quick guide'} onActivate={onOpenGuide} />
-        )}
-        <span className="bf-sidebar__role">{role}</span>
         <Button unstyled className="bf-nav-item" icon="log-out"
           label={isVi ? 'Đăng xuất' : 'Sign out'} onActivate={onSignOut} />
       </div>

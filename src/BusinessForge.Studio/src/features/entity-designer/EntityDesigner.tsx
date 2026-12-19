@@ -4,7 +4,6 @@ import './erd-designer.css';
 import { Background, Controls, MiniMap, ReactFlow, useNodesState, type Connection, type Node, type OnNodesChange } from '@xyflow/react';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
-import { FullscreenWorkspaceOverlay } from '../../shared/ui/studio-shell/FullscreenWorkspaceOverlay';
 import {
   ENTITY_TEMPLATES,
   computeErdAutoLayout,
@@ -71,8 +70,9 @@ export function EntityDesigner({
   const [relationshipForeignKey, setRelationshipForeignKey] = useState('');
   const [relationshipJoinTable, setRelationshipJoinTable] = useState('');
   const [inverseName, setInverseName] = useState('');
-  const [fullscreen, setFullscreen] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
 
   const entities = useMemo(() => model?.entities ?? [], [model?.entities]);
   const relationships = useMemo(() => model?.relationships ?? [], [model?.relationships]);
@@ -227,45 +227,53 @@ export function EntityDesigner({
     <div className="bf-erd-workbench" data-tour="erd-workbench">
       <div className="bf-erd-toolbar">
         <div>
-          <h2>Thiết kế thực thể &amp; ERD</h2>
-          <p>{entities.length} thực thể · {entities.reduce((s, e) => s + e.fields.length, 0)} trường · {relationships.length} quan hệ</p>
+          <h2>ERD</h2>
+          <p>{entities.length} thực thể · {relationships.length} quan hệ</p>
         </div>
         <div className="bf-row-actions">
+          <Button
+            size="sm"
+            variant={leftOpen ? 'primary' : 'secondary'}
+            label={leftOpen ? 'Ẩn Shapes' : 'Hiện Shapes'}
+            onActivate={() => setLeftOpen((v) => !v)}
+          />
+          <Button
+            size="sm"
+            variant={rightOpen ? 'primary' : 'secondary'}
+            label={rightOpen ? 'Ẩn Inspector' : 'Hiện Inspector'}
+            onActivate={() => setRightOpen((v) => !v)}
+          />
           <Button
             size="sm"
             variant={showGrid ? 'primary' : 'secondary'}
             label={showGrid ? '# Grid: Bật' : '# Grid: Tắt'}
             onActivate={() => setShowGrid((v) => !v)}
           />
-          <Button
-            size="sm"
-            variant="secondary"
-            label={fullscreen ? 'Thu gọn' : 'Mở toàn màn hình'}
-            onActivate={() => setFullscreen((v) => !v)}
-          />
           {canEdit && (
             <form className="inline-form" onSubmit={addEntity}>
               <FormField id={`${fieldsId}-entity`} label="New entity" value={entityName} onValueChange={setEntityName} placeholder="e.g. Invoice" required />
-              <Button type="submit" disabled={busy} label="Add entity" />
+              <Button type="submit" size="sm" disabled={busy} label="+ Entity" />
             </form>
           )}
         </div>
       </div>
 
       <div className="bf-erd-three-pane">
-        <ErdPalette
-          entities={entities}
-          selectedEntityName={activeEntityName}
-          canEdit={canEdit}
-          busy={busy}
-          mermaidCode={mermaidCode}
-          jsonCode={jsonCode}
-          onSelectEntity={setSelectedEntityName}
-          onAddTemplate={(tpl) => addFromTemplate(tpl)}
-          onAddPresetField={addPresetField}
-          onAutoLayout={() => setPositions(computeErdAutoLayout(entities, {}))}
-          onApplyTechnicalCode={onApplyDraft ? handleApplyTechnicalCode : undefined}
-        />
+        {leftOpen && (
+          <ErdPalette
+            entities={entities}
+            selectedEntityName={activeEntityName}
+            canEdit={canEdit}
+            busy={busy}
+            mermaidCode={mermaidCode}
+            jsonCode={jsonCode}
+            onSelectEntity={setSelectedEntityName}
+            onAddTemplate={(tpl) => addFromTemplate(tpl)}
+            onAddPresetField={addPresetField}
+            onAutoLayout={() => setPositions(computeErdAutoLayout(entities, {}))}
+            onApplyTechnicalCode={onApplyDraft ? handleApplyTechnicalCode : undefined}
+          />
+        )}
 
         <div
           ref={canvasWrapRef}
@@ -294,56 +302,46 @@ export function EntityDesigner({
           </ReactFlow>
         </div>
 
-        <ErdInspector
-          entities={entities}
-          selectedEntity={selectedEntity}
-          relationships={relationships}
-          canEdit={canEdit}
-          busy={busy}
-          renaming={renaming}
-          setRenaming={setRenaming}
-          onApplyFieldEdit={applyFieldEdit}
-          fieldName={fieldName}
-          setFieldName={setFieldName}
-          fieldType={fieldType}
-          setFieldType={setFieldType}
-          fieldRequired={fieldRequired}
-          setFieldRequired={setFieldRequired}
-          fieldUnique={fieldUnique}
-          setFieldUnique={setFieldUnique}
-          onAddField={addField}
-          relationshipName={relationshipName}
-          setRelationshipName={setRelationshipName}
-          relationshipFrom={relationshipFromValue}
-          setRelationshipFrom={setRelationshipFrom}
-          relationshipTo={relationshipToValue}
-          setRelationshipTo={setRelationshipTo}
-          relationshipCardinality={relationshipCardinality}
-          setRelationshipCardinality={setRelationshipCardinality}
-          relationshipForeignKey={relationshipForeignKey}
-          setRelationshipForeignKey={setRelationshipForeignKey}
-          relationshipJoinTable={relationshipJoinTable}
-          setRelationshipJoinTable={setRelationshipJoinTable}
-          inverseName={inverseName}
-          setInverseName={setInverseName}
-          relationshipNameInput={relationshipNameInput}
-          onAddRelationship={addRelationship}
-        />
+        {rightOpen && (
+          <ErdInspector
+            entities={entities}
+            selectedEntity={selectedEntity}
+            relationships={relationships}
+            canEdit={canEdit}
+            busy={busy}
+            renaming={renaming}
+            setRenaming={setRenaming}
+            onApplyFieldEdit={applyFieldEdit}
+            fieldName={fieldName}
+            setFieldName={setFieldName}
+            fieldType={fieldType}
+            setFieldType={setFieldType}
+            fieldRequired={fieldRequired}
+            setFieldRequired={setFieldRequired}
+            fieldUnique={fieldUnique}
+            setFieldUnique={setFieldUnique}
+            onAddField={addField}
+            relationshipName={relationshipName}
+            setRelationshipName={setRelationshipName}
+            relationshipFrom={relationshipFromValue}
+            setRelationshipFrom={setRelationshipFrom}
+            relationshipTo={relationshipToValue}
+            setRelationshipTo={setRelationshipTo}
+            relationshipCardinality={relationshipCardinality}
+            setRelationshipCardinality={setRelationshipCardinality}
+            relationshipForeignKey={relationshipForeignKey}
+            setRelationshipForeignKey={setRelationshipForeignKey}
+            relationshipJoinTable={relationshipJoinTable}
+            setRelationshipJoinTable={setRelationshipJoinTable}
+            inverseName={inverseName}
+            setInverseName={setInverseName}
+            relationshipNameInput={relationshipNameInput}
+            onAddRelationship={addRelationship}
+          />
+        )}
       </div>
     </div>
   );
 
-  if (fullscreen) {
-    return (
-      <FullscreenWorkspaceOverlay
-        open
-        title="Thiết kế thực thể & ERD — Không gian toàn màn hình"
-        onClose={() => setFullscreen(false)}
-        closeLabel="Thu gọn"
-      >
-        {erdWorkbench}
-      </FullscreenWorkspaceOverlay>
-    );
-  }
   return erdWorkbench;
 }

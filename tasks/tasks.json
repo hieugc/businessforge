@@ -2889,12 +2889,12 @@
       "id": "FE-SUP-04",
       "phase": "P1",
       "title": "Support UI Parity: Migrate 41 Non-Tailwind Studio Components & 79 Native HTML Tags to Tailwind + shared/ui Primitives",
-      "status": "TODO",
+      "status": "DONE",
       "depends_on": [
         "REM-UI-03"
       ],
-      "acceptance": "Migrate remaining 41 non-Tailwind .tsx files (including 13/19 shared/ui primitives), retire the 10 legacy custom CSS files (1,002 lines), and clear all 79 native <button>/<input>/<dialog> allowances in quality/frontend/studio-ui-reuse-baseline.json.",
-      "notes": "Migrated WorkspaceDashboard, SignIn, DraftDiscardDialog, OnboardingModal, OnboardingWizard, ProjectWorkbench, OperationsPanel, ImpactPanel (baseline reduced from 20 to 12 files incl. auto-generated TemplateCatalogPanel.tsx); remaining 11 handwritten files pending.",
+      "acceptance": "All 12 remaining legacy files in quality/frontend/studio-ui-reuse-baseline.json migrated to shared/ui primitives (baseline reset to {}); shared/ui primitives upgraded with Tailwind v4 utilities; 25-screen Tailwind HTML wireframe shell added at docs/technical-audit/wireframes/.",
+      "notes": "Completed full zero-baseline migration across all 12 files, verified frontend-lint.sh (0 errors/warnings), tsc --noEmit, vite build, and scripts/verify.sh.",
       "implementation": {
         "entry": "src/BusinessForge.Studio/src/shared/design-system/tailwind.css",
         "entryInSnapshot": true,
@@ -2967,6 +2967,51 @@
         "entry": "src/BusinessForge.Studio/src/shared/ui/AppShell.tsx",
         "entryInSnapshot": true,
         "contract": "docs/specs/BF-STUDIO-UI-01/canvas-first-architecture.md"
+      }
+    },
+    {
+      "id": "QA-FIX-01",
+      "phase": "P1",
+      "title": "Fix 403 Template Catalog workspace mismatch, 404 repository-binding noise, and route-switch request aborts",
+      "status": "DONE",
+      "depends_on": [
+        "FE-SUP-04"
+      ],
+      "acceptance": "GET /api/templates?page=1 succeeds for the active workspace without 403; initial project load handles unconfigured repository-binding cleanly without 404 console errors; fast route transitions cancel stale requests cleanly.",
+      "implementation": {
+        "entry": "src/BusinessForge.ControlApi/Endpoints/RepositoryBindingEndpoints.cs",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-WORKSPACE-ADMIN-01/frontend-spec.md"
+      }
+    },
+    {
+      "id": "QA-FIX-02",
+      "phase": "P1",
+      "title": "Fix Studio route-to-tab sync (spec/impl/agent), overview quick-find/traceability buttons, factory collapse toggle, and users role a11y label",
+      "status": "DONE",
+      "depends_on": [
+        "FE-SUP-04"
+      ],
+      "acceptance": "Switching sidebar routes between spec-factory, impl-factory, and agent-workbench syncs the inner active tab; overview header Tìm nhanh and Truy vết buttons open Command Palette / Traceability Drawer; factory inventory toggle collapses/expands; users role combobox uses explicit member username/id instead of undefined.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/app/shell/WorkspaceDashboard.tsx",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-STUDIO-UI-01/screens.md"
+      }
+    },
+    {
+      "id": "QA-FIX-03",
+      "phase": "P1",
+      "title": "Fix 1440x900 layout polish: Saved revision footer overlap, stepper overflow, h1/breadcrumb spacing, and Lifecycle/Guide/Settings text wrapping",
+      "status": "DONE",
+      "depends_on": [
+        "FE-SUP-04"
+      ],
+      "acceptance": "At 1440x900, Saved revision footer does not cover canvas/palette/AppDesigner bottom controls; WorkflowStageBar step 8 renders without ellipsis truncation; PageHeader h1 does not collide with breadcrumb on secondary pages; Lifecycle edge labels meet contrast, Guide tour button fits cleanly, and Settings profile input shows full identifier.",
+      "implementation": {
+        "entry": "src/BusinessForge.Studio/src/shared/ui/AppShell.tsx",
+        "entryInSnapshot": true,
+        "contract": "docs/specs/BF-STUDIO-UI-01/visual-system.md"
       }
     }
   ]

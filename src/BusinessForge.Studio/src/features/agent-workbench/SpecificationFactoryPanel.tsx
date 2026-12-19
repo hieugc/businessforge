@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
+import { FormField } from '../../shared/ui/FormField';
 import { Panel } from '../../shared/ui/Panel';
 import { Tabs } from '../../shared/ui/Tabs';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
@@ -129,27 +130,18 @@ export function SpecificationFactoryPanel({
               <p className="bf-muted">No specification tasks yet. Create one in Requirement Inbox.</p>
             ) : (
               specs.map(item => (
-                <button
+                <Button
                   key={item.id}
-                  type="button"
+                  unstyled
                   aria-pressed={item.id === selected?.id}
                   className={item.id === selected?.id ? 'bf-impl-task-btn is-selected' : 'bf-impl-task-btn'}
-                  onClick={() => {
+                  label={`${item.title} [${item.status}] · v${item.version} · ${item.modelId || 'unassigned'}`}
+                  onActivate={() => {
                     setSelectedId(item.id);
                     setResearchNotes(item.researchNotes || '');
                     setSpecContent(item.specContent || '');
                   }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                    <strong>{item.title}</strong>
-                    <Badge tone={item.status === 'Approved' || item.status === 'HandedOff' ? 'success' : item.status === 'Rejected' ? 'danger' : 'neutral'}>
-                      {item.status}
-                    </Badge>
-                  </div>
-                  <div style={{ fontSize: '12px', opacity: 0.75, marginTop: '4px' }}>
-                    v{item.version} · {item.modelId || 'unassigned'} · val: {item.validationStatus}
-                  </div>
-                </button>
+                />
               ))
             )}
           </div>
@@ -158,23 +150,14 @@ export function SpecificationFactoryPanel({
         <Panel heading={SPEC_VIEWS.find(v => v.id === subView)?.label ?? 'Stage'} variant="surface">
           {subView === 'inbox' && (
             <form onSubmit={handleCreate} style={{ display: 'grid', gap: '10px' }}>
-              <label>
-                <span>Task Title</span>
-                <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Customer CSV Export" required style={{ width: '100%' }} />
-              </label>
+              <FormField id="spec-task-title" label="Task Title" value={title} onValueChange={setTitle} placeholder="e.g. Customer CSV Export" required />
               <label>
                 <span>Requirement Summary</span>
                 <textarea rows={3} value={requirement} onChange={e => setRequirement(e.target.value)} placeholder="Describe business goal and acceptance constraints..." style={{ width: '100%' }} />
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <label>
-                  <span>Model</span>
-                  <input value={modelId} onChange={e => setModelId(e.target.value)} style={{ width: '100%' }} />
-                </label>
-                <label>
-                  <span>Skills (comma-separated)</span>
-                  <input value={skillsText} onChange={e => setSkillsText(e.target.value)} style={{ width: '100%' }} />
-                </label>
+              <div className="grid grid-cols-2 gap-2">
+                <FormField id="spec-create-model" label="Model" value={modelId} onValueChange={setModelId} />
+                <FormField id="spec-create-skills" label="Skills (comma-separated)" value={skillsText} onValueChange={setSkillsText} />
               </div>
               <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Create Specification Task" />
             </form>
@@ -190,15 +173,9 @@ export function SpecificationFactoryPanel({
                 <span>Validation: <strong>{selected.validationStatus}</strong></span>
                 <span>Agent: <strong>{selected.assignedAgentId || 'none'}</strong></span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <label>
-                  <span>Assign Agent</span>
-                  <input value={agentId} onChange={e => setAgentId(e.target.value)} style={{ width: '100%' }} />
-                </label>
-                <label>
-                  <span>Model</span>
-                  <input value={modelId} onChange={e => setModelId(e.target.value)} style={{ width: '100%' }} />
-                </label>
+              <div className="grid grid-cols-2 gap-2">
+                <FormField id="spec-assign-agent" label="Assign Agent" value={agentId} onValueChange={setAgentId} />
+                <FormField id="spec-assign-model" label="Model" value={modelId} onValueChange={setModelId} />
               </div>
 
               {(subView === 'analysis' || subView === 'research') && (

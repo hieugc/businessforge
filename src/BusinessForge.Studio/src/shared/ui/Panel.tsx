@@ -9,7 +9,7 @@ export interface PanelProps {
 export function Panel({ heading, variant = 'surface', children }: PanelProps) {
   return (
     <section
-      className="panel"
+      className="panel rounded-xl p-5 shadow-xs transition-colors"
       style={variant === 'muted' ? { background: 'var(--bf-color-bg)' } : undefined}
       aria-label={heading}
     >

@@ -8,7 +8,6 @@ import type { IconName } from './Icon';
 import { Modal } from './Modal';
 import { StudioCommandPalette } from './studio-shell/StudioCommandPalette';
 import { ObjectTraceabilityDrawer } from './studio-shell/ObjectTraceabilityDrawer';
-import { WorkflowStageBar } from './studio-shell/WorkflowStageBar';
 import { StudioContextTrail, StudioNavigation } from './studio-shell/StudioNavigation';
 import type { ShellProject, StudioSection } from './studio-shell/StudioNavigation';
 import { Badge } from './Badge';
@@ -50,7 +49,6 @@ const navigation: readonly { id: StudioSection; vi: string; en: string; icon: Ic
   { id: 'releases', vi: 'Phát hành', en: 'Releases', icon: 'package' },
 ];
 const projectSections = new Set<StudioSection>(['workbench', 'entities', 'graph', 'execution-flow', 'app-designer', 'generation', 'releases']);
-const workflowStageSections = new Set<StudioSection>(['projects', 'architecture-profiles', 'spec-factory', 'impl-factory', 'agent-workbench']);
 const navIds = new Set<string>(navigation.map(item => item.id));
 const mobileQuery = '(max-width: 1023px)';
 
@@ -116,13 +114,12 @@ export function AppShell({
   const [overlay, setOverlay] = useState<'drawer' | 'palette' | 'trace' | null>(null);
   const preferenceKey = 'bf.studio.nav.v1.' + JSON.stringify([session.workspaceId, session.userId]);
   const [collapsed, setCollapsed] = useState(() => readCollapsed(preferenceKey + '.collapsed'));
-  const [favorites, setFavorites] = useState(() => readSections(preferenceKey + '.favorites'));
+  const [favorites] = useState(() => readSections(preferenceKey + '.favorites'));
   const [recent, setRecent] = useState(() => readSections(preferenceKey + '.recent'));
   const destinations = navigation
     .filter(item => (item.id !== 'users' || session.role === 'Admin') && (project || !projectSections.has(item.id)))
     .map(item => ({ id: item.id, icon: item.icon, label: item[locale] }));
   const workspaceItems = destinations.filter(item => !projectSections.has(item.id));
-  const projectItems = destinations.filter(item => projectSections.has(item.id) && item.id !== 'entities');
   const projectSection = projectSections.has(section);
   const title = destinations.find(item => item.id === section)?.label ?? 'Studio';
   const navSection = projectSection ? 'projects' : section;
@@ -158,12 +155,6 @@ export function AppShell({
   }, [section]);
 
   useEffect(() => savePreference(preferenceKey + '.recent', recent), [preferenceKey, recent]);
-
-  function toggleFavorite() {
-    const next = favorites.includes(section) ? favorites.filter(id => id !== section) : [...favorites, section];
-    setFavorites(next);
-    savePreference(preferenceKey + '.favorites', next);
-  }
 
   function navigate(next: StudioSection) {
     const returnFocus = overlay
@@ -209,30 +200,9 @@ export function AppShell({
             </div>
             <StudioContextTrail project={projectSection ? project : undefined} label={title} locale={locale}
               onProjects={() => navigate('projects')} />
-            {!projectSection && <h1>{title}</h1>}
-            {projects.length > 0 && (
-              <select
-                aria-label={isVi ? 'Chuyển dự án nhanh' : 'Quick project switcher'}
-                className="h-8 max-w-[180px] rounded-md border border-[var(--bf-color-border)] bg-[var(--bf-color-surface)] px-2 text-xs font-medium text-[var(--bf-color-text)]"
-                value={project?.id ?? ''}
-                onChange={(e) => {
-                  if (e.target.value) onSelectProject?.(e.target.value);
-                }}
-              >
-                <option value="" disabled>{isVi ? 'Chọn dự án...' : 'Switch project...'}</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name || p.id}</option>
-                ))}
-              </select>
-            )}
           </div>
           <div className="bf-topbar__actions">
             <Button size="sm" variant="secondary" icon="search" data-tour="palette-trigger" label={paletteTitle} onActivate={() => setOverlay('palette')} />
-            {!projectSection && (
-              <Button size="sm" variant="quiet" icon="sparkles"
-                label={favorites.includes(section) ? (isVi ? 'Bỏ ghim' : 'Unpin') : (isVi ? 'Ghim' : 'Pin')}
-                onActivate={toggleFavorite} />
-            )}
             <div data-tour="preferences"><PreferencesControls /></div>
             {projectSection && (
               <Badge tone={dirty ? 'warning' : 'success'}>
@@ -240,17 +210,10 @@ export function AppShell({
               </Badge>
             )}
             <Button size="sm" variant="quiet" icon="info" label={isVi ? 'Truy vết' : 'Trace'} onActivate={() => setOverlay('trace')} />
-            <Button size="sm" variant="quiet" icon="shield" label={isVi ? 'Quản trị' : 'Admin'} onActivate={() => navigate('settings')} />
             <span className="bf-role-chip"><Icon name="shield" size={14} />{session.role}</span>
           </div>
         </header>
         <main ref={main} className="bf-content" id="studio-content" tabIndex={-1}>
-          {project && (projectSection || workflowStageSections.has(section)) && <WorkflowStageBar section={section} isVi={isVi} onNavigate={navigate} />}
-          {projectSection && project && <nav className="bf-project-context-nav" aria-label={isVi ? 'Điều hướng dự án' : 'Project navigation'}>
-            {projectItems.map((item, idx) => <Button key={item.id} variant="quiet" size="sm" label={`${idx + 1}. ${item.label}`} icon={item.icon}
-              aria-current={(section === item.id || (section === 'entities' && item.id === 'workbench')) ? 'page' : undefined}
-              onActivate={() => navigate(item.id)} />)}
-          </nav>}
           {children}
         </main>
         <footer className="bf-footer"><span>BusinessForge Studio</span></footer>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ApiError, createApiClient, type Forge_template_validationTemplate, type Page } from './generated/api-client';
 import { queries } from './generated/queries';
 import { CreateForm } from './CreateForm';
+import { Button } from '../../shared/ui/Button';
 
 export function TemplateCatalogPanel({token}: {token: string}) {
   const [open, setOpen] = useState(false);
@@ -49,8 +50,10 @@ function Catalog({token}: {token: string}) {
           {item.description && <p>{item.description}</p>}</li>)}
       </ul> : <p>Chưa có Template.</p>}
       <p>Trang {page.page} · {page.total} Template</p>
-      <button disabled={busy || number <= 1} onClick={() => setNumber(n => n - 1)}>Trang trước</button>
-      <button disabled={busy || number * page.pageSize >= page.total} onClick={() => setNumber(n => n + 1)}>Trang sau</button>
+      <div className="flex items-center gap-2 mt-2">
+        <Button variant="secondary" size="sm" disabled={busy || number <= 1} label="Trang trước" onActivate={() => setNumber(n => n - 1)} />
+        <Button variant="secondary" size="sm" disabled={busy || number * page.pageSize >= page.total} label="Trang sau" onActivate={() => setNumber(n => n + 1)} />
+      </div>
     </>}
   </section>;
 }

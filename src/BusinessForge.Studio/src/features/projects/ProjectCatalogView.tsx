@@ -36,21 +36,23 @@ export function ProjectCatalogView({
     return sort === 'entities' ? (second.entityCount ?? 0) - (first.entityCount ?? 0) || nameOrder : nameOrder;
   });
 
+  const hasRepo = Boolean(bindingLabel && !bindingLabel.toLowerCase().includes('chưa') && !bindingLabel.toLowerCase().includes('not configured'));
+
   return (
     <section className="bf-project-catalog" aria-busy={loading}>
-      <StatusMessage kind="status" message={loading ? 'Đang tải project…' : ''} />
+      <StatusMessage kind="status" message={loading ? (isVi ? 'Đang tải project…' : 'Loading projects…') : ''} />
       {error && (
         <div className="bf-panel bf-project-catalog__error">
           <StatusMessage kind="error" message={error} />
-          <Button label="Thử lại" variant="secondary" disabled={loading} onActivate={onRetry} />
+          <Button label={isVi ? 'Thử lại' : 'Retry'} variant="secondary" disabled={loading} onActivate={onRetry} />
         </div>
       )}
       {!loading && !error && projects.length === 0 && (
         <EmptyState
           illustration="projects"
-          title="Workspace chưa có project"
-          description="Tạo project đầu tiên hoặc kiểm tra quyền truy cập workspace để bắt đầu."
-          action={onCreate ? <Button label="Tạo project" icon="plus" onActivate={onCreate} /> : undefined}
+          title={isVi ? 'Workspace chưa có project' : 'No projects yet'}
+          description={isVi ? 'Tạo project đầu tiên để bắt đầu.' : 'Create your first project to get started.'}
+          action={onCreate ? <Button label={isVi ? 'Tạo project' : 'New project'} icon="plus" onActivate={onCreate} /> : undefined}
         />
       )}
       {projects.length > 0 && <div className="bf-project-toolbar">
@@ -58,9 +60,9 @@ export function ProjectCatalogView({
           value={search} onValueChange={setSearch}
           placeholder={isVi ? 'Tên, slug hoặc mô tả' : 'Name, slug or description'} />
         <label>
-          <span>{isVi ? 'Sắp xếp dự án' : 'Sort projects'}</span>
+          <span>{isVi ? 'Sắp xếp' : 'Sort'}</span>
           <select value={sort} onChange={event => setSort(event.target.value === 'entities' ? 'entities' : 'name')}>
-            <option value="name">{isVi ? 'Tên dự án' : 'Name'}</option>
+            <option value="name">{isVi ? 'Tên' : 'Name'}</option>
             <option value="entities">{isVi ? 'Số thực thể' : 'Entity count'}</option>
           </select>
         </label>
@@ -72,27 +74,35 @@ export function ProjectCatalogView({
         />
       )}
       <div className="bf-project-grid">
-        {filtered.map(project => (
-          <article className="bf-project-card" key={project.id}>
-            <div className="bf-project-card__top">
-              <span className="bf-project-card__icon"><Icon name="folder" size={20} /></span>
-              <Badge tone="neutral">Project</Badge>
-            </div>
-            <h2>{project.name || project.id}</h2>
-            <p className="bf-project-card__description">{project.description || 'Business Definition project'}</p>
-            <div className="bf-project-card__meta">
-              <span><Icon name="layers" size={14} />{project.entityCount ?? 0} entities</span>
-              <span title={bindingLabel}>{bindingLabel}</span>
-            </div>
-            <div className="bf-project-card__footer">
-              <code>{project.id}</code>
-              <div className="bf-project-card__actions">
-                {onEdit && <Button label="Chỉnh sửa" variant="secondary" onActivate={() => onEdit(project)} />}
-                <Button label="Open Studio" variant="secondary" onActivate={() => onOpen(project)} />
+        {filtered.map(project => {
+          const count = project.entityCount ?? 0;
+          const countLabel = isVi ? `${count} thực thể` : `${count} ${count === 1 ? 'entity' : 'entities'}`;
+          return (
+            <article className="bf-project-card" key={project.id}>
+              <div className="bf-project-card__top">
+                <span className="bf-project-card__icon"><Icon name="folder" size={20} /></span>
+                {hasRepo ? <Badge tone="success" title={bindingLabel}>{bindingLabel}</Badge> : null}
               </div>
-            </div>
-          </article>
-        ))}
+              <h2>
+                <Button
+                  unstyled
+                  className="bf-project-card__title-btn"
+                  label={project.name || project.id}
+                  onActivate={() => onOpen(project)}
+                />
+              </h2>
+              <p className="bf-project-card__description">{project.description || 'Business Definition project'}</p>
+              <div className="bf-project-card__meta">
+                <span><Icon name="layers" size={14} />{countLabel}</span>
+                <code>{project.id}</code>
+              </div>
+              <div className="bf-project-card__footer">
+                {onEdit && <Button label={isVi ? 'Chỉnh sửa' : 'Edit'} variant="quiet" size="sm" onActivate={() => onEdit(project)} />}
+                <Button label={isVi ? 'Mở Canvas' : 'Open Canvas'} variant="primary" size="sm" onActivate={() => onOpen(project)} />
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

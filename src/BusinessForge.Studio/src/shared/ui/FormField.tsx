@@ -4,6 +4,7 @@ import type { TextFieldProps } from './ui-primitives';
 
 export interface FormFieldProps extends TextFieldProps {
   placeholder?: string;
+  className?: string;
   inputRef?: Ref<HTMLInputElement>;
   combobox?: { listId: string; expanded: boolean; activeId?: string };
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
@@ -22,6 +23,7 @@ export function FormField({
   disabled,
   onValueChange,
   placeholder,
+  className,
   inputRef,
   combobox,
   onKeyDown,
@@ -29,8 +31,8 @@ export function FormField({
   const describedBy = buildDescribedBy(id, hint, error);
 
   return (
-    <label htmlFor={id}>
-      <span>{label}</span>
+    <label htmlFor={id} className={className ? `flex flex-col gap-1.5 ${className}` : 'flex flex-col gap-1.5'}>
+      <span className="text-sm font-medium">{label}</span>
       <input
         id={id}
         ref={inputRef}
@@ -41,6 +43,7 @@ export function FormField({
         required={required}
         readOnly={readOnly}
         disabled={disabled}
+        className="w-full rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={describedBy}
         role={combobox ? 'combobox' : undefined}

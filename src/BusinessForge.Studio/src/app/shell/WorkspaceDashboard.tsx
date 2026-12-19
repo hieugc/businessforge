@@ -11,8 +11,9 @@ import { useProjectCatalog } from '../../features/projects/useProjectCatalog';
 import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
-import { ProductJourneyPanel } from './ProductJourneyPanel';
+import { StudioCommandPalette } from '../../shared/ui/studio-shell/StudioCommandPalette';
 import { MissingProjectContextView } from './NavigationStateViews';
+import { WorkspaceOverviewSection } from './WorkspaceOverviewSection';
 import { WorkspaceSecondarySections } from './WorkspaceSecondarySections';
 import { readInitialSection, readInitialWorkbenchTab, useDashboardHashSync } from './useDashboardHashSync';
 import type { StudioSection } from '../../shared/ui/AppShell';
@@ -21,15 +22,16 @@ import { GuideModal } from '../../features/guide/GuideModal';
 import { startOnboardingTour, stopOnboardingTour } from '../../features/guide/onboarding-tour';
 import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import { Button } from '../../shared/ui/Button';
-import { EmptyState } from '../../shared/ui/EmptyState';
-import { Icon } from '../../shared/ui/Icon';
 import { PageHeader } from '../../shared/ui/PageHeader';
-import { Panel } from '../../shared/ui/Panel';
-import { StatusMessage } from '../../shared/ui/StatusMessage';
 import type { ThemeMode } from '../../shared/ui/theme';
 
 type PendingNavigation = ({ section: StudioSection } | { project: Project }) & { returnFocus?: HTMLElement };
-const workbenchSections: readonly StudioSection[] = ['workbench', 'entities', 'graph', 'execution-flow', 'app-designer', 'generation'];
+const workbenchSections: readonly StudioSection[] = ['workbench', 'entities', 'graph', 'execution-flow', 'app-designer', 'generation', 'releases'];
+const secondaryCanvasSections: readonly StudioSection[] = [
+  'spec-factory', 'impl-factory', 'agent-workbench', 'agent-evaluation',
+  'architecture-profiles', 'templates', 'component-catalog', 'design-system',
+  'operations', 'mcp-host', 'factory',
+];
 
 export interface WorkspaceDashboardProps {
   session: Session;
@@ -43,8 +45,9 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
   const { locale } = usePreferences();
   const { projects, loading, error, reload } = useProjectCatalog(session, onSignOut);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [section, setSection] = useState<StudioSection>(() => readInitialSection<StudioSection>('overview'));
+  const [section, setSection] = useState<StudioSection>(() => readInitialSection<StudioSection>('projects'));
   const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>(() => readInitialWorkbenchTab<WorkbenchTab>('model'));
+  const [canvasPaletteOpen, setCanvasPaletteOpen] = useState(false);
   useDashboardHashSync({
     section,
     setSection,
@@ -84,8 +87,9 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
   const activeProject = projectRevoked ? null : selectedProject;
 
   useEffect(() => {
-    if (!activeProject) {
-      setActiveBinding(null);
+    const needsBinding = section === 'projects' || section === 'repositories' || section === 'releases';
+    if (!activeProject || !needsBinding) {
+      if (!activeProject) setActiveBinding(null);
       return;
     }
     const controller = new AbortController();
@@ -93,7 +97,7 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
       .then(result => setActiveBinding(result))
       .catch(() => setActiveBinding(null));
     return () => controller.abort();
-  }, [activeProject, session]);
+  }, [activeProject, section, session]);
 
   useEffect(() => {
     setSelectedProject(null);
@@ -116,6 +120,7 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
     if (next === 'app-designer') setWorkbenchTab('app-designer');
     if (next === 'graph' || next === 'execution-flow') setWorkbenchTab('graph');
     if (next === 'generation') setWorkbenchTab('generation');
+    if (next === 'releases') setWorkbenchTab('releases');
     if (workbenchSections.includes(next)) {
       setWorkbenchNavigationRevision(value => value + 1);
     }
@@ -146,20 +151,6 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
     setSection('workbench');
   }
 
-  useEffect(() => {
-    if (loading || selectedProject || projects.length === 0) return;
-    if (typeof window !== 'undefined' && (window.location.hash.includes('section=') || window.location.pathname !== '/')) return;
-    let target: Project | undefined;
-    try {
-      const lastId = window.localStorage.getItem('bf.studio.lastProjectId');
-      if (lastId) target = projects.find((p) => p.id === lastId);
-    } catch {
-      // Optional storage
-    }
-    if (!target) target = projects[0];
-    if (target) applyProject(target);
-  }, [loading, projects, selectedProject]);
-
   function openProject(project: Project, returnFocus?: HTMLElement) {
     if (isWorkbenchSection && workbenchDirty && selectedProject?.id !== project.id) {
       setPendingNavigation({ project, returnFocus });
@@ -185,6 +176,122 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
     }
   }
 
+  const isCanvasSecondary = activeProject !== null && secondaryCanvasSections.includes(section);
+  const inProjectCanvas = activeProject !== null && (isWorkbenchSection || isCanvasSecondary);
+
+  const secondaryPanelContent = (
+    <>
+      <WorkspaceSecondarySections
+        section={section}
+        session={session}
+        activeProject={activeProject}
+        onBindingChange={setActiveBinding}
+        onBackToOverview={() => setSection('projects')}
+        onSignOut={onSignOut}
+      />
+      {(section === 'agent-workbench' || section === 'spec-factory' || section === 'impl-factory') && (
+        <AgentWorkbench
+          key={section}
+          token={session.token}
+          projectId={activeProject?.id ?? ''}
+          role={session.role}
+          initialTab={section === 'impl-factory' ? 'impl-factory' : section === 'agent-workbench' ? 'agents' : 'spec-factory'}
+          onSignOut={onSignOut}
+        />
+      )}
+      {section === 'agent-evaluation' && (
+        <AgentEvaluationPanel token={session.token} role={session.role} onSignOut={onSignOut} />
+      )}
+      {section === 'operations' && (
+        <OperationsPanel token={session.token} role={session.role} onSignOut={onSignOut} />
+      )}
+    </>
+  );
+
+  const sharedModals = (
+    <>
+      {canCreate && (
+        <OnboardingModal
+          open={wizardState.open}
+          token={session.token}
+          mode={wizardState.mode}
+          initialProject={wizardState.project}
+          onClose={() => setWizardState(s => ({ ...s, open: false }))}
+          onCreated={async (signal, created) => {
+            await reload(signal);
+            if (created?.project) {
+              setSelectedProject(created.project);
+              setCreatedJobId(created.enqueuedJobId);
+              setWorkbenchTab('model');
+              setSection('workbench');
+            }
+          }}
+          onOpenStudio={openProject}
+          onOpenTemplates={() => setSection('templates')}
+          onSignOut={onSignOut}
+        />
+      )}
+      <GuideModal open={guideOpen} contextTab={section} onClose={() => setGuideOpen(false)} />
+      {pendingNavigation !== null ? (
+        <DraftDiscardDialog
+          action="leave"
+          returnFocus={pendingNavigation.returnFocus}
+          onCancel={() => setPendingNavigation(null)}
+          onDiscard={confirmNavigation}
+        />
+      ) : null}
+    </>
+  );
+
+  if (inProjectCanvas && activeProject) {
+    return (
+      <>
+        <ProjectWorkbench
+          key={session.workspaceId + ':' + activeProject.id}
+          session={session}
+          project={activeProject}
+          onBack={() => { setWorkbenchDirty(false); setSection('projects'); }}
+          onSignOut={onSignOut}
+          initialTab={workbenchTab}
+          navigationRevision={workbenchNavigationRevision}
+          initialGraphView={section === 'execution-flow' ? 'flow' : 'erd'}
+          initialJobId={createdJobId}
+          activeSecondarySection={isCanvasSecondary ? section : null}
+          secondaryContent={isCanvasSecondary ? secondaryPanelContent : undefined}
+          onOpenSecondary={(next) => navigate(next)}
+          onOpenPalette={() => setCanvasPaletteOpen(true)}
+          onTabChange={(next) => {
+            setWorkbenchTab(next);
+            if (isCanvasSecondary) setSection('workbench');
+          }}
+          onDirtyChange={setWorkbenchDirty}
+        />
+        <StudioCommandPalette
+          open={canvasPaletteOpen}
+          destinations={[
+            { id: 'projects', label: locale === 'vi' ? 'Dự án' : 'Projects', icon: 'folder' },
+            { id: 'workbench', label: 'ERD', icon: 'database' },
+            { id: 'execution-flow', label: 'Flow', icon: 'workflow' },
+            { id: 'app-designer', label: 'App UI', icon: 'layers' },
+            { id: 'generation', label: 'Build & Release', icon: 'play' },
+            { id: 'spec-factory', label: 'Spec Factory', icon: 'book-open' },
+            { id: 'operations', label: 'Operations', icon: 'shield' },
+            { id: 'mcp-host', label: 'MCP Host', icon: 'network' },
+          ]}
+          favorites={[]}
+          recent={[]}
+          locale={locale}
+          onClose={() => setCanvasPaletteOpen(false)}
+          onNavigate={(next) => {
+            setCanvasPaletteOpen(false);
+            navigate(next);
+          }}
+        />
+        {sharedModals}
+      </>
+    );
+  }
+
   return (
     <AppShell key={JSON.stringify([session.workspaceId, session.userId])}
       session={session}
@@ -202,82 +309,21 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
       onSelectProject={selectProject}
     >
       {section === 'overview' && (
-        <>
-          <PageHeader
-            title="Tổng quan"
-            description="Quản lý Business Definition, mô hình dữ liệu và quy trình tạo ứng dụng trong workspace."
-            action={canCreate ? <Button label="Tạo project mới" icon="plus" onActivate={() => setWizardState({ open: true, mode: 'create' })} /> : undefined}
-          />
-          <div className="bf-stats-grid">
-            <div className="bf-stat-card">
-              <span className="bf-stat-card__icon"><Icon name="folder" size={20} /></span>
-              <span className="bf-stat-card__label">Projects trong workspace</span>
-              <strong>{loading ? '—' : projects.length}</strong>
-            </div>
-            <div className="bf-stat-card">
-              <span className="bf-stat-card__icon"><Icon name="layers" size={20} /></span>
-              <span className="bf-stat-card__label">Entities đã khai báo</span>
-              <strong>{loading ? '—' : entityCount}</strong>
-            </div>
-            <div className="bf-stat-card">
-              <span className="bf-stat-card__icon"><Icon name="shield" size={20} /></span>
-              <span className="bf-stat-card__label">Vai trò hiện tại</span>
-              <strong className="bf-stat-card__role">{session.role}</strong>
-            </div>
-            <div className="bf-stat-card" data-tone={error ? 'danger' : 'success'}>
-              <span className="bf-stat-card__icon"><Icon name="check-circle" size={20} /></span>
-              <span className="bf-stat-card__label">Control API · PostgreSQL</span>
-              <strong>{error ? 'Lỗi kết nối' : loading ? 'Đang tải…' : 'Sẵn sàng'}</strong>
-            </div>
-          </div>
-          <StatusMessage kind="status" message={loading ? 'Đang tải danh sách project…' : ''} />
-          <StatusMessage kind="error" message={error?.message ?? ''} />
-          <ProductJourneyPanel
-            projectCount={projects.length}
-            selectedProjectName={activeProject?.name || activeProject?.id}
-            hasRevision={Boolean(activeProject)}
-            hasJob={Boolean(createdJobId)}
-            canCreate={canCreate}
-            onCreateProject={() => setWizardState({ open: true, mode: 'create' })}
-            onNavigate={navigate}
-            onOpenGuide={() => setGuideOpen(true)}
-            onStartTour={() => startOnboardingTour(locale)}
-          />
-          <div className="bf-overview-grid">
-            <Panel heading="Projects gần đây">
-              {projects.length > 0 ? (
-                <div className="bf-recent-list">
-                  {projects.slice(0, 5).map(project => (
-                    <Button
-                      unstyled
-                      className="bf-recent-item"
-                      key={project.id}
-                      icon="folder"
-                      label={`${project.name || project.id} (${project.entityCount ?? 0} entities)`}
-                      onActivate={() => openProject(project)}
-                    />
-                  ))}
-                </div>
-              ) : !loading && !error ? (
-                <EmptyState
-                  illustration="projects"
-                  title="Chưa có project"
-                  description="Tạo project đầu tiên để bắt đầu định nghĩa nghiệp vụ và thiết kế ứng dụng."
-                  action={canCreate ? <Button label="Tạo project" icon="plus" onActivate={() => setWizardState({ open: true, mode: 'create' })} /> : undefined}
-                  compact
-                />
-              ) : null}
-            </Panel>
-            <Panel heading="Thao tác nhanh">
-              <div className="bf-quick-actions">
-                <Button unstyled className="bf-quick-action" icon="plus" label="Quản lý Projects" onActivate={() => setSection('projects')} />
-                <Button unstyled className="bf-quick-action" icon="briefcase" label="Mở Business Workbench" onActivate={() => navigate('workbench')} />
-                <Button unstyled className="bf-quick-action" icon="play" label="Generation Explorer" onActivate={() => navigate('generation')} />
-                <Button unstyled className="bf-quick-action" icon="package" label="Template Catalog" onActivate={() => navigate('templates')} />
-              </div>
-            </Panel>
-          </div>
-        </>
+        <WorkspaceOverviewSection
+          projects={projects}
+          activeProject={activeProject}
+          entityCount={entityCount}
+          role={session.role}
+          loading={loading}
+          errorMessage={error?.message}
+          createdJobId={createdJobId}
+          canCreate={canCreate}
+          onCreateProject={() => setWizardState({ open: true, mode: 'create' })}
+          onOpenProject={openProject}
+          onNavigate={navigate}
+          onOpenGuide={() => setGuideOpen(true)}
+          onStartTour={() => startOnboardingTour(locale)}
+        />
       )}
 
       {section === 'workspaces' && (
@@ -289,8 +335,8 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
           <PageHeader
             eyebrow="WORKSPACE"
             title="Projects"
-            description="Danh sách project thuộc workspace hiện tại. Quyền tạo project phụ thuộc vai trò được cấp."
-            action={canCreate ? <Button label="Tạo project" icon="plus" onActivate={() => setWizardState({ open: true, mode: 'create' })} /> : undefined}
+            description={locale === 'vi' ? 'Chọn một project để mở Canvas thiết kế & triển khai.' : 'Select a project to open the design & build Canvas.'}
+            action={canCreate ? <Button label={locale === 'vi' ? 'Tạo project' : 'New project'} icon="plus" onActivate={() => setWizardState({ open: true, mode: 'create' })} /> : undefined}
           />
           <div data-tour="project-catalog"><ProjectCatalogView
             projects={projects}
@@ -299,84 +345,18 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
             bindingLabel={bindingStatus.configured ? bindingStatus.binding.value.remoteUrl : bindingStatus.message}
             onRetry={() => void reload()}
             onOpen={openProject}
-            onEdit={canCreate ? project => setWizardState({ open: true, mode: 'edit', project }) : undefined}
+            onEdit={canCreate ? project => openProject(project) : undefined}
             onCreate={canCreate ? () => setWizardState({ open: true, mode: 'create' }) : undefined}
           /></div>
         </>
-      )}
-
-      {isWorkbenchSection && activeProject && (
-        <ProjectWorkbench
-          key={session.workspaceId + ':' + activeProject.id}
-          session={session}
-          project={activeProject}
-          onBack={() => { setWorkbenchDirty(false); setSection('projects'); }}
-          onSignOut={onSignOut}
-          initialTab={workbenchTab}
-          navigationRevision={workbenchNavigationRevision}
-          initialGraphView={section === 'execution-flow' ? 'flow' : 'erd'}
-          initialJobId={createdJobId}
-          onTabChange={setWorkbenchTab}
-          onDirtyChange={setWorkbenchDirty}
-        />
       )}
 
       {isWorkbenchSection && !activeProject && (
         <MissingProjectContextView onSelectProjects={() => setSection('projects')} />
       )}
 
-      <WorkspaceSecondarySections
-        section={section}
-        session={session}
-        activeProject={activeProject}
-        onBindingChange={setActiveBinding}
-        onBackToOverview={() => setSection('overview')}
-        onSignOut={onSignOut}
-      />
-      {(section === 'agent-workbench' || section === 'spec-factory' || section === 'impl-factory') && (
-        <AgentWorkbench token={session.token} projectId={activeProject?.id ?? ''} role={session.role} onSignOut={onSignOut} />
-      )}
-      {section === 'agent-evaluation' && (
-        <AgentEvaluationPanel token={session.token} role={session.role} onSignOut={onSignOut} />
-      )}
-      {section === 'operations' && (
-        <OperationsPanel token={session.token} role={session.role} onSignOut={onSignOut} />
-      )}
-      {canCreate && (
-        <OnboardingModal
-          open={wizardState.open}
-          token={session.token}
-          mode={wizardState.mode}
-          initialProject={wizardState.project}
-          onClose={() => setWizardState(s => ({ ...s, open: false }))}
-          onCreated={async (signal, created) => {
-            await reload(signal);
-            if (created?.project) {
-              setSelectedProject(created.project);
-              setCreatedJobId(created.enqueuedJobId);
-              if (created.enqueuedJobId) {
-                setWorkbenchTab('generation');
-                setSection('generation');
-              } else {
-                setWorkbenchTab('model');
-                setSection('workbench');
-              }
-            }
-          }}
-          onOpenStudio={openProject}
-          onOpenTemplates={() => setSection('templates')}
-          onSignOut={onSignOut}
-        />
-      )}
-      <GuideModal open={guideOpen} contextTab={section} onClose={() => setGuideOpen(false)} />
-      {pendingNavigation !== null ? (
-        <DraftDiscardDialog
-          action="leave"
-          returnFocus={pendingNavigation.returnFocus}
-          onCancel={() => setPendingNavigation(null)}
-          onDiscard={confirmNavigation}
-        />
-      ) : null}
+      {secondaryPanelContent}
+      {sharedModals}
     </AppShell>
   );
 }

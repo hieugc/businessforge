@@ -63,7 +63,7 @@ export function WorkspaceSettingsView({ workspaceId }: { workspaceId: string }) 
 
       <Panel>
         <h2 className="text-base font-semibold mb-3">{isVi ? 'Tùy chọn biên dịch & Sinh mã' : 'Compiler & Generation Defaults'}</h2>
-        <form className="grid gap-3 max-w-xl" onSubmit={handleSave}>
+        <form className="grid gap-3 max-w-2xl" onSubmit={handleSave}>
           <FormField
             id={`${id}-profile`}
             label={isVi ? 'Architecture Profile mặc định' : 'Default Architecture Profile'}

@@ -33,8 +33,24 @@ async function requestJson<T>(
   return response.json() as Promise<T>;
 }
 
-export function listUsers(token: string, signal?: AbortSignal): Promise<WorkspaceUser[]> {
-  return requestJson<WorkspaceUser[]>('/api/users', token, { signal });
+interface RawWorkspaceUser {
+  id?: string;
+  userId?: string;
+  username?: string;
+  userName?: string;
+  normalizedUserName?: string;
+  workspaceId?: string;
+  role?: WorkspaceRole;
+}
+
+export async function listUsers(token: string, signal?: AbortSignal): Promise<WorkspaceUser[]> {
+  const rows = await requestJson<RawWorkspaceUser[]>('/api/users', token, { signal });
+  return rows.map((row) => ({
+    id: row.id ?? row.userId ?? '',
+    username: row.username ?? row.userName ?? row.normalizedUserName ?? row.id ?? 'member',
+    workspaceId: row.workspaceId ?? '',
+    role: row.role ?? 'Viewer',
+  }));
 }
 
 export function createUser(token: string, payload: CreateUserPayload): Promise<WorkspaceUser> {

@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import type {CaseDraft,CaseRun,SavedCase} from '../../shared/contracts/acceptance-cases';
 import {ApiError,loadCase,runCase,saveCase} from '../../shared/api/session-api';
 import type {Session} from '../../shared/api/session-api';
+import {Button} from '../../shared/ui/Button';
+import {FormField} from '../../shared/ui/FormField';
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 
 type Props={session:Session;projectId:string;revisionId:string;digest:string;onSignOut:()=>void};
@@ -61,25 +63,26 @@ export function ScenarioDesigner({session,projectId,revisionId,digest,onSignOut}
     <h2>Rule test cases</h2>
     <p>Case được lưu với revision cụ thể. Chạy chỉ dùng fixture, không gọi handler thật.</p>
     <p>Revision đích: <code>{revisionId}</code></p>
-    <label>Mã test case <input value={caseId} maxLength={64} disabled={busy}
-      onChange={e=>{setCaseId(e.target.value);setSaved(null);setResult(null);}} /></label>
-    <label>Revision nguồn <input value={fromRevision} maxLength={36} disabled={busy} onChange={e=>setFromRevision(e.target.value)} /></label>
-    <button disabled={busy||!caseId} onClick={()=>void act(async signal=>{
+    <FormField id="scenario-case-id" label="Mã test case" value={caseId} disabled={busy}
+      onValueChange={val=>{setCaseId(val.slice(0,64));setSaved(null);setResult(null);}} />
+    <FormField id="scenario-from-rev" label="Revision nguồn" value={fromRevision} disabled={busy}
+      onValueChange={val=>setFromRevision(val.slice(0,36))} />
+    <Button variant="secondary" disabled={busy||!caseId} label="Tải case đã lưu" onActivate={()=>void act(async signal=>{
       const loaded=await loadCase(session.token,projectId,fromRevision,caseId,signal);
       if(!signal.aborted)accept(loaded);
-    })}>Tải case đã lưu</button>
+    })} />
     <label>Case JSON <textarea className="json-editor" spellCheck={false} disabled={busy} value={source} onChange={e=>setSource(e.target.value)} /></label>
-    <button disabled={busy||!caseId} onClick={()=>void act(async signal=>{
+    <Button disabled={busy||!caseId} label={saved&&saved.revision.revisionId!==revisionId?'Sao chép case sang revision đích':'Lưu test case'} onActivate={()=>void act(async signal=>{
       const receipt=await saveCase(session.token,projectId,revisionId,digest,draftFrom(source,caseId),signal);
       if(!signal.aborted){accept(receipt);setFromRevision(revisionId);}
-    })}>{saved&&saved.revision.revisionId!==revisionId?'Sao chép case sang revision đích':'Lưu test case'}</button>
+    })} />
     {saved&&<StatusMessage kind="success" message={'Đã nạp case '+saved.draft.caseId+' · '+saved.revision.revisionId}/>}
     <label>Fixture JSON <textarea className="json-editor" spellCheck={false} disabled={busy} value={fixtures} onChange={e=>setFixtures(e.target.value)} /></label>
-    <button disabled={busy||!saved} onClick={()=>void act(async signal=>{
+    <Button variant="secondary" disabled={busy||!saved} label="Chạy case đã lưu" onActivate={()=>void act(async signal=>{
       if(!saved)return;
       const observed=await runCase(session.token,projectId,saved.revision.revisionId,saved.draft.caseId,object(fixtures),signal);
       if(!signal.aborted)setResult(observed);
-    })}>Chạy case đã lưu</button>
+    })} />
     {error&&<p ref={errorFocus} tabIndex={-1} role="alert">{error}</p>}
     {result&&<div role="status">
       <p>Kết quả: {result.status}{result.reason?' · '+result.reason:''}</p>

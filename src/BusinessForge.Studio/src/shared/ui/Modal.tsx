@@ -54,7 +54,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={className ? 'bf-modal ' + className : 'bf-modal'}
+      className={className ? `bf-modal rounded-xl shadow-2xl backdrop:bg-slate-950/60 ${className}` : 'bf-modal rounded-xl shadow-2xl backdrop:bg-slate-950/60'}
       aria-modal="true"
       aria-labelledby={titleId}
       onCancel={(e) => {

@@ -139,7 +139,7 @@ export function UsersAdminView({ token, currentUserId, onSignOut }: UsersAdminVi
       header: isVi ? 'Vai trò' : 'Role',
       render: row => (
         <select
-          aria-label={`Role for ${row.username}`}
+          aria-label={`Role for ${row.username || row.id}`}
           value={row.role}
           disabled={busyUserId === row.id}
           onChange={e => void handleRoleChange(row, e.target.value as WorkspaceRole)}

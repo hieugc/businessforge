@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
+import { FormField } from '../../shared/ui/FormField';
 import { Panel } from '../../shared/ui/Panel';
 import { Tabs } from '../../shared/ui/Tabs';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
@@ -178,10 +179,7 @@ export function ImplementationFactoryPanel({
                   {approvedSpecs.map(s => <option key={s.id} value={s.id}>{s.title} (v{s.version})</option>)}
                 </select>
               </label>
-              <label>
-                <span>Implementation Task</span>
-                <input className="bf-impl-input" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Implement API + tests" required />
-              </label>
+              <FormField id="impl-create-title" label="Implementation Task" value={title} onValueChange={setTitle} placeholder="e.g. Implement API + tests" required />
               {targetSpec && !approval && <StatusMessage kind="status" message="Spec này cần được duyệt lại để khóa version và SHA-256." />}
               <Button type="submit" variant="primary" disabled={busy || loading || !!loadError || !approval} label="Generate Plan Task" />
             </form>
@@ -210,22 +208,15 @@ export function ImplementationFactoryPanel({
           )}
 
           {viewState === 'ready' && (
-            <div style={{ display: 'grid', gap: '8px' }} role="list" aria-label="Implementation Tasks">
+            <div className="grid gap-2" role="list" aria-label="Implementation Tasks">
               {impls.map(t => (
-                <button
+                <Button
                   key={t.id}
-                  type="button"
-                  onClick={() => setSelectedImplId(t.id)}
+                  unstyled
+                  onActivate={() => setSelectedImplId(t.id)}
                   className={t.id === selected?.id ? 'bf-impl-task-btn is-selected' : 'bf-impl-task-btn'}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
-                    <strong>{t.title}</strong>
-                    <Badge tone={statusTone(t.status)}>{t.status}</Badge>
-                  </div>
-                  <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>
-                    Agent: {t.assignedAgentId || 'Chưa liên kết'} · Retries: {t.retryCount}
-                  </div>
-                </button>
+                  label={`${t.title} [${t.status}] · Agent: ${t.assignedAgentId || 'Chưa liên kết'} · Retries: ${t.retryCount}`}
+                />
               ))}
             </div>
           )}
@@ -315,14 +306,8 @@ export function ImplementationFactoryPanel({
               {canEdit && (
                 <>
                   <div className="bf-impl-meta-grid">
-                    <label>
-                      <span>Assigned Agent</span>
-                      <input className="bf-impl-input" value={agentId} onChange={e => setAgentId(e.target.value)} />
-                    </label>
-                    <label>
-                      <span>Worktree Path</span>
-                      <input className="bf-impl-input" value={worktreePath} onChange={e => setWorktreePath(e.target.value)} />
-                    </label>
+                    <FormField id="impl-assigned-agent" label="Assigned Agent" value={agentId} onValueChange={setAgentId} />
+                    <FormField id="impl-worktree-path" label="Worktree Path" value={worktreePath} onValueChange={setWorktreePath} />
                   </div>
                   <label>
                     <span>Code Review / Evidence Notes</span>

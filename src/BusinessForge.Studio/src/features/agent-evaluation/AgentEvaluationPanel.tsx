@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
 import { DataTable } from '../../shared/ui/DataTable';
 import { Button } from '../../shared/ui/Button';
+import { FormField } from '../../shared/ui/FormField';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
@@ -259,9 +260,9 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
 
       {tab === 'models' && (
         <Panel heading="Model Registry" variant="surface">
-          <form onSubmit={handleRegisterModel} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <input aria-label="Model ID" value={newModelId} onChange={e => setNewModelId(e.target.value)} placeholder="Model ID (e.g. gemini-flash)" required />
-            <input aria-label="Provider" value={newProvider} onChange={e => setNewProvider(e.target.value)} placeholder="Provider" required />
+          <form onSubmit={handleRegisterModel} className="flex gap-2 flex-wrap mb-3 items-end">
+            <FormField id="eval-model-id" label="Model ID" value={newModelId} onValueChange={setNewModelId} placeholder="Model ID (e.g. gemini-flash)" required />
+            <FormField id="eval-provider" label="Provider" value={newProvider} onValueChange={setNewProvider} placeholder="Provider" required />
             <select aria-label="Model tier" value={newTier} onChange={e => setNewTier(e.target.value)}>
               <option value="Lite">Lite</option>
               <option value="Standard">Standard</option>
@@ -275,9 +276,9 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
 
       {tab === 'benchmarks' && (
         <Panel heading="Benchmark Library" variant="surface">
-          <form onSubmit={handleCreateScenario} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <input aria-label="Scenario code" value={scenCode} onChange={e => setScenCode(e.target.value)} placeholder="Scenario Code (e.g. BM-01)" required />
-            <input aria-label="Benchmark title" value={scenTitle} onChange={e => setScenTitle(e.target.value)} placeholder="Title" required />
+          <form onSubmit={handleCreateScenario} className="flex gap-2 flex-wrap mb-3 items-end">
+            <FormField id="eval-scen-code" label="Scenario code" value={scenCode} onValueChange={setScenCode} placeholder="Scenario Code (e.g. BM-01)" required />
+            <FormField id="eval-scen-title" label="Benchmark title" value={scenTitle} onValueChange={setScenTitle} placeholder="Title" required />
             <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Add Benchmark" />
           </form>
           <ul>{scenarios.map(s => <li key={s.id}><strong>{s.code}</strong>: {s.title}</li>)}</ul>
@@ -302,7 +303,7 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
               <option value="ProviderReported">ProviderReported</option>
               <option value="Estimated">Estimated</option>
             </select>
-            <input aria-label="Worktree ID" value={worktreeId} onChange={e => setWorktreeId(e.target.value)} placeholder="Worktree ID" required />
+            <FormField id="eval-worktree-id" label="Worktree ID" value={worktreeId} onValueChange={setWorktreeId} placeholder="Worktree ID" required />
             <div className="bf-evaluation-evidence">
               <label>
                 Measured evidence (JSON)

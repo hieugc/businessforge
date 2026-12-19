@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
+import { FormField } from '../../shared/ui/FormField';
 import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import {
@@ -88,8 +88,8 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
   return (
     <div style={{ display: 'grid', gap: '16px' }}>
       {msg && <StatusMessage kind={msg.kind} message={msg.text} />}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filter by Agent ID, role, model..." aria-label="Search agents" />
+      <div className="flex gap-2 flex-wrap items-end">
+        <FormField id="agent-search" label="Search agents" value={search} onValueChange={setSearch} placeholder="Filter by Agent ID, role, model..." />
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label="Filter agent status">
           <option value="ALL">All statuses</option>
           <option value="Idle">Idle</option>
@@ -101,29 +101,24 @@ export function AgentManagementPanel({ token, agents, canEdit, onRefresh }: Agen
 
       <div className="bf-impl-grid">
         <Panel heading="Registered Agents" variant="surface">
-          <form onSubmit={handleRegister} style={{ display: 'grid', gap: '8px', marginBottom: '12px' }}>
-            <input aria-label="Agent key" value={agentKey} onChange={e => setAgentKey(e.target.value)} placeholder="Agent Key (e.g. coder-2)" required />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-              <input aria-label="Agent role" value={role} onChange={e => setRole(e.target.value)} placeholder="Role" />
-              <input aria-label="Model ID" value={modelId} onChange={e => setModelId(e.target.value)} placeholder="Model ID" />
+          <form onSubmit={handleRegister} className="grid gap-2 mb-3">
+            <FormField id="agent-reg-key" label="Agent key" value={agentKey} onValueChange={setAgentKey} placeholder="Agent Key (e.g. coder-2)" required />
+            <div className="grid grid-cols-2 gap-1.5">
+              <FormField id="agent-reg-role" label="Agent role" value={role} onValueChange={setRole} placeholder="Role" />
+              <FormField id="agent-reg-model" label="Model ID" value={modelId} onValueChange={setModelId} placeholder="Model ID" />
             </div>
             <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Register / Update Agent" />
           </form>
-          <div style={{ display: 'grid', gap: '6px' }}>
+          <div className="grid gap-1.5">
             {filtered.map(a => (
-              <button
+              <Button
                 key={a.id}
-                type="button"
+                unstyled
                 aria-pressed={a.agentKey === activeKey}
                 className={a.agentKey === activeKey ? 'bf-impl-task-btn is-selected' : 'bf-impl-task-btn'}
-                onClick={() => setSelectedKey(a.agentKey)}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <strong>{a.agentKey}</strong>
-                  <Badge tone={a.status === 'Working' ? 'success' : a.status === 'Blocked' ? 'danger' : 'neutral'}>{a.status}</Badge>
-                </div>
-                <div style={{ fontSize: '12px', opacity: 0.75 }}>{a.role} · {a.modelId}</div>
-              </button>
+                label={`${a.agentKey} (${a.status}) · ${a.role} · ${a.modelId}`}
+                onActivate={() => setSelectedKey(a.agentKey)}
+              />
             ))}
           </div>
         </Panel>

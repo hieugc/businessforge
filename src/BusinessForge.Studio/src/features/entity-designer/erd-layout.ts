@@ -123,8 +123,11 @@ export function toErdNodesAndEdges(
     target: rel.to,
     label: `${rel.name} (${rel.cardinality})`,
     animated: rel.cardinality === 'manyToMany',
-    style: { stroke: '#3157a7', strokeWidth: 2 },
-    labelStyle: { fontSize: 11, fontWeight: 600, fill: '#162239' },
+    style: { stroke: '#60a5fa', strokeWidth: 2 },
+    labelStyle: { fontSize: 11, fontWeight: 600, fill: '#f8fafc' },
+    labelBgStyle: { fill: '#0f172a', fillOpacity: 0.92, stroke: '#334155', strokeWidth: 1 },
+    labelBgPadding: [6, 3] as [number, number],
+    labelBgBorderRadius: 6,
   }));
 
   return { nodes, edges };

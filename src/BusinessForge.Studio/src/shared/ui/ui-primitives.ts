@@ -21,7 +21,7 @@ export interface FieldState {
 
 export interface TextFieldProps extends FieldState {
   value: string;
-  type?: 'text' | 'password' | 'email' | 'search';
+  type?: 'text' | 'password' | 'email' | 'search' | 'color' | 'number';
   autoComplete?: string;
   readOnly?: boolean;
   disabled?: boolean;

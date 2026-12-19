@@ -5,6 +5,7 @@ import {
   buildInitialManifestFromWizard,
   buildCanonicalManifestFromWizard,
   submitOnboardingWizard,
+  suggestSlugFromName,
 } from '../../src/features/onboarding/onboarding-wizard.ts';
 
 test('ONB-T01: validateWizardStep rejects invalid slug and short project name', () => {
@@ -136,4 +137,9 @@ test('ONB-T04: validateWizardStep blocks invalid entity name and unsupported imp
     currentStep: 5,
     primaryEntityName: '123Invalid',
   }));
+});
+
+test('ONB-T04: suggestSlugFromName normalizes Vietnamese diacritics and spaces into valid slug', () => {
+  assert.equal(suggestSlugFromName('Quản lý Đơn hàng 2026!'), 'quan-ly-don-hang-2026');
+  assert.equal(suggestSlugFromName('Orders App'), 'orders-app');
 });

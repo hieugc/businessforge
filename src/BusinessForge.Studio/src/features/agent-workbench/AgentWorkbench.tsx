@@ -19,11 +19,15 @@ export interface AgentWorkbenchProps {
   token: string;
   projectId: string;
   role: string;
+  initialTab?: WorkbenchTab;
   onSignOut?: () => void;
 }
 
-export function AgentWorkbench({ token, projectId, role, onSignOut }: AgentWorkbenchProps) {
-  const [tab, setTab] = useState<WorkbenchTab>('spec-factory');
+export function AgentWorkbench({ token, projectId, role, initialTab = 'spec-factory', onSignOut }: AgentWorkbenchProps) {
+  const [tab, setTab] = useState<WorkbenchTab>(initialTab);
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
   const [specs, setSpecs] = useState<SpecificationTaskItem[]>([]);
   const [impls, setImpls] = useState<ImplementationTaskItem[]>([]);
   const [agents, setAgents] = useState<AgentRecordItem[]>([]);
