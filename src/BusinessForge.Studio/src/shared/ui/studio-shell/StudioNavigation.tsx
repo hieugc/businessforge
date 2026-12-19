@@ -5,8 +5,12 @@ import { BrandLogo } from '../BrandLogo';
 import { Button } from '../Button';
 
 export type StudioSection =
-  | 'overview' | 'workspaces' | 'projects' | 'repositories' | 'users' | 'architecture-profiles' | 'workbench' | 'entities' | 'graph' | 'execution-flow' | 'generation' | 'releases'
-  | 'templates' | 'factory' | 'agent-workbench' | 'agent-evaluation' | 'operations' | 'guide';
+  | 'overview' | 'workspaces' | 'projects' | 'repositories' | 'users' | 'settings'
+  | 'architecture-profiles' | 'workbench' | 'entities' | 'graph' | 'execution-flow'
+  | 'app-designer' | 'generation' | 'releases'
+  | 'templates' | 'component-catalog' | 'design-system' | 'factory'
+  | 'agent-workbench' | 'spec-factory' | 'impl-factory' | 'agent-evaluation'
+  | 'operations' | 'mcp-host' | 'guide';
 
 export type StudioDestination = {
   id: StudioSection;
@@ -29,6 +33,8 @@ interface StudioNavigationProps {
   onToggle?: () => void;
   onNavigate: (section: StudioSection) => void;
   onSelectProject: (id: string) => void;
+  onStartTour?: () => void;
+  onOpenGuide?: () => void;
   onSignOut: () => void;
 }
 
@@ -38,12 +44,19 @@ const NAV_GROUPS: readonly {
   id: string;
   vi: string;
   en: string;
+  defaultCollapsed?: boolean;
   ids: readonly StudioSection[];
 }[] = [
-  { id: 'workspace', vi: 'Không gian làm việc', en: 'Workspace', ids: ['overview', 'workspaces', 'projects', 'repositories', 'users'] },
-  { id: 'project', vi: 'Thiết kế & Sinh mã', en: 'Project & Factory', ids: ['workbench', 'entities', 'graph', 'execution-flow', 'generation', 'releases'] },
-  { id: 'catalogs', vi: 'Danh mục & AI', en: 'Catalogs & AI', ids: ['templates', 'architecture-profiles', 'factory', 'agent-workbench', 'agent-evaluation'] },
-  { id: 'operations', vi: 'Vận hành & Hướng dẫn', en: 'Operations & Guide', ids: ['operations', 'guide'] },
+  { id: 'workspace', vi: 'Không gian làm việc', en: 'Workspace', ids: ['overview', 'projects', 'workspaces'] },
+  { id: 'business-design', vi: 'Thiết kế nghiệp vụ', en: 'Business Design', ids: ['workbench', 'entities', 'graph', 'execution-flow', 'architecture-profiles'] },
+  { id: 'spec-factory', vi: 'Xưởng đặc tả', en: 'Specification Factory', ids: ['spec-factory'] },
+  { id: 'impl-factory', vi: 'Xưởng triển khai', en: 'Implementation Factory', ids: ['impl-factory', 'generation', 'releases'] },
+  { id: 'agent-workbench', vi: 'Điều phối Agent', en: 'Agent Workbench', ids: ['agent-workbench'] },
+  { id: 'evaluation', vi: 'Đánh giá & Benchmark', en: 'Evaluation', ids: ['agent-evaluation'] },
+  { id: 'app-designer', vi: 'Thiết kế ứng dụng', en: 'Application Designer', ids: ['app-designer', 'templates', 'component-catalog', 'design-system'] },
+  { id: 'operations', vi: 'Vận hành & Giám sát', en: 'Operations', ids: ['operations', 'factory'] },
+  { id: 'administration', vi: 'Quản trị hệ thống', en: 'Administration', ids: ['repositories', 'users', 'settings'] },
+  { id: 'surfaces', vi: 'Bề mặt mở rộng', en: 'Platform Surfaces', defaultCollapsed: true, ids: ['mcp-host', 'guide'] },
 ];
 
 function readCollapsedGroups(): Record<string, boolean> {
@@ -57,7 +70,7 @@ function readCollapsedGroups(): Record<string, boolean> {
 
 export function StudioNavigation({
   items, section, locale, role, workspaceId, projects, project,
-  drawer, collapsed, onToggle, onNavigate, onSelectProject, onSignOut,
+  drawer, collapsed, onToggle, onNavigate, onSelectProject, onStartTour, onOpenGuide, onSignOut,
 }: StudioNavigationProps) {
   const isVi = locale === 'vi';
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(readCollapsedGroups);
@@ -103,7 +116,7 @@ export function StudioNavigation({
       <nav className="bf-sidebar__nav" data-tour="sidebar-nav" aria-label={isVi ? 'Điều hướng chính' : 'Main navigation'}>
         {grouped.map(group => {
           const hasActive = group.groupItems.some(item => item.id === section);
-          const isGroupCollapsed = !collapsed && !hasActive && Boolean(collapsedGroups[group.id]);
+          const isGroupCollapsed = !collapsed && !hasActive && (collapsedGroups[group.id] ?? Boolean(group.defaultCollapsed));
           return (
             <div key={group.id} className="bf-nav-group">
               {!collapsed && (
@@ -132,6 +145,14 @@ export function StudioNavigation({
         })}
       </nav>
       <div className="bf-sidebar__bottom">
+        {onStartTour && (
+          <Button unstyled className="bf-nav-item" data-tour="tour-trigger" icon="play" iconSize={18}
+            label="User Onboarding Tour" onActivate={onStartTour} />
+        )}
+        {onOpenGuide && (
+          <Button unstyled className="bf-nav-item" icon="book-open" iconSize={18}
+            label={isVi ? 'Hướng dẫn nhanh' : 'Quick guide'} onActivate={onOpenGuide} />
+        )}
         <span className="bf-sidebar__role">{role}</span>
         <Button unstyled className="bf-nav-item" icon="log-out"
           label={isVi ? 'Đăng xuất' : 'Sign out'} onActivate={onSignOut} />

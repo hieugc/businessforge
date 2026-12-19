@@ -8,7 +8,7 @@
 - Approved Business Definition revision/SHA: `1bd30f8504fa31c9d290aa92fbe97124fe49f69a` (main)
 - Contract revision/SHA: `aa3172134644e29f2a4c09d5a335e7585cda9f1c` (support_businessforge)
 
-Status: DRAFT
+Status: DONE
 
 - Shared context index: `docs/guides/agent-context.md`
 - Canonical manifest and current acceptance evidence: `docs/specs/BF-STUDIO-UI-01/support-adoption-mapping.md` (`ST-03`, `ST-04`, `ST-05` ở trạng thái Absence PASS)

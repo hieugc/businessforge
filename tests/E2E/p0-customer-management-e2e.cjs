@@ -14,7 +14,7 @@ const {
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const EVIDENCE_DIR = process.env.BF_SMOKE_EVIDENCE_DIR
   ? path.resolve(process.env.BF_SMOKE_EVIDENCE_DIR)
-  : path.join(REPO_ROOT, 'docs/specs/BF-APPLICATION-FACTORY-01/evidence/p0-end-to-end');
+  : path.join(REPO_ROOT, 'docs/evidence/p0-end-to-end');
 const SCREENSHOTS_DIR = path.join(EVIDENCE_DIR, 'screenshots');
 const LOGS_DIR = path.join(EVIDENCE_DIR, 'logs');
 const STUDIO_ROOT = path.join(REPO_ROOT, 'src/BusinessForge.Studio');

@@ -12,6 +12,7 @@ import { OnboardingModal } from '../../features/onboarding/OnboardingModal';
 import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
 import { ProductJourneyPanel } from './ProductJourneyPanel';
+import { MissingProjectContextView } from './NavigationStateViews';
 import { WorkspaceSecondarySections } from './WorkspaceSecondarySections';
 import { readInitialSection, readInitialWorkbenchTab, useDashboardHashSync } from './useDashboardHashSync';
 import type { StudioSection } from '../../shared/ui/AppShell';
@@ -28,7 +29,7 @@ import { StatusMessage } from '../../shared/ui/StatusMessage';
 import type { ThemeMode } from '../../shared/ui/theme';
 
 type PendingNavigation = ({ section: StudioSection } | { project: Project }) & { returnFocus?: HTMLElement };
-const workbenchSections: readonly StudioSection[] = ['workbench', 'entities', 'graph', 'execution-flow', 'generation'];
+const workbenchSections: readonly StudioSection[] = ['workbench', 'entities', 'graph', 'execution-flow', 'app-designer', 'generation'];
 
 export interface WorkspaceDashboardProps {
   session: Session;
@@ -112,6 +113,7 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
 
   function applyNavigate(next: StudioSection) {
     if (next === 'workbench' || next === 'entities') setWorkbenchTab('model');
+    if (next === 'app-designer') setWorkbenchTab('app-designer');
     if (next === 'graph' || next === 'execution-flow') setWorkbenchTab('graph');
     if (next === 'generation') setWorkbenchTab('generation');
     if (workbenchSections.includes(next)) {
@@ -132,12 +134,31 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
   }
 
   function applyProject(project: Project) {
+    try {
+      window.localStorage.setItem('bf.studio.lastProjectId', project.id);
+    } catch {
+      // Optional storage
+    }
     setSelectedProject(project);
     setWorkbenchDirty(false);
     setWorkbenchTab('model');
     setWorkbenchNavigationRevision(value => value + 1);
     setSection('workbench');
   }
+
+  useEffect(() => {
+    if (loading || selectedProject || projects.length === 0) return;
+    if (typeof window !== 'undefined' && (window.location.hash.includes('section=') || window.location.pathname !== '/')) return;
+    let target: Project | undefined;
+    try {
+      const lastId = window.localStorage.getItem('bf.studio.lastProjectId');
+      if (lastId) target = projects.find((p) => p.id === lastId);
+    } catch {
+      // Optional storage
+    }
+    if (!target) target = projects[0];
+    if (target) applyProject(target);
+  }, [loading, projects, selectedProject]);
 
   function openProject(project: Project, returnFocus?: HTMLElement) {
     if (isWorkbenchSection && workbenchDirty && selectedProject?.id !== project.id) {
@@ -163,10 +184,6 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
       applyNavigate(intended.section);
     }
   }
-
-  const chooseProjectAction = (
-    <Button label="Chọn project" variant="secondary" onActivate={() => setSection('projects')} />
-  );
 
   return (
     <AppShell key={JSON.stringify([session.workspaceId, session.userId])}
@@ -231,16 +248,14 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
               {projects.length > 0 ? (
                 <div className="bf-recent-list">
                   {projects.slice(0, 5).map(project => (
-                    <button type="button" className="bf-recent-item" key={project.id} onClick={() => openProject(project)}>
-                      <span className="bf-recent-item__identity">
-                        <span className="bf-recent-item__icon"><Icon name="folder" size={18} /></span>
-                        <span className="bf-recent-item__copy">
-                          <strong>{project.name || project.id}</strong>
-                          <small>{project.description || 'Business Definition project'}</small>
-                        </span>
-                      </span>
-                      <span className="bf-recent-item__count">{project.entityCount ?? 0} entities</span>
-                    </button>
+                    <Button
+                      unstyled
+                      className="bf-recent-item"
+                      key={project.id}
+                      icon="folder"
+                      label={`${project.name || project.id} (${project.entityCount ?? 0} entities)`}
+                      onActivate={() => openProject(project)}
+                    />
                   ))}
                 </div>
               ) : !loading && !error ? (
@@ -255,22 +270,10 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
             </Panel>
             <Panel heading="Thao tác nhanh">
               <div className="bf-quick-actions">
-                <button type="button" className="bf-quick-action" onClick={() => setSection('projects')}>
-                  <span className="bf-quick-action__label"><Icon name="plus" />Quản lý Projects</span>
-                  <Icon name="chevron-right" size={17} />
-                </button>
-                <button type="button" className="bf-quick-action" onClick={() => navigate('workbench')}>
-                  <span className="bf-quick-action__label"><Icon name="briefcase" />Mở Business Workbench</span>
-                  <Icon name="chevron-right" size={17} />
-                </button>
-                <button type="button" className="bf-quick-action" onClick={() => navigate('generation')}>
-                  <span className="bf-quick-action__label"><Icon name="play" />Generation Explorer</span>
-                  <Icon name="chevron-right" size={17} />
-                </button>
-                <button type="button" className="bf-quick-action" onClick={() => navigate('templates')}>
-                  <span className="bf-quick-action__label"><Icon name="package" />Template Catalog</span>
-                  <Icon name="chevron-right" size={17} />
-                </button>
+                <Button unstyled className="bf-quick-action" icon="plus" label="Quản lý Projects" onActivate={() => setSection('projects')} />
+                <Button unstyled className="bf-quick-action" icon="briefcase" label="Mở Business Workbench" onActivate={() => navigate('workbench')} />
+                <Button unstyled className="bf-quick-action" icon="play" label="Generation Explorer" onActivate={() => navigate('generation')} />
+                <Button unstyled className="bf-quick-action" icon="package" label="Template Catalog" onActivate={() => navigate('templates')} />
               </div>
             </Panel>
           </div>
@@ -319,12 +322,7 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
       )}
 
       {isWorkbenchSection && !activeProject && (
-        <EmptyState
-          illustration="projects"
-          title="Chọn project để tiếp tục"
-          description="Business Workbench, Entity Designer và Graph/ERD cần một Business Definition thuộc workspace hiện tại."
-          action={chooseProjectAction}
-        />
+        <MissingProjectContextView onSelectProjects={() => setSection('projects')} />
       )}
 
       <WorkspaceSecondarySections
@@ -335,7 +333,7 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
         onBackToOverview={() => setSection('overview')}
         onSignOut={onSignOut}
       />
-      {section === 'agent-workbench' && (
+      {(section === 'agent-workbench' || section === 'spec-factory' || section === 'impl-factory') && (
         <AgentWorkbench token={session.token} projectId={activeProject?.id ?? ''} role={session.role} onSignOut={onSignOut} />
       )}
       {section === 'agent-evaluation' && (

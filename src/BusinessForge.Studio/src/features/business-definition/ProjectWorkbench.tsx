@@ -1,6 +1,7 @@
 import {StatusMessage} from '../../shared/ui/StatusMessage';
 import {Tabs} from '../../shared/ui/Tabs';
 import {Badge} from '../../shared/ui/Badge';
+import {Button} from '../../shared/ui/Button';
 import {useEffect,useId,useMemo,useState} from 'react';
 import {DraftDiscardDialog} from './DraftDiscardDialog';
 import type {Project,Session} from '../../shared/api/session-api';
@@ -78,7 +79,7 @@ export function ProjectWorkbench({
           {manifest?.revisionId && <Badge tone="neutral">Revision {manifest.revisionId.slice(0, 8)}</Badge>}
         </div>
       </div>
-      <button type="button" className="button-secondary" disabled={busy||loading} onClick={()=>requestNavigation('back')}>← Projects</button>
+      <Button variant="secondary" disabled={busy||loading} label="← Projects" onActivate={()=>requestNavigation('back')} />
     </div>
     <StatusMessage kind="status" message={loading?'Đang tải Business Definition…':''} />
     <StatusMessage kind="error" message={error} />
@@ -107,7 +108,7 @@ export function ProjectWorkbench({
       </div>
       <div {...panelProps('model')} data-tour="entity-designer">
         <EntityDesigner model={parsed} visible={activeTab==='model'} canEdit={canEdit} busy={busy}
-          renaming={renaming} setRenaming={setRenaming} onEdit={editModel} />
+          renaming={renaming} setRenaming={setRenaming} onEdit={editModel} onApplyDraft={recordDraft} />
       </div>
       <div {...panelProps('lifecycle')}>
         {activeTab==='lifecycle'&&<LifecycleDesignerView model={parsed as Record<string,unknown>|null} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />}
@@ -164,12 +165,12 @@ export function ProjectWorkbench({
       </div>
       <div className="save-bar" data-tour="project-revision">
         <div><strong>{isDirty?'Unsaved changes':'Saved revision'}</strong><small>{isDirty?'Save a new immutable revision before generating.':'Generation uses this exact manifest digest.'}</small></div>
-        <button type="button" className="button-secondary" onClick={()=>requestNavigation('reload')} disabled={busy||loading}>Reload</button>
+        <Button variant="secondary" onActivate={()=>requestNavigation('reload')} disabled={busy||loading} label="Reload" />
         {canEdit&&<>
-          <button type="button" onClick={()=>moveHistory(true)} disabled={busy||!canUndo}>Hoàn tác</button>
-          <button type="button" onClick={()=>moveHistory(false)} disabled={busy||!canRedo}>Làm lại</button>
-          <button onClick={()=>void save()} disabled={busy||!isDirty||!!parseError}>Save revision</button>
-          {stage==='generation'&&<button onClick={()=>void generate()} disabled={busy||isDirty||!!parseError||!manifest.revisionId}>Generate application</button>}
+          <Button variant="secondary" onActivate={()=>moveHistory(true)} disabled={busy||!canUndo} label="Hoàn tác" />
+          <Button variant="secondary" onActivate={()=>moveHistory(false)} disabled={busy||!canRedo} label="Làm lại" />
+          <Button variant="primary" onActivate={()=>void save()} disabled={busy||!isDirty||!!parseError} label="Save revision" />
+          {stage==='generation'&&<Button variant="primary" onActivate={()=>void generate()} disabled={busy||isDirty||!!parseError||!manifest.revisionId} label="Generate application" />}
         </>}
       </div>
       <div id={tabsId+'-process-panel-generation'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-generation'} hidden={stage!=='generation'} data-tour="project-generation">

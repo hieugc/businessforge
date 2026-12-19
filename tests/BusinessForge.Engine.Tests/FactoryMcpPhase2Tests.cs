@@ -41,8 +41,8 @@ public sealed class FactoryMcpPhase2Tests
     {
         var server = CreateServer();
 
-        var spec = server.GetSpec("crm", "BF-FACTORY-CRM", "default", "tester");
-        spec["spec_id"]!.GetValue<string>().Should().Be("BF-FACTORY-CRM");
+        var spec = server.GetSpec("crm", "BF-STUDIO-UI-01", "default", "tester");
+        spec["spec_id"]!.GetValue<string>().Should().Be("BF-STUDIO-UI-01");
         spec["content_sha256"]!.GetValue<string>().Should().HaveLength(64);
 
         var missingSpec = () => server.GetSpec("crm", "../etc/passwd", "default", "tester");

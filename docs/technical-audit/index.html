@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BusinessForge Studio — Technical UI/UX, Tailwind &amp; Wireframe Audit</title>
+  <script src="./vendor/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1120;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    button.theme-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi .label { font-size: 0.82rem; color: var(--muted); }
+    .kpi .val { font-size: 1.7rem; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+    h2 { margin-top: 0; font-size: 1.2rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .mermaid {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 16px 0;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--surface-2); }
+    code {
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.84em;
+    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .ok { background: rgba(34,197,94,0.18); color: var(--ok); }
+    .warn { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .bad { background: rgba(239,68,68,0.18); color: var(--bad); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>BusinessForge Studio — Technical Audit (Self-hosted Mermaid)</h1>
+      <div class="meta">Baseline: <code>dee40f9</code> · Offline Mermaid v11 (<code>./vendor/mermaid.min.js</code>)</div>
+    </div>
+    <button class="theme-btn" id="themeBtn">Light / Dark</button>
+  </header>
+
+  <main>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Support Surfaces (48)</div>
+        <div class="val">7 R / 19 P / 18 G</div>
+        <div class="sub">+ 6 L (local), 2 X (standalone), 2 A (unmounted)</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Tailwind Coverage (78 .tsx)</div>
+        <div class="val">14 Pure · 23 Mixed · 41 None</div>
+        <div class="sub">10 custom CSS files (1,002 lines)</div>
+      </div>
+      <div class="kpi">
+        <div class="label">UX/UI &amp; Reuse Debt</div>
+        <div class="val">79 native tags</div>
+        <div class="sub">20 files · 39 button, 37 input, 3 dialog · 875.76 kB JS</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Wireframe Coverage</div>
+        <div class="val">48/48 Support · 0/8 Prod-only</div>
+        <div class="sub">8 production-only views lack wireframes</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>1. Giao diện &amp; Chức năng còn thiếu (so với support_businessforge)</h2>
+      <div class="mermaid">
+flowchart LR
+  S["Support Reference (48 surfaces)"] --> R["R: 7 surfaces (UI + API day du)"]
+  S --> P["P: 19 surfaces (API/UI mot phan)"]
+  S --> G["G: 18 surfaces (Thieu capability day du)"]
+  S --> L["L: 6 surfaces (Local browser)"]
+  S --> X["X: 2 surfaces (Standalone app)"]
+  S --> A["A: 2 surfaces (API co san, chua mount)"]
+
+  G --> GAP1["1. Thieu URL Routing (/w/*, /p/*, /a/*), dang dung hash #section=..."]
+  G --> GAP2["2. Thieu man hinh ST-06 Workspace Settings (/w/settings)"]
+  G --> GAP3["3. 2 thu muc rong: code-explorer/ va workflow-designer/"]
+  G --> GAP4["4. Man hinh gop tab: ST-15/16 (templates), MCP-01 &amp; OpsRegistry (operations)"]
+      </div>
+      <table>
+        <thead>
+          <tr><th>Hạng mục thiếu / lệch</th><th>Trạng thái hiện tại trong Studio</th><th>Vị trí code</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>URL Routing thật (48 routes)</td><td><span class="badge warn">Hash state</span> Dùng <code>#section=&amp;tab=&amp;project=</code></td><td><code>src/app/shell/useDashboardHashSync.ts</code></td></tr>
+          <tr><td><code>ST-06</code> Workspace Settings</td><td><span class="badge bad">Chưa có trang</span> Chỉ có <code>PreferencesControls</code> ở header</td><td><code>src/shared/preferences/PreferencesControls.tsx</code></td></tr>
+          <tr><td><code>code-explorer</code> &amp; <code>workflow-designer</code></td><td><span class="badge bad">Thư mục trống</span> Chỉ có <code>.gitkeep</code></td><td><code>src/features/code-explorer/</code>, <code>src/features/workflow-designer/</code></td></tr>
+          <tr><td><code>ST-15</code> &amp; <code>ST-16</code> tách riêng</td><td><span class="badge warn">Gộp tab</span> Nằm chung trong tab <code>templates</code></td><td><code>ComponentCatalogPanel.tsx</code>, <code>DesignSystemShowcase.tsx</code></td></tr>
+          <tr><td><code>MCP-01</code> &amp; <code>AW-06/07/08</code></td><td><span class="badge warn">Gộp tab</span> Nằm trong <code>OperationsPanel</code></td><td><code>McpHostView.tsx</code>, <code>OpsRegistryView.tsx</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>2. Thống kê Component chưa dùng Tailwind (78 file .tsx)</h2>
+      <div class="mermaid">
+flowchart TD
+  ALL["78 file .tsx trong Studio"] --> PURE["14 Pure Tailwind"]
+  ALL --> MIXED["23 Mixed (Tailwind + CSS/inline)"]
+  ALL --> NOTW["41 Chua dung Tailwind"]
+
+  NOTW --> SUI["13/19 shared/ui primitives (DataTable, FormField, Modal, Panel, Tabs, StudioNavigation...)"]
+  NOTW --> FEAT["28 app/features (App.tsx, FlowCanvas, GraphViews, ReleasesView, OpsRegistryView, UsersAdminView, WorkspacesView...)"]
+  NOTW --> CSS["10 file CSS thu cong (1,002 dong): modern.css 317d, style.css 152d, flow-editor.css 126d..."]
+      </div>
+      <table>
+        <thead>
+          <tr><th>Nhóm</th><th>Số lượng</th><th>Ví dụ tiêu biểu</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Pure Tailwind</td><td><strong>14 / 78</strong></td><td><code>Badge.tsx</code>, <code>Button.tsx</code>, <code>EmptyState.tsx</code>, <code>Icon.tsx</code>, <code>StudioCommandPalette.tsx</code>, <code>WorkspaceDashboard.tsx</code></td></tr>
+          <tr><td>Mixed (Tailwind + CSS / <code>style={{}}</code>)</td><td><strong>23 / 78</strong></td><td><code>ProductJourneyPanel.tsx</code>, <code>LifecycleDesignerView.tsx</code>, <code>EntityDesigner.tsx</code>, <code>GenerationExplorer.tsx</code>, <code>OperationsPanel.tsx</code>, <code>AppDesignerHubView.tsx</code>, <code>GuideScene3D.tsx</code></td></tr>
+          <tr><td>Chưa dùng Tailwind</td><td><strong>41 / 78</strong></td><td><code>DataTable.tsx</code>, <code>FormField.tsx</code>, <code>Modal.tsx</code>, <code>PageHeader.tsx</code>, <code>Panel.tsx</code>, <code>Tabs.tsx</code>, <code>StudioNavigation.tsx</code>, <code>FlowCanvas.tsx</code>, <code>GraphViews.tsx</code>, <code>ReleasesView.tsx</code>, <code>OpsRegistryView.tsx</code>, <code>UsersAdminView.tsx</code>, <code>WorkspacesView.tsx</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. UX/UI chưa đạt &amp; Quality Gates</h2>
+      <div class="mermaid">
+flowchart LR
+  QG["ui-quality-gates.sh"] --> PASS["PASS: RC-01 Tokens, RC-02 Reuse/Arch, RC-06 Standalone"]
+  QG --> BLK["BLOCKED: RC-03 Browser E2E, RC-04 A11y &amp; Responsive"]
+  QG --> NOTRUN["NOTRUN: RC-05 Visual PNG Baseline"]
+  QG --> FAIL["FAIL: RC-07 MCP Capability &amp; UI"]
+      </div>
+      <table>
+        <thead>
+          <tr><th>Hạng mục</th><th>Kết quả / Số liệu</th><th>Chi tiết</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>RC-01</code>, <code>RC-02</code>, <code>RC-06</code></td><td><span class="badge ok">PASS</span></td><td>Tokens, reuse boundaries, standalone app acceptance</td></tr>
+          <tr><td><code>RC-03</code> Browser &amp; <code>RC-04</code> A11y/Responsive</td><td><span class="badge warn">BLOCKED</span></td><td>Chưa chạy được ở môi trường không có server/Chrome gate</td></tr>
+          <tr><td><code>RC-05</code> Visual PNG Baseline</td><td><span class="badge warn">NOTRUN</span></td><td>Chưa cấu hình approved PNG baseline runner</td></tr>
+          <tr><td><code>RC-07</code> MCP Capability &amp; UI</td><td><span class="badge bad">FAIL</span></td><td>Kiểm <code>FactoryMcp</code> trong <code>Engine.Tests</code> thất bại ở gate</td></tr>
+          <tr><td>Native HTML Tag Debt</td><td><span class="badge warn">79 tags / 20 files</span></td><td><code>39 &lt;button&gt;</code>, <code>37 &lt;input&gt;</code>, <code>3 &lt;dialog&gt;</code> trong <code>studio-ui-reuse-baseline.json</code></td></tr>
+          <tr><td>Vite JS Bundle Size</td><td><span class="badge warn">875.76 kB</span></td><td>Vượt ngưỡng 500 kB (chưa code-split <code>three</code> và <code>@xyflow/react</code>)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>4. Thống kê Wireframe</h2>
+      <div class="mermaid">
+flowchart TD
+  WF["Tong hop Wireframe"] --> SUP["48 surfaces Support: 48/48 da co anh Stitch + Desktop + Mobile"]
+  WF --> PROD["8 giao dien rieng Production: 0/8 co wireframe"]
+  PROD --> P1["UserGuideWorkbench / GuideScene3D / GuideModal / GuideEditorPanel"]
+  PROD --> P2["ProductJourneyPanel, FactoryViewsInventory, TemplateCatalogPanel"]
+  PROD --> P3["RevisionComparison, StoredRevisionReview, ScenarioDesigner, ImpactPanel/SequenceDiagramSvg"]
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const getTheme = () => document.documentElement.getAttribute('data-theme') === 'light' ? 'default' : 'dark';
+    mermaid.initialize({ startOnLoad: false, theme: getTheme(), securityLevel: 'loose' });
+
+    const sources = Array.from(document.querySelectorAll('.mermaid')).map(el => ({
+      el,
+      code: el.textContent.trim()
+    }));
+
+    async function renderAll() {
+      mermaid.initialize({ startOnLoad: false, theme: getTheme(), securityLevel: 'loose' });
+      for (let i = 0; i < sources.length; i++) {
+        const { el, code } = sources[i];
+        const { svg } = await mermaid.render('m-' + i + '-' + Date.now(), code);
+        el.innerHTML = svg;
+      }
+    }
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

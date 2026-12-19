@@ -1,7 +1,7 @@
-import React, { useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import '@xyflow/react/dist/style.css';
 import './erd-designer.css';
-import { Background, Controls, MiniMap, ReactFlow, type Connection, type Node, type OnNodesChange } from '@xyflow/react';
+import { Background, Controls, MiniMap, ReactFlow, useNodesState, type Connection, type Node, type OnNodesChange } from '@xyflow/react';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
 import { FullscreenWorkspaceOverlay } from '../../shared/ui/studio-shell/FullscreenWorkspaceOverlay';
@@ -19,7 +19,8 @@ import {
 import { ErdInspector, type FieldRename } from './ErdInspector';
 import { ErdNode } from './ErdNode';
 import { ErdPalette } from './ErdPalette';
-import type { FieldCommand, ManifestDraft, ModelEdit, Relationship } from './model-draft';
+import { applyMermaidErdToManifest, manifestToMermaidErd } from './erd-mermaid';
+import { parseDraft, type FieldCommand, type ManifestDraft, type ModelEdit, type Relationship } from './model-draft';
 
 export type { FieldRename };
 
@@ -31,6 +32,7 @@ export interface EntityDesignerProps {
   renaming: FieldRename | null;
   setRenaming: (value: FieldRename | null) => void;
   onEdit: (command: ModelEdit) => boolean;
+  onApplyDraft?: (nextJson: string) => void;
 }
 
 const NODE_TYPES = { erdEntity: ErdNode };
@@ -49,6 +51,7 @@ export function EntityDesigner({
   renaming,
   setRenaming,
   onEdit,
+  onApplyDraft,
 }: EntityDesignerProps) {
   const fieldsId = useId();
   const canvasWrapRef = useRef<HTMLDivElement>(null);
@@ -69,6 +72,7 @@ export function EntityDesigner({
   const [relationshipJoinTable, setRelationshipJoinTable] = useState('');
   const [inverseName, setInverseName] = useState('');
   const [fullscreen, setFullscreen] = useState(false);
+  const [showGrid, setShowGrid] = useState(true);
 
   const entities = useMemo(() => model?.entities ?? [], [model?.entities]);
   const relationships = useMemo(() => model?.relationships ?? [], [model?.relationships]);
@@ -77,10 +81,39 @@ export function EntityDesigner({
     : (entities[0]?.name ?? '');
   const selectedEntity = entities.find((e) => e.name === activeEntityName);
 
-  const { nodes, edges } = useMemo(
-    () => toErdNodesAndEdges(entities, relationships, positions, activeEntityName),
-    [entities, relationships, positions, activeEntityName],
+  const edges = useMemo(
+    () => toErdNodesAndEdges(entities, relationships, {}, '').edges,
+    [entities, relationships],
   );
+  const [flowNodes, setFlowNodes, onFlowNodesChange] = useNodesState<Node<ErdNodeData>>([]);
+
+  useEffect(() => {
+    const computed = toErdNodesAndEdges(entities, relationships, positions, activeEntityName).nodes;
+    setFlowNodes((prev) => {
+      const prevMap = new Map(prev.map((n) => [n.id, n]));
+      return computed.map((node) => {
+        const existing = prevMap.get(node.id);
+        return existing?.measured ? { ...node, measured: existing.measured } : node;
+      });
+    });
+  }, [entities, relationships, positions, activeEntityName, setFlowNodes]);
+
+  const handleNodesChange: OnNodesChange<Node<ErdNodeData>> = useCallback((changes) => {
+    onFlowNodesChange(changes);
+    setPositions((prev) => {
+      let next = prev;
+      for (const c of changes) {
+        if (c.type === 'position' && c.position && c.dragging === false) {
+          if (next === prev) next = { ...prev };
+          next[c.id] = c.position;
+        }
+      }
+      return next;
+    });
+  }, [onFlowNodesChange]);
+
+  const mermaidCode = useMemo(() => manifestToMermaidErd(entities, relationships), [entities, relationships]);
+  const jsonCode = useMemo(() => (model ? JSON.stringify(model, null, 2) : ''), [model]);
 
   if (!visible || !model) return null;
 
@@ -134,19 +167,6 @@ export function EntityDesigner({
     relationshipNameInput.current?.focus();
   }
 
-  const handleNodesChange: OnNodesChange<Node<ErdNodeData>> = (changes) => {
-    setPositions((prev) => {
-      let next = prev;
-      for (const c of changes) {
-        if (c.type === 'position' && c.position) {
-          if (next === prev) next = { ...prev };
-          next[c.id] = c.position;
-        }
-      }
-      return next;
-    });
-  }
-
   function handleConnect(conn: Connection) {
     if (canEdit && !busy && conn.source && conn.target && conn.source !== conn.target) {
       prefillRelationship(conn.source, conn.target);
@@ -155,6 +175,7 @@ export function EntityDesigner({
 
   function handleDrop(event: React.DragEvent) {
     event.preventDefault();
+    event.stopPropagation();
     const tplId = event.dataTransfer.getData('application/bf-erd-template');
     const tpl = ENTITY_TEMPLATES.find((t) => t.id === tplId);
     if (!tpl) return;
@@ -188,6 +209,20 @@ export function EntityDesigner({
     }
   }
 
+  function handleApplyTechnicalCode(lang: 'mermaid' | 'json', code: string): string | null {
+    if (!model || !onApplyDraft || !canEdit || busy) return 'Không thể chỉnh sửa lúc này.';
+    if (lang === 'json') {
+      const next = parseDraft(code);
+      if (!next) return 'JSON không hợp lệ hoặc thiếu mảng entities.';
+      onApplyDraft(JSON.stringify(next, null, 2));
+      return null;
+    }
+    const parsedMermaid = applyMermaidErdToManifest(model, code);
+    if (!parsedMermaid.ok) return parsedMermaid.error;
+    onApplyDraft(JSON.stringify(parsedMermaid.value, null, 2));
+    return null;
+  }
+
   const erdWorkbench = (
     <div className="bf-erd-workbench" data-tour="erd-workbench">
       <div className="bf-erd-toolbar">
@@ -196,6 +231,12 @@ export function EntityDesigner({
           <p>{entities.length} thực thể · {entities.reduce((s, e) => s + e.fields.length, 0)} trường · {relationships.length} quan hệ</p>
         </div>
         <div className="bf-row-actions">
+          <Button
+            size="sm"
+            variant={showGrid ? 'primary' : 'secondary'}
+            label={showGrid ? '# Grid: Bật' : '# Grid: Tắt'}
+            onActivate={() => setShowGrid((v) => !v)}
+          />
           <Button
             size="sm"
             variant="secondary"
@@ -217,32 +258,37 @@ export function EntityDesigner({
           selectedEntityName={activeEntityName}
           canEdit={canEdit}
           busy={busy}
+          mermaidCode={mermaidCode}
+          jsonCode={jsonCode}
           onSelectEntity={setSelectedEntityName}
           onAddTemplate={(tpl) => addFromTemplate(tpl)}
           onAddPresetField={addPresetField}
           onAutoLayout={() => setPositions(computeErdAutoLayout(entities, {}))}
+          onApplyTechnicalCode={onApplyDraft ? handleApplyTechnicalCode : undefined}
         />
 
         <div
           ref={canvasWrapRef}
           role="application"
-          className="bf-erd-canvas-wrap bf-canvas-grid"
+          className={`bf-erd-canvas-wrap${showGrid ? ' bf-canvas-grid' : ''}`}
           aria-label="Interactive ERD Canvas"
           onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
           onDrop={handleDrop}
         >
           <ReactFlow
-            nodes={nodes}
+            nodes={flowNodes}
             edges={edges}
             nodeTypes={NODE_TYPES}
             nodesDraggable
             nodesConnectable={canEdit && !busy}
+            snapToGrid={showGrid}
+            snapGrid={[18, 18]}
             onNodesChange={handleNodesChange}
             onNodeClick={(_, node) => setSelectedEntityName(node.id)}
             onConnect={handleConnect}
             fitView
           >
-            <Background gap={18} size={1} />
+            {showGrid && <Background gap={18} size={1} />}
             <Controls />
             <MiniMap pannable zoomable />
           </ReactFlow>

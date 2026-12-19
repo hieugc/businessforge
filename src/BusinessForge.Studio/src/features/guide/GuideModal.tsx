@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '../../shared/ui/Button';
 import type { GuideStep } from './guide-schema';
 import { DEFAULT_GUIDE_SECTIONS } from './default-guide-sections';
 import {
@@ -127,9 +128,7 @@ export function GuideModal({ open, contextTab, onClose }: GuideModalProps) {
         }}
       >
         <h2 id="guide-modal-title" style={{ margin: 0, fontSize: '1.1rem' }}>Hướng dẫn sử dụng BusinessForge Studio</h2>
-        <button type="button" className="button-secondary" onClick={closeGuide}>
-          Đóng (Esc)
-        </button>
+        <Button size="sm" variant="secondary" label="Đóng (Esc)" onActivate={closeGuide} />
       </div>
       {activeStep?.targetSelector && (
         <div

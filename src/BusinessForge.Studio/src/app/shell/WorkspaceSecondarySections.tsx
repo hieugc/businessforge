@@ -8,8 +8,12 @@ import { ReleasesView } from '../../features/generation/ReleasesView';
 import { UserGuideWorkbench } from '../../features/guide/UserGuideWorkbench';
 import { RepositoryConnectionsView } from '../../features/projects/RepositoryConnectionsView';
 import { ComponentCatalogPanel } from '../../features/template-catalog/ComponentCatalogPanel';
+import { DesignSystemShowcase } from '../../features/template-catalog/DesignSystemShowcase';
 import { TemplateCatalogPanel } from '../../features/template-catalog/TemplateCatalogPanel';
+import { McpHostView } from '../../features/operations/McpHostView';
 import { UsersAdminView } from '../../features/users/UsersAdminView';
+import { WorkspaceSettingsView } from '../../features/workspaces/WorkspaceSettingsView';
+import { PermissionDeniedView } from './NavigationStateViews';
 
 export interface WorkspaceSecondarySectionsProps {
   section: StudioSection;
@@ -80,6 +84,17 @@ export function WorkspaceSecondarySections({
       {section === 'users' && session.role === 'Admin' && (
         <UsersAdminView token={session.token} currentUserId={session.userId} onSignOut={onSignOut} />
       )}
+      {section === 'users' && session.role !== 'Admin' && (
+        <PermissionDeniedView role={session.role} onBack={onBackToOverview} />
+      )}
+
+      {section === 'settings' && <WorkspaceSettingsView workspaceId={session.workspaceId} />}
+
+      {section === 'component-catalog' && <ComponentCatalogPanel />}
+
+      {section === 'design-system' && <DesignSystemShowcase />}
+
+      {section === 'mcp-host' && <McpHostView token={session.token} role={session.role} />}
 
       {section === 'architecture-profiles' && (
         <ArchitectureProfilesView

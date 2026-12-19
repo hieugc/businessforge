@@ -58,5 +58,5 @@ public sealed partial class ArchitectureAndContractTests
     }
 
     private static JsonDocument ReadScaffoldPolicy() =>
-        JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, "architecture/rules/scaffold.json")));
+        JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, "docs/architecture/rules/scaffold.json")));
 }

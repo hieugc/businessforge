@@ -183,7 +183,7 @@ public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
         var scRes = await _editor.PostAsJsonAsync("/api/evaluation/scenarios", new
         {
             code = "EVAL-CUST-01", title = "Customer CRUD", description = "Fair benchmark",
-            inputRequirement = "Build Customer CRUD", approvedSpecRef = "docs/specs/BF-APPLICATION-FACTORY-01/README.md",
+            inputRequirement = "Build Customer CRUD", approvedSpecRef = "docs/specs/BF-STUDIO-UI-01/README.md",
             expectedChecks = new[] { "dotnet-test", "studio-tests" }
         });
         var scenarioId = (await scRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();

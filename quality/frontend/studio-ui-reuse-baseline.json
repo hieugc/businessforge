@@ -1,7 +1,4 @@
 {
-  "app/shell/WorkspaceDashboard.tsx": {
-    "button": 5
-  },
   "features/agent-evaluation/AgentEvaluationPanel.tsx": {
     "input": 5
   },
@@ -17,46 +14,22 @@
     "button": 1,
     "input": 5
   },
-  "features/auth/SignIn.tsx": {
-    "input": 2
-  },
   "features/business-definition/ApiValidationDesigner.tsx": {
     "button": 5,
     "input": 2
   },
-  "features/business-definition/DraftDiscardDialog.tsx": {
-    "dialog": 1,
-    "button": 2
-  },
-  "features/business-definition/ProjectWorkbench.tsx": {
-    "button": 6
-  },
   "features/graph/GraphViews.tsx": {
     "button": 6
-  },
-  "features/graph/ImpactPanel.tsx": {
-    "button": 3
   },
   "features/guide/GuideEditorPanel.tsx": {
     "button": 6,
     "input": 6
   },
   "features/guide/GuideModal.tsx": {
-    "dialog": 1,
-    "button": 1
+    "dialog": 1
   },
   "features/guide/UserGuideWorkbench.tsx": {
     "button": 9
-  },
-  "features/onboarding/OnboardingModal.tsx": {
-    "dialog": 1,
-    "button": 1
-  },
-  "features/onboarding/OnboardingWizard.tsx": {
-    "button": 2
-  },
-  "features/operations/OperationsPanel.tsx": {
-    "input": 4
   },
   "features/projects/ProjectCreateForm.tsx": {
     "input": 2,

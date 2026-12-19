@@ -65,7 +65,7 @@ A line with both code and a comment counts; required multiline literals and
 here-document payloads count as code. These rules do not count Markdown as source.
 
 For a cohesive feature that cannot be reasonably split, add a reviewed exact
-path, reason and ceiling of **401–420** to `architecture/rules/source-size.json`.
+path, reason and ceiling of **401–420** to `docs/architecture/rules/source-size.json`.
 Existing oversized files are temporarily pinned by byte digest: they pass
 only unchanged. On touching one, split it by responsibility or bring it
 under the normal ceiling; do not refresh its legacy hash. Only the listed,
@@ -134,7 +134,7 @@ The GitHub main-branch regression remains full and runs after push.
 `bash scripts/quality/frontend-lint.sh` checks the current TypeScript/TSX
 source. The shared layer cannot import app/features, features cannot
 import the app shell, cross-feature imports require a reviewed edge in
-`architecture/rules/scaffold.json`, and Entity Designer cannot import
+`docs/architecture/rules/scaffold.json`, and Entity Designer cannot import
 session transport. Static and type-only imports, re-exports, literal
 dynamic imports and direct require calls are checked. This is a source
 boundary check, not a bundle or API authorization check.

@@ -1,4 +1,6 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useId, useMemo, useState} from 'react';
+import { Button } from '../../shared/ui/Button';
+import { Tabs } from '../../shared/ui/Tabs';
 import type {BusinessGraph} from './graph-views';
 import {
   computeReverseImpact,
@@ -22,6 +24,7 @@ export function ImpactPanel({
   onFocusNode,
   readSourceBlob,
 }: ImpactPanelProps) {
+  const tabsId = useId();
   const [drawerTab, setDrawerTab] = useState<'impact' | 'source'>('impact');
   const [preview, setPreview] = useState<PinnedSourcePreview | null>(null);
 
@@ -52,20 +55,20 @@ export function ImpactPanel({
           <p className="muted">{selectedNodeId ?? 'Select a node to trace reverse impact and pinned source.'}</p>
         </div>
         {selectedNodeId && onFocusNode && (
-          <button type="button" className="button-secondary" onClick={() => onFocusNode(selectedNodeId)}>
-            Focus node
-          </button>
+          <Button size="sm" variant="secondary" label="Focus node" onActivate={() => onFocusNode(selectedNodeId)} />
         )}
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Inspector tabs">
-        <button type="button" className={drawerTab === 'impact' ? 'tab active' : 'tab'} onClick={() => setDrawerTab('impact')}>
-          Impact ({impact?.paths.length ?? 0})
-        </button>
-        <button type="button" className={drawerTab === 'source' ? 'tab active' : 'tab'} onClick={() => setDrawerTab('source')}>
-          Source
-        </button>
-      </div>
+      <Tabs
+        label="Inspector tabs"
+        idBase={tabsId}
+        activeId={drawerTab}
+        items={[
+          { id: 'impact', label: `Impact (${impact?.paths.length ?? 0})` },
+          { id: 'source', label: 'Source' },
+        ]}
+        onChange={setDrawerTab}
+      />
 
       {drawerTab === 'impact' ? (
         !impact ? (

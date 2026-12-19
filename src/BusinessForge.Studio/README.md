@@ -13,4 +13,4 @@ to ControlApi on port 5070.
 - Compiler-owned files under `src/generated/` and feature `generated/` folders
   must be changed by their generator.
 
-See the [Studio architecture decision](../../architecture/adr/0003-studio-feature-boundaries.md).
+See the [Studio architecture decision](../../docs/architecture/adr/0003-studio-feature-boundaries.md).

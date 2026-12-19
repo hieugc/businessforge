@@ -17,6 +17,6 @@
 | [11 Implementation handoff](11-implementation-handoff.md) | Dependency order, traceability and review gates |
 | [Reference audit and migration](../../specs/studio-reference-review.md) | Ownership, dependency evidence, future-only migration plan |
 
-[Business baseline](../business-baseline.md), [Engine blueprint](../engine-blueprint.md), [Studio contracts](../../contracts/frontend-studio.md) and [Visualization](../platform/visualization.md) retain ownership of business and API behavior. Capture task-specific details using the existing [frontend specification template](../../../config/agent-pipeline/templates/frontend-spec.md). [ADR 0004](../../../architecture/adr/0004-ui-design-system-boundaries.md) is proposed, not accepted.
+[Business baseline](../business-baseline.md), [Engine blueprint](../engine-blueprint.md), [Studio contracts](../../contracts/frontend-studio.md) and [Visualization](../platform/visualization.md) retain ownership of business and API behavior. Capture task-specific details using the existing [frontend specification template](../../../config/agent-pipeline/templates/frontend-spec.md). [ADR 0004](../adr/0004-ui-design-system-boundaries.md) is proposed, not accepted.
 
 The first implementable slice is tokens, primitives and Sign In → Projects → open a Workbench. The generated frontend and MCP panel adopt independently after review; they never load Studio's runtime. Do not infer capability from a task label or fixture. Do not start implementation until the reviewer resolves the open design decisions in the handoff.

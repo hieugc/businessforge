@@ -5,6 +5,7 @@ import { login } from '../../shared/api/session-api';
 import type { Session } from '../../shared/api/session-api';
 import { BrandLogo } from '../../shared/ui/BrandLogo';
 import { Button } from '../../shared/ui/Button';
+import { FormField } from '../../shared/ui/FormField';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import { PreferencesControls } from '../../shared/preferences/PreferencesControls';
 import { usePreferences } from '../../shared/preferences/PreferencesProvider';
@@ -71,32 +72,25 @@ export function SignIn({ onLogin }: SignInProps) {
           <h1 id="signin-title">{t('signIn')}</h1>
           <p className="bf-auth-card__description">{t('signInIntro')}</p>
           <form className="bf-auth-form" onSubmit={submit} aria-busy={busy}>
-            <label htmlFor="bf-username">
-              {t('username')}
-              <input
-                id="bf-username"
-                name="username"
-                autoComplete="username"
-                autoFocus
-                required
-                value={username}
-                onChange={event => setUsername(event.target.value)}
-                placeholder={t('username')}
-              />
-            </label>
-            <label htmlFor="bf-password">
-              {t('password')}
-              <input
-                id="bf-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={event => setPassword(event.target.value)}
-                placeholder={t('password')}
-              />
-            </label>
+            <FormField
+              id="bf-username"
+              label={t('username')}
+              autoComplete="username"
+              required
+              value={username}
+              onValueChange={setUsername}
+              placeholder={t('username')}
+            />
+            <FormField
+              id="bf-password"
+              label={t('password')}
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onValueChange={setPassword}
+              placeholder={t('password')}
+            />
             <details><summary>{locale==='en'?'User Onboarding Tour':'Hướng dẫn đăng nhập'}</summary>
               <p>{locale==='en'?featureTours.auth[0][2]:featureTours.auth[0][1]}</p>
             </details>

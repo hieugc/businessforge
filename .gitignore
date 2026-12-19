@@ -43,3 +43,4 @@ docs/audits/PRODUCTION-READINESS/screenshots/impl-empty-1440-light.png
 docs/audits/PRODUCTION-READINESS/screenshots/impl-detail-1440-light.png
 docs/audits/PRODUCTION-READINESS/screenshots/impl-detail-390-dark.png
 *.bak
+docs/technical-audit/vendor/

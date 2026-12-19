@@ -1,6 +1,6 @@
 # 02. UI architecture and system boundaries
 
-Canonical references: [system](../platform/system-architecture.md), [blueprint](../engine-blueprint.md), [execution graph](../platform/execution-graph.md), [business schema](../business/business-schema.md), [scaffold graph policy](../../../architecture/rules/scaffold.json). Arrows show calls or dependency direction, not new APIs. Dashed edges indicate proposed distribution or unverified host wiring.
+Canonical references: [system](../platform/system-architecture.md), [blueprint](../engine-blueprint.md), [execution graph](../platform/execution-graph.md), [business schema](../business/business-schema.md), [scaffold graph policy](../rules/scaffold.json). Arrows show calls or dependency direction, not new APIs. Dashed edges indicate proposed distribution or unverified host wiring.
 
 ## A. Context, planes and project dependencies
 
@@ -34,7 +34,7 @@ flowchart TD
     GEN --> IR[Compiler-only typed inputs and emitters]
 ~~~
 
-C# solution/project dependencies are checked in Release against the scaffold policy; the UI edge is HTTP, not a project reference. API composition owns persistence wiring. Feature UI may consume explicitly permitted adapters; [ADR 0003](../../../architecture/adr/0003-studio-feature-boundaries.md) governs import boundaries. `shared/ui` cannot import app, feature, API/session gateways, or generated entities.
+C# solution/project dependencies are checked in Release against the scaffold policy; the UI edge is HTTP, not a project reference. API composition owns persistence wiring. Feature UI may consume explicitly permitted adapters; [ADR 0003](../adr/0003-studio-feature-boundaries.md) governs import boundaries. `shared/ui` cannot import app, feature, API/session gateways, or generated entities.
 
 ## B. Definition to generated app, and publication
 
@@ -91,7 +91,7 @@ flowchart LR
 
 ## D. Maintainability patterns for Studio (proposed extension)
 
-Extend [ADR 0003](../../../architecture/adr/0003-studio-feature-boundaries.md);
+Extend [ADR 0003](../adr/0003-studio-feature-boundaries.md);
 do not replace it with a new framework or copy the .NET layers into React.
 The public boundary remains the existing Control API. Screens keep their
 URLs, roles, stable IDs and business rules. These patterns are for the Studio
@@ -159,7 +159,7 @@ that already obey the dependency policy.
   generate are explicit commands; never auto-retry a write after an ambiguous
   response. Keep the existing conflict/reload flow.
 - Preserve `app → features → shared`. Feature-to-feature dependencies require
-  a reviewed edge in [scaffold policy](../../../architecture/rules/scaffold.json);
+  a reviewed edge in [scaffold policy](../rules/scaffold.json);
   no new imports in the opposite direction. Keep pure modules and presenters
   off the transport; current ESLint verifies architectural edges, not every
   within-feature presenter rule. Add a negative fixture before claiming the

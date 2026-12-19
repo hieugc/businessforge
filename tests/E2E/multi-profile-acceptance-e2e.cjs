@@ -45,7 +45,7 @@ function startLocalOidcAuthority(certsDir) {
 }
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const EVIDENCE_ROOT = path.join(REPO_ROOT, 'docs/specs/BF-APPLICATION-FACTORY-01/evidence/multi-profile');
+const EVIDENCE_ROOT = path.join(REPO_ROOT, 'docs/evidence/multi-profile');
 const STUDIO_ROOT = path.join(REPO_ROOT, 'src/BusinessForge.Studio');
 const CHROME_PATH = process.env.BF_CHROME_PATH || path.join(
   os.homedir(), 'Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',

@@ -12,8 +12,8 @@ stay at the root so existing runbooks and agents can locate them.
 | `generation/` | Dependency-first, generator/template and OSS-selection policy | [Generation policy](generation/dependency-and-generation-policy.md), [OSS-first decision](generation/oss-first-adr.md) |
 | `ui/` | Proposed design system, Studio, generated UI and MCP contracts | [UI specification](ui/README.md), [Implementation handoff](ui/11-implementation-handoff.md) |
 
-Keep executable architecture rules under [architecture/rules](../../architecture/rules/)
-and decision records under [architecture/adr](../../architecture/adr/).
+Keep executable architecture rules under [docs/architecture/rules](rules/)
+and decision records under [docs/architecture/adr](adr/).
 The OSS-first decision is retained with the generator's linked policy; do not
 duplicate it in a new ADR. Feature interfaces/API contracts stay in
 [docs/contracts](../contracts/). Verification and publication belong in

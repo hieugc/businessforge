@@ -3,7 +3,7 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const sourceRoot = fileURLToPath(new URL('../../src/BusinessForge.Studio/src/', import.meta.url));
-const policyUrl = new URL('../../architecture/rules/scaffold.json', import.meta.url);
+const policyUrl = new URL('../../docs/architecture/rules/scaffold.json', import.meta.url);
 const { allowedStudioFeatureImports: approvedEdges } = JSON.parse(readFileSync(policyUrl, 'utf8'));
 
 function owner(file) {
@@ -25,7 +25,7 @@ export const studioBoundaries = {
     messages: {
       shared: 'Shared Studio code must not import app or feature modules.',
       app: 'A Studio feature must not import the app shell.',
-      edge: 'Cross-feature import {{from}} → {{to}} is not allowed by architecture/rules/scaffold.json.',
+      edge: 'Cross-feature import {{from}} → {{to}} is not allowed by docs/architecture/rules/scaffold.json.',
       transport: 'Studio presenters use typed props and callbacks, not HTTP transport.',
       dynamic: 'Use an explicit module path so Studio architecture can verify this dependency.',
     },

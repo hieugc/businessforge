@@ -87,7 +87,7 @@ flowchart TD
 | Domain | `BusinessForge.Domain` | `App.Domain` | Domain types, invariants and entity lifecycle |
 | Infrastructure | `BusinessForge.Infrastructure` | `App.Infrastructure` | Storage and external adapters that implement application interfaces |
 
-Group code within each layer by implemented feature. The UI calls the API over HTTP. Application depends on Domain. Infrastructure implements the ports used by Application. The API composes them through dependency injection. Domain has no dependency on an outer layer. The platform guard records current project references and reviewed integration points. [Reference and Studio import rules](../../architecture/rules/scaffold.json)
+Group code within each layer by implemented feature. The UI calls the API over HTTP. Application depends on Domain. Infrastructure implements the ports used by Application. The API composes them through dependency injection. Domain has no dependency on an outer layer. The platform guard records current project references and reviewed integration points. [Reference and Studio import rules](rules/scaffold.json)
 
 The versioned definitions in `business/` feed ModelGen, which binds typed Business IR and compiles a GenerationPlan. GeneratedModels contains compiler-owned output. Feature requirements and acceptance scenarios belong in [contracts](../contracts/README.md), and task status belongs in the [registry](../../tasks/tasks.json).
 
@@ -114,7 +114,7 @@ separate change: preserve migration discovery and job state and require a
 PostgreSQL/worker regression run. Do not move them just to make the layout
 look cleaner or create reverse references into ControlApi or Engine.
 
-The [scaffold policy](../../architecture/rules/scaffold.json) records required
+The [scaffold policy](rules/scaffold.json) records required
 directories, entrypoints and direct edges. The platform test checks
 **Release-evaluated MSBuild references**; generated apps have separate layout
 and ownership checks in their generation pipeline.
@@ -124,7 +124,7 @@ and ownership checks in their generation pipeline.
 [Repository configuration](../../config/README.md) is separated by consumer:
 dependency policy, linked-project registry, and agent pipeline. Business
 inputs and architecture profiles stay in `business/`; enforceable
-architecture rules stay in `architecture/rules/`. Do not put runtime
+architecture rules stay in `docs/architecture/rules/`. Do not put runtime
 credentials or per-run receipts in `config/`.
 
 ### Script entrypoints

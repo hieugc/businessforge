@@ -9,7 +9,7 @@ export function getInitialTheme(): ThemeMode {
   } catch {
     // Storage may be disabled by the browser; system remains the safe default.
   }
-  return 'system';
+  return 'dark';
 }
 
 export function applyTheme(mode: ThemeMode): void {

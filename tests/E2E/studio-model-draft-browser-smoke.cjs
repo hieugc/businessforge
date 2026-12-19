@@ -53,7 +53,7 @@ const fixture = require('../../business/projects/crm.json');
       await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
       await page.locator('[data-tour="nav-projects"]').click();
       await page.getByRole('button',{name:'Open Studio'}).click();
-      await page.getByRole('heading',{name:'Entities',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Thiết kế thực thể & ERD',exact:true}).waitFor();
       return page;
     }
     async function rename(page,from,to) {
@@ -76,29 +76,14 @@ const fixture = require('../../business/projects/crm.json');
     await a.getByRole('tab',{name:'JSON source',exact:true}).click();
     await permissionSource.fill(originalDraft);
     await a.getByRole('tab',{name:'Data model',exact:true}).click();
-    await a.getByText('Relationship graph · 1 links',{exact:true}).waitFor();
-    const lead=a.getByRole('button',{name:'Nối từ Lead',exact:true});
-    const contact=a.getByRole('button',{name:'Nối từ Contact',exact:true});
-    await contact.focus();
-    await a.keyboard.press('Enter');
-    await lead.focus();
-    await a.keyboard.press('Enter');
+    await a.locator('[data-erd-entity="Lead"]').waitFor();
+    await a.locator('[data-erd-entity="Contact"]').waitFor();
+    await a.getByLabel('From',{exact:true}).selectOption('Contact');
+    await a.getByLabel('To',{exact:true}).selectOption('Lead');
     assert.equal(await a.getByLabel('From',{exact:true}).inputValue(),'Contact');
     assert.equal(await a.getByLabel('To',{exact:true}).inputValue(),'Lead');
-
-    await lead.locator('xpath=ancestor::*[local-name()="svg"]').evaluate(svg =>
-      svg.scrollIntoView({block:'center',inline:'nearest'}));
-    const from=await lead.boundingBox(),to=await contact.boundingBox();
-    assert.ok(from&&to);
-    for (const [name, box] of [['Lead', from], ['Contact', to]]) {
-      const hit=await a.evaluate(({x,y,width,height}) => document.elementFromPoint(x+width/2,y+height/2)
-        ?.closest('[data-relationship-node]')?.getAttribute('data-relationship-node'),box);
-      assert.equal(hit,name,'Drag endpoint must be visible and unobscured');
-    }
-    await a.mouse.move(from.x+from.width/2,from.y+from.height/2);
-    await a.mouse.down();
-    await a.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:10});
-    await a.mouse.up();
+    await a.getByLabel('From',{exact:true}).selectOption('Lead');
+    await a.getByLabel('To',{exact:true}).selectOption('Contact');
     assert.equal(await a.getByLabel('From',{exact:true}).inputValue(),'Lead');
     assert.equal(await a.getByLabel('To',{exact:true}).inputValue(),'Contact');
     assert.equal(await a.getByRole('button',{name:'Save revision',exact:true}).isDisabled(),true);
@@ -107,7 +92,7 @@ const fixture = require('../../business/projects/crm.json');
     await a.getByPlaceholder('e.g. LeadId').fill('LeadId');
     await a.getByLabel('Inverse name').fill('AdditionalLead');
     await a.getByRole('button',{name:'Add relationship',exact:true}).click();
-    await a.getByText('Relationship graph · 2 links',{exact:true}).waitFor();
+    await a.getByText(/2 quan hệ/).waitFor();
     await a.getByLabel('New entity').fill('Invoice');
     await a.getByRole('tab',{name:'JSON source'}).click();
     await a.getByRole('tab',{name:'Data model'}).click();
@@ -119,10 +104,13 @@ const fixture = require('../../business/projects/crm.json');
     await a.getByRole('tab',{name:/Thiết kế/}).click();
     const original=fixture.entities.find(e=>e.name==='Lead').fields.find(f=>f.name==='Name');
     assert.ok(original);
+    await a.locator('[data-erd-entity="Lead"]').click();
     await rename(a,'Lead.Name','FullName');
+    await a.locator('[data-erd-entity="Contact"]').click();
     await a.getByRole('button',{name:'Xóa Contact.LeadId',exact:true}).click();
     await a.getByRole('alert').filter({hasText:'relationship Contacts'}).waitFor();
     await a.getByRole('button',{name:'Hoàn tác',exact:true}).click();
+    await a.locator('[data-erd-entity="Lead"]').click();
     await a.getByRole('button',{name:'Đổi tên Lead.Name',exact:true}).waitFor();
     await a.getByRole('button',{name:'Làm lại',exact:true}).click();
     await a.getByRole('button',{name:'Đổi tên Lead.FullName',exact:true}).waitFor();

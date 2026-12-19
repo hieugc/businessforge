@@ -12,7 +12,7 @@ namespace BusinessForge.Engine.Quality;
 /// </summary>
 public static class SourceSizeChecker
 {
-    private const string PolicyRelPath = "architecture/rules/source-size.json";
+    private const string PolicyRelPath = "docs/architecture/rules/source-size.json";
     private const int Limit = 400;
     private const int Overlap = 420;
 

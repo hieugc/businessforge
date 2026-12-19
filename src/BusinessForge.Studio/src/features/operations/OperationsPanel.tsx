@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
 import { DataTable } from '../../shared/ui/DataTable';
+import { FormField } from '../../shared/ui/FormField';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
@@ -26,6 +27,7 @@ export interface OperationsPanelProps {
 }
 
 export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps) {
+  const opsId = useId();
   const [tab, setTab] = useState<OpsTab>('health');
   const [health, setHealth] = useState<OperationsHealthResponse | null>(null);
   const [checkpoints, setCheckpoints] = useState<WorkflowCheckpointItem[]>([]);
@@ -189,10 +191,10 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
 
       {tab === 'checkpoints' && (
         <Panel heading="Workflow Checkpoints & Session Resume" variant="surface">
-          <form onSubmit={handleSaveCheckpoint} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <input aria-label="Checkpoint task ID" value={cpTaskId} onChange={e => setCpTaskId(e.target.value)} placeholder="Task ID" required />
-            <input aria-label="Checkpoint agent key" value={cpAgentKey} onChange={e => setCpAgentKey(e.target.value)} placeholder="Agent Key" required />
-            <input aria-label="Checkpoint stage" value={cpStage} onChange={e => setCpStage(e.target.value)} placeholder="Workflow Stage" required />
+          <form onSubmit={handleSaveCheckpoint} className="flex flex-wrap items-end gap-2 mb-3">
+            <FormField id={`${opsId}-cp-task`} label="Checkpoint task ID" value={cpTaskId} onValueChange={setCpTaskId} placeholder="Task ID" required />
+            <FormField id={`${opsId}-cp-agent`} label="Checkpoint agent key" value={cpAgentKey} onValueChange={setCpAgentKey} placeholder="Agent Key" required />
+            <FormField id={`${opsId}-cp-stage`} label="Checkpoint stage" value={cpStage} onValueChange={setCpStage} placeholder="Workflow Stage" required />
             <Button type="submit" variant="primary" disabled={!canEdit || busy} label="Save Checkpoint" />
           </form>
           {loading && <p role="status">Loading workflow checkpoints…</p>}
@@ -235,9 +237,9 @@ export function OperationsPanel({ token, role, onSignOut }: OperationsPanelProps
 
       {tab === 'policies' && (
         <Panel heading="Role-Based Tool Permission Policies" variant="surface">
-          <form onSubmit={handleUpsertPolicy} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', alignItems: 'center' }}>
-            <input aria-label="Tool name" value={toolName} onChange={e => setToolName(e.target.value)} placeholder="Tool Name" required />
-            <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <form onSubmit={handleUpsertPolicy} className="flex flex-wrap items-end gap-2 mb-3">
+            <FormField id={`${opsId}-tool-name`} label="Tool name" value={toolName} onValueChange={setToolName} placeholder="Tool Name" required />
+            <label className="flex items-center gap-1.5 text-sm">
               <input type="checkbox" checked={requiresIsolation} onChange={e => setRequiresIsolation(e.target.checked)} />
               Require Worktree Isolation
             </label>

@@ -3,64 +3,9 @@
   "note": "The CLI owns fixed argv. For progress, triage reports queue, specReviews and git separately. MCP availability is session-dependent.",
   "specReviews": [
     {
-      "id": "BF-UI-CONTRAST-01",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-UI-CONTRAST-01"
-    },
-    {
-      "id": "BF-FLOW-STUDIO-01",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-FLOW-STUDIO-01"
-    },
-    {
-      "id": "BF-MCP-READ-01",
-      "kind": "backend",
-      "directory": "docs/specs/BF-MCP-READ-01"
-    },
-    {
-      "id": "UIX-04",
-      "kind": "fullstack",
-      "directory": "docs/specs/UIX-04"
-    },
-    {
       "id": "BF-STUDIO-UI-01",
       "kind": "fullstack",
       "directory": "docs/specs/BF-STUDIO-UI-01"
-    },
-    {
-      "id": "BF-STYLE-01",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-STYLE-01"
-    },
-    {
-      "id": "BF-FACTORY-CRM",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-FACTORY-CRM"
-    },
-    {
-      "id": "BF-FACTORY-HRM",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-FACTORY-HRM"
-    },
-    {
-      "id": "BF-FACTORY-INVENTORY",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-FACTORY-INVENTORY"
-    },
-    {
-      "id": "BF-THEME-01",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-THEME-01"
-    },
-    {
-      "id": "BF-API-RESPONSE-01",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-API-RESPONSE-01"
-    },
-    {
-      "id": "BF-STUDIO-PREFS-01",
-      "kind": "fullstack",
-      "directory": "docs/specs/BF-STUDIO-PREFS-01"
     },
     {
       "id": "BF-WORKSPACE-ADMIN-01",

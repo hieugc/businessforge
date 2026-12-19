@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { Badge } from '../../shared/ui/Badge';
 import type { ErdNodeData } from './erd-layout';
@@ -5,7 +6,7 @@ import type { ErdNodeData } from './erd-layout';
 /**
  * Custom ReactFlow node displaying a Business IR entity, primary key, scalar types, and unique/required flags.
  */
-export function ErdNode({ data }: NodeProps) {
+export const ErdNode = memo(function ErdNode({ data }: NodeProps) {
   const { entity, selected } = data as ErdNodeData;
   const pk = entity.primaryKey ?? 'Id';
 
@@ -37,4 +38,4 @@ export function ErdNode({ data }: NodeProps) {
       <Handle type="source" position={Position.Right} className="bf-erd-handle" />
     </div>
   );
-}
+});

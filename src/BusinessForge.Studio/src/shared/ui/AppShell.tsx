@@ -28,21 +28,29 @@ const navigation: readonly { id: StudioSection; vi: string; en: string; icon: Ic
   { id: 'projects', vi: 'Dự án', en: 'Projects', icon: 'folder' },
   { id: 'repositories', vi: 'Kho mã nguồn', en: 'Repositories', icon: 'code' },
   { id: 'users', vi: 'Người dùng & quyền', en: 'Users & Roles', icon: 'shield' },
+  { id: 'settings', vi: 'Cài đặt Workspace', en: 'Workspace Settings', icon: 'shield' },
   { id: 'templates', vi: 'Mẫu', en: 'Template Catalog', icon: 'package' },
+  { id: 'component-catalog', vi: 'Danh mục Component', en: 'Component Catalog', icon: 'layers' },
+  { id: 'design-system', vi: 'Hệ thiết kế', en: 'Design System', icon: 'sparkles' },
   { id: 'architecture-profiles', vi: 'Hồ sơ kiến trúc', en: 'Architecture Profiles', icon: 'layers' },
   { id: 'factory', vi: 'Danh mục nhà máy', en: 'Factory Inventory', icon: 'grid' },
+  { id: 'spec-factory', vi: 'Xưởng đặc tả', en: 'Specification Factory', icon: 'book-open' },
+  { id: 'impl-factory', vi: 'Xưởng triển khai', en: 'Implementation Factory', icon: 'play' },
   { id: 'agent-workbench', vi: 'Không gian Agent', en: 'Agent Workbench', icon: 'workflow' },
   { id: 'agent-evaluation', vi: 'Đánh giá Agent', en: 'Agent Evaluation', icon: 'chart' },
   { id: 'operations', vi: 'Vận hành', en: 'Operations', icon: 'shield' },
+  { id: 'mcp-host', vi: 'MCP Host', en: 'MCP Host', icon: 'network' },
   { id: 'guide', vi: 'Hướng dẫn', en: 'Guide', icon: 'book-open' },
   { id: 'workbench', vi: 'Định nghĩa nghiệp vụ', en: 'Business Workbench', icon: 'briefcase' },
   { id: 'entities', vi: 'Mô hình dữ liệu', en: 'Data model', icon: 'database' },
   { id: 'graph', vi: 'Sơ đồ / ERD', en: 'Graph / ERD', icon: 'network' },
   { id: 'execution-flow', vi: 'Luồng thực thi', en: 'Execution Flow', icon: 'workflow' },
+  { id: 'app-designer', vi: 'Thiết kế App UI', en: 'App Designer', icon: 'layers' },
   { id: 'generation', vi: 'Sinh ứng dụng', en: 'Generation Explorer', icon: 'play' },
   { id: 'releases', vi: 'Phát hành', en: 'Releases', icon: 'package' },
 ];
-const projectSections = new Set<StudioSection>(['workbench', 'entities', 'graph', 'execution-flow', 'generation', 'releases']);
+const projectSections = new Set<StudioSection>(['workbench', 'entities', 'graph', 'execution-flow', 'app-designer', 'generation', 'releases']);
+const workflowStageSections = new Set<StudioSection>(['projects', 'architecture-profiles', 'spec-factory', 'impl-factory', 'agent-workbench']);
 const navIds = new Set<string>(navigation.map(item => item.id));
 const mobileQuery = '(max-width: 1023px)';
 
@@ -180,6 +188,8 @@ export function AppShell({
       setOverlay(null);
       onSelectProject?.(id, returnFocus);
     },
+    onStartTour,
+    onOpenGuide,
     onSignOut,
   };
 
@@ -200,18 +210,29 @@ export function AppShell({
             <StudioContextTrail project={projectSection ? project : undefined} label={title} locale={locale}
               onProjects={() => navigate('projects')} />
             {!projectSection && <h1>{title}</h1>}
+            {projects.length > 0 && (
+              <select
+                aria-label={isVi ? 'Chuyển dự án nhanh' : 'Quick project switcher'}
+                className="h-8 max-w-[180px] rounded-md border border-[var(--bf-color-border)] bg-[var(--bf-color-surface)] px-2 text-xs font-medium text-[var(--bf-color-text)]"
+                value={project?.id ?? ''}
+                onChange={(e) => {
+                  if (e.target.value) onSelectProject?.(e.target.value);
+                }}
+              >
+                <option value="" disabled>{isVi ? 'Chọn dự án...' : 'Switch project...'}</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name || p.id}</option>
+                ))}
+              </select>
+            )}
           </div>
           <div className="bf-topbar__actions">
             <Button size="sm" variant="secondary" icon="search" data-tour="palette-trigger" label={paletteTitle} onActivate={() => setOverlay('palette')} />
             {!projectSection && (
               <Button size="sm" variant="quiet" icon="sparkles"
-                label={favorites.includes(section) ? (isVi ? 'Bỏ ghim trang' : 'Unpin screen') : (isVi ? 'Ghim trang' : 'Pin screen')}
+                label={favorites.includes(section) ? (isVi ? 'Bỏ ghim' : 'Unpin') : (isVi ? 'Ghim' : 'Pin')}
                 onActivate={toggleFavorite} />
             )}
-            {onStartTour && <Button size="sm" variant="secondary" data-tour="tour-trigger" icon="play"
-              label="User Onboarding Tour" onActivate={onStartTour} />}
-            {onOpenGuide && <Button size="sm" variant="secondary" icon="book-open"
-              label={isVi ? 'Hướng dẫn nhanh' : 'Quick guide'} onActivate={onOpenGuide} />}
             <div data-tour="preferences"><PreferencesControls /></div>
             {projectSection && (
               <Badge tone={dirty ? 'warning' : 'success'}>
@@ -219,11 +240,12 @@ export function AppShell({
               </Badge>
             )}
             <Button size="sm" variant="quiet" icon="info" label={isVi ? 'Truy vết' : 'Trace'} onActivate={() => setOverlay('trace')} />
-            <span className="bf-role-chip"><Icon name="shield" size={15} />{session.role}</span>
+            <Button size="sm" variant="quiet" icon="shield" label={isVi ? 'Quản trị' : 'Admin'} onActivate={() => navigate('settings')} />
+            <span className="bf-role-chip"><Icon name="shield" size={14} />{session.role}</span>
           </div>
         </header>
         <main ref={main} className="bf-content" id="studio-content" tabIndex={-1}>
-          {projectSection && project && <WorkflowStageBar section={section} isVi={isVi} onNavigate={navigate} />}
+          {project && (projectSection || workflowStageSections.has(section)) && <WorkflowStageBar section={section} isVi={isVi} onNavigate={navigate} />}
           {projectSection && project && <nav className="bf-project-context-nav" aria-label={isVi ? 'Điều hướng dự án' : 'Project navigation'}>
             {projectItems.map((item, idx) => <Button key={item.id} variant="quiet" size="sm" label={`${idx + 1}. ${item.label}`} icon={item.icon}
               aria-current={(section === item.id || (section === 'entities' && item.id === 'workbench')) ? 'page' : undefined}

@@ -112,14 +112,19 @@ async function checkParentClose(browser, vite, url, fixtureModule) {
       assert.ok(activeTag && activeTag !== 'BODY', 'Focus must remain on interactive controls');
 
       // Guide modal opens as <dialog> and closes on Escape (GM-AC01/GM-AC02)
+      if (narrow) await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
       const guideBtn = page.getByRole('button', { name: /Hướng dẫn nhanh/i });
       await guideBtn.focus();
       await page.keyboard.press('Enter');
-      const dialog = page.locator('dialog[open]');
+      const dialog = page.getByRole('dialog', { name: 'Hướng dẫn sử dụng' });
       await dialog.waitFor();
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'hidden' });
       assert.ok(await guideBtn.evaluate(el => document.activeElement === el), 'Escape must return focus to the Guide button');
+      if (narrow) {
+        await page.keyboard.press('Escape');
+        await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      }
 
       await page.close();
     }

@@ -5,7 +5,7 @@ const { pathToFileURL } = require('node:url');
 
 (async () => {
   const root = path.resolve(__dirname, '../../src/BusinessForge.Studio');
-  const evidenceDir = process.env.BF_SMOKE_EVIDENCE_DIR || path.resolve(__dirname, '../../docs/specs/BF-APPLICATION-FACTORY-01/evidence/agent-platform');
+  const evidenceDir = process.env.BF_SMOKE_EVIDENCE_DIR || path.resolve(__dirname, '../../docs/evidence/agent-platform');
   fs.mkdirSync(evidenceDir, { recursive: true });
 
   const { createServer } = await import(pathToFileURL(path.join(root, 'node_modules/vite/dist/node/index.js')));

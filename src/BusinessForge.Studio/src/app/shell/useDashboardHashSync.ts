@@ -1,8 +1,47 @@
 import { useEffect } from 'react';
 
+const SECTION_TO_ROUTE: Record<string, string> = {
+  overview: '/w/overview',
+  workspaces: '/workspaces',
+  projects: '/w/projects',
+  repositories: '/w/connections',
+  users: '/w/users',
+  settings: '/w/settings',
+  workbench: '/p/design',
+  entities: '/p/design/entities',
+  graph: '/p/design/features',
+  'execution-flow': '/p/design/flows',
+  'architecture-profiles': '/p/design/profiles',
+  'app-designer': '/p/app-design',
+  templates: '/w/components',
+  'component-catalog': '/w/components',
+  'design-system': '/w/design-system',
+  generation: '/p/generation/pipeline',
+  releases: '/p/releases',
+  operations: '/w/operations/health',
+  'mcp-host': '/mcp/host',
+  factory: '/w/factory',
+  'agent-workbench': '/a/agents',
+  'spec-factory': '/a/specifications',
+  'impl-factory': '/a/implementations',
+  'agent-evaluation': '/a/evaluations',
+  guide: '/guide',
+};
+
+const ROUTE_TO_SECTION: Record<string, string> = Object.fromEntries(
+  Object.entries(SECTION_TO_ROUTE).map(([sec, route]) => [route, sec]),
+);
+
+export function sectionToCanonicalRoute(section: string): string {
+  return SECTION_TO_ROUTE[section] ?? '/w/overview';
+}
+
 export function readInitialSection<TSection extends string>(fallback: TSection): TSection {
-  const m = typeof window !== 'undefined' ? window.location.hash.match(/section=([a-z-]+)/) : null;
-  return (m?.[1] as TSection | undefined) ?? fallback;
+  if (typeof window === 'undefined') return fallback;
+  const m = window.location.hash.match(/section=([a-z-]+)/);
+  if (m?.[1]) return m[1] as TSection;
+  const byPath = ROUTE_TO_SECTION[window.location.pathname];
+  return (byPath as TSection | undefined) ?? fallback;
 }
 
 export function readInitialWorkbenchTab<TTab extends string>(fallback: TTab): TTab {
@@ -43,8 +82,9 @@ export function useDashboardHashSync<TSection extends string, TTab extends strin
     if (selectedProject?.id) params.set('project', selectedProject.id);
     if (isWorkbenchSection) params.set('tab', workbenchTab);
     const nextHash = `#${params.toString()}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+    const canonicalPath = sectionToCanonicalRoute(section);
+    if (window.location.pathname !== canonicalPath || window.location.hash !== nextHash) {
+      window.history.pushState(null, '', `${canonicalPath}${nextHash}`);
     }
   }, [section, selectedProject, selectedProject?.id, workbenchTab, isWorkbenchSection, projectsLoading, projects.length]);
 
@@ -53,11 +93,12 @@ export function useDashboardHashSync<TSection extends string, TTab extends strin
     const syncFromHash = () => {
       const mSec = window.location.hash.match(/section=([a-z-]+)/);
       const mTab = window.location.hash.match(/tab=([a-z-]+)/);
-      if (onHashNavigate && mSec?.[1]) {
-        onHashNavigate(mSec[1] as TSection, mTab?.[1] as TTab | undefined);
+      const resolvedSec = mSec?.[1] ?? ROUTE_TO_SECTION[window.location.pathname];
+      if (onHashNavigate && resolvedSec) {
+        onHashNavigate(resolvedSec as TSection, mTab?.[1] as TTab | undefined);
         return;
       }
-      if (mSec?.[1]) setSection(mSec[1] as TSection);
+      if (resolvedSec) setSection(resolvedSec as TSection);
       if (mTab?.[1]) setWorkbenchTab(mTab[1] as TTab);
     };
     window.addEventListener('popstate', syncFromHash);

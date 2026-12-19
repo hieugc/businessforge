@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BusinessForge Studio — Canvas-First Prototype</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --canvas: #111827;
+      --grid: rgba(148, 163, 184, 0.2);
+      --panel: rgba(15, 23, 42, 0.92);
+      --panel-solid: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --accent: #a855f7;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --canvas: #f1f5f9;
+      --grid: rgba(100, 116, 139, 0.24);
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-solid: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --accent: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    .app { display: flex; flex-direction: column; width: 100vw; height: 100dvh; }
+
+    /* 48px Minimal Topbar */
+    .topbar {
+      height: 48px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel-solid); border-bottom: 1px solid var(--border); z-index: 30; flex-shrink: 0;
+    }
+    .row { display: flex; align-items: center; gap: 6px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
+      border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text);
+      font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .stages {
+      display: inline-flex; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--canvas);
+      overflow-x: auto; max-width: 52vw;
+    }
+    .stages button {
+      border: 0; background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 6px;
+      font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .stages button.active { background: var(--primary); color: #fff; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(34,197,94,0.16); color: var(--ok); font-weight: 600; }
+
+    /* Fullscreen Canvas */
+    .stage {
+      position: relative; flex: 1; background-color: var(--canvas);
+      background-image: radial-gradient(var(--grid) 1.2px, transparent 1.2px);
+      background-size: 18px 18px; overflow: hidden;
+    }
+    .stage.no-grid { background-image: none; }
+
+    /* Floating Panels */
+    .float {
+      position: absolute; top: 12px; bottom: 12px; width: 305px;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3); display: flex; flex-direction: column; z-index: 15; overflow: hidden;
+    }
+    .float.left { left: 12px; }
+    .float.right { right: 12px; }
+    .float.collapsed { width: 42px; bottom: auto; }
+    .float-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .tab-row { display: flex; gap: 4px; flex: 1; }
+    .tab { flex: 1; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: var(--primary-soft); color: var(--primary); }
+    .float-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .float.collapsed .float-body, .float.collapsed .tab-row { display: none; }
+
+    .title-xs { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
+    .input { width: 100%; height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--canvas); color: var(--text); font-size: 12px; }
+    .code { width: 100%; flex: 1; min-height: 240px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #090e1a; color: #e2e8f0; font-family: ui-monospace, monospace; font-size: 12px; resize: none; }
+    .card { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-solid); font-size: 12px; display: flex; justify-content: space-between; align-items: center; cursor: grab; }
+    .card:hover { border-color: var(--primary); }
+
+    /* Center Canvas Content */
+    .canvas-view { position: absolute; inset: 0; display: none; }
+    .canvas-view.active { display: block; }
+    .node {
+      position: absolute; width: 220px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--panel-solid); box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+    }
+    .node.sel { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .node-h { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; }
+    .node-b { padding: 6px 12px; font-size: 12px; }
+    .frow { display: flex; justify-content: space-between; padding: 2px 0; }
+    .frow span:last-child { color: var(--muted); font-family: monospace; font-size: 11px; }
+
+    .center-board {
+      position: absolute; left: 332px; right: 332px; top: 20px; bottom: 20px;
+      border: 1px solid var(--border); border-radius: 12px; background: var(--panel);
+      backdrop-filter: blur(10px); padding: 18px; overflow-y: auto;
+    }
+
+    /* Project Switcher Popover & Admin Drawer */
+    .popover {
+      position: absolute; top: 52px; left: 12px; width: 280px; z-index: 40;
+      background: var(--panel-solid); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; box-shadow: 0 16px 40px rgba(0,0,0,0.35); display: none;
+    }
+    .popover.open { display: grid; gap: 6px; }
+    .drawer {
+      position: absolute; top: 48px; right: 0; bottom: 0; width: 360px; z-index: 40;
+      background: var(--panel-solid); border-left: 1px solid var(--border);
+      padding: 16px; box-shadow: -12px 0 36px rgba(0,0,0,0.35); display: none; flex-direction: column; gap: 12px; overflow-y: auto;
+    }
+    .drawer.open { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="row">
+        <button class="btn" onclick="togglePopover()">◈ <strong>CRM</strong> (rev_42) ▾</button>
+        <span class="badge">Đã lưu</span>
+      </div>
+
+      <nav class="stages" aria-label="Công đoạn Studio">
+        <button class="active" onclick="setStage('erd', this)">1. ERD</button>
+        <button onclick="setStage('flow', this)">2. Flow</button>
+        <button onclick="setStage('lifecycle', this)">3. Lifecycle</button>
+        <button onclick="setStage('appui', this)">4. App UI</button>
+        <button onclick="setStage('build', this)">5. Build &amp; ZIP</button>
+        <button onclick="setStage('agent', this)">6. Agent</button>
+      </nav>
+
+      <div class="row">
+        <button class="btn">↶</button>
+        <button class="btn">↷</button>
+        <button class="btn active" id="gridBtn" onclick="toggleGrid()"># Grid</button>
+        <button class="btn" onclick="toggleTheme()">☀/☾</button>
+        <button class="btn" onclick="toggleDrawer()">⚙ Quản trị</button>
+        <button class="btn primary">Lưu Revision</button>
+      </div>
+    </header>
+
+    <div class="stage" id="stage">
+      <!-- Project Switcher Popover -->
+      <div class="popover" id="projPopover">
+        <div class="title-xs">Đổi Project (Vào thẳng Canvas)</div>
+        <button class="btn active" style="justify-content:space-between;" onclick="togglePopover()"><span>CRM · Lead &amp; Order</span><span>rev_42</span></button>
+        <button class="btn" style="justify-content:space-between;" onclick="togglePopover()"><span>HRM · Employee &amp; Leave</span><span>rev_18</span></button>
+        <button class="btn" style="justify-content:space-between;" onclick="togglePopover()"><span>Inventory · Stock</span><span>rev_09</span></button>
+        <button class="btn primary" style="justify-content:center;margin-top:4px;" onclick="togglePopover()">+ Tạo Project mới (CRM/HRM/Empty)</button>
+      </div>
+
+      <!-- Admin / Ops / Settings Drawer -->
+      <aside class="drawer" id="adminDrawer">
+        <div class="row" style="justify-content:space-between;">
+          <strong>Quản trị &amp; Vận hành</strong>
+          <button class="btn" onclick="toggleDrawer()">✕</button>
+        </div>
+        <div class="title-xs">Không gian &amp; Tài khoản</div>
+        <div class="card"><span>Workspace hiện tại</span><strong>Default (Admin)</strong></div>
+        <div class="card"><span>Users &amp; Roles</span><button class="btn">Quản lý</button></div>
+        <div class="card"><span>Repository Git</span><button class="btn">Cấu hình</button></div>
+        <div class="title-xs">Giám sát &amp; Hệ thống</div>
+        <div class="card"><span>System Health (Postgres)</span><span class="badge">Healthy</span></div>
+        <div class="card"><span>MCP Host Tools</span><button class="btn">Inspect</button></div>
+        <div class="title-xs">Tùy chỉnh &amp; Hướng dẫn</div>
+        <div class="card"><span>Ngôn ngữ</span><select class="input" style="width:120px;"><option>Tiếng Việt</option><option>English</option></select></div>
+        <button class="btn" style="justify-content:center;">▶ User Onboarding Tour</button>
+        <button class="btn" style="justify-content:center;">📖 Hướng dẫn nhanh</button>
+      </aside>
+
+      <!-- Left Floating Panel (Shared across Canvas modes) -->
+      <aside class="float left" id="leftFloat">
+        <div class="float-head">
+          <div class="tab-row">
+            <button class="tab active" id="tDrag" onclick="setLeft('drag')">Kéo thả</button>
+            <button class="tab" id="tCode" onclick="setLeft('code')">Mã kỹ thuật</button>
+          </div>
+          <button class="btn" style="padding:0 6px;" onclick="document.getElementById('leftFloat').classList.toggle('collapsed')">◧</button>
+        </div>
+        <div class="float-body" id="bDrag">
+          <input class="input" placeholder="Tìm entity, node, mẫu..." />
+          <div class="title-xs">Mẫu kéo thả (Draw.io Shapes)</div>
+          <div class="card"><div><strong>Thực thể trống</strong><div style="color:var(--muted);font-size:11px;">Id (uuid) + Name</div></div><span>+</span></div>
+          <div class="card"><div><strong>Khách hàng / Tài khoản</strong><div style="color:var(--muted);font-size:11px;">Name, Email [UQ]</div></div><span>+</span></div>
+          <div class="card"><div><strong>Đơn / Giao dịch</strong><div style="color:var(--muted);font-size:11px;">Code, Qty, Total</div></div><span>+</span></div>
+          <div class="card"><div><strong>Node Flow: Điều kiện If</strong><div style="color:var(--muted);font-size:11px;">True / False branch</div></div><span>+</span></div>
+        </div>
+        <div class="float-body" id="bCode" style="display:none;">
+          <div class="tab-row" style="flex:0;border:1px solid var(--border);border-radius:6px;padding:2px;">
+            <button class="tab active" id="sMerm" onclick="setCode('mermaid')">Mermaid</button>
+            <button class="tab" id="sJson" onclick="setCode('json')">IR JSON</button>
+          </div>
+          <textarea class="code" id="codeArea"></textarea>
+          <div class="row">
+            <button class="btn" style="flex:1;justify-content:center;">Sync Canvas</button>
+            <button class="btn primary" style="flex:1;justify-content:center;">Áp dụng</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Stage 1: ERD -->
+      <div class="canvas-view active" id="v-erd">
+        <svg style="position:absolute;inset:0;width:100%;height:100%;">
+          <path d="M 600 180 C 670 180, 670 265, 740 265" fill="none" stroke="var(--primary)" stroke-width="2" />
+        </svg>
+        <div class="node sel" style="left:380px;top:120px;">
+          <div class="node-h"><span>Customer</span><span style="color:var(--muted);font-size:11px;">3 fields</span></div>
+          <div class="node-b">
+            <div class="frow"><span>🔑 Id</span><span>uuid</span></div>
+            <div class="frow"><span>Name</span><span>string · REQ</span></div>
+            <div class="frow"><span>Email</span><span>string · UQ</span></div>
+          </div>
+        </div>
+        <div class="node" style="left:740px;top:210px;">
+          <div class="node-h"><span>Order</span><span style="color:var(--muted);font-size:11px;">3 fields</span></div>
+          <div class="node-b">
+            <div class="frow"><span>🔑 Id</span><span>uuid</span></div>
+            <div class="frow"><span>CustomerId</span><span>uuid · FK</span></div>
+            <div class="frow"><span>Total</span><span>decimal</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 2: Flow -->
+      <div class="canvas-view" id="v-flow">
+        <div class="node" style="left:460px;top:110px;border-color:var(--accent);"><div class="node-h"><span>▶ Start: CreateOrder</span></div></div>
+        <div class="node sel" style="left:460px;top:200px;"><div class="node-h"><span>◆ If: Total &gt; 0</span></div></div>
+        <div class="node" style="left:360px;top:300px;border-color:var(--ok);"><div class="node-h"><span>✓ Save Order</span></div></div>
+        <div class="node" style="left:600px;top:300px;border-color:var(--warn);"><div class="node-h"><span>✕ Return 422</span></div></div>
+      </div>
+
+      <!-- Stage 3: Lifecycle -->
+      <div class="canvas-view" id="v-lifecycle">
+        <div class="node" style="left:380px;top:180px;"><div class="node-h"><span>Draft</span><span class="badge">Initial</span></div></div>
+        <div class="node sel" style="left:660px;top:180px;"><div class="node-h"><span>Approved</span></div></div>
+      </div>
+
+      <!-- Stage 4: App UI -->
+      <div class="canvas-view" id="v-appui">
+        <div class="center-board">
+          <div class="title-xs">App UI Live Preview (AP-01..AP-08)</div>
+          <h3 style="margin:6px 0 12px;">Customer CRUD Screen (Generated React)</h3>
+          <div class="card" style="margin-bottom:8px;"><span>Page Route: <code>/customers</code></span><span class="badge">Role: Editor+</span></div>
+          <div class="card"><span>Form Fields: Name (required), Email (unique)</span><button class="btn primary">+ Create Customer</button></div>
+        </div>
+      </div>
+
+      <!-- Stage 5: Build & ZIP -->
+      <div class="canvas-view" id="v-build">
+        <div class="center-board">
+          <div class="title-xs">Generation Pipeline &amp; Clean-Room ZIP</div>
+          <h3 style="margin:6px 0 12px;">Biên dịch Backend .NET 10 + React + Migrations</h3>
+          <div class="row" style="margin-bottom:12px;">
+            <button class="btn primary">▶ Chạy Build &amp; Test</button>
+            <button class="btn">⬇ Tải Source ZIP độc lập</button>
+          </div>
+          <div class="card" style="margin-bottom:6px;"><span>1. Validate Business IR &amp; Profile</span><span class="badge">PASS</span></div>
+          <div class="card" style="margin-bottom:6px;"><span>2. Emit .NET 10 + React + EF Core</span><span class="badge">PASS</span></div>
+          <div class="card"><span>3. Clean-room Build &amp; Smoke</span><span class="badge">PASS</span></div>
+        </div>
+      </div>
+
+      <!-- Stage 6: Agent -->
+      <div class="canvas-view" id="v-agent">
+        <div class="center-board">
+          <div class="title-xs">Agent Workbench (SPEC → BUILD → Review)</div>
+          <h3 style="margin:6px 0 12px;">Bảng nhiệm vụ AI Agent</h3>
+          <div class="card" style="margin-bottom:6px;"><span>FE-SUP-07 · Canvas-First Designer</span><span class="badge">TODO</span></div>
+          <div class="card"><span>REM-MCP-02 · Read-Only MCP Server</span><span class="badge">DONE</span></div>
+        </div>
+      </div>
+
+      <!-- Right Floating Inspector -->
+      <aside class="float right" id="rightFloat">
+        <div class="float-head">
+          <div class="tab-row">
+            <button class="tab active" id="tProp" onclick="setRight('prop')">Thuộc tính</button>
+            <button class="tab" id="tView" onclick="setRight('view')">Hiển thị</button>
+          </div>
+          <button class="btn" style="padding:0 6px;" onclick="document.getElementById('rightFloat').classList.toggle('collapsed')">◨</button>
+        </div>
+        <div class="float-body" id="bProp">
+          <div class="title-xs">Đối tượng đang chọn: Customer</div>
+          <input class="input" value="Customer" />
+          <div class="title-xs">Thêm trường mới</div>
+          <div class="row">
+            <input class="input" placeholder="e.g. Phone" />
+            <select class="input" style="width:90px;"><option>string</option><option>int</option><option>decimal</option></select>
+          </div>
+          <button class="btn primary" style="justify-content:center;">+ Thêm trường</button>
+        </div>
+        <div class="float-body" id="bView" style="display:none;">
+          <div class="title-xs">Cài đặt Canvas (Draw.io)</div>
+          <label style="font-size:12px;"><input type="checkbox" checked /> Hiển thị lưới (18px)</label>
+          <label style="font-size:12px;"><input type="checkbox" checked /> Bắt dính lưới (Snap)</label>
+          <button class="btn" style="justify-content:center;">Auto Layout</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const MERMAID = `erDiagram\n  Customer ||--o{ Order : "places"\n  Customer {\n    uuid Id PK\n    string Name\n    string Email UK\n  }`;
+    const JSON_TXT = JSON.stringify({ project: "CRM", entities: ["Customer", "Order"] }, null, 2);
+    let lang = 'mermaid';
+    function updateCode() { document.getElementById('codeArea').value = lang === 'json' ? JSON_TXT : MERMAID; }
+    function setStage(id, btn) {
+      document.querySelectorAll('.stages button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.canvas-view').forEach(v => v.classList.remove('active'));
+      document.getElementById('v-' + id).classList.add('active');
+    }
+    function setLeft(tab) {
+      document.getElementById('tDrag').classList.toggle('active', tab === 'drag');
+      document.getElementById('tCode').classList.toggle('active', tab === 'code');
+      document.getElementById('bDrag').style.display = tab === 'drag' ? 'flex' : 'none';
+      document.getElementById('bCode').style.display = tab === 'code' ? 'flex' : 'none';
+    }
+    function setRight(tab) {
+      document.getElementById('tProp').classList.toggle('active', tab === 'prop');
+      document.getElementById('tView').classList.toggle('active', tab === 'view');
+      document.getElementById('bProp').style.display = tab === 'prop' ? 'flex' : 'none';
+      document.getElementById('bView').style.display = tab === 'view' ? 'flex' : 'none';
+    }
+    function setCode(next) {
+      lang = next;
+      document.getElementById('sMerm').classList.toggle('active', next === 'mermaid');
+      document.getElementById('sJson').classList.toggle('active', next === 'json');
+      updateCode();
+    }
+    function toggleGrid() { document.getElementById('stage').classList.toggle('no-grid'); document.getElementById('gridBtn').classList.toggle('active'); }
+    function toggleTheme() { document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); }
+    function togglePopover() { document.getElementById('projPopover').classList.toggle('open'); }
+    function toggleDrawer() { document.getElementById('adminDrawer').classList.toggle('open'); }
+    updateCode();
+  </script>
+</body>
+</html>

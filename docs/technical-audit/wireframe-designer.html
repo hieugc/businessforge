@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wireframe FE-SUP-07 — Full-Screen Dual-Mode Designer (Draw.io + Mermaid Live)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --canvas-bg: #111827;
+      --grid-dot: rgba(148, 163, 184, 0.22);
+      --panel: rgba(15, 23, 42, 0.92);
+      --panel-solid: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --accent: #a855f7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --canvas-bg: #f1f5f9;
+      --grid-dot: rgba(100, 116, 139, 0.25);
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-solid: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --accent: #7c3aed;
+      --ok: #16a34a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+
+    /* Fullscreen Canvas Shell */
+    .wf-app { position: relative; width: 100vw; height: 100dvh; display: flex; flex-direction: column; }
+
+    /* Top Draw.io-style Toolbar */
+    .wf-toolbar {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 14px;
+      background: var(--panel-solid);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+    .wf-group { display: flex; align-items: center; gap: 6px; }
+    .wf-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 30px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: transparent; color: var(--text);
+      font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .wf-btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .wf-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .wf-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+    .wf-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+    .wf-badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34,197,94,0.16); color: var(--ok); font-weight: 600;
+    }
+    .wf-seg {
+      display: inline-flex; padding: 2px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--canvas-bg);
+    }
+    .wf-seg button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .wf-seg button.active { background: var(--primary); color: #fff; }
+
+    /* Infinite Grid Canvas */
+    .wf-stage {
+      position: relative;
+      flex: 1;
+      background-color: var(--canvas-bg);
+      background-image: radial-gradient(var(--grid-dot) 1.2px, transparent 1.2px);
+      background-size: 18px 18px;
+      overflow: hidden;
+    }
+    .wf-stage.no-grid { background-image: none; }
+
+    /* Floating Panels Inside Canvas */
+    .wf-float {
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      width: 310px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      z-index: 15;
+      overflow: hidden;
+      transition: transform 0.18s ease;
+    }
+    .wf-float.left { left: 12px; }
+    .wf-float.right { right: 12px; }
+    .wf-float.collapsed { width: 42px; bottom: auto; }
+    .wf-float-tabs {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 8px; border-bottom: 1px solid var(--border); gap: 4px;
+    }
+    .wf-tab-row { display: flex; gap: 4px; flex: 1; }
+    .wf-tab {
+      flex: 1; height: 28px; border: 0; border-radius: 6px;
+      background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .wf-tab.active { background: var(--primary-soft); color: var(--primary); }
+    .wf-float-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .wf-float.collapsed .wf-float-body, .wf-float.collapsed .wf-tab-row { display: none; }
+
+    .wf-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+    .wf-input {
+      width: 100%; height: 32px; padding: 0 10px;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: var(--canvas-bg); color: var(--text); font-size: 12px;
+    }
+    .wf-card {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--panel-solid); cursor: grab; display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px;
+    }
+    .wf-card:hover { border-color: var(--primary); }
+    .wf-card small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    /* Mermaid / Technical Code Editor */
+    .wf-code {
+      width: 100%; min-height: 250px; flex: 1; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: #0b1120; color: #e2e8f0; resize: none;
+    }
+    [data-theme="light"] .wf-code { background: #1e293b; color: #f8fafc; }
+
+    /* Mock ERD / Flow Nodes on Canvas */
+    .wf-canvas-nodes { position: absolute; inset: 0; pointer-events: none; }
+    .wf-node {
+      position: absolute; pointer-events: auto;
+      width: 220px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--panel-solid);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22); cursor: move;
+    }
+    .wf-node.selected { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .wf-node-head {
+      padding: 8px 12px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700;
+    }
+    .wf-node-body { padding: 6px 12px; font-size: 12px; }
+    .wf-field { display: flex; justify-content: space-between; padding: 3px 0; color: var(--text); }
+    .wf-field span:last-child { color: var(--muted); font-family: monospace; font-size: 11px; }
+
+    .wf-flow-node {
+      position: absolute; pointer-events: auto; padding: 10px 16px; border-radius: 10px;
+      border: 1.5px solid var(--accent); background: var(--panel-solid); font-size: 12px; font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+    }
+
+    /* Bottom-center MiniMap / Controls placeholder */
+    .wf-minimap {
+      position: absolute; right: 336px; bottom: 14px;
+      width: 150px; height: 90px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel);
+      display: grid; place-items: center; font-size: 11px; color: var(--muted);
+    }
+    .wf-field-row { display: grid; gap: 4px; margin-bottom: 8px; font-size: 12px; }
+    .wf-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wf-chip { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 11px; cursor: pointer; background: var(--canvas-bg); color: var(--text); }
+    .wf-chip:hover { border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="wf-app">
+    <!-- Top Floating / Docked Draw.io Toolbar -->
+    <header class="wf-toolbar">
+      <div class="wf-group">
+        <button class="wf-btn">← Quay lại Studio</button>
+        <div class="wf-sep"></div>
+        <strong style="font-size:13px;">CRM · rev_42</strong>
+        <span class="wf-badge">Đã lưu</span>
+      </div>
+
+      <div class="wf-seg" role="tablist" aria-label="Loại sơ đồ">
+        <button class="active" id="modeErd" onclick="setDiagramMode('erd')">ERD (Dữ liệu)</button>
+        <button id="modeFlow" onclick="setDiagramMode('flow')">Flow (Luồng thực thi)</button>
+      </div>
+
+      <div class="wf-group">
+        <button class="wf-btn" title="Hoàn tác">↶ Hoàn tác</button>
+        <button class="wf-btn" title="Làm lại">↷ Làm lại</button>
+        <div class="wf-sep"></div>
+        <button class="wf-btn">84% ▾</button>
+        <button class="wf-btn">Fit</button>
+        <button class="wf-btn active" id="gridBtn" onclick="toggleGrid()"># Grid</button>
+        <button class="wf-btn" onclick="toggleTheme()">☀/☾</button>
+        <button class="wf-btn primary">Lưu Revision</button>
+      </div>
+    </header>
+
+    <!-- Full-Screen Grid Canvas -->
+    <div class="wf-stage" id="stage">
+      <!-- Left Floating Panel: Kéo thả (Draw.io) | Mã kỹ thuật (Mermaid Live) -->
+      <aside class="wf-float left" id="leftPanel">
+        <div class="wf-float-tabs">
+          <div class="wf-tab-row">
+            <button class="wf-tab active" id="tabDrag" onclick="setLeftTab('drag')">Kéo thả</button>
+            <button class="wf-tab" id="tabCode" onclick="setLeftTab('code')">Mã kỹ thuật</button>
+          </div>
+          <button class="wf-btn" style="padding:0 6px;" onclick="document.getElementById('leftPanel').classList.toggle('collapsed')">◧</button>
+        </div>
+
+        <!-- Tab 1: Draw.io Drag & Drop -->
+        <div class="wf-float-body" id="bodyDrag">
+          <input class="wf-input" placeholder="Tìm entity, node hoặc mẫu..." />
+          <div>
+            <div class="wf-section-title">Trong sơ đồ (In This Diagram)</div>
+            <div class="wf-chip-row">
+              <span class="wf-chip">Customer (4)</span>
+              <span class="wf-chip">Order (3)</span>
+              <span class="wf-chip">Lead (5)</span>
+            </div>
+          </div>
+          <div>
+            <div class="wf-section-title">Kéo thả vào Canvas (Shapes)</div>
+            <div style="display:grid; gap:8px;">
+              <div class="wf-card"><div><strong>Thực thể trống</strong><small>Id (uuid) + 1 trường</small></div><span>+ Thêm</span></div>
+              <div class="wf-card"><div><strong>Tài khoản / Khách hàng</strong><small>Name, Email [UQ], CreatedAt</small></div><span>+ Thêm</span></div>
+              <div class="wf-card"><div><strong>Đơn / Giao dịch</strong><small>ReferenceCode, Qty, Total</small></div><span>+ Thêm</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="wf-section-title">Thêm nhanh trường vào Customer</div>
+            <div class="wf-chip-row">
+              <button class="wf-chip">+ Title</button>
+              <button class="wf-chip">+ Email</button>
+              <button class="wf-chip">+ Amount</button>
+              <button class="wf-chip">+ CreatedAt</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Mermaid Live Technical Input -->
+        <div class="wf-float-body" id="bodyCode" style="display:none;">
+          <div class="wf-seg" style="width:100%;">
+            <button class="active" id="subMermaid" style="flex:1;" onclick="setCodeLang('mermaid')">Mermaid DSL</button>
+            <button id="subJson" style="flex:1;" onclick="setCodeLang('json')">Business IR JSON</button>
+          </div>
+          <textarea class="wf-code" id="codeEditor"></textarea>
+          <div class="wf-group" style="justify-content:space-between;">
+            <button class="wf-btn" style="flex:1;justify-content:center;">Sync từ Canvas</button>
+            <button class="wf-btn primary" style="flex:1;justify-content:center;">Áp dụng vào Canvas</button>
+          </div>
+          <div>
+            <div class="wf-section-title">Mẫu kỹ thuật (Samples)</div>
+            <div class="wf-chip-row">
+              <button class="wf-chip">CRM Lead</button>
+              <button class="wf-chip">Order Flow</button>
+              <button class="wf-chip">HRM Leave</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Interactive Canvas Visual Preview -->
+      <div class="wf-canvas-nodes" id="canvasErd">
+        <svg style="position:absolute;inset:0;width:100%;height:100%;">
+          <path d="M 620 190 C 680 190, 680 280, 740 280" fill="none" stroke="var(--primary)" stroke-width="2" />
+          <text x="655" y="225" fill="var(--muted)" font-size="11">1 : N (CustomerId)</text>
+        </svg>
+        <div class="wf-node selected" style="left:400px; top:120px;">
+          <div class="wf-node-head"><span>Customer</span><span style="font-size:11px;color:var(--muted)">4 fields</span></div>
+          <div class="wf-node-body">
+            <div class="wf-field"><span>🔑 Id</span><span>uuid</span></div>
+            <div class="wf-field"><span>Name</span><span>string · REQ</span></div>
+            <div class="wf-field"><span>Email</span><span>string · UQ</span></div>
+            <div class="wf-field"><span>CreatedAt</span><span>datetime</span></div>
+          </div>
+        </div>
+        <div class="wf-node" style="left:740px; top:220px;">
+          <div class="wf-node-head"><span>Order</span><span style="font-size:11px;color:var(--muted)">3 fields</span></div>
+          <div class="wf-node-body">
+            <div class="wf-field"><span>🔑 Id</span><span>uuid</span></div>
+            <div class="wf-field"><span>CustomerId</span><span>uuid · FK</span></div>
+            <div class="wf-field"><span>TotalAmount</span><span>decimal</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wf-canvas-nodes" id="canvasFlow" style="display:none;">
+        <svg style="position:absolute;inset:0;width:100%;height:100%;">
+          <line x1="590" y1="145" x2="590" y2="210" stroke="var(--accent)" stroke-width="2" />
+          <line x1="590" y1="255" x2="500" y2="330" stroke="var(--ok)" stroke-width="2" />
+          <line x1="590" y1="255" x2="680" y2="330" stroke="var(--warn)" stroke-width="2" />
+        </svg>
+        <div class="wf-flow-node" style="left:520px; top:105px;">▶ Start: CreateOrder</div>
+        <div class="wf-flow-node" style="left:510px; top:210px; border-color:var(--primary);">◆ If: Total &gt; 0</div>
+        <div class="wf-flow-node" style="left:430px; top:330px; border-color:var(--ok);">✓ Persist Order</div>
+        <div class="wf-flow-node" style="left:620px; top:330px; border-color:var(--warn);">✕ Return 422</div>
+      </div>
+
+      <!-- Right Floating Inspector: Thuộc tính | Hiển thị -->
+      <aside class="wf-float right" id="rightPanel">
+        <div class="wf-float-tabs">
+          <div class="wf-tab-row">
+            <button class="wf-tab active" id="tabProp" onclick="setRightTab('prop')">Thuộc tính</button>
+            <button class="wf-tab" id="tabView" onclick="setRightTab('view')">Hiển thị</button>
+          </div>
+          <button class="wf-btn" style="padding:0 6px;" onclick="document.getElementById('rightPanel').classList.toggle('collapsed')">◨</button>
+        </div>
+
+        <div class="wf-float-body" id="bodyProp">
+          <div class="wf-section-title">Đang chọn: Customer</div>
+          <div class="wf-field-row">
+            <label>Tên Entity</label>
+            <input class="wf-input" value="Customer" />
+          </div>
+          <div>
+            <div class="wf-section-title">Thêm trường mới</div>
+            <div style="display:grid; grid-template-columns:1fr 90px; gap:6px;">
+              <input class="wf-input" placeholder="e.g. Phone" />
+              <select class="wf-input"><option>string</option><option>int</option><option>decimal</option><option>bool</option></select>
+            </div>
+            <button class="wf-btn primary" style="width:100%;margin-top:6px;justify-content:center;">+ Thêm trường</button>
+          </div>
+          <div>
+            <div class="wf-section-title">Tạo quan hệ (FK)</div>
+            <div class="wf-field-row">
+              <input class="wf-input" value="CustomerOrders (1:N)" />
+              <button class="wf-btn" style="justify-content:center;">+ Nối quan hệ</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wf-float-body" id="bodyView" style="display:none;">
+          <div class="wf-section-title">Tùy chọn Canvas (Draw.io View)</div>
+          <label style="font-size:12px;"><input type="checkbox" checked /> Hiển thị lưới (Grid 18px)</label>
+          <label style="font-size:12px;"><input type="checkbox" checked /> Bắt dính lưới (Snap to Grid)</label>
+          <label style="font-size:12px;"><input type="checkbox" checked /> Nhãn mũi tên quan hệ</label>
+          <div class="wf-sep" style="width:100%;height:1px;margin:4px 0;"></div>
+          <button class="wf-btn" style="justify-content:center;">Sắp xếp tự động (Auto Layout)</button>
+          <button class="wf-btn" style="justify-content:center;" onclick="setLeftTab('code')">Mở Mã kỹ thuật (Mermaid / JSON)</button>
+        </div>
+      </aside>
+
+      <div class="wf-minimap">MiniMap (1440×900)</div>
+    </div>
+  </div>
+
+  <script>
+    const MERMAID_ERD = `erDiagram\n  Customer ||--o{ Order : "places"\n  Customer {\n    uuid Id PK\n    string Name\n    string Email UK\n  }\n  Order {\n    uuid Id PK\n    uuid CustomerId FK\n    decimal TotalAmount\n  }`;
+    const MERMAID_FLOW = `flowchart TD\n  Start([CreateOrder]) --> Check{Total > 0}\n  Check -->|True| Save[Persist Order]\n  Check -->|False| Err[Return 422]`;
+    const IR_JSON = JSON.stringify({ entities: [{ name: "Customer", fields: ["Id", "Name", "Email"] }, { name: "Order", fields: ["Id", "CustomerId", "TotalAmount"] }] }, null, 2);
+
+    let mode = 'erd';
+    let codeLang = 'mermaid';
+    function updateEditor() {
+      const ed = document.getElementById('codeEditor');
+      ed.value = codeLang === 'json' ? IR_JSON : (mode === 'erd' ? MERMAID_ERD : MERMAID_FLOW);
+    }
+    function setDiagramMode(next) {
+      mode = next;
+      document.getElementById('modeErd').classList.toggle('active', next === 'erd');
+      document.getElementById('modeFlow').classList.toggle('active', next === 'flow');
+      document.getElementById('canvasErd').style.display = next === 'erd' ? 'block' : 'none';
+      document.getElementById('canvasFlow').style.display = next === 'flow' ? 'block' : 'none';
+      updateEditor();
+    }
+    function setLeftTab(tab) {
+      document.getElementById('tabDrag').classList.toggle('active', tab === 'drag');
+      document.getElementById('tabCode').classList.toggle('active', tab === 'code');
+      document.getElementById('bodyDrag').style.display = tab === 'drag' ? 'flex' : 'none';
+      document.getElementById('bodyCode').style.display = tab === 'code' ? 'flex' : 'none';
+    }
+    function setRightTab(tab) {
+      document.getElementById('tabProp').classList.toggle('active', tab === 'prop');
+      document.getElementById('tabView').classList.toggle('active', tab === 'view');
+      document.getElementById('bodyProp').style.display = tab === 'prop' ? 'flex' : 'none';
+      document.getElementById('bodyView').style.display = tab === 'view' ? 'flex' : 'none';
+    }
+    function setCodeLang(lang) {
+      codeLang = lang;
+      document.getElementById('subMermaid').classList.toggle('active', lang === 'mermaid');
+      document.getElementById('subJson').classList.toggle('active', lang === 'json');
+      updateEditor();
+    }
+    function toggleGrid() {
+      document.getElementById('stage').classList.toggle('no-grid');
+      document.getElementById('gridBtn').classList.toggle('active');
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+    }
+    updateEditor();
+  </script>
+</body>
+</html>

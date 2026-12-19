@@ -178,31 +178,27 @@ export function OnboardingWizard({
         </div>
 
         <div className="bf-process-bar">
-          <button
-            type="button"
+          <Button
+            unstyled
             className="bf-process-toggle"
             aria-expanded={coachingOpen}
-            aria-label={coachingOpen ? 'Thu gọn chi tiết bước' : 'Mở rộng chi tiết bước'}
-            onClick={() => setCoachingOpen((v) => !v)}
-          >
-            {coachingOpen ? '▾' : '▸'}
-          </button>
-          <div className="bf-process-track" role="tablist" aria-label="Quy trình khởi tạo project">
+            label={coachingOpen ? '▾ Thu gọn chi tiết bước' : '▸ Mở rộng chi tiết bước'}
+            onActivate={() => setCoachingOpen((v) => !v)}
+          />
+          <div className="bf-process-track" role="navigation" aria-label="Quy trình khởi tạo project">
             {STEPS.map((label, idx) => {
               const stageNum = idx + 1;
               const stateClass =
                 stageNum < draft.currentStep ? 'is-completed' : stageNum === draft.currentStep ? 'is-active' : 'is-upcoming';
               return (
-                <button
+                <Button
+                  unstyled
                   key={label}
-                  type="button"
-                  role="tab"
-                  aria-selected={stageNum === draft.currentStep}
+                  aria-current={stageNum === draft.currentStep ? 'step' : undefined}
                   className={`bf-process-stage ${stateClass}`}
-                  onClick={() => setDraft((p) => ({ ...p, currentStep: stageNum }))}
-                >
-                  {stageNum < draft.currentStep ? `✓ ${label}` : label}
-                </button>
+                  label={stageNum < draft.currentStep ? `✓ ${label}` : label}
+                  onActivate={() => setDraft((p) => ({ ...p, currentStep: stageNum }))}
+                />
               );
             })}
           </div>

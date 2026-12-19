@@ -1,6 +1,6 @@
 # 08. UI component contracts
 
-**Proposed interfaces** below are documentation only. Reuse existing `StatusMessage`, feature editors and native HTML first. Do not install a component library or invent a new UI framework in the first slice. Accepted Studio boundaries remain in [ADR 0003](../../../architecture/adr/0003-studio-feature-boundaries.md).
+**Proposed interfaces** below are documentation only. Reuse existing `StatusMessage`, feature editors and native HTML first. Do not install a component library or invent a new UI framework in the first slice. Accepted Studio boundaries remain in [ADR 0003](../adr/0003-studio-feature-boundaries.md).
 
 ## Layering
 
