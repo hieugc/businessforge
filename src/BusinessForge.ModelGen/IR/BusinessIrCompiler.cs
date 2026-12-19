@@ -16,7 +16,9 @@ internal sealed record BusinessIr(
     IReadOnlyList<PermissionMatrix> Permissions,
     IReadOnlyList<RuleContract> Rules,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<BusinessFlow>? BusinessFlows);
+    IReadOnlyList<BusinessFlow>? BusinessFlows,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    JsonElement? UiDesign = null);
 
 internal sealed record EntityIr(
     string StableId,
@@ -134,7 +136,10 @@ internal static class BusinessIrCompiler
             contracts.PermissionMatrices.OrderBy(item => item.RoleId, StringComparer.Ordinal).ToArray(),
             contracts.Rules.OrderBy(item => item.EntityId, StringComparer.Ordinal)
                 .ThenBy(item => item.Id, StringComparer.Ordinal).ToArray(),
-            contracts.BusinessFlows);
+            contracts.BusinessFlows,
+            manifest.TryGetProperty("uiDesign", out var uiDesignEl) && uiDesignEl.ValueKind == JsonValueKind.Object
+                ? uiDesignEl.Clone()
+                : null);
 
         var serialized = JsonSerializer.Serialize(ir, CanonicalOptions);
         var canonicalJson = CanonicalizeJson(serialized);

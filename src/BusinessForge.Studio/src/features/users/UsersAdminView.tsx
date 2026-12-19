@@ -192,6 +192,25 @@ export function UsersAdminView({ token, currentUserId, onSignOut }: UsersAdminVi
       <StatusMessage kind="status" message={notice} />
       <StatusMessage kind="error" message={error} />
 
+      <div className="bf-kpi-strip" aria-label="Users summary">
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">{isVi ? 'Thành viên' : 'Members'}</span>
+          <strong className="bf-kpi-card__value">{users.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Admin</span>
+          <strong className="bf-kpi-card__value">{users.filter(u => u.role === 'Admin').length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Editor</span>
+          <strong className="bf-kpi-card__value">{users.filter(u => u.role === 'Editor').length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Viewer</span>
+          <strong className="bf-kpi-card__value">{users.filter(u => u.role === 'Viewer').length}</strong>
+        </div>
+      </div>
+
       <Panel heading={isVi ? 'Danh sách thành viên workspace' : 'Workspace members'}>
         <DataTable
           caption={isVi ? 'Thành viên workspace' : 'Workspace members'}

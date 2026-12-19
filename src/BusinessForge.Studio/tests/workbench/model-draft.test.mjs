@@ -83,3 +83,36 @@ test('relationship commands enforce dependent FK and normalize the generated con
   assert.equal(join.value.relationships.at(-1).joinTable,'Reviewers');
   assert.equal(source.relationships.length,1);
 });
+
+test('addField and toggleUnique preserve unique field flag immutably',() => {
+  const source=manifest();
+  const added=applyModelEdit(source,{kind:'addField',entity:'Lead',name:'Email',type:'string',required:true,unique:true},()=>'email-id');
+  assert.equal(added.ok,true);
+  assert.equal(added.value.entities[0].fields.at(-1).unique,true);
+  const toggledOff=editField(added.value,'Lead','Email',{kind:'toggleUnique'});
+  assert.equal(toggledOff.ok,true);
+  assert.equal(toggledOff.value.entities[0].fields.at(-1).unique,false);
+  assert.equal(added.value.entities[0].fields.at(-1).unique,true);
+});
+
+test('addEntity with template fields creates entity and all fields atomically',() => {
+  const source=manifest();
+  let seq=0;
+  const added=applyModelEdit(source,{
+    kind:'addEntity',
+    name:'CatalogItem',
+    fields:[
+      {name:'Code',type:'string',required:true,unique:true},
+      {name:'Price',type:'decimal',required:true},
+    ],
+  },()=>`id-${++seq}`);
+  assert.equal(added.ok,true);
+  const created=added.value.entities.find((e)=>e.name==='CatalogItem');
+  assert.ok(created);
+  assert.deepEqual(created.fields.map((f)=>({name:f.name,type:f.type,unique:Boolean(f.unique)})),[
+    {name:'Id',type:'uuid',unique:false},
+    {name:'Code',type:'string',unique:true},
+    {name:'Price',type:'decimal',unique:false},
+  ]);
+  assert.equal(source.entities.length,2);
+});

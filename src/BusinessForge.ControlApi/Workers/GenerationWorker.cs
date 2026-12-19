@@ -98,7 +98,7 @@ public sealed class GenerationWorker(
         catch (Exception exception)
         {
             activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
-            logger.LogWarning("Generation job failed with {FailureCode}", exception.GetType().Name);
+            logger.LogWarning("Generation job failed with {FailureCode}: {Message}", exception.GetType().Name, exception.Message);
             await registry.FailAsync(job.Id, _workerId, job.AttemptCount, exception.GetType().Name, string.Empty, CancellationToken.None);
         }
         finally

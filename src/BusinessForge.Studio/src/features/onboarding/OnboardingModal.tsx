@@ -4,14 +4,20 @@ import { useEffect, useRef } from 'react';
 import type { Project } from '../../shared/api/session-api';
 import { OnboardingWizard } from './OnboardingWizard';
 
+export interface WizardCreatedResult {
+  project: Project;
+  enqueuedJobId?: string;
+}
+
 export interface OnboardingModalProps {
   open: boolean;
   token: string;
   mode?: 'create' | 'edit';
   initialProject?: Project;
   onClose: () => void;
-  onCreated: (signal: AbortSignal) => Promise<void>;
+  onCreated: (signal: AbortSignal, created?: WizardCreatedResult) => Promise<void>;
   onOpenStudio?: (project: Project) => void;
+  onOpenTemplates?: () => void;
   onSignOut: () => void;
 }
 
@@ -24,6 +30,7 @@ export function OnboardingModal({
   onClose,
   onCreated,
   onOpenStudio,
+  onOpenTemplates,
   onSignOut,
 }: OnboardingModalProps) {
   const {locale}=usePreferences();
@@ -88,14 +95,18 @@ export function OnboardingModal({
             token={token}
             mode={mode}
             initialProject={initialProject}
-            onCreated={async (signal) => {
-              await onCreated(signal);
+            onCreated={async (signal, created) => {
+              await onCreated(signal, created);
               onClose();
             }}
             onOpenStudio={(project) => {
               onClose();
               onOpenStudio?.(project);
             }}
+            onOpenTemplates={onOpenTemplates ? () => {
+              onClose();
+              onOpenTemplates();
+            } : undefined}
             onSignOut={onSignOut}
           />
         ) : null}

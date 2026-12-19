@@ -44,6 +44,7 @@ public static class RuntimeProgramEmitter
                 "var workspaceId = Guid.Empty;", "if (!seedCommand && !migrateCommand)", "{",
                 "    var authority = builder.Configuration[\"Auth:Authority\"];",
                 "    var audience = builder.Configuration[\"Auth:Audience\"];",
+                "    var signingKeyPath = builder.Configuration[\"Auth:SigningKeyPemPath\"];",
                 "    if (!Uri.TryCreate(authority, UriKind.Absolute, out var issuer) || issuer.Scheme != \"https\" || string.IsNullOrWhiteSpace(audience))",
                 "        throw new InvalidOperationException(\"Configure Auth__Authority (HTTPS) and Auth__Audience.\");",
                 "    if (!Guid.TryParse(builder.Configuration[\"Auth:WorkspaceId\"], out workspaceId) || workspaceId == Guid.Empty)",
@@ -61,8 +62,21 @@ public static class RuntimeProgramEmitter
                 ]);
             }
             lines.AddRange([
-                "        options.Authority = authority;", "        options.Audience = audience;",
-                "        options.RequireHttpsMetadata = true;", "        options.MapInboundClaims = false;",
+                "        if (!string.IsNullOrWhiteSpace(signingKeyPath))",
+                "        {",
+                "            var rsa = System.Security.Cryptography.RSA.Create();",
+                "            rsa.ImportFromPem(File.ReadAllText(signingKeyPath));",
+                "            options.TokenValidationParameters.ValidIssuer = authority;",
+                "            options.TokenValidationParameters.ValidAudience = audience;",
+                "            options.TokenValidationParameters.IssuerSigningKey = new Microsoft.IdentityModel.Tokens.RsaSecurityKey(rsa);",
+                "        }",
+                "        else",
+                "        {",
+                "            options.Authority = authority;",
+                "            options.Audience = audience;",
+                "            options.RequireHttpsMetadata = true;",
+                "        }",
+                "        options.MapInboundClaims = false;",
                 "        options.TokenValidationParameters.RoleClaimType = \"role\";",
                 "        options.TokenValidationParameters.NameClaimType = \"sub\";",
                 "    });", "    builder.Services.AddAuthorization();", "}"

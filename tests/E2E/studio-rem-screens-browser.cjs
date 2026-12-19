@@ -84,7 +84,7 @@ async function useFixture(page) {
       await page.getByRole('button', { name: 'Open Studio' }).click();
       await page.getByRole('tab', { name: 'Lifecycle' }).click();
       await page.getByRole('tab', { name: 'App designer' }).click();
-      await page.getByRole('heading', { name: /Generated App Designer/ }).waitFor();
+      await page.getByRole('heading', { name: /Generated App Designer|Thiết kế giao diện ứng dụng/ }).waitFor();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No horizontal overflow in AppDesigner at ${viewport.width}`);
       console.log(`PASS REM-* screens & URL hash routing at ${viewport.width}px`);
       await context.close();

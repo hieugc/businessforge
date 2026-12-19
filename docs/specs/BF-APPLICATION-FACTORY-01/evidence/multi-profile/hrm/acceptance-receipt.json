@@ -1,17 +1,17 @@
 {
   "status": "PASS",
-  "candidateSha": "4bd05001b591fe3809bcdc786d35ea7c477462ef",
+  "candidateSha": "301c2e449a8ab434e60fa9c4ec9203927227cf90",
   "projectId": "hrm",
-  "workspaceId": "4599e51d-2bc1-4f60-be57-43bc5d8e47d9",
-  "revisionId": "14f42368-7a31-4de0-8719-0f39f17f92c5",
+  "workspaceId": "95126f9b-cbed-4e78-825a-0e4871a229ef",
+  "revisionId": "6b58ff00-efab-4d34-972d-8afe71bdcf2c",
   "contentSha256": "398fcba3188c7659f113fe4c17fcae30d278deca16654af1a7175fd8cd1a96d8",
-  "generationJobId": "37b41695-c446-4b05-8984-6bef64abba91",
-  "workerExecutionId": "97a02e05-b617-494f-ab2e-cdd6fbb484e5",
-  "artifactId": "30a32024-fc4a-4757-8d91-19bdd3d28d93",
-  "zipSha256": "78e2a832d49733d46e8e21f0f416fb3d2bfb76c4043a3909001f653d529bd1d6",
+  "generationJobId": "03a9cc16-0cc8-4a93-a4de-af043c57f2ae",
+  "workerExecutionId": "286ac91e-b6c8-4806-8c16-f0ca2206f436",
+  "artifactId": "31c55f29-1230-4c64-a165-a47df90b2095",
+  "zipSha256": "431ea6524d86065b454bb6f5ba9cbd9ed36274e8b92e6e98affa67d739f59574",
   "structuralTestsPassed": 5,
-  "cleanRoomRunId": "mp-hrm-1797572657045",
-  "databaseInstance": "bf-mp-hrm-1797572657045:bf_app_hrm",
+  "cleanRoomRunId": "mp-hrm-1797578476210",
+  "databaseInstance": "bf-mp-hrm-1797578476210:bf_app_hrm",
   "standaloneVerifiedWithoutStudio": true,
-  "verifiedAtUtc": "2026-12-18T05:44:58.235Z"
+  "verifiedAtUtc": "2026-12-18T07:22:11.047Z"
 }

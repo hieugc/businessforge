@@ -100,6 +100,7 @@ internal static class ReleaseEndpoints
             ProjectReleaseStore releases,
             ProjectRepositoryBindingStore bindings,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken ct) =>
         {
             try
@@ -112,7 +113,9 @@ internal static class ReleaseEndpoints
                 if (release is null) return Results.NotFound(new { error = "Release not found." });
 
                 var binding = await bindings.GetAsync(ws, projectId, ct);
-                if (binding is null)
+                var hasPgBinding = services.GetService<ControlApiAdminPostgresStore>() is { } pgAdmin
+                    && await pgAdmin.GetRepoBindingAsync(ws, projectId, ct) is not null;
+                if (binding is null && !hasPgBinding)
                 {
                     return Results.UnprocessableEntity(new
                     {
@@ -121,16 +124,35 @@ internal static class ReleaseEndpoints
                     });
                 }
 
-                if (string.IsNullOrWhiteSpace(req.CommitSha))
+                if (release.GenerationJobId == Guid.Empty || string.IsNullOrWhiteSpace(release.ArtifactSha256))
+                {
+                    return Results.UnprocessableEntity(new
+                    {
+                        code = "ARTIFACT_RECEIPT_REQUIRED",
+                        error = "A verified generation job and artifact SHA-256 are required before publishing.",
+                    });
+                }
+
+                var trimmedSha = req.CommitSha?.Trim() ?? string.Empty;
+                if (!System.Text.RegularExpressions.Regex.IsMatch(trimmedSha, "^[0-9a-fA-F]{40}$"))
                 {
                     return Results.UnprocessableEntity(new
                     {
                         code = "PUBLICATION_RECEIPT_REQUIRED",
-                        error = "Verified publication commit SHA from IMainPublisherPort is required.",
+                        error = "A verified 40-character Git commit SHA from IMainPublisherPort is required.",
                     });
                 }
 
-                var updated = await releases.MarkPublishedAsync(ws, projectId, releaseId, req.ExpectedVersion, req.CommitSha, ct);
+                if (release.ArtifactSha256.StartsWith(trimmedSha, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Results.UnprocessableEntity(new
+                    {
+                        code = "PUBLICATION_RECEIPT_INVALID",
+                        error = "CommitSha cannot be derived from artifact SHA-256; provide a verified Git commit SHA.",
+                    });
+                }
+
+                var updated = await releases.MarkPublishedAsync(ws, projectId, releaseId, req.ExpectedVersion, trimmedSha, ct);
                 return updated is null ? Results.NotFound() : Results.Ok(updated);
             }
             catch (ReleaseVersionConflictException ex)

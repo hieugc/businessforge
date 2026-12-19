@@ -24,6 +24,7 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
   const [specId, setSpecId] = useState('');
   const [resultJson, setResultJson] = useState('');
   const [busy, setBusy] = useState(false);
+  const [modeFilter, setModeFilter] = useState<'all' | 'read' | 'write'>('all');
 
   const roleRank = (r: string) => (r.toLowerCase() === 'admin' ? 3 : r.toLowerCase() === 'editor' ? 2 : 1);
   const canInvoke = (requiredRole: string) => roleRank(role) >= roleRank(requiredRole);
@@ -69,7 +70,11 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
       });
       const body = await res.text();
       if (!res.ok) throw new Error(body || `Invoke failed (${res.status})`);
-      setResultJson(body);
+      try {
+        setResultJson(JSON.stringify(JSON.parse(body), null, 2));
+      } catch {
+        setResultJson(body);
+      }
       setStatus(`Executed MCP tool '${toolName}'.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'MCP invocation failed.');
@@ -129,6 +134,11 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
           placeholder="BF-FACTORY-CRM"
         />
       </div>
+      <div className="bf-row-actions" role="group" aria-label="Filter MCP tools by mode">
+        <Button size="sm" variant={modeFilter === 'all' ? 'primary' : 'secondary'} label={`All (${tools.length})`} onActivate={() => setModeFilter('all')} />
+        <Button size="sm" variant={modeFilter === 'read' ? 'primary' : 'secondary'} label="Read" onActivate={() => setModeFilter('read')} />
+        <Button size="sm" variant={modeFilter === 'write' ? 'primary' : 'secondary'} label="Write" onActivate={() => setModeFilter('write')} />
+      </div>
       {loading ? (
         <p role="status">Loading MCP tool catalog…</p>
       ) : (
@@ -137,7 +147,7 @@ export function McpHostView({ token, role }: { token: string; role: string }) {
           hideCaption
           emptyMessage="No MCP tools available."
           columns={columns}
-          rows={tools}
+          rows={modeFilter === 'all' ? tools : tools.filter(t => t.mode === modeFilter)}
           rowKey={t => t.name}
         />
       )}

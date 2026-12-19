@@ -75,5 +75,77 @@
       "inverseName": "Employee",
       "onDelete": "restrict"
     }
+  ],
+  "features": [
+    {
+      "id": "HRM.LEAVES.LIST",
+      "name": "ListLeaveRequests",
+      "entityId": "LeaveRequest",
+      "kind": "query",
+      "implementation": "generated",
+      "steps": ["authorize", "query"],
+      "input": [],
+      "output": {
+        "id": "leave-list",
+        "name": "LeaveRequests",
+        "typeRef": "LeaveRequest",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/leave-requests",
+        "operationId": "hrm_leaves_list"
+      }
+    },
+    {
+      "id": "HRM.LEAVES.APPROVE",
+      "name": "ApproveLeaveRequest",
+      "implementation": "custom",
+      "steps": ["authorize", "validate", "save"],
+      "entityId": "LeaveRequest",
+      "kind": "action",
+      "input": [
+        { "id": "leave-id", "name": "leaveId", "typeRef": "uuid", "required": true }
+      ],
+      "output": {
+        "id": "leave-result",
+        "name": "LeaveRequest",
+        "typeRef": "LeaveRequest",
+        "required": true
+      },
+      "api": {
+        "method": "POST",
+        "path": "/api/leave-requests/{leaveId}/approve",
+        "operationId": "hrm_leaves_approve"
+      }
+    }
+  ],
+  "workflows": [
+    {
+      "id": "HRM.LEAVES.LIFECYCLE",
+      "name": "LeaveLifecycle",
+      "entityId": "LeaveRequest",
+      "statusType": "LeaveStatus",
+      "stateField": "Status",
+      "initialStateId": "Draft",
+      "states": [
+        { "id": "Draft", "terminal": false },
+        { "id": "Submitted", "terminal": false },
+        { "id": "Approved", "terminal": true, "terminalErrorCode": "LEAVE_APPROVED_TERMINAL" },
+        { "id": "Rejected", "terminal": true, "terminalErrorCode": "LEAVE_REJECTED_TERMINAL" }
+      ],
+      "transitions": [
+        { "id": "APPROVE", "fromStateId": "Submitted", "toStateId": "Approved", "triggerId": "HRM.LEAVES.APPROVE", "guardIds": [] }
+      ]
+    }
+  ],
+  "roles": [
+    { "id": "Viewer", "parents": [] },
+    { "id": "Editor", "parents": ["Viewer"] }
+  ],
+  "grants": [
+    { "roleId": "Viewer", "featureId": "HRM.LEAVES.LIST", "action": "List", "scopeKind": "workspace" },
+    { "roleId": "Editor", "featureId": "HRM.LEAVES.APPROVE", "action": "Execute", "scopeKind": "workspace" }
   ]
 }

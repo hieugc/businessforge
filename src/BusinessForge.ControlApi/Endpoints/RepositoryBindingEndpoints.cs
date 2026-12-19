@@ -33,7 +33,10 @@ internal static class RepositoryBindingEndpoints
                 {
                     var pgBinding = await pg.GetRepoBindingAsync(ws, projectId, cancellationToken);
                     if (pgBinding is not null)
-                        return Results.Ok(new { pgBinding.ProjectId, RemoteUrl = pgBinding.RepositoryFullName, Branch = pgBinding.DefaultBranch, ProjectRoot = $"generated-apps/{projectId}", Version = 1L, pgBinding.UpdatedAt });
+                    {
+                        var root = string.IsNullOrWhiteSpace(pgBinding.ProjectRoot) ? $"generated-apps/{projectId}" : pgBinding.ProjectRoot;
+                        return Results.Ok(new { pgBinding.ProjectId, RemoteUrl = pgBinding.RepositoryFullName, Branch = pgBinding.DefaultBranch, ProjectRoot = root, pgBinding.Version, pgBinding.UpdatedAt });
+                    }
                 }
                 var binding = await bindings.GetAsync(ws, projectId, cancellationToken);
                 return binding is null ? Results.NotFound() : Results.Ok(binding);
@@ -59,18 +62,34 @@ internal static class RepositoryBindingEndpoints
                 var ws = workspaceAccessor.GetRequiredWorkspaceId();
                 var project = await registry.GetAsync(ws, projectId, cancellationToken);
                 if (project is null) return Results.NotFound();
+                if (services.GetService<ControlApiAdminPostgresStore>() is { } pg)
+                {
+                    var projectRoot = string.IsNullOrWhiteSpace(request.ProjectRoot) ? $"generated-apps/{projectId}" : request.ProjectRoot.Trim();
+                    var pgSaved = await pg.UpsertRepoBindingAsync(new PgRepoBindingRecord
+                    {
+                        Id = Guid.NewGuid(),
+                        WorkspaceId = ws,
+                        ProjectId = projectId,
+                        Provider = "github",
+                        RepositoryFullName = request.RemoteUrl.Trim(),
+                        DefaultBranch = request.Branch.Trim(),
+                        ProjectRoot = projectRoot,
+                        UpdatedAt = DateTimeOffset.UtcNow,
+                    }, cancellationToken, request.ExpectedVersion);
+                    return Results.Ok(new
+                    {
+                        pgSaved.ProjectId,
+                        RemoteUrl = pgSaved.RepositoryFullName,
+                        Branch = pgSaved.DefaultBranch,
+                        pgSaved.ProjectRoot,
+                        pgSaved.Version,
+                        pgSaved.UpdatedAt,
+                    });
+                }
                 var saved = await bindings.SaveAsync(
                     ws, projectId, request.RemoteUrl, request.Branch,
                     request.ProjectRoot ?? $"generated-apps/{projectId}",
                     request.ExpectedVersion, cancellationToken);
-                if (services.GetService<ControlApiAdminPostgresStore>() is { } pg)
-                {
-                    await pg.UpsertRepoBindingAsync(new PgRepoBindingRecord
-                    {
-                        Id = Guid.NewGuid(), WorkspaceId = ws, ProjectId = projectId, Provider = "github",
-                        RepositoryFullName = saved.Origin, DefaultBranch = saved.MainRef, UpdatedAt = saved.UpdatedAtUtc,
-                    }, cancellationToken);
-                }
                 return Results.Ok(saved);
             }
             catch (RepositoryBindingConflictException exception)

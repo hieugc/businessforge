@@ -47,7 +47,7 @@ test('ONB-T03: submitOnboardingWizard saves canonical revision and enqueues once
   const draft = {
     mode: 'quick-start',
     sourceKind: 'blank',
-    slug: 'orders-app',
+    slug: 'orders_app',
     name: 'Orders App',
     description: 'Order tracking',
     architectureProfile: 'modular-monolith-clean-ddd-vslice@1.0.0',
@@ -58,7 +58,7 @@ test('ONB-T03: submitOnboardingWizard saves canonical revision and enqueues once
     enqueueOnCreate: true,
   };
   const canonical = JSON.parse(buildCanonicalManifestFromWizard(draft));
-  assert.equal(canonical.project, 'orders-app');
+  assert.equal(canonical.project, 'orders_app');
   assert.equal(canonical.schemaVersion, '1.0');
   assert.equal(canonical.features.length, 2);
   assert.equal(canonical.grants.length, 2);
@@ -97,4 +97,43 @@ test('ONB-T03: submitOnboardingWizard saves canonical revision and enqueues once
   assert.equal(enqueueCalls, 2);
   assert.equal(keys[0], keys[1], 'Retry must reuse the exact same idempotency key');
   assert.equal(finalState.enqueuedJobId, 'job-1');
+});
+
+test('ONB-T04: validateWizardStep blocks invalid entity name and unsupported import source without Item fallback', () => {
+  const invalidEntity = validateWizardStep({
+    mode: 'quick-start',
+    sourceKind: 'blank',
+    slug: 'customer-app',
+    name: 'Customer Management',
+    description: '',
+    architectureProfile: 'modular-monolith-clean-ddd-vslice@1.0.0',
+    currentStep: 2,
+    primaryEntityName: '123Invalid',
+  });
+  assert.equal(invalidEntity.valid, false);
+  assert.ok(invalidEntity.errors.primaryEntityName);
+
+  const unsupportedImport = validateWizardStep({
+    mode: 'quick-start',
+    sourceKind: 'import',
+    slug: 'customer-app',
+    name: 'Customer Management',
+    description: '',
+    architectureProfile: 'modular-monolith-clean-ddd-vslice@1.0.0',
+    currentStep: 1,
+    primaryEntityName: 'Customer',
+  });
+  assert.equal(unsupportedImport.valid, false);
+  assert.ok(unsupportedImport.errors.sourceKind);
+
+  assert.throws(() => buildCanonicalManifestFromWizard({
+    mode: 'quick-start',
+    sourceKind: 'blank',
+    slug: 'customer-app',
+    name: 'Customer Management',
+    description: '',
+    architectureProfile: 'modular-monolith-clean-ddd-vslice@1.0.0',
+    currentStep: 5,
+    primaryEntityName: '123Invalid',
+  }));
 });

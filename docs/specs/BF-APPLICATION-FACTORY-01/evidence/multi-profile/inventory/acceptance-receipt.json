@@ -1,17 +1,17 @@
 {
   "status": "PASS",
-  "candidateSha": "4bd05001b591fe3809bcdc786d35ea7c477462ef",
+  "candidateSha": "301c2e449a8ab434e60fa9c4ec9203927227cf90",
   "projectId": "inventory",
-  "workspaceId": "d86a3ea1-0f6c-435b-8519-7ce3c2d05dde",
-  "revisionId": "f811deef-3d06-4f7e-b2d7-6e455a167897",
+  "workspaceId": "c51ee2e6-b5de-474a-98d0-3a72134c95f2",
+  "revisionId": "91320b1e-d50c-40ae-a719-ba1064a1d6ca",
   "contentSha256": "0d528efaf9addc6492e8fd75415f375e27682bb50d16ca23299cbc57c5a12ee6",
-  "generationJobId": "87166133-1baf-4682-ab7c-80d1517808c3",
-  "workerExecutionId": "2efe5b53-c0ea-4b26-8b65-c5992191ecb2",
-  "artifactId": "d2e7c463-6124-409c-a8dd-7fcc242b2a45",
-  "zipSha256": "63b49d15ce9e09fda8012bf5300631be37b5c4ce59db445243cf00d70b9b1402",
+  "generationJobId": "8d62b495-e5d5-427c-8330-efcabd6af59e",
+  "workerExecutionId": "a882529f-56cf-46a0-b933-98f2edc505f6",
+  "artifactId": "d9317fdd-dd1a-4c54-8537-32edc8e37807",
+  "zipSha256": "e52918c1277e82e7226e4c106868367c191a8ff91e1ee5433833b9dfbd5e0d84",
   "structuralTestsPassed": 5,
-  "cleanRoomRunId": "mp-inventory-1797572698685",
-  "databaseInstance": "bf-mp-inventory-1797572698685:bf_app_inventory",
+  "cleanRoomRunId": "mp-inventory-1797578531594",
+  "databaseInstance": "bf-mp-inventory-1797578531594:bf_app_inventory",
   "standaloneVerifiedWithoutStudio": true,
-  "verifiedAtUtc": "2026-12-18T05:45:41.531Z"
+  "verifiedAtUtc": "2026-12-18T07:23:06.312Z"
 }

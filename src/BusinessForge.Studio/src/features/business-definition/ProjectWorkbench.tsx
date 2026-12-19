@@ -22,16 +22,17 @@ import {readStudioFlow,replaceStudioFlow} from '../graph/flow-revision';
 import {GraphViews} from '../graph/GraphViews';
 import {projectManifestToGraph} from '../graph/manifest-to-graph';
 
-type WorkbenchTab = 'model' | 'json' | 'features' | 'lifecycle' | 'app-designer' | 'graph' | 'testing' | 'generation';
+export type WorkbenchTab = 'model' | 'json' | 'features' | 'lifecycle' | 'app-designer' | 'graph' | 'testing' | 'generation';
 
 export function ProjectWorkbench({
-  session,project,onBack,onSignOut,initialTab='model',navigationRevision=0,onDirtyChange
-}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab;navigationRevision?:number;onDirtyChange?:(dirty:boolean)=>void}) {
+  session,project,onBack,onSignOut,initialTab='model',navigationRevision=0,initialGraphView='erd',initialJobId,onTabChange,onDirtyChange
+}:{session:Session;project:Project;onBack:()=>void;onSignOut:()=>void;initialTab?:WorkbenchTab;navigationRevision?:number;initialGraphView?:'business'|'erd'|'sequence'|'flow';initialJobId?:string;onTabChange?:(tab:WorkbenchTab)=>void;onDirtyChange?:(dirty:boolean)=>void}) {
   const tabsId=useId();
   const [flowPreview,setFlowPreview]=useState<{draft:FlowDraftState;projectId:string;revisionId:string|null}|null>(null);
   const [pendingDiscard,setPendingDiscard]=useState<'back'|'reload'|null>(null);
   const [tab,setTab]=useState<WorkbenchTab>(initialTab);
   useEffect(()=>{setTab(initialTab);},[initialTab,navigationRevision]);
+  function selectTab(next:WorkbenchTab) { setTab(next); onTabChange?.(next); }
   const {
     manifest,draft,loading,busy,error,notice,parsed,baseDraft,isDirty,parseError,canEdit,renaming,setRenaming,job,
     conflict,canUndo,canRedo,recordDraft,moveHistory,editModel,save,generate,reload,
@@ -85,7 +86,7 @@ export function ProjectWorkbench({
     {conflict&&<RevisionComparison draft={draft} {...conflict} />}
     {manifest&&<section aria-label="Tiến trình Project" data-tour="project-process">
       <Tabs label="Các bước Project" idBase={tabsId+'-process'} activeId={stage}
-        items={[{id:'model',label:'1. Thiết kế'},{id:'graph',label:'2. Đối chiếu mô hình'},{id:'generation',label:'3. Sinh & tải'}]} onChange={setTab} />
+        items={[{id:'model',label:'1. Thiết kế'},{id:'graph',label:'2. Đối chiếu mô hình'},{id:'generation',label:'3. Sinh & tải'}]} onChange={selectTab} />
       <div id={tabsId+'-process-panel-model'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-model'} hidden={stage!=='model'}>
       <div className="workbench-toolbar">
         <Tabs
@@ -100,7 +101,7 @@ export function ProjectWorkbench({
             ...(canEdit ? [{ id: 'testing' as const, label: 'Rule tests' }] : []),
             { id: 'json', label: 'JSON source' },
           ]}
-          onChange={setTab}
+          onChange={selectTab}
         />
         <div className="revision-meta"><span>Revision: {manifest.revisionId??'Uncommitted'}</span><span>SHA: {manifest.digest.slice(0,12)}…</span></div>
       </div>
@@ -156,6 +157,7 @@ export function ProjectWorkbench({
       </div>
       <div id={tabsId+'-process-panel-graph'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-graph'} hidden={activeTab!=='graph'} data-tour="project-graph">
         {activeTab==='graph'&&<GraphViews graph={declaredGraph} flowDraft={preview??revisionFlow.draft}
+          initialGraphView={initialGraphView} navigationRevision={navigationRevision}
           flowRevisionBlocked={!revisionFlow.editable} onApplyFlow={applyFlow}
           onPreviewFlow={next=>setFlowPreview({draft:next,projectId:project.id,revisionId:manifest.revisionId})}
           flowAccess={canEdit&&!busy?{projectId:project.id,bearer:session.token}:undefined} />}
@@ -171,7 +173,7 @@ export function ProjectWorkbench({
         </>}
       </div>
       <div id={tabsId+'-process-panel-generation'} role="tabpanel" aria-labelledby={tabsId+'-process-tab-generation'} hidden={stage!=='generation'} data-tour="project-generation">
-        {stage==='generation'&&<GenerationExplorer session={session} onSignOut={onSignOut} projectId={project.id} initialJobId={job?.id} />}
+        {stage==='generation'&&<GenerationExplorer session={session} onSignOut={onSignOut} projectId={project.id} initialJobId={job?.id ?? initialJobId} />}
       </div>
     </section>}
     {pendingDiscard&&<DraftDiscardDialog action={pendingDiscard}

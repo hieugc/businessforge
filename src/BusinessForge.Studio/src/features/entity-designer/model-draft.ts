@@ -38,7 +38,7 @@ export function dependentEntity(item:Relationship):string|null {
   return item.cardinality==='manyToOne'?item.from:item.to;
 }
 
-export type FieldCommand = {kind:'rename';name:string}|{kind:'remove'};
+export type FieldCommand = {kind:'rename';name:string}|{kind:'remove'}|{kind:'toggleUnique'};
 type DraftEditResult = {ok:true;value:ManifestDraft}|{ok:false;error:string};
 
 // This is a draft operation only. The server still owns scoped revision saves.
@@ -64,6 +64,9 @@ export function editField(manifest:ManifestDraft, entityName:string, fieldName:s
     ];
     if(dependencies.length)return {ok:false,error:'Không thể xóa '+field.name+': đang được dùng bởi '+[...new Set(dependencies)].join(', ')+'.'};
     entity.fields=entity.fields.filter(item=>item!==field);
+  } else if(command.kind==='toggleUnique') {
+    if(isKey)return {ok:false,error:'Không thể đổi unique trên khóa chính.'};
+    field.unique=!field.unique;
   } else {
     const name=command.name.trim();
     if(!modelName.test(name))return {ok:false,error:'Tên field phải là PascalCase.'};
@@ -85,8 +88,8 @@ export function editField(manifest:ManifestDraft, entityName:string, fieldName:s
 }
 
 export type ModelEdit =
-  | {kind:'addEntity';name:string}
-  | {kind:'addField';entity:string;name:string;type:string;required:boolean}
+  | {kind:'addEntity';name:string;fields?:Omit<Field,'id'>[]}
+  | {kind:'addField';entity:string;name:string;type:string;required:boolean;unique?:boolean}
   | {kind:'addRelationship';relationship:Relationship}
   | {kind:'changeField';entity:string;field:string;command:FieldCommand};
 
@@ -100,7 +103,11 @@ export function applyModelEdit(manifest:ManifestDraft, command:ModelEdit, newId:
     const name=command.name.trim();
     if(!modelName.test(name))return reject('Tên entity phải là PascalCase.');
     if(entities.some(entity=>entity.name.toLowerCase()===name.toLowerCase()))return reject('Entity đã tồn tại.');
-    entities.push({name,primaryKey:'Id',fields:[{id:newId(),name:'Id',type:'uuid',required:true}]});
+    const extraFields=(command.fields??[]).map(f=>({
+      id:newId(),name:f.name,type:f.type,required:f.required,
+      ...(f.unique?{unique:true}:{})
+    }));
+    entities.push({name,primaryKey:'Id',fields:[{id:newId(),name:'Id',type:'uuid',required:true},...extraFields]});
   } else if(command.kind==='addField') {
     const entity=entities.find(item=>item.name===command.entity);
     const name=command.name.trim();
@@ -108,7 +115,9 @@ export function applyModelEdit(manifest:ManifestDraft, command:ModelEdit, newId:
     if(!modelName.test(name))return reject('Tên field phải là PascalCase.');
     if(entity.fields.some(item=>item.name.toLowerCase()===name.toLowerCase()))
       return reject('Field đã tồn tại trong entity.');
-    entity.fields.push({id:newId(),name,type:command.type,required:command.required});
+    entity.fields.push(command.unique
+      ? {id:newId(),name,type:command.type,required:command.required,unique:true}
+      : {id:newId(),name,type:command.type,required:command.required});
   } else {
     const input=command.relationship;
     const name=input.name.trim();

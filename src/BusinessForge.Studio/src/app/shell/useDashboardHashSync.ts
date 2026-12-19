@@ -16,14 +16,28 @@ export function useDashboardHashSync<TSection extends string, TTab extends strin
   workbenchTab: TTab;
   setWorkbenchTab: (t: TTab) => void;
   isWorkbenchSection: boolean;
+  projectsLoading: boolean;
   projects: readonly TProject[];
   selectedProject: TProject | null;
   setSelectedProject: (p: TProject | null) => void;
+  onHashNavigate?: (nextSection: TSection, nextTab?: TTab) => void;
 }) {
-  const { section, setSection, workbenchTab, setWorkbenchTab, isWorkbenchSection, projects, selectedProject, setSelectedProject } = options;
+  const {
+    section,
+    setSection,
+    workbenchTab,
+    setWorkbenchTab,
+    isWorkbenchSection,
+    projectsLoading,
+    projects,
+    selectedProject,
+    setSelectedProject,
+    onHashNavigate,
+  } = options;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || projectsLoading) return;
+    if (!selectedProject && window.location.hash.includes('project=') && projects.length > 0) return;
     const params = new URLSearchParams();
     params.set('section', section);
     if (selectedProject?.id) params.set('project', selectedProject.id);
@@ -32,14 +46,18 @@ export function useDashboardHashSync<TSection extends string, TTab extends strin
     if (window.location.hash !== nextHash) {
       window.history.pushState(null, '', nextHash);
     }
-  }, [section, selectedProject?.id, workbenchTab, isWorkbenchSection]);
+  }, [section, selectedProject, selectedProject?.id, workbenchTab, isWorkbenchSection, projectsLoading, projects.length]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncFromHash = () => {
       const mSec = window.location.hash.match(/section=([a-z-]+)/);
-      if (mSec?.[1]) setSection(mSec[1] as TSection);
       const mTab = window.location.hash.match(/tab=([a-z-]+)/);
+      if (onHashNavigate && mSec?.[1]) {
+        onHashNavigate(mSec[1] as TSection, mTab?.[1] as TTab | undefined);
+        return;
+      }
+      if (mSec?.[1]) setSection(mSec[1] as TSection);
       if (mTab?.[1]) setWorkbenchTab(mTab[1] as TTab);
     };
     window.addEventListener('popstate', syncFromHash);
@@ -48,7 +66,7 @@ export function useDashboardHashSync<TSection extends string, TTab extends strin
       window.removeEventListener('popstate', syncFromHash);
       window.removeEventListener('hashchange', syncFromHash);
     };
-  }, [setSection, setWorkbenchTab]);
+  }, [setSection, setWorkbenchTab, onHashNavigate]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || selectedProject || projects.length === 0) return;

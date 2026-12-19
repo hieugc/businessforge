@@ -124,3 +124,79 @@ export function toggleDesignerGrant(manifest: ManifestDraft, input: DesignerGran
     : [...existing, { roleId: input.roleId, featureId: input.featureId, action: input.action, scopeKind: input.scopeKind }];
   return { ok: true, value: { ...manifest, roles, grants: nextGrants } };
 }
+
+export function suggestFeatureDefaults(entityName: string, kind: 'query' | 'crud'): {
+  id: string;
+  name: string;
+  path: string;
+  operationId: string;
+} {
+  const clean = entityName.trim();
+  const upper = clean.toUpperCase();
+  const lower = clean.toLowerCase();
+  const plural = lower.endsWith('s') ? lower : `${lower}s`;
+  if (kind === 'query') {
+    return {
+      id: `${upper}.${upper}S.LIST`,
+      name: `List${clean}s`,
+      path: `/api/${plural}`,
+      operationId: `${lower}_list`,
+    };
+  }
+  return {
+    id: `${upper}.${upper}S.CREATE`,
+    name: `Create${clean}`,
+    path: `/api/${plural}`,
+    operationId: `${lower}_create`,
+  };
+}
+
+export interface CreateInputMismatch {
+  featureId: string;
+  entityId: string;
+  path: string;
+  missingFields: string[];
+}
+
+export function findCreateInputMismatches(manifest: ManifestDraft): CreateInputMismatch[] {
+  const features = (manifest.features ?? []) as Array<Record<string, unknown>>;
+  const out: CreateInputMismatch[] = [];
+  for (const f of features) {
+    const api = f.api as Record<string, unknown> | undefined;
+    if (f.kind !== 'crud' || api?.method !== 'POST') continue;
+    const entity = manifest.entities.find((e) => e.name === f.entityId);
+    if (!entity) continue;
+    const inputs = Array.isArray(f.input) ? (f.input as Array<Record<string, unknown>>) : [];
+    const inputNames = new Set(inputs.map((i) => String(i.name ?? '').toLowerCase()));
+    const missingFields = entity.fields
+      .filter((ef) => ef.name.toLowerCase() !== 'id' && !inputNames.has(ef.name.toLowerCase()))
+      .map((ef) => ef.name);
+    if (missingFields.length > 0) {
+      out.push({
+        featureId: String(f.id ?? ''),
+        entityId: entity.name,
+        path: String(api?.path ?? ''),
+        missingFields,
+      });
+    }
+  }
+  return out;
+}
+
+export function syncCreateFeatureInputs(manifest: ManifestDraft, featureId: string): FormDraftResult {
+  const features = (manifest.features ?? []) as Array<Record<string, unknown>>;
+  const target = features.find((f) => f.id === featureId);
+  if (!target) return { ok: false, error: `Feature "${featureId}" not found.` };
+  const entity = manifest.entities.find((e) => e.name === target.entityId);
+  if (!entity) return { ok: false, error: `Entity "${String(target.entityId)}" not found.` };
+  const syncedInput = entity.fields
+    .filter((f) => f.name.toLowerCase() !== 'id')
+    .map((f) => ({
+      id: f.id ?? `${entity.name.toLowerCase()}-${f.name.toLowerCase()}`,
+      name: f.name[0].toLowerCase() + f.name.slice(1),
+      typeRef: f.type,
+      required: f.required,
+    }));
+  const nextFeatures = features.map((f) => (f.id === featureId ? { ...f, input: syncedInput } : f));
+  return { ok: true, value: { ...manifest, features: nextFeatures } };
+}

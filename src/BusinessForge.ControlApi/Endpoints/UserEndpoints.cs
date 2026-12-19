@@ -114,7 +114,16 @@ internal static class UserEndpoints
                     await pgOps.UpsertMembershipAsync(workspaceId, u.Id, role.ToString(), cancellationToken);
                 }
 
-                return Results.Created($"/api/users/{result.User!.Id}", result.User);
+                var createdUser = result.User!;
+                return Results.Created($"/api/users/{createdUser.Id}", new
+                {
+                    createdUser.Id,
+                    createdUser.UserName,
+                    createdUser.WorkspaceId,
+                    Role = createdUser.Role.ToString(),
+                    createdUser.CreatedAt,
+                    createdUser.IsActive,
+                });
             }
             catch (ArgumentException exception)
             {
@@ -133,37 +142,48 @@ internal static class UserEndpoints
             IdentityService identityService,
             WorkspaceAccessor workspaceAccessor,
             WorkspaceMembershipService membershipService,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             try
             {
-                var user = await identityService.LoadUserByIdAsync(userId, cancellationToken);
-                if (user is null)
-                {
-                    return Results.NotFound(new { error = "User not found" });
-                }
-
-                // Check if user is actually in this workspace
                 var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
-                if (user.WorkspaceId != workspaceId)
-                {
-                    return Results.NotFound(new { error = "User not found in workspace" });
-                }
-
                 if (!Enum.IsDefined(typeof(BusinessForge.ControlApi.Auth.Models.Role), request.Role))
                 {
                     return Results.BadRequest(new { error = "Invalid role" });
                 }
 
                 var newRole = Enum.Parse<BusinessForge.ControlApi.Auth.Models.Role>(request.Role);
-                var updated = await identityService.UpdateUserAsync(user.Id, new UpdateUserFields(Role: newRole), cancellationToken);
-                var membershipUpdate = await membershipService.UpdateRoleAsync(Guid.Parse(user.Id), newRole, cancellationToken);
-                if (!membershipUpdate.Succeeded)
+                var pgAdmin = services.GetService<BusinessForge.ControlApi.Persistence.ControlApiAdminPostgresStore>();
+                var pgUpdated = pgAdmin is not null
+                    ? await pgAdmin.UpdateUserRoleAsync(workspaceId, userId, newRole.ToString(), cancellationToken)
+                    : null;
+
+                var user = await identityService.LoadUserByIdAsync(userId, cancellationToken);
+                if (pgUpdated is null && (user is null || user.WorkspaceId != workspaceId))
                 {
-                    return Results.Problem("The user's workspace membership could not be updated.");
+                    return Results.NotFound(new { error = "User not found in workspace" });
                 }
 
-                return Results.Ok(updated);
+                if (user is not null && user.WorkspaceId == workspaceId)
+                {
+                    await identityService.UpdateUserAsync(user.Id, new UpdateUserFields(Role: newRole), cancellationToken);
+                    var membershipUpdate = await membershipService.UpdateRoleAsync(Guid.Parse(user.Id), newRole, cancellationToken);
+                    if (!membershipUpdate.Succeeded)
+                    {
+                        return Results.Problem("The user's workspace membership could not be updated.");
+                    }
+                }
+
+                return Results.Ok(new
+                {
+                    Id = pgUpdated?.Id ?? user!.Id,
+                    UserName = pgUpdated?.Username ?? user!.UserName,
+                    WorkspaceId = workspaceId,
+                    Role = newRole.ToString(),
+                    CreatedAt = pgUpdated?.CreatedAt ?? user!.CreatedAt,
+                    IsActive = true,
+                });
             }
             catch (ArgumentException exception)
             {
@@ -180,18 +200,24 @@ internal static class UserEndpoints
             string userId,
             IdentityService identityService,
             WorkspaceAccessor workspaceAccessor,
+            IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
             try
             {
                 var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
+                var pgAdmin = services.GetService<BusinessForge.ControlApi.Persistence.ControlApiAdminPostgresStore>();
+                var pgDeleted = pgAdmin is not null && await pgAdmin.DeleteUserAsync(workspaceId, userId, cancellationToken);
                 var user = await identityService.LoadUserByIdAsync(userId, cancellationToken);
-                if (user is null || user.WorkspaceId != workspaceId)
+                if (user is not null && user.WorkspaceId == workspaceId)
+                {
+                    await identityService.DeleteUserAsync(userId, cancellationToken);
+                }
+                else if (!pgDeleted)
                 {
                     return Results.NotFound(new { error = "User not found in workspace" });
                 }
 
-                await identityService.DeleteUserAsync(userId, cancellationToken);
                 return Results.Ok(new { message = "User deleted" });
             }
             catch (ArgumentException exception)

@@ -166,6 +166,36 @@ export function ArchitectureProfilesView({
       <StatusMessage kind="status" message={notice} />
       <StatusMessage kind="error" message={error} />
 
+      {profiles.length > 0 && (
+        <div className="bf-card-grid" aria-label="Architecture profile cards">
+          {profiles.map(p => {
+            const pinned = settings?.architectureProfileId === p.id && settings?.architectureProfileVersion === p.version;
+            return (
+              <div key={`${p.id}@${p.version}`} className={pinned ? 'bf-profile-card is-selected' : 'bf-profile-card'}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <strong>{p.id}</strong>
+                  <Badge tone={pinned ? 'success' : 'neutral'}>{pinned ? 'Pinned' : `v${p.version}`}</Badge>
+                </div>
+                <small className="muted">{p.deploymentTopology} · {p.applicationArchitecture}</small>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                  <Badge tone="info">{p.persistenceProvider}</Badge>
+                  <Badge tone="neutral">{p.frontendPresentation}</Badge>
+                </div>
+                {canEdit && projectId && !pinned && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={saving}
+                    label={isVi ? 'Ghim cho project' : 'Pin to project'}
+                    onActivate={() => void handlePin(p)}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <Panel heading={isVi ? 'Danh mục ArchitectureProfileCatalog' : 'ArchitectureProfileCatalog'}>
         <DataTable
           caption={isVi ? 'Danh mục Architecture Profiles' : 'Architecture Profiles'}

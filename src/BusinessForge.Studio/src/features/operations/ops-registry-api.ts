@@ -58,10 +58,18 @@ export const opsRegistryApi = {
   listSkills: (token: string) => reqJson<AgentSkillItem[]>('/api/agent/skills', token),
   createSkill: (token: string, payload: { skillKey: string; name: string; version: string; description: string; category: string }) =>
     reqJson<AgentSkillItem>('/api/agent/skills', token, { method: 'POST', body: JSON.stringify({ ...payload, enabled: true }) }),
+  updateSkill: (token: string, skillKey: string, payload: { name: string; version: string; description: string; category: string; enabled: boolean }) =>
+    reqJson<AgentSkillItem>(`/api/agent/skills/${encodeURIComponent(skillKey)}`, token, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteSkill: (token: string, skillKey: string) =>
+    reqJson<{ deleted: boolean }>(`/api/agent/skills/${encodeURIComponent(skillKey)}`, token, { method: 'DELETE' }),
   listTools: (token: string) => reqJson<ToolInventoryItem[]>('/api/operations/tools', token),
   createTool: (token: string, payload: { toolName: string; kind: string; description: string }) =>
     reqJson<ToolInventoryItem>('/api/operations/tools', token, { method: 'POST', body: JSON.stringify({ ...payload, schemaJson: '{}' }) }),
+  updateTool: (token: string, toolName: string, payload: { kind: string; description: string; schemaJson: string }) =>
+    reqJson<ToolInventoryItem>(`/api/operations/tools/${encodeURIComponent(toolName)}`, token, { method: 'PUT', body: JSON.stringify(payload) }),
   listMemory: (token: string) => reqJson<WorkspaceMemoryItem[]>('/api/operations/memory-entries', token),
   upsertMemory: (token: string, entryKey: string, payload: { scope: string; valueJson: string; expectedVersion: number | null }) =>
     reqJson<WorkspaceMemoryItem>(`/api/operations/memory-entries/${encodeURIComponent(entryKey)}`, token, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteMemory: (token: string, entryKey: string) =>
+    reqJson<{ deleted: boolean }>(`/api/operations/memory-entries/${encodeURIComponent(entryKey)}`, token, { method: 'DELETE' }),
 };

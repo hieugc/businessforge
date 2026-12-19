@@ -190,6 +190,25 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
         description="15-dimension weighted scoring, isolated worktree benchmarking, skill effectiveness, and token/cost accounting."
       />
       {msg && <StatusMessage kind={msg.kind} message={msg.text} />}
+      <div className="bf-kpi-strip" aria-label="Evaluation summary">
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Models</span>
+          <strong className="bf-kpi-card__value">{models.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Scenarios</span>
+          <strong className="bf-kpi-card__value">{scenarios.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Runs</span>
+          <strong className="bf-kpi-card__value">{runs.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Regressions</span>
+          <strong className="bf-kpi-card__value">{regressions.length}</strong>
+        </div>
+      </div>
+
       <Tabs
         idBase="agent-eval-tabs"
         label="Evaluation Sections"
@@ -217,7 +236,18 @@ export function AgentEvaluationPanel({ token, role, onSignOut }: AgentEvaluation
             columns={[
               {key:'model',header:'Model',render:row=><strong>{row.modelId}</strong>},
               {key:'runs',header:'Runs',render:row=>row.totalRuns},
-              {key:'pass-rate',header:'Pass Rate',render:row=>row.passRate+'%'},
+              {
+                key: 'pass-rate',
+                header: 'Pass Rate',
+                render: row => (
+                  <div style={{ display: 'grid', gap: 4, minWidth: 90 }}>
+                    <span>{row.passRate}%</span>
+                    <div className="bf-meter-track">
+                      <div className="bf-meter-fill" style={{ inlineSize: `${Math.max(0, Math.min(100, row.passRate))}%` }} />
+                    </div>
+                  </div>
+                ),
+              },
               {key:'score',header:'Avg Score',render:row=>row.avgWeightedScore},
               {key:'tokens',header:'Tokens/Accepted',render:row=>row.tokensPerAcceptedTask.toLocaleString()},
               {key:'cost',header:'Cost/Accepted',render:row=>'$'+row.costPerAcceptedTaskUsd},

@@ -65,6 +65,8 @@ internal static class AdminAndAuthModelConfiguration
         repo.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(40).IsRequired();
         repo.Property(x => x.RepositoryFullName).HasColumnName("repository_full_name").HasMaxLength(200).IsRequired();
         repo.Property(x => x.DefaultBranch).HasColumnName("default_branch").HasMaxLength(100).IsRequired();
+        repo.Property(x => x.ProjectRoot).HasColumnName("project_root").HasMaxLength(260).IsRequired();
+        repo.Property(x => x.Version).HasColumnName("version").IsRequired();
         repo.Property(x => x.InstallationId).HasColumnName("installation_id");
         repo.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         repo.HasIndex(x => new { x.WorkspaceId, x.ProjectId }).IsUnique();

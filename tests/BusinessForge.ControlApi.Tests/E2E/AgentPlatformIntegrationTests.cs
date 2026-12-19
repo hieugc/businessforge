@@ -135,7 +135,13 @@ public sealed class AgentPlatformIntegrationTests : IAsyncLifetime
                 Assert.Equal(1, stored.GetProperty("retryCount").GetInt32());
             }
         }
-        var accept = await _admin.PostAsJsonAsync($"/api/agent/implementations/{implId:D}/transition", new { action = "accept" });
+        var accept = await _admin.PostAsJsonAsync($"/api/agent/implementations/{implId:D}/transition", new
+        {
+            action = "accept",
+            codeReviewNotes = "Verified implementation and retry counter.",
+            testSummaryJson = "{\"passed\":1,\"failed\":0}",
+            acceptanceEvidenceJson = "{\"receipt\":\"verified\"}",
+        });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         var released = await _admin.PostAsJsonAsync($"/api/agent/implementations/{implId:D}/transition", new { action = "release" });
         var releasedBody = await released.Content.ReadFromJsonAsync<JsonElement>();

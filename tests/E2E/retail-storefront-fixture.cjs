@@ -1,0 +1,145 @@
+function buildRetailManifest() {
+  return {
+    schemaVersion: '1.0',
+    project: 'retailstore',
+    description: 'Generic retail electronics storefront generated from Business IR + uiDesign',
+    types: [],
+    entities: [
+      {
+        name: 'Product',
+        primaryKey: 'Id',
+        fields: [
+          { id: 'prod-id', name: 'Id', type: 'uuid', required: true },
+          { id: 'prod-name', name: 'Name', type: 'string', required: true },
+          { id: 'prod-brand', name: 'Brand', type: 'string', required: true },
+          { id: 'prod-cat', name: 'CategoryName', type: 'string', required: true },
+          { id: 'prod-price', name: 'Price', type: 'decimal', required: true },
+          { id: 'prod-orig', name: 'OriginalPrice', type: 'decimal', required: false },
+          { id: 'prod-specs', name: 'Specs', type: 'string', required: false },
+          { id: 'prod-img', name: 'ImageUrl', type: 'string', required: false },
+          { id: 'prod-stock', name: 'Stock', type: 'int', required: true },
+        ],
+      },
+      {
+        name: 'Order',
+        primaryKey: 'Id',
+        fields: [
+          { id: 'ord-id', name: 'Id', type: 'uuid', required: true },
+          { id: 'ord-cust', name: 'CustomerName', type: 'string', required: true },
+          { id: 'ord-phone', name: 'Phone', type: 'string', required: true },
+          { id: 'ord-prod', name: 'ProductSummary', type: 'string', required: true },
+          { id: 'ord-qty', name: 'Quantity', type: 'int', required: true },
+          { id: 'ord-total', name: 'TotalAmount', type: 'decimal', required: true },
+        ],
+      },
+    ],
+    features: [
+      {
+        id: 'RETAIL.PRODUCTS.LIST',
+        name: 'ListProducts',
+        entityId: 'Product',
+        kind: 'query',
+        implementation: 'generated',
+        input: [],
+        output: { id: 'prod-list', name: 'Products', typeRef: 'Product', required: true, collection: true },
+        api: { method: 'GET', path: '/api/products', operationId: 'product_list' },
+        steps: ['authorize', 'query'],
+      },
+      {
+        id: 'RETAIL.PRODUCTS.CREATE',
+        name: 'CreateProduct',
+        entityId: 'Product',
+        kind: 'crud',
+        implementation: 'generated',
+        sideEffect: 'write',
+        scope: 'workspace',
+        input: [
+          { id: 'prod-name', name: 'name', typeRef: 'string', required: true },
+          { id: 'prod-brand', name: 'brand', typeRef: 'string', required: true },
+          { id: 'prod-cat', name: 'categoryName', typeRef: 'string', required: true },
+          { id: 'prod-price', name: 'price', typeRef: 'decimal', required: true },
+          { id: 'prod-orig', name: 'originalPrice', typeRef: 'decimal', required: false },
+          { id: 'prod-specs', name: 'specs', typeRef: 'string', required: false },
+          { id: 'prod-img', name: 'imageUrl', typeRef: 'string', required: false },
+          { id: 'prod-stock', name: 'stock', typeRef: 'int', required: true },
+        ],
+        output: { id: 'new-prod', name: 'Product', typeRef: 'Product', required: true },
+        api: { method: 'POST', path: '/api/products', operationId: 'product_create' },
+        steps: ['authorize', 'validate', 'create'],
+      },
+      {
+        id: 'RETAIL.ORDERS.LIST',
+        name: 'ListOrders',
+        entityId: 'Order',
+        kind: 'query',
+        implementation: 'generated',
+        input: [],
+        output: { id: 'ord-list', name: 'Orders', typeRef: 'Order', required: true, collection: true },
+        api: { method: 'GET', path: '/api/orders', operationId: 'order_list' },
+        steps: ['authorize', 'query'],
+      },
+      {
+        id: 'RETAIL.ORDERS.CREATE',
+        name: 'CreateOrder',
+        entityId: 'Order',
+        kind: 'crud',
+        implementation: 'generated',
+        sideEffect: 'write',
+        scope: 'workspace',
+        input: [
+          { id: 'ord-cust', name: 'customerName', typeRef: 'string', required: true },
+          { id: 'ord-phone', name: 'phone', typeRef: 'string', required: true },
+          { id: 'ord-prod', name: 'productSummary', typeRef: 'string', required: true },
+          { id: 'ord-qty', name: 'quantity', typeRef: 'int', required: true },
+          { id: 'ord-total', name: 'totalAmount', typeRef: 'decimal', required: true },
+        ],
+        output: { id: 'new-ord', name: 'Order', typeRef: 'Order', required: true },
+        api: { method: 'POST', path: '/api/orders', operationId: 'order_create' },
+        steps: ['authorize', 'validate', 'create'],
+      },
+    ],
+    roles: [
+      { id: 'Viewer', parents: [] },
+      { id: 'Editor', parents: ['Viewer'] },
+      { id: 'Admin', parents: ['Editor'] },
+    ],
+    grants: [
+      { roleId: 'Viewer', featureId: 'RETAIL.PRODUCTS.LIST', action: 'List', scopeKind: 'workspace' },
+      { roleId: 'Viewer', featureId: 'RETAIL.ORDERS.LIST', action: 'List', scopeKind: 'workspace' },
+      { roleId: 'Editor', featureId: 'RETAIL.PRODUCTS.CREATE', action: 'Create', scopeKind: 'workspace' },
+      { roleId: 'Editor', featureId: 'RETAIL.ORDERS.CREATE', action: 'Create', scopeKind: 'workspace' },
+    ],
+    uiDesign: {
+      pages: [
+        { id: 'flash-sale', title: 'Hot Sale Cuối Tuần', route: '/resources/RETAIL.PRODUCTS.LIST' },
+        { id: 'orders', title: 'Tra cứu đơn hàng', route: '/resources/RETAIL.ORDERS.LIST' },
+      ],
+      layouts: [
+        { id: 'storefront-shell', name: 'Retail Storefront', shell: 'Storefront', regions: ['header', 'categories', 'hero', 'catalog', 'cart'] },
+      ],
+      dashboardWidgets: [
+        { id: 'w-1', title: 'Thu cũ đổi mới trợ giá đến 2 triệu', metricType: 'Promo', entityId: 'Product' },
+        { id: 'w-2', title: 'Trả góp 0% · Duyệt hồ sơ 15 phút', metricType: 'Finance', entityId: 'Product' },
+        { id: 'w-3', title: 'Giao nhanh miễn phí nội thành 2H', metricType: 'Shipping', entityId: 'Order' },
+      ],
+      theme: {
+        preset: 'Storefront',
+        primaryColor: '#D70018',
+        radiusPx: 12,
+        density: 'comfortable',
+        brandName: 'CellphoneS Style Store',
+        tagline: 'Hệ thống bán lẻ công nghệ · Thu cũ đổi mới · Giao nhanh 2H',
+        searchPlaceholder: 'Bạn cần tìm điện thoại, laptop, phụ kiện?',
+      },
+    },
+  };
+}
+
+const SEED_RETAIL_PRODUCTS = [
+  { name: 'iPhone 16 Pro Max 256GB VN/A', brand: 'Apple', categoryName: 'Điện thoại', price: 32990000, originalPrice: 34990000, specs: '6.9" OLED · Apple A18 Pro · Titan Sa Mạc', imageUrl: '', stock: 24 },
+  { name: 'Samsung Galaxy S25 Ultra 512GB', brand: 'Samsung', categoryName: 'Điện thoại', price: 29490000, originalPrice: 33990000, specs: 'Snapdragon 8 Elite · S-Pen · 200MP', imageUrl: '', stock: 15 },
+  { name: 'MacBook Air M4 13 inch 16GB/256GB', brand: 'Apple', categoryName: 'Laptop', price: 26990000, originalPrice: 28990000, specs: 'Chip Apple M4 · Liquid Retina · 18h pin', imageUrl: '', stock: 12 },
+  { name: 'AirPods Pro 2 USB-C Chính Hãng', brand: 'Apple', categoryName: 'Âm thanh', price: 5490000, originalPrice: 6190000, specs: 'Chống ồn chủ động ANC · Chip H2', imageUrl: '', stock: 40 },
+];
+
+module.exports = { buildRetailManifest, SEED_RETAIL_PRODUCTS };

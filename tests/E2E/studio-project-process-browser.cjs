@@ -74,6 +74,8 @@ async function checkProjectNavigation(browser, site, viewport) {
       await graph.getByRole('button',{name:'Chỉnh sửa Flow'}).click();
       const dialog=page.getByRole('dialog',{name:'Chỉnh sửa Flow'});
       await dialog.waitFor();
+      assert.equal(await dialog.getByRole('button',{name:'Thu nhỏ'}).getAttribute('aria-pressed'),'true');
+      await dialog.getByRole('button',{name:'Thu nhỏ'}).click();
       await dialog.getByRole('button',{name:'Toàn màn hình'}).click();
       assert.equal(await dialog.getByRole('button',{name:'Thu nhỏ'}).getAttribute('aria-pressed'),'true');
       await dialog.getByText('Hướng dẫn tính năng',{exact:true}).click();
@@ -90,7 +92,8 @@ async function checkProjectNavigation(browser, site, viewport) {
 (async () => {
   const root = path.resolve(__dirname, '../../src/BusinessForge.Studio');
   const { preview } = await import(pathToFileURL(path.join(root, 'node_modules/vite/dist/node/index.js')));
-  const { chromium } = require(process.env.BF_SMOKE_PLAYWRIGHT_MODULE || 'playwright');
+  const { studioChromium } = require('./studio-smoke-playwright.cjs');
+  const chromium = studioChromium();
   const vite = await preview({ root, logLevel: 'error', preview: { host: '127.0.0.1', port: 0 } });
   let browser;
   try {

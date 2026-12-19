@@ -1,0 +1,40 @@
+/* 3-pane Interactive Drag-and-Drop ERD Designer */
+.bf-erd-workbench { display: grid; gap: 16px; }
+.bf-erd-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 14px 18px; border: 1px solid var(--bf-color-border); border-radius: 13px; background: var(--bf-color-surface); box-shadow: var(--bf-shadow-1); }
+.bf-erd-toolbar h2 { margin: 0 0 4px; font-size: 18px; color: var(--bf-color-text); }
+.bf-erd-toolbar p { margin: 0; font-size: 12px; color: var(--bf-color-text-muted); }
+.bf-erd-three-pane { display: grid; grid-template-columns: 248px minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+.bf-erd-palette { display: grid; gap: 14px; padding: 14px; border: 1px solid var(--bf-color-border); border-radius: 13px; background: var(--bf-color-surface); box-shadow: var(--bf-shadow-1); }
+.bf-erd-palette__section { display: grid; gap: 8px; }
+.bf-erd-palette__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bf-erd-entity-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.bf-erd-template-list { display: grid; gap: 8px; }
+.bf-erd-template-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid var(--bf-color-border); border-radius: 10px; background: var(--bf-color-bg); cursor: grab; }
+.bf-erd-template-card:hover { border-color: var(--bf-color-primary); background: var(--bf-color-selected); }
+.bf-erd-template-card__copy { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.bf-erd-template-card__copy strong { display: block; font-size: 12px; color: var(--bf-color-text); }
+.bf-erd-template-card__copy small { display: block; font-size: 11px; color: var(--bf-color-text-muted); line-height: 1.35; }
+.bf-erd-canvas-wrap { height: min(64vh, 560px); min-height: 360px; border: 1px solid var(--bf-color-border); border-radius: 13px; overflow: hidden; box-shadow: var(--bf-shadow-1); }
+.bf-erd-inspector { display: grid; gap: 14px; min-width: 0; }
+.bf-erd-node { min-width: 220px; max-width: 280px; border: 1.5px solid var(--bf-color-border); border-radius: 12px; background: var(--bf-color-surface); box-shadow: var(--bf-shadow-1); overflow: hidden; }
+.bf-erd-node.is-selected { border-color: var(--bf-color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bf-color-primary) 22%, transparent); }
+.bf-erd-node__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; background: var(--bf-color-sidebar-bg); color: var(--bf-color-sidebar-text); font-size: 13px; }
+.bf-erd-node__fields { list-style: none; margin: 0; padding: 6px 0; display: grid; }
+.bf-erd-node__field { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; font-size: 12px; border-bottom: 1px solid color-mix(in srgb, var(--bf-color-border) 55%, transparent); }
+.bf-erd-node__field:last-child { border-bottom: 0; }
+.bf-erd-node__fname { font-weight: 600; color: var(--bf-color-text); }
+.bf-erd-node__meta { display: inline-flex; align-items: center; gap: 4px; }
+.bf-erd-node__meta code { font-size: 11px; color: var(--bf-color-text-muted); }
+.bf-erd-flag { padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 700; background: var(--bf-color-info-bg); color: var(--bf-color-primary); }
+.bf-erd-flag.is-unique { background: var(--bf-color-warning-bg); color: var(--bf-color-warning); }
+.bf-erd-handle { width: 10px !important; height: 10px !important; background: var(--bf-color-primary) !important; border: 2px solid var(--bf-color-surface) !important; }
+.bf-workflow-stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; padding: 8px 12px; border: 1px solid var(--bf-color-border); border-radius: 10px; background: var(--bf-color-surface); }
+.bf-trace-list { display: grid; gap: 10px; margin: 0; }
+.bf-trace-list > div { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--bf-color-border); }
+.bf-trace-list dt { font-size: 11px; font-weight: 700; color: var(--bf-color-text-muted); text-transform: uppercase; }
+.bf-trace-list dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+
+@media (max-width: 1180px) {
+  .bf-erd-three-pane { grid-template-columns: minmax(0, 1fr); }
+  .bf-erd-canvas-wrap { height: 380px; }
+}

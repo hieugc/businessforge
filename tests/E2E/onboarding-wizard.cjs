@@ -5,7 +5,8 @@ const { pathToFileURL } = require('node:url');
 (async () => {
   const root = path.resolve(__dirname, '../../src/BusinessForge.Studio');
   const { createServer } = await import(pathToFileURL(path.join(root, 'node_modules/vite/dist/node/index.js')));
-  const { chromium } = require(process.env.BF_SMOKE_PLAYWRIGHT_MODULE || 'playwright');
+  const { studioChromium } = require('./studio-smoke-playwright.cjs');
+  const chromium = studioChromium();
 
   process.env.BF_STUDIO_API_PORT = '1';
   const vite = await createServer({
@@ -105,11 +106,13 @@ const { pathToFileURL } = require('node:url');
     assert.equal(projects.length, 1);
     assert.equal(projects[0].slug, 'orders-app');
     await page.locator('dialog[open]').waitFor({ state: 'detached' });
+    await page.getByRole('heading', { name: /Orders App/i }).waitFor();
 
-    // Verify shared Edit mode opens the same Process Panel modal with prefilled read-only slug
+    // Return to Projects catalog and verify shared Edit mode opens the modal with prefilled read-only slug
+    await page.locator('[data-tour="nav-projects"]').click();
     await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).first().click();
     await dialog.waitFor();
-    await dialog.getByRole('heading', { name: /Chỉnh sửa Project: Orders App/i }).waitFor();
+    await dialog.getByRole('heading', { name: /Chỉnh sửa cục bộ \(phiên\): Orders App/i }).waitFor();
     assert.equal(await dialog.locator('#wiz-slug').inputValue(), 'orders-app');
     assert.equal(await dialog.locator('.bf-process-stage').count(), 5);
     await page.keyboard.press('Escape');

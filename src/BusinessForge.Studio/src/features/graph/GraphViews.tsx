@@ -8,6 +8,7 @@ import {
   type VisualGraph,
 } from './graph-views';
 import {ImpactPanel} from './ImpactPanel';
+import {SequenceDiagramSvg} from './SequenceDiagramSvg';
 import '@xyflow/react/dist/style.css';
 import {Background, Controls, ReactFlow} from '@xyflow/react';
 import {FlowEditorDialog} from './FlowEditorDialog';
@@ -21,14 +22,19 @@ export interface GraphViewsProps {
   readonly flowAccess?: {projectId:string;bearer:string};
   readonly flowDraft?: FlowDraftState | null;
   readonly flowRevisionBlocked?: boolean;
+  readonly initialGraphView?: 'business' | 'erd' | 'sequence' | 'flow';
+  readonly navigationRevision?: number;
   readonly onApplyFlow?: (draft:FlowDraftState)=>boolean;
   readonly onPreviewFlow?: (draft:FlowDraftState)=>void;
   readonly sourceLocations?: Readonly<Record<string, PinnedSourceLocation>>;
   readonly readSourceBlob?: (location: PinnedSourceLocation, signal: AbortSignal) => Promise<string | null>;
 }
 
-export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, onApplyFlow, onPreviewFlow, sourceLocations, readSourceBlob}: GraphViewsProps) {
-  const [view, setView] = useState<'business' | 'erd' | 'sequence' | 'flow'>('erd');
+export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, initialGraphView, navigationRevision, onApplyFlow, onPreviewFlow, sourceLocations, readSourceBlob}: GraphViewsProps) {
+  const [view, setView] = useState<'business' | 'erd' | 'sequence' | 'flow'>(initialGraphView ?? 'erd');
+  useEffect(() => {
+    if (initialGraphView) setView(initialGraphView);
+  }, [initialGraphView, navigationRevision]);
   const [editing,setEditing]=useState(false);
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const zoom=1;
@@ -164,7 +170,7 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, o
         <div className="panel designer-panel">
           {view === 'sequence' ? (
             sequence?.mermaidText ? (
-              <pre aria-label="Mermaid sequence projection">{sequence.mermaidText}</pre>
+              <SequenceDiagramSvg mermaidText={sequence.mermaidText} />
             ) : (
               <p className="muted">Select a Feature node to view its escaped sequence projection.</p>
             )

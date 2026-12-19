@@ -26,6 +26,7 @@ export function buildAttemptStagePipeline(
   attemptNumber: number,
   artifactRefs: readonly { kind: string; relativePath: string; sha256: string }[],
   jobStatus: string,
+  verifiedReceipts?: { buildPassed?: boolean; testsPassed?: boolean; cleanroomPassed?: boolean },
 ): GenerationStageReceipt[] {
   const prefix = attemptNumber > 0 ? `attempt-${String(attemptNumber).padStart(6, '0')}/` : '';
   const scoped = prefix
@@ -34,6 +35,15 @@ export function buildAttemptStagePipeline(
   const byKind = new Map(scoped.map((a) => [a.kind, a]));
   const has = (kind: string) => byKind.get(kind);
   const fallbackStatus: GenerationStageStatus = jobStatus === 'Running' ? 'Running' : 'NotRun';
+  const resolveReportStatus = (
+    kind: string,
+    verifiedFlag?: boolean,
+  ): GenerationStageStatus => {
+    if (!has(kind)) return 'NotRun';
+    if (verifiedFlag === true) return 'Passed';
+    if (verifiedFlag === false || jobStatus === 'Failed') return 'Failed';
+    return jobStatus === 'Completed' ? 'Passed' : 'Pending';
+  };
 
   return [
     { stageId: 'schema-validation', title: 'Schema Validation', attemptNumber, status: has('manifest') ? 'Passed' : fallbackStatus, outputSha256: has('manifest')?.sha256 },
@@ -42,9 +52,9 @@ export function buildAttemptStagePipeline(
     { stageId: 'database-gen', title: 'Database Generation', attemptNumber, status: has('source-inventory') ? 'Passed' : fallbackStatus, outputSha256: has('source-inventory')?.sha256 },
     { stageId: 'backend-gen', title: 'Backend Generation', attemptNumber, status: has('starter-source') ? 'Passed' : fallbackStatus, outputSha256: has('starter-source')?.sha256 },
     { stageId: 'frontend-gen', title: 'Frontend Generation', attemptNumber, status: has('starter-source') ? 'Passed' : fallbackStatus, outputSha256: has('starter-source')?.sha256 },
-    { stageId: 'build-release', title: 'Build Release', attemptNumber, status: has('build-report') ? 'Passed' : 'NotRun', outputSha256: has('build-report')?.sha256 },
-    { stageId: 'test-domain', title: 'Domain Tests', attemptNumber, status: has('test-report') ? 'Passed' : 'NotRun', outputSha256: has('test-report')?.sha256 },
-    { stageId: 'cleanroom-accept', title: 'Clean-Room Acceptance', attemptNumber, status: 'NotRun' },
+    { stageId: 'build-release', title: 'Build Release', attemptNumber, status: resolveReportStatus('build-report', verifiedReceipts?.buildPassed), outputSha256: has('build-report')?.sha256 },
+    { stageId: 'test-domain', title: 'Domain Tests', attemptNumber, status: resolveReportStatus('test-report', verifiedReceipts?.testsPassed), outputSha256: has('test-report')?.sha256 },
+    { stageId: 'cleanroom-accept', title: 'Clean-Room Acceptance', attemptNumber, status: verifiedReceipts?.cleanroomPassed ? 'Passed' : 'NotRun' },
   ];
 }
 

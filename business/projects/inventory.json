@@ -72,5 +72,76 @@
       "inverseName": "Product",
       "onDelete": "restrict"
     }
+  ],
+  "features": [
+    {
+      "id": "INV.STOCK.LIST",
+      "name": "ListStockItems",
+      "entityId": "StockItem",
+      "kind": "query",
+      "implementation": "generated",
+      "steps": ["authorize", "query"],
+      "input": [],
+      "output": {
+        "id": "stock-list",
+        "name": "StockItems",
+        "typeRef": "StockItem",
+        "required": true,
+        "collection": true
+      },
+      "api": {
+        "method": "GET",
+        "path": "/api/stock-items",
+        "operationId": "inv_stock_list"
+      }
+    },
+    {
+      "id": "INV.STOCK.RESERVE",
+      "name": "ReserveStockItem",
+      "implementation": "custom",
+      "steps": ["authorize", "validate", "save"],
+      "entityId": "StockItem",
+      "kind": "action",
+      "input": [
+        { "id": "stock-id", "name": "stockItemId", "typeRef": "uuid", "required": true }
+      ],
+      "output": {
+        "id": "stock-result",
+        "name": "StockItem",
+        "typeRef": "StockItem",
+        "required": true
+      },
+      "api": {
+        "method": "POST",
+        "path": "/api/stock-items/{stockItemId}/reserve",
+        "operationId": "inv_stock_reserve"
+      }
+    }
+  ],
+  "workflows": [
+    {
+      "id": "INV.STOCK.LIFECYCLE",
+      "name": "StockLifecycle",
+      "entityId": "StockItem",
+      "statusType": "StockStatus",
+      "stateField": "Status",
+      "initialStateId": "Available",
+      "states": [
+        { "id": "Available", "terminal": false },
+        { "id": "Reserved", "terminal": false },
+        { "id": "Unavailable", "terminal": true, "terminalErrorCode": "STOCK_UNAVAILABLE_TERMINAL" }
+      ],
+      "transitions": [
+        { "id": "RESERVE", "fromStateId": "Available", "toStateId": "Reserved", "triggerId": "INV.STOCK.RESERVE", "guardIds": [] }
+      ]
+    }
+  ],
+  "roles": [
+    { "id": "Viewer", "parents": [] },
+    { "id": "Editor", "parents": ["Viewer"] }
+  ],
+  "grants": [
+    { "roleId": "Viewer", "featureId": "INV.STOCK.LIST", "action": "List", "scopeKind": "workspace" },
+    { "roleId": "Editor", "featureId": "INV.STOCK.RESERVE", "action": "Execute", "scopeKind": "workspace" }
   ]
 }

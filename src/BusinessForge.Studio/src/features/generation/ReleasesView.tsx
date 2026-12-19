@@ -37,6 +37,7 @@ export function ReleasesView({ token, role, projectId, projectName, onSignOut }:
   const [artifactId, setArtifactId] = useState('');
   const [artifactSha, setArtifactSha] = useState('');
   const [notes, setNotes] = useState('');
+  const [commitShaInput, setCommitShaInput] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -101,12 +102,22 @@ export function ReleasesView({ token, role, projectId, projectName, onSignOut }:
 
   async function handlePublish(release: ProjectReleaseSummary) {
     if (!projectId || !isAdmin) return;
+    const verifiedCommitSha = commitShaInput.trim();
+    if (!/^[0-9a-fA-F]{40}$/.test(verifiedCommitSha)) {
+      setError(
+        isVi
+          ? 'Cần nhập Commit SHA 40 ký tự hợp lệ từ biên bản publish Git (không tự cắt từ artifact SHA-256).'
+          : 'Enter a valid 40-character Git commit SHA from the publisher receipt.',
+      );
+      return;
+    }
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const updated = await publishRelease(token, projectId, release.id, release.version, release.artifactSha256.slice(0, 40));
+      const updated = await publishRelease(token, projectId, release.id, release.version, verifiedCommitSha);
       setReleases(prev => prev.map(r => (r.id === updated.id ? updated : r)));
+      setCommitShaInput('');
       setNotice(isVi ? `Đã publish ${updated.versionTag}.` : `Published ${updated.versionTag}.`);
     } catch (err) {
       if (isUnauthorizedError(err)) {
@@ -182,6 +193,23 @@ export function ReleasesView({ token, role, projectId, projectName, onSignOut }:
       <StatusMessage kind="status" message={notice} />
       <StatusMessage kind="error" message={error} />
 
+      {projectId && (
+        <div className="bf-kpi-strip" aria-label="Releases summary">
+          <div className="bf-kpi-card">
+            <span className="bf-kpi-card__label">{isVi ? 'Tổng Release' : 'Total Releases'}</span>
+            <strong className="bf-kpi-card__value">{releases.length}</strong>
+          </div>
+          <div className="bf-kpi-card">
+            <span className="bf-kpi-card__label">Published</span>
+            <strong className="bf-kpi-card__value">{releases.filter(r => r.status === 'Published').length}</strong>
+          </div>
+          <div className="bf-kpi-card">
+            <span className="bf-kpi-card__label">Candidate</span>
+            <strong className="bf-kpi-card__value">{releases.filter(r => r.status !== 'Published').length}</strong>
+          </div>
+        </div>
+      )}
+
       {!projectId ? (
         <EmptyState
           illustration="projects"
@@ -190,6 +218,17 @@ export function ReleasesView({ token, role, projectId, projectName, onSignOut }:
         />
       ) : (
         <Panel heading={projectName ?? projectId}>
+          {isAdmin && (
+            <div style={{ marginBottom: 12 }}>
+              <FormField
+                id="bf-rel-commit-sha"
+                label={isVi ? 'Verified Git Commit SHA (40 hex từ IMainPublisherPort)' : 'Verified Git Commit SHA (40 hex)'}
+                value={commitShaInput}
+                onValueChange={setCommitShaInput}
+                placeholder="e.g. 4ab3716deb12836434f4645925f8bd6f95dc9374"
+              />
+            </div>
+          )}
           <DataTable
             caption={isVi ? 'Danh sách Product Releases' : 'Product Releases'}
             hideCaption

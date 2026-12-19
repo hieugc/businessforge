@@ -16,6 +16,7 @@ import {
   resolveImplementationViewState,
   resolveLinkedTaskContext,
 } from './implementation-task-state';
+import { TaskKanbanBoard } from './TaskKanbanBoard';
 
 type ImplSubView =
   | 'approved-specs'
@@ -127,15 +128,15 @@ export function ImplementationFactoryPanel({
     }
   }
 
-  async function runAction(action: string, extra: Record<string, unknown> = {}) {
-    if (!selected) return;
+  async function runActionForTask(taskId: string, action: string, extra: Record<string, unknown> = {}) {
     setBusy(true);
     setMsg(null);
     try {
-      const updated = await agentWorkbenchApi.transitionImpl(token, selected.id, {
+      const updated = await agentWorkbenchApi.transitionImpl(token, taskId, {
         action,
         ...extra,
       });
+      setSelectedImplId(taskId);
       await onRefresh();
       setMsg({ kind: 'success', text: `Task "${updated.title}" -> ${updated.status} (retries=${updated.retryCount}).` });
     } catch (err) {
@@ -145,10 +146,26 @@ export function ImplementationFactoryPanel({
     }
   }
 
+  async function runAction(action: string, extra: Record<string, unknown> = {}) {
+    if (!selected) return;
+    await runActionForTask(selected.id, action, extra);
+  }
+
   return (
     <div style={{ display: 'grid', gap: '16px' }}>
       {msg && <StatusMessage kind={msg.kind} message={msg.text} />}
       <Tabs idBase="impl-factory-views" label="Implementation Factory Views" activeId={subView} items={IMPL_VIEWS} onChange={setSubView} />
+      {subView === 'board' && viewState === 'ready' && (
+        <TaskKanbanBoard
+          tasks={impls}
+          selectedId={selected?.id ?? ''}
+          canEdit={canEdit}
+          isAdmin={isAdmin}
+          busy={busy}
+          onSelect={setSelectedImplId}
+          onAction={(taskId, action) => void runActionForTask(taskId, action)}
+        />
+      )}
 
       <div className="bf-impl-grid">
         <Panel heading="Danh sách Task triển khai" variant="surface">

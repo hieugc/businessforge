@@ -172,6 +172,21 @@ export function WorkspacesView({ session, onSessionChange, onSignOut }: Workspac
       <StatusMessage kind="status" message={notice} />
       <StatusMessage kind="error" message={error} />
 
+      <div className="bf-kpi-strip" aria-label="Workspace summary">
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">{isVi ? 'Tổng Workspace' : 'Total Workspaces'}</span>
+          <strong className="bf-kpi-card__value">{workspaces.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">{isVi ? 'Đang hoạt động' : 'Active Workspace'}</span>
+          <strong className="bf-kpi-card__value">{session.workspaceId.slice(0, 8)}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">{isVi ? 'Vai trò phiên' : 'Session Role'}</span>
+          <strong className="bf-kpi-card__value">{session.role}</strong>
+        </div>
+      </div>
+
       <Panel heading={isVi ? 'Danh sách Workspace' : 'Workspace Directory'}>
         <DataTable
           caption={isVi ? 'Danh sách Workspace' : 'Workspace Directory'}

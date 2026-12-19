@@ -8,7 +8,11 @@ import type { StudioSection } from '../../shared/ui/AppShell';
 export interface ProductJourneyPanelProps {
   projectCount: number;
   selectedProjectName?: string;
+  hasRevision?: boolean;
+  hasJob?: boolean;
+  hasRelease?: boolean;
   canCreate: boolean;
+  onCreateProject?: () => void;
   onNavigate: (section: StudioSection) => void;
   onOpenGuide: () => void;
   onStartTour: () => void;
@@ -17,7 +21,11 @@ export interface ProductJourneyPanelProps {
 export function ProductJourneyPanel({
   projectCount,
   selectedProjectName,
+  hasRevision = false,
+  hasJob = false,
+  hasRelease = false,
   canCreate,
+  onCreateProject,
   onNavigate,
   onOpenGuide,
   onStartTour,
@@ -58,8 +66,8 @@ export function ProductJourneyPanel({
       detail: isVi
         ? 'Mở Sinh ứng dụng (Generation Explorer), chạy biên dịch Backend .NET 10, Frontend React & DB migrations.'
         : 'Open Generation Explorer to compile the .NET 10 Backend, React Frontend, and DB migrations.',
-      done: false,
-      active: hasSelection,
+      done: Boolean(hasRevision || hasJob),
+      active: hasSelection && !hasJob,
       cta: isVi ? 'Sinh ứng dụng' : 'Generate App',
       target: 'generation' as StudioSection,
       enabled: true,
@@ -70,8 +78,8 @@ export function ProductJourneyPanel({
       detail: isVi
         ? 'Tải gói ZIP mã nguồn sạch về máy, giải nén và chạy độc lập không cần BusinessForge Studio.'
         : 'Download the clean-room ZIP archive, extract it, and run your standalone app without Studio.',
-      done: false,
-      active: false,
+      done: Boolean(hasRelease),
+      active: Boolean(hasJob) && !hasRelease,
       cta: isVi ? 'Xem Phát hành' : 'View Releases',
       target: 'releases' as StudioSection,
       enabled: true,
@@ -133,7 +141,13 @@ export function ProductJourneyPanel({
                 variant={step.active ? 'primary' : 'secondary'}
                 label={step.cta}
                 disabled={!step.enabled}
-                onActivate={() => onNavigate(step.target)}
+                onActivate={() => {
+                  if (step.num === '1' && canCreate && !hasProject && onCreateProject) {
+                    onCreateProject();
+                  } else {
+                    onNavigate(step.target);
+                  }
+                }}
               />
             </div>
           </div>

@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyModelEdit } from '../../src/features/entity-designer/model-draft.ts';
 import {
+  findCreateInputMismatches,
+  suggestFeatureDefaults,
+  syncCreateFeatureInputs,
   toggleDesignerGrant,
   upsertDesignerFeature,
   upsertDesignerRule,
@@ -69,4 +72,49 @@ test('BF-FACTORY-BUSINESS-FORMS-01: Editor builds Book entity, relationship, que
   assert.equal(withEditorGrant.value.rules.length, 1);
   assert.equal(withEditorGrant.value.grants.length, 2);
   assert.equal(base.entities.length, 1, 'Base manifest must remain immutable');
+});
+
+test('BF-FACTORY-BUSINESS-FORMS-02: suggestFeatureDefaults and syncCreateFeatureInputs align POST inputs with entity fields', () => {
+  const suggestion = suggestFeatureDefaults('Customer', 'crud');
+  assert.equal(suggestion.id, 'CUSTOMER.CUSTOMERS.CREATE');
+  assert.equal(suggestion.name, 'CreateCustomer');
+  assert.equal(suggestion.path, '/api/customers');
+  assert.equal(suggestion.operationId, 'customer_create');
+
+  const manifest = {
+    schemaVersion: '1.0',
+    project: 'customer-mgmt',
+    entities: [
+      {
+        name: 'Customer',
+        primaryKey: 'Id',
+        fields: [
+          { id: 'c-id', name: 'Id', type: 'uuid', required: true },
+          { id: 'c-name', name: 'Name', type: 'string', required: true },
+          { id: 'c-email', name: 'Email', type: 'string', required: true, unique: true },
+          { id: 'c-created', name: 'CreatedAt', type: 'datetime', required: true },
+        ],
+      },
+    ],
+    features: [
+      {
+        id: 'F-CREATE',
+        name: 'CreateCustomer',
+        entityId: 'Customer',
+        kind: 'crud',
+        input: [{ id: 'c-name', name: 'name', typeRef: 'string', required: true }],
+        api: { method: 'POST', path: '/api/customers', operationId: 'customer_create' },
+      },
+    ],
+  };
+
+  const mismatches = findCreateInputMismatches(manifest);
+  assert.equal(mismatches.length, 1);
+  assert.deepEqual(mismatches[0].missingFields, ['Email', 'CreatedAt']);
+
+  const synced = syncCreateFeatureInputs(manifest, 'F-CREATE');
+  assert.equal(synced.ok, true);
+  assert.equal(findCreateInputMismatches(synced.value).length, 0);
+  const inputs = synced.value.features[0].input;
+  assert.deepEqual(inputs.map((i) => i.name), ['name', 'email', 'createdAt']);
 });

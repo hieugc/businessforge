@@ -55,6 +55,7 @@ internal static class TemplateCatalogEndpoints
         {
             if (!Guid.TryParse(user.FindFirst("workspace_id")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId ||
                 !(user.HasClaim("role", "Admin") || user.HasClaim("role", "Editor"))) return Results.Forbid();
+            var preFailures = new List<BusinessValidationFailure>();
             var entity = new Forge_template_validationTemplate
             {
                 Id = Guid.NewGuid(),
@@ -62,7 +63,7 @@ internal static class TemplateCatalogEndpoints
                 Version = input.Version?.Trim() ?? "",
                 Description = input.Description?.Trim(),
             };
-            var failures = BusinessValidation.ValidateTemplate(entity);
+            var failures = preFailures.Concat(BusinessValidation.ValidateTemplate(entity)).ToList();
             if (failures.Count > 0) return Results.ValidationProblem(failures
                 .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.Field), StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.Select(f => f.Message).ToArray()),

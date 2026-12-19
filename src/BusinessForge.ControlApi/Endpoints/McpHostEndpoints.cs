@@ -64,11 +64,19 @@ internal static class McpHostEndpoints
             var workspaceId = workspaceAccessor.GetRequiredWorkspaceId();
             var actorId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.Identity?.Name ?? "unknown";
             var repoRoot = configuration["Generation:TrustedRepositoryRoot"] ?? Directory.GetCurrentDirectory();
-            var intelligence = new ProjectIntelligenceService(repoRoot, null);
-            var projectId = string.IsNullOrWhiteSpace(request.ProjectId) ? "crm" : request.ProjectId.Trim();
+            var tasksPath = Path.Combine(repoRoot, "tasks", "tasks.json");
+            var intelligence = new ProjectIntelligenceService(repoRoot, File.Exists(tasksPath) ? tasksPath : null);
 
             if (descriptor.Mode == "read")
             {
+                if (string.IsNullOrWhiteSpace(request.ProjectId))
+                    return Results.Problem(title: "Missing projectId", detail: "MCP read tool requires an explicit projectId; no implicit default project is assumed.", statusCode: StatusCodes.Status400BadRequest);
+                var readProjectId = request.ProjectId.Trim();
+                if (services.GetService<BusinessForge.Infrastructure.Persistence.Projects.ProjectRegistry>() is { } mcpProjects
+                    && await mcpProjects.GetAsync(workspaceId, readProjectId, ct) is null)
+                {
+                    return Results.Problem(title: "Project not found", detail: $"Project '{readProjectId}' was not found in the active workspace.", statusCode: StatusCodes.Status404NotFound);
+                }
                 if (descriptor.Name == "get_task" && string.IsNullOrWhiteSpace(request.TaskId))
                     return Results.Problem(title: "Missing taskId", detail: "get_task requires taskId.", statusCode: StatusCodes.Status400BadRequest);
                 if (descriptor.Name == "get_spec" && string.IsNullOrWhiteSpace(request.SpecId))
@@ -76,15 +84,15 @@ internal static class McpHostEndpoints
 
                 JsonObject readPayload = descriptor.Name switch
                 {
-                    "describe_project" => intelligence.GetProjectStatus(projectId),
-                    "list_project_tasks" => intelligence.ListProjectTasks(projectId, null, null, null, null),
-                    "get_task" => intelligence.GetTask(projectId, request.TaskId!.Trim()),
-                    "get_spec" => intelligence.GetSpec(projectId, request.SpecId!.Trim()),
-                    "get_dependencies" => intelligence.GetDependencies(projectId, request.TaskId),
-                    "get_contract" => intelligence.GetContract(projectId, string.IsNullOrWhiteSpace(request.SpecId) ? projectId : request.SpecId.Trim()),
-                    "get_artifact" => intelligence.GetArtifact(projectId, string.IsNullOrWhiteSpace(request.TaskId) ? (request.SpecId ?? projectId) : request.TaskId.Trim(), includeContent: false),
-                    "get_project_status" => intelligence.GetProjectStatus(projectId),
-                    _ => new JsonObject { ["tool"] = descriptor.Name, ["workspaceId"] = workspaceId.ToString(), ["projectId"] = projectId },
+                    "describe_project" => intelligence.GetProjectStatus(readProjectId),
+                    "list_project_tasks" => intelligence.ListProjectTasks(readProjectId, null, null, null, null),
+                    "get_task" => intelligence.GetTask(readProjectId, request.TaskId!.Trim()),
+                    "get_spec" => intelligence.GetSpec(readProjectId, request.SpecId!.Trim()),
+                    "get_dependencies" => intelligence.GetDependencies(readProjectId, request.TaskId),
+                    "get_contract" => intelligence.GetContract(readProjectId, string.IsNullOrWhiteSpace(request.SpecId) ? readProjectId : request.SpecId.Trim()),
+                    "get_artifact" => intelligence.GetArtifact(readProjectId, string.IsNullOrWhiteSpace(request.TaskId) ? (request.SpecId ?? readProjectId) : request.TaskId.Trim(), includeContent: false),
+                    "get_project_status" => intelligence.GetProjectStatus(readProjectId),
+                    _ => new JsonObject { ["tool"] = descriptor.Name, ["workspaceId"] = workspaceId.ToString(), ["projectId"] = readProjectId },
                 };
                 readPayload["tool"] = descriptor.Name;
                 readPayload["workspaceId"] = workspaceId.ToString();
@@ -130,6 +138,9 @@ internal static class McpHostEndpoints
                 });
             }
 
+            if (string.IsNullOrWhiteSpace(request.ProjectId))
+                return Results.Problem(title: "Missing projectId", detail: "run_generation requires an explicit projectId.", statusCode: StatusCodes.Status400BadRequest);
+            var projectId = request.ProjectId.Trim();
             var head = await adminStore.VerifyRevisionForMcpGenerationAsync(workspaceId, projectId, actorId, ct);
             if (head is null)
             {

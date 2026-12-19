@@ -20,3 +20,10 @@
 ## External Blockers (Unmocked)
 1. **`REM-EVAL-02` (`BLOCKED`)**: `GROQ_API_KEY` (and `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`) `UNSET` in shell environment. Gemini `15/15` verified.
 2. **`REM-GH-01` (`BLOCKED` on GitHub App PEM)**: Target repo `hieugc/businessforge-target-test` created & verified; `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_INSTALLATION_ID` `UNSET`.
+
+## 2026-12-19 Audit Reconciliation (`4ab3716` + Local Checkout)
+
+- **Registry Reconciliation (`tasks/tasks.json`)**: `121` historical `DONE` preserved, `2` external `BLOCKED` (`REM-EVAL-02`, `REM-GH-01`), and `12` verified follow-up `TODO` tasks tracked (`REM-DB-02`, `REM-RL-02`, `REM-ONB-01`, `REM-GD-02`, `REM-FLOW-02`, `REM-AW-01`, `REM-MCP-02`, `REM-UI-02`, `REM-UI-03`, `REM-STAGE-01`, `REM-EVAL-03`, `REM-P2-01`).
+- **Local Checkout Note**: `BusinessIrCompiler.cs` already includes `UiDesign` locally; `EntityDesigner`, `LifecycleDesignerView`, `AppDesignerHubView`, and `FlowEditorDialog` now include full-screen workspace parity locally, while the remaining P0/P1/P2 gaps above remain open in `tasks/tasks.json`.
+- **5 DRAFT Specs**: `BF-DESIGN-TOOLS-01`, `BF-GENERATED-APP-DESIGNER-01`, `BF-OPS-AGENT-REGISTRY-01`, `BF-RELEASE-01`, `BF-WORKSPACE-ADMIN-01`.
+- **11 Historical `entryInSnapshot=false` Entries**: Preserved in `tasks/tasks.json` (`D-02`, `BE-03`, `BE-06`, `AR-01`, `AR-02`, `FE-01`, `ST-01`, `ST-03`, `ST-04`, `ST-06`, `T-05`) with current code located under `BusinessForge.ModelGen`, `BusinessForge.Studio/src/features/*`, and `tests/`.

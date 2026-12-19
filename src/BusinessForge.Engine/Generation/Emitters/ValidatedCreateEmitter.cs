@@ -12,6 +12,28 @@ public static partial class ValidatedCreateEmitter
     [GeneratedRegex(@"\A[A-Za-z][A-Za-z0-9_.-]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex OpIdRegex();
 
+    private static readonly Dictionary<string, (string RequestType, string OpenApiType, string? OpenApiFormat)> SupportedScalarTypes = new(StringComparer.Ordinal)
+    {
+        ["string"] = ("string?", "string", null),
+        ["datetime"] = ("DateTimeOffset?", "string", "date-time"),
+        ["date"] = ("DateOnly?", "string", "date"),
+        ["time"] = ("TimeOnly?", "string", "time"),
+        ["uuid"] = ("Guid?", "string", "uuid"),
+        ["bool"] = ("bool?", "boolean", null),
+        ["int"] = ("int?", "integer", "int32"),
+        ["long"] = ("long?", "integer", "int64"),
+        ["decimal"] = ("decimal?", "number", null),
+        ["double"] = ("double?", "number", "double"),
+        ["float"] = ("float?", "number", "float"),
+    };
+
+    private static string ScalarAssignExpr(string prop, string fieldType, bool required) => fieldType switch
+    {
+        "string" => $"input.{prop}?.Trim()" + (required ? " ?? \"\"" : ""),
+        "datetime" => required ? $"input.{prop}?.ToUniversalTime() ?? default" : $"input.{prop}?.ToUniversalTime()",
+        _ => required ? $"input.{prop} ?? default" : $"input.{prop}"
+    };
+
     public static List<JsonObject> CompileCreates(
         JsonObject ir,
         IReadOnlyList<JsonObject> queries,
@@ -65,15 +87,15 @@ public static partial class ValidatedCreateEmitter
             var names = inputs.Select(i => RuntimeTypes.Pascal(i["name"]!.GetValue<string>())).ToList();
             if (names.Count != writable.Count || !names.ToHashSet(StringComparer.Ordinal).SetEquals(writable.Keys))
                 Fail("create input must match the writable scalar fields exactly");
-            if (writable.Values.Any(f => f["type"]?.GetValue<string>() != "string"))
-                Fail("create pilot only supports scalar strings");
+            if (writable.Values.Any(f => !SupportedScalarTypes.ContainsKey(f["type"]?.GetValue<string>() ?? "")))
+                Fail("create pilot only supports scalar fields");
             if (names.Zip(inputs).Any(pair =>
-                pair.Second["typeRef"]?.GetValue<string>() != "string"
+                pair.Second["typeRef"]?.GetValue<string>() != writable[pair.First]["type"]?.GetValue<string>()
                 || pair.Second["collection"]?.GetValue<bool>() == true
                 || pair.Second["required"]?.GetValue<bool>() != writable[pair.First]["required"]?.GetValue<bool>()))
                 Fail("create inputs must match the entity field types and required flags");
             if (!writable.Values.Any(f => f["required"]?.GetValue<bool>() == true))
-                Fail("create pilot requires at least one required string");
+                Fail("create pilot requires at least one required field");
 
             var entityStableId = entity["stableId"]?.GetValue<string>();
             var rules = (ir["rules"] as JsonArray ?? []).OfType<JsonObject>()
@@ -86,7 +108,7 @@ public static partial class ValidatedCreateEmitter
             var uniqRules = rules.Where(r => r["kind"]?.GetValue<string>() == "unique" && r["validatorTarget"]?.GetValue<string>() == "databaseUnique" && r["fieldType"]?.GetValue<string>() == "string" && r["featureId"] is null).ToList();
             var emailRules = rules.Where(r => r["kind"]?.GetValue<string>() == "email" && r["validatorTarget"]?.GetValue<string>() == "fluentValidation" && r["fieldType"]?.GetValue<string>() == "string" && writable.ContainsKey(r["fieldName"]?.GetValue<string>() ?? "") && r["featureId"] is null).ToList();
 
-            var reqFields = writable.Where(kv => kv.Value["required"]?.GetValue<bool>() == true).Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
+            var reqFields = writable.Where(kv => kv.Value["required"]?.GetValue<bool>() == true && kv.Value["type"]?.GetValue<string>() == "string").Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
             var uniqFields = writable.Where(kv => kv.Value["unique"]?.GetValue<bool>() == true).Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
 
             if (reqRules.Count != reqFields.Count
@@ -94,7 +116,7 @@ public static partial class ValidatedCreateEmitter
                 || uniqRules.Count != uniqFields.Count
                 || !uniqRules.Select(r => r["fieldName"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal).SetEquals(uniqFields)
                 || rules.Any(r => !reqRules.Contains(r) && !uniqRules.Contains(r) && !emailRules.Contains(r)
-                    && !(r["kind"]?.GetValue<string>() == "required" && r["fieldName"]?.GetValue<string>() == key && r["fieldType"]?.GetValue<string>() == "uuid" && r["featureId"] is null))
+                    && !(r["kind"]?.GetValue<string>() == "required" && r["featureId"] is null && (r["fieldName"]?.GetValue<string>() == key || writable.ContainsKey(r["fieldName"]?.GetValue<string>() ?? ""))))
                 || uniqRules.Any(r => string.IsNullOrEmpty(r["constraintName"]?.GetValue<string>()) || System.Text.Encoding.UTF8.GetByteCount(r["constraintName"]!.GetValue<string>()) > 63)
                 || uniqRules.Select(r => r["constraintName"]!.GetValue<string>()).Distinct(StringComparer.Ordinal).Count() != uniqRules.Count)
                 Fail("create has an unsupported validation rule");
@@ -124,6 +146,7 @@ public static partial class ValidatedCreateEmitter
                 {
                     ["name"] = RuntimeTypes.Identifier(p),
                     ["wireName"] = char.ToLowerInvariant(p[0]) + p[1..],
+                    ["type"] = writable[p]["type"]!.GetValue<string>(),
                     ["required"] = writable[p]["required"]!.GetValue<bool>()
                 }).ToArray())
             });
@@ -145,6 +168,16 @@ public static partial class ValidatedCreateEmitter
                 "        {",
                 "            if (!Guid.TryParse(user.FindFirst(\"workspace_id\")?.Value, out var actorWorkspace) || actorWorkspace != workspaceId ||",
                 $"                !({roles})) return Results.Forbid();",
+                "            var preFailures = new List<BusinessValidationFailure>();",
+            ]);
+            foreach (var f in (c["fields"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                var prop = f["name"]!.GetValue<string>();
+                var ftype = f["type"]?.GetValue<string>() ?? "string";
+                if (ftype != "string" && f["required"]!.GetValue<bool>())
+                    lines.Add($"            if (input.{prop} is null) preFailures.Add(new({RuntimeTypes.Literal($"{name}_{prop}_REQUIRED")}, {RuntimeTypes.Literal(prop)}, {RuntimeTypes.Literal($"{name}_{prop}_REQUIRED")}, {RuntimeTypes.Literal($"{prop} is required")}));");
+            }
+            lines.AddRange([
                 $"            var entity = new {entity}",
                 "            {",
                 $"                {c["primaryKey"]!.GetValue<string>()} = Guid.NewGuid(),"
@@ -152,12 +185,13 @@ public static partial class ValidatedCreateEmitter
             foreach (var f in (c["fields"] as JsonArray ?? []).OfType<JsonObject>())
             {
                 var prop = f["name"]!.GetValue<string>();
-                var val = $"input.{prop}?.Trim()" + (f["required"]!.GetValue<bool>() ? " ?? \"\"" : "");
+                var ftype = f["type"]?.GetValue<string>() ?? "string";
+                var val = ScalarAssignExpr(prop, ftype, f["required"]!.GetValue<bool>());
                 lines.Add($"                {prop} = {val},");
             }
             lines.AddRange([
                 "            };",
-                $"            var failures = BusinessValidation.Validate{name}(entity);"
+                $"            var failures = preFailures.Concat(BusinessValidation.Validate{name}(entity)).ToList();"
             ]);
             lines.AddRange(EmitValidationProblem());
             lines.Add($"            db.Set<{entity}>().Add(entity);");
@@ -222,7 +256,12 @@ public static partial class ValidatedCreateEmitter
         {
             lines.Add("[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]");
             var args = string.Join(", ", (c["fields"] as JsonArray ?? []).OfType<JsonObject>()
-                .Select(f => $"string? {f["name"]!.GetValue<string>()}"));
+                .Select(f =>
+                {
+                    var ftype = f["type"]?.GetValue<string>() ?? "string";
+                    var csType = SupportedScalarTypes.TryGetValue(ftype, out var specType) ? specType.RequestType : "string?";
+                    return $"{csType} {f["name"]!.GetValue<string>()}";
+                }));
             lines.Add($"internal sealed record Create{c["entity"]!.GetValue<string>()}Request({args});");
         }
         return lines;
@@ -241,14 +280,23 @@ public static partial class ValidatedCreateEmitter
             foreach (var f in (c["fields"] as JsonArray ?? []).OfType<JsonObject>())
             {
                 var wn = f["wireName"]!.GetValue<string>();
+                var ftype = f["type"]?.GetValue<string>() ?? "string";
+                var (oaType, oaFmt) = SupportedScalarTypes.TryGetValue(ftype, out var specType)
+                    ? (specType.OpenApiType, specType.OpenApiFormat)
+                    : ("string", (string?)null);
                 if (f["required"]!.GetValue<bool>())
                 {
-                    props[wn] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["pattern"] = "\\S" };
+                    var schema = new JsonObject { ["type"] = oaType };
+                    if (oaFmt is not null) schema["format"] = oaFmt;
+                    if (ftype == "string") { schema["minLength"] = 1; schema["pattern"] = "\\S"; }
+                    props[wn] = schema;
                     reqs.Add(wn);
                 }
                 else
                 {
-                    props[wn] = new JsonObject { ["type"] = new JsonArray("string", "null") };
+                    var schema = new JsonObject { ["type"] = new JsonArray(oaType, "null") };
+                    if (oaFmt is not null) schema["format"] = oaFmt;
+                    props[wn] = schema;
                 }
             }
             schemas[reqName] = new JsonObject { ["type"] = "object", ["additionalProperties"] = false, ["properties"] = props, ["required"] = reqs };

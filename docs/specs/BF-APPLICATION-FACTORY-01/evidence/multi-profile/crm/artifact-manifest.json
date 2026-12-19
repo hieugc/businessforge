@@ -1,86 +1,86 @@
 [
   {
-    "id": "4ca27572-e9d7-4c9d-84db-87100b7766ea",
-    "kind": "starter-source",
-    "relativePath": "attempt-000001/generated-source.zip",
-    "sha256": "d73d49b929149dc56663faa7b2c06c5e7e1d2f9014c922ab52c0d85de52d27a3",
-    "sizeBytes": 64373
-  },
-  {
-    "id": "5227d6c6-8230-493c-983c-37ac66dcf284",
-    "kind": "build-report",
-    "relativePath": "attempt-000001/build-report.json",
-    "sha256": "eb2f3e0af93334892e3b50ef58477e0762e155b8f09c9b401f470b458d312a86",
-    "sizeBytes": 102
-  },
-  {
-    "id": "5c9ee88a-0d90-4ff4-ac18-e8faf6987c6b",
-    "kind": "generation-result",
-    "relativePath": "attempt-000001/generation-result.json",
-    "sha256": "c1901844ac3d69879193f30a94c8a0dd54ea7ee042ee00926017ae41c11afa53",
-    "sizeBytes": 426
-  },
-  {
-    "id": "6a625272-ed2c-4756-bb88-ed6b2bfe1e2e",
-    "kind": "architecture-profile",
-    "relativePath": "attempt-000001/architecture-profile.json",
-    "sha256": "0482574ad470de855ac5527c0d8f6f8884e2aa607c46c7242f60ef37796c5056",
-    "sizeBytes": 524
-  },
-  {
-    "id": "7f010b22-5d7a-443f-9d6b-6b0b7ec9b31d",
-    "kind": "toolchain",
-    "relativePath": "attempt-000001/toolchain.lock",
-    "sha256": "c8b42ce5c9fb769b184dab28ae23318ba8496d7a5887cdeeda49ded0e9d31a9e",
-    "sizeBytes": 117
-  },
-  {
-    "id": "90c00b57-734e-481a-a69f-defa8d656580",
-    "kind": "test-report",
-    "relativePath": "attempt-000001/test-report.json",
-    "sha256": "241204ba08d505a32d5b76462ae4ba9408f4c5187c4788aefafa592cad259803",
-    "sizeBytes": 1004
-  },
-  {
-    "id": "a101324a-7db5-4040-885d-a44e0aea5061",
-    "kind": "generation-plan",
-    "relativePath": "attempt-000001/generation-plan.json",
-    "sha256": "2c284c4008161bda5b18dec62b58eb1b9ecf329a92628251cc70e96a252f0001",
-    "sizeBytes": 52447
-  },
-  {
-    "id": "be375b8e-dfea-4267-9227-d2f95c881c92",
+    "id": "2c1c26e4-8eda-4d51-b360-ccd64a70c1bb",
     "kind": "manifest",
     "relativePath": "attempt-000001/manifest.json",
     "sha256": "60c79e90764ba3b8f48e470240de669694f49516cf6e23edc53467e0d86f0759",
     "sizeBytes": 7468
   },
   {
-    "id": "d0345589-d813-4220-aa27-f7f00e6ae2bd",
-    "kind": "source-inventory",
-    "relativePath": "attempt-000001/source-inventory.json",
-    "sha256": "5bb297d9a19138944296c3325be0c2e44f5241f7ac363684fb4226937a04654f",
-    "sizeBytes": 5638
+    "id": "2fee0ae2-ca7a-433d-996b-02ab0ba17adb",
+    "kind": "starter-source",
+    "relativePath": "attempt-000001/generated-source.zip",
+    "sha256": "872b538b6f03202bed51e944bf5fd53744ad080f8ffd9d1dcd41daf12cba3c77",
+    "sizeBytes": 64379
   },
   {
-    "id": "d8cd9be5-dc24-4af9-a724-e67f7cf0a4d8",
+    "id": "3ebaa6ff-8604-4e22-a522-61ef75b23864",
+    "kind": "generation-result",
+    "relativePath": "attempt-000001/generation-result.json",
+    "sha256": "c1901844ac3d69879193f30a94c8a0dd54ea7ee042ee00926017ae41c11afa53",
+    "sizeBytes": 426
+  },
+  {
+    "id": "533ed422-9efd-44b5-96bb-fce68d4441dc",
+    "kind": "architecture-profile",
+    "relativePath": "attempt-000001/architecture-profile.json",
+    "sha256": "0482574ad470de855ac5527c0d8f6f8884e2aa607c46c7242f60ef37796c5056",
+    "sizeBytes": 524
+  },
+  {
+    "id": "81f6adc6-d94c-40a4-ac97-31d3470dd45b",
+    "kind": "runtime-capabilities",
+    "relativePath": "attempt-000001/runtime-capabilities.json",
+    "sha256": "8a189b6806eee9392783ab6104822dc42db359eb203a231bcac6db0c15be0c89",
+    "sizeBytes": 4263
+  },
+  {
+    "id": "8e98868f-3629-4a7b-b042-69d28804152e",
+    "kind": "test-report",
+    "relativePath": "attempt-000001/test-report.json",
+    "sha256": "a7cd29d9ea58fe857d95fed84d68b0f447955c9d35c2b390fcc48c2d80b54be4",
+    "sizeBytes": 1004
+  },
+  {
+    "id": "8f5d3bc4-39be-40ad-9717-c1bbe1a853e1",
     "kind": "architecture-report",
     "relativePath": "attempt-000001/architecture-report.json",
     "sha256": "bfe9047d5f40a26ffb3da9c3a9bb9dd2a81db73f1f788fcbbb8a5d49e60b2747",
     "sizeBytes": 763
   },
   {
-    "id": "e12623eb-2384-43fc-92ec-6929ad23f9bc",
+    "id": "9639e9f1-72ec-4824-831c-b4b8557068d5",
+    "kind": "toolchain",
+    "relativePath": "attempt-000001/toolchain.lock",
+    "sha256": "c8b42ce5c9fb769b184dab28ae23318ba8496d7a5887cdeeda49ded0e9d31a9e",
+    "sizeBytes": 117
+  },
+  {
+    "id": "a489edc5-5b4f-43f8-a3bd-574aee0f0ef9",
+    "kind": "generation-plan",
+    "relativePath": "attempt-000001/generation-plan.json",
+    "sha256": "2c284c4008161bda5b18dec62b58eb1b9ecf329a92628251cc70e96a252f0001",
+    "sizeBytes": 52447
+  },
+  {
+    "id": "d6f187da-b67c-4ee3-8321-f360cac68be2",
     "kind": "business-inspection",
     "relativePath": "attempt-000001/business-inspection.json",
     "sha256": "7f7e9d4d64ce04ad30fcfac1236b7d3cc8a673070541d8d2b64dc4be5394bf1f",
     "sizeBytes": 19662
   },
   {
-    "id": "fd19fa70-881f-40ed-bd27-295e274c0584",
-    "kind": "runtime-capabilities",
-    "relativePath": "attempt-000001/runtime-capabilities.json",
-    "sha256": "8a189b6806eee9392783ab6104822dc42db359eb203a231bcac6db0c15be0c89",
-    "sizeBytes": 4263
+    "id": "ead17932-7596-49db-b241-07bae05ad048",
+    "kind": "build-report",
+    "relativePath": "attempt-000001/build-report.json",
+    "sha256": "eb2f3e0af93334892e3b50ef58477e0762e155b8f09c9b401f470b458d312a86",
+    "sizeBytes": 102
+  },
+  {
+    "id": "f94edd0d-e735-4f42-9602-7b2d1c2ce381",
+    "kind": "source-inventory",
+    "relativePath": "attempt-000001/source-inventory.json",
+    "sha256": "32e76cbbe1dd865d92a80a493214fdda99205310465a756f80887664a95c47f3",
+    "sizeBytes": 5638
   }
 ]

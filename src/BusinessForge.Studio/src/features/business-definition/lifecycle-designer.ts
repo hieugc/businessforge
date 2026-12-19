@@ -59,3 +59,33 @@ export function addWorkflowTransition(
   );
   return { ok: true, workflows: updated };
 }
+
+export function addWorkflowState(
+  workflows: readonly EntityWorkflow[],
+  workflowId: string,
+  state: LifecycleState,
+): { ok: true; workflows: EntityWorkflow[] } | { ok: false; error: string } {
+  const target = workflows.find(w => w.id === workflowId);
+  if (!target) return { ok: false, error: 'Workflow not found.' };
+  const cleanId = state.id.trim();
+  if (!cleanId) return { ok: false, error: 'State ID is required.' };
+  if (target.states.some(s => s.id.toLowerCase() === cleanId.toLowerCase())) {
+    return { ok: false, error: `State '${cleanId}' already exists.` };
+  }
+  const updated = workflows.map(w =>
+    w.id === workflowId
+      ? {
+          ...w,
+          states: [
+            ...w.states,
+            {
+              id: cleanId,
+              terminal: Boolean(state.terminal),
+              ...(state.terminalErrorCode ? { terminalErrorCode: state.terminalErrorCode.trim() } : {}),
+            },
+          ],
+        }
+      : w,
+  );
+  return { ok: true, workflows: updated };
+}

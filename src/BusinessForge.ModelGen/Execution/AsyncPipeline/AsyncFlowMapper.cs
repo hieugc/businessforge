@@ -20,9 +20,22 @@ internal sealed class AsyncFlowMapper(FeatureMethodRegistry registry) : IAsyncFl
         {
             var node = flowNodes[id];
             var dependencies = graph.DependenciesByNode[id].SelectMany(parent => predecessors[parent]);
-            if (node.Operator is "start" or "end" or "parallel" or "join" or "while" or "doWhile")
+            if (node.Operator is "start" or "end" or "parallel" or "join")
             {
                 predecessors.Add(id, dependencies.Distinct(StringComparer.Ordinal).ToArray());
+                continue;
+            }
+            if (node.Operator is "while" or "doWhile")
+            {
+                pipeline.Add(new(
+                    id,
+                    AsyncPipelineOperationKind.Read,
+                    dependencies.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+                    id + ":loop",
+                    Math.Clamp(node.RetryCount ?? 0, 0, 5),
+                    Math.Clamp(node.RetryDelayMs ?? 0, 0, 5000),
+                    Math.Clamp(node.TimeoutMs ?? 0, 0, 300_000)));
+                predecessors.Add(id, [id]);
                 continue;
             }
 

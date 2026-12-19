@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { IconName } from '../Icon';
 import type { Locale } from '../../preferences/preferences';
 import { BrandLogo } from '../BrandLogo';
@@ -31,11 +32,51 @@ interface StudioNavigationProps {
   onSignOut: () => void;
 }
 
+const COLLAPSED_GROUPS_KEY = 'bf.nav.collapsedGroups';
+
+const NAV_GROUPS: readonly {
+  id: string;
+  vi: string;
+  en: string;
+  ids: readonly StudioSection[];
+}[] = [
+  { id: 'workspace', vi: 'Không gian làm việc', en: 'Workspace', ids: ['overview', 'workspaces', 'projects', 'repositories', 'users'] },
+  { id: 'project', vi: 'Thiết kế & Sinh mã', en: 'Project & Factory', ids: ['workbench', 'entities', 'graph', 'execution-flow', 'generation', 'releases'] },
+  { id: 'catalogs', vi: 'Danh mục & AI', en: 'Catalogs & AI', ids: ['templates', 'architecture-profiles', 'factory', 'agent-workbench', 'agent-evaluation'] },
+  { id: 'operations', vi: 'Vận hành & Hướng dẫn', en: 'Operations & Guide', ids: ['operations', 'guide'] },
+];
+
+function readCollapsedGroups(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(COLLAPSED_GROUPS_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function StudioNavigation({
   items, section, locale, role, workspaceId, projects, project,
   drawer, collapsed, onToggle, onNavigate, onSelectProject, onSignOut,
 }: StudioNavigationProps) {
   const isVi = locale === 'vi';
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(readCollapsedGroups);
+
+  function toggleGroup(groupId: string) {
+    setCollapsedGroups(prev => {
+      const next = { ...prev, [groupId]: !prev[groupId] };
+      try { localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(next)); } catch { /* optional */ }
+      return next;
+    });
+  }
+
+  const grouped = NAV_GROUPS
+    .map(group => ({
+      ...group,
+      groupItems: items.filter(item => group.ids.includes(item.id)),
+    }))
+    .filter(group => group.groupItems.length > 0);
+
   return (
     <aside className={drawer ? 'bf-sidebar bf-sidebar--drawer' : 'bf-sidebar'}>
       <div className="bf-sidebar__brand">
@@ -60,14 +101,35 @@ export function StudioNavigation({
         )}
       </div>
       <nav className="bf-sidebar__nav" data-tour="sidebar-nav" aria-label={isVi ? 'Điều hướng chính' : 'Main navigation'}>
-        {items.map(item => (
-          <Button key={item.id} unstyled data-tour={`nav-${item.id}`}
-            className={section === item.id ? 'bf-nav-item is-active' : 'bf-nav-item'}
-            aria-current={section === item.id ? 'page' : undefined}
-            label={item.label} icon={item.icon} iconSize={18}
-            onActivate={() => onNavigate(item.id)}
-          />
-        ))}
+        {grouped.map(group => {
+          const hasActive = group.groupItems.some(item => item.id === section);
+          const isGroupCollapsed = !collapsed && !hasActive && Boolean(collapsedGroups[group.id]);
+          return (
+            <div key={group.id} className="bf-nav-group">
+              {!collapsed && (
+                <Button
+                  unstyled
+                  className="bf-nav-group__header"
+                  aria-expanded={!isGroupCollapsed}
+                  label={`${isVi ? group.vi : group.en} ${isGroupCollapsed ? '▸' : '▾'}`}
+                  onActivate={() => toggleGroup(group.id)}
+                />
+              )}
+              {!isGroupCollapsed && (
+                <div className="bf-nav-group__items">
+                  {group.groupItems.map(item => (
+                    <Button key={item.id} unstyled data-tour={`nav-${item.id}`}
+                      className={section === item.id ? 'bf-nav-item is-active' : 'bf-nav-item'}
+                      aria-current={section === item.id ? 'page' : undefined}
+                      label={item.label} icon={item.icon} iconSize={18}
+                      onActivate={() => onNavigate(item.id)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
       <div className="bf-sidebar__bottom">
         <span className="bf-sidebar__role">{role}</span>

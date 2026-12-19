@@ -61,6 +61,9 @@ internal static class AgentWorkbenchEndpoints
                 if (!isAdmin) return Results.Forbid();
                 if (!string.IsNullOrWhiteSpace(item.AssignedAgentId) && string.Equals(item.AssignedAgentId, actorId, StringComparison.OrdinalIgnoreCase))
                     return Results.Conflict(new { error = "Self-approval is not permitted." });
+                var effectiveSpecContent = req.SpecContent ?? item.SpecContent;
+                if (req.Action == "approve" && (string.IsNullOrWhiteSpace(effectiveSpecContent) || string.Equals(item.ValidationStatus, "Failed", StringComparison.OrdinalIgnoreCase)))
+                    return Results.UnprocessableEntity(new { error = "Specification must have non-empty content and not be in Failed validation state before approval." });
             }
 
             if (req.AgentId is not null) item.AssignedAgentId = req.AgentId;
@@ -88,8 +91,15 @@ internal static class AgentWorkbenchEndpoints
                 _ => throw new ArgumentException($"Unknown specification action '{req.Action}'.")
             };
 
+            if (req.Action == "validate" && string.IsNullOrWhiteSpace(item.SpecContent))
+            {
+                item.ValidationStatus = "Failed";
+                item.UpdatedAt = DateTimeOffset.UtcNow;
+                await store.SaveSpecificationTransitionAsync(item, actorId, req.Action, ct);
+                return Results.UnprocessableEntity(new { error = "Specification content cannot be empty during validation." });
+            }
             if (req.Action == "validate")
-                item.ValidationStatus = string.IsNullOrWhiteSpace(item.SpecContent) ? "Failed" : "Passed";
+                item.ValidationStatus = "Passed";
             if (req.Action == "version")
                 item.Version++;
             if (req.Action is "approve" or "reject")
@@ -178,6 +188,14 @@ internal static class AgentWorkbenchEndpoints
             if (req.CodeReviewNotes is not null) task.CodeReviewNotes = req.CodeReviewNotes;
             if (req.AcceptanceEvidenceJson is not null) task.AcceptanceEvidenceJson = req.AcceptanceEvidenceJson;
             if (req.CheckpointJson is not null) task.CheckpointJson = req.CheckpointJson;
+
+            if (req.Action is "accept" or "release")
+            {
+                if (task.SpecTaskId == Guid.Empty || task.SpecVersion is null or <= 0 || string.IsNullOrWhiteSpace(task.SpecSha256))
+                    return Results.UnprocessableEntity(new { error = "Accepted/released tasks require a pinned SpecTaskId, SpecVersion, and SpecSha256." });
+                if (string.IsNullOrWhiteSpace(task.CodeReviewNotes) || string.IsNullOrWhiteSpace(task.TestSummaryJson) || string.IsNullOrWhiteSpace(task.AcceptanceEvidenceJson))
+                    return Results.UnprocessableEntity(new { error = "Accepted/released tasks require code review notes, test summary, and acceptance evidence." });
+            }
 
             task.Status = req.Action switch
             {

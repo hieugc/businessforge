@@ -53,6 +53,8 @@ public sealed class ProjectRepositoryBindingRecord
     public string Provider { get; set; } = "github";
     public string RepositoryFullName { get; set; } = string.Empty;
     public string DefaultBranch { get; set; } = "main";
+    public string ProjectRoot { get; set; } = string.Empty;
+    public long Version { get; set; } = 1L;
     public long? InstallationId { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

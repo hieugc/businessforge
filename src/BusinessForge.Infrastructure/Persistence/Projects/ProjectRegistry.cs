@@ -16,7 +16,7 @@ public sealed class ProjectAlreadyExistsException(string slug)
 public sealed partial class ProjectRegistry
 {
     private static readonly Regex SlugPattern = new(
-        "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+        "^[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)

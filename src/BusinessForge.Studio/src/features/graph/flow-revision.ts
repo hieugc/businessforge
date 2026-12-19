@@ -2,7 +2,14 @@ import type { FlowDraftEdge, FlowDraftNode, FlowDraftState } from './flow-canvas
 
 const studioFlowId = 'studio-flow';
 const stableId = /^[A-Za-z][A-Za-z0-9_.-]{0,95}$/;
-const nodeOperators = { Start: 'start', End: 'end', If: 'if' } as const;
+const nodeOperators = { Start: 'start', End: 'end', If: 'if', While: 'while', DoWhile: 'doWhile', Switch: 'switch' } as const;
+const conditionalOperators = new Set(['if', 'while', 'doWhile', 'switch']);
+const operatorToKind: Record<string, FlowDraftNode['kind']> = {
+  if: 'If',
+  while: 'While',
+  doWhile: 'DoWhile',
+  switch: 'Switch',
+};
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -34,10 +41,17 @@ function decode(value: Record<string, unknown>): FlowDraftState | null {
     if ((node.operator === 'start' || node.operator === 'end') && exactKeys(node, ['id', 'operator'])) {
       const kind = node.operator === 'start' ? 'Start' : 'End';
       nodes.push({ id: node.id, kind, label: kind, ...position });
-    } else if (node.operator === 'if' && exactKeys(node, ['id', 'operator', 'input']) && isId(node.input) && inputs.has(node.input)) {
+    } else if (typeof node.operator === 'string' && conditionalOperators.has(node.operator) && isId(node.input) && inputs.has(node.input)) {
       usedInputs.add(node.input);
-      nodes.push({ id: node.id, kind: 'If', label: 'If', ...position, condition: `${node.input} == true`,
-        conditionSpec: { leftOperand: node.input, operator: '==', rightOperand: 'true' } });
+      const kind = operatorToKind[node.operator];
+      nodes.push({
+        id: node.id,
+        kind,
+        label: kind,
+        ...position,
+        condition: `${node.input} == true`,
+        conditionSpec: { leftOperand: node.input, operator: '==', rightOperand: 'true' },
+      });
     } else return null;
   }
   if (usedInputs.size !== inputs.size) return null;
@@ -45,8 +59,8 @@ function decode(value: Record<string, unknown>): FlowDraftState | null {
   const edges: FlowDraftEdge[] = [];
   for (const edge of value.edges) {
     if (!record(edge) || !exactKeys(edge, ['id', 'from', 'to', 'branch']) || !isId(edge.id) || !isId(edge.from) || !isId(edge.to) ||
-      (edge.branch !== 'next' && edge.branch !== 'true' && edge.branch !== 'false')) return null;
-    edges.push({ id: edge.id, source: edge.from, target: edge.to, branch: edge.branch === 'next' ? undefined : edge.branch });
+      (edge.branch !== 'next' && edge.branch !== 'true' && edge.branch !== 'false' && edge.branch !== 'loop' && edge.branch !== 'exit')) return null;
+    edges.push({ id: edge.id, source: edge.from, target: edge.to, branch: edge.branch === 'next' ? undefined : edge.branch as FlowDraftEdge['branch'] });
   }
   return { nodes, edges, layoutHistory: [], semanticHistory: [] };
 }
@@ -62,24 +76,28 @@ export function readStudioFlow(flows: unknown): { draft: FlowDraftState | null; 
 
 function encode(draft: FlowDraftState) {
   const inputs = new Set<string>();
-  const nodes: Array<{ id: string; operator: 'start' | 'end' | 'if'; input?: string }> = [];
+  const nodes: Array<{ id: string; operator: 'start' | 'end' | 'if' | 'while' | 'doWhile' | 'switch'; input?: string }> = [];
   for (const node of draft.nodes) {
     if (!isId(node.id)) return null;
     if (node.kind === 'Start' || node.kind === 'End') {
       nodes.push({ id: node.id, operator: nodeOperators[node.kind] });
-    } else if (node.kind === 'If') {
+    } else if (node.kind === 'If' || node.kind === 'While' || node.kind === 'DoWhile' || node.kind === 'Switch') {
       const condition = node.conditionSpec;
       const input = condition?.leftOperand.trim();
       if (!isId(input) || condition?.operator !== '==' || condition.rightOperand.trim() !== 'true') return null;
       inputs.add(input);
-      nodes.push({ id: node.id, operator: 'if', input });
+      nodes.push({
+        id: node.id,
+        operator: nodeOperators[node.kind],
+        input,
+      });
     } else return null;
   }
 
   const edges = [];
   for (const edge of draft.edges) {
     if (!isId(edge.id) || !isId(edge.source) || !isId(edge.target) ||
-      (edge.branch !== undefined && edge.branch !== 'true' && edge.branch !== 'false')) return null;
+      (edge.branch !== undefined && edge.branch !== 'true' && edge.branch !== 'false' && edge.branch !== 'loop' && edge.branch !== 'exit')) return null;
     edges.push({ id: edge.id, from: edge.source, to: edge.target, branch: edge.branch ?? 'next' });
   }
   return { id: studioFlowId, version: '1.0', inputs: Array.from(inputs, id => ({ id, type: 'bool' })), nodes, edges };

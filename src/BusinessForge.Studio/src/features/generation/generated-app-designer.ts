@@ -57,7 +57,7 @@ export interface UiDesignPage {
 export interface UiDesignLayout {
   id: string;
   name: string;
-  shell: 'Sidebar' | 'TopNav' | 'Minimal';
+  shell: 'Sidebar' | 'TopNav' | 'Minimal' | 'Storefront';
   regions: string[];
 }
 
@@ -88,10 +88,13 @@ export interface UiDesignDashboardWidget {
 }
 
 export interface UiDesignTheme {
-  preset: 'Enterprise' | 'Compact' | 'HighContrast';
+  preset: 'Enterprise' | 'Compact' | 'HighContrast' | 'Storefront';
   primaryColor: string;
   radiusPx: number;
   density: 'comfortable' | 'compact';
+  brandName?: string;
+  tagline?: string;
+  searchPlaceholder?: string;
 }
 
 export interface UiDesignApiBinding {
@@ -164,17 +167,44 @@ export function deriveDefaultUiDesign(model: Record<string, unknown> | null): Ge
       pages.push({
         id: `${resourceId}-list`,
         title: `${title} Workspace`,
-        route: plan.routes[0] ?? `/${resourceId}`,
+        route: plan.routes[0] ?? `/resources/${resourceId}`,
         resourceId,
         layoutId: DEFAULT_LAYOUT.id,
         actions: plan.actions,
       });
 
       if (apiBindings.every(b => b.resourceId !== resourceId)) {
-        apiBindings.push(
-          { id: `${resourceId}-list-api`, resourceId, operation: 'List', method: 'GET', path: `/api/${resourceId}`, permission: `${resourceId}.LIST` },
-          { id: `${resourceId}-create-api`, resourceId, operation: 'Create', method: 'POST', path: `/api/${resourceId}`, permission: `${resourceId}.CREATE` },
-        );
+        const declaredFeatures = asArray(model?.features).filter(f => {
+          if (!f.api && !f.kind) return false;
+          const targetEntity = String(f.entityId ?? f.entity ?? '').toLowerCase();
+          return targetEntity === resourceId.toLowerCase() || targetEntity === title.toLowerCase();
+        });
+        if (declaredFeatures.length > 0) {
+          for (const feat of declaredFeatures) {
+            const apiObj = (typeof feat.api === 'object' && feat.api !== null ? feat.api : {}) as Record<string, unknown>;
+            const rawMethod = String(apiObj.method ?? (feat.kind === 'query' ? 'GET' : 'POST')).toUpperCase();
+            const method: UiDesignApiBinding['method'] =
+              rawMethod === 'GET' || rawMethod === 'PUT' || rawMethod === 'DELETE' ? rawMethod : 'POST';
+            const apiPath = String(apiObj.path ?? `/api/${resourceId.toLowerCase()}s`);
+            const rawKind = String(feat.kind ?? '').toLowerCase();
+            const opName: UiDesignApiBinding['operation'] =
+              rawKind === 'query' ? 'List' : rawKind === 'command' ? 'Create' : 'Action';
+            apiBindings.push({
+              id: `${String(feat.id ?? resourceId)}-${opName.toLowerCase()}`,
+              resourceId,
+              operation: opName,
+              method,
+              path: apiPath,
+              permission: String(feat.permission ?? `${resourceId}.${opName.toUpperCase()}`),
+            });
+          }
+        } else {
+          const defaultApiPath = `/api/${resourceId.toLowerCase()}s`;
+          apiBindings.push(
+            { id: `${resourceId}-list-api`, resourceId, operation: 'List', method: 'GET', path: defaultApiPath, permission: `${resourceId}.LIST` },
+            { id: `${resourceId}-create-api`, resourceId, operation: 'Create', method: 'POST', path: defaultApiPath, permission: `${resourceId}.CREATE` },
+          );
+        }
       }
 
       const fields = asArray(entity.fields);

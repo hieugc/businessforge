@@ -1,7 +1,7 @@
 {
-  "runId": "mp-inventory-1797572698685",
-  "gitCommit": "4bd05001b591fe3809bcdc786d35ea7c477462ef",
-  "workspaceId": "d86a3ea1-0f6c-435b-8519-7ce3c2d05dde",
+  "runId": "mp-inventory-1797578531594",
+  "gitCommit": "301c2e449a8ab434e60fa9c4ec9203927227cf90",
+  "workspaceId": "c51ee2e6-b5de-474a-98d0-3a72134c95f2",
   "projectId": "inventory",
-  "database": "bf-mp-inventory-1797572698685:bf_app_inventory"
+  "database": "bf-mp-inventory-1797578531594:bf_app_inventory"
 }

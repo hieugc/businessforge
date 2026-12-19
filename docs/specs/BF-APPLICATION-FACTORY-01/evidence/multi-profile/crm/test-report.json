@@ -8,12 +8,12 @@
   "command": "dotnet test -c Release --disable-build-servers --logger trx;LogFileName=domain.trx",
   "exitCode": 0,
   "testIds": [
-    "crm.GeneratedDomainTests.LeadBusinessTests.Case_LEAD_AMOUNT_MIN_EX_2",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Relationship_Lead_Contact_LeadId_enforces_setNull",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Enum_LeadStatus_matches_declared_values",
     "crm.GeneratedDomainTests.LeadBusinessTests.Case_LEAD_AMOUNT_MIN_EX_1",
     "GeneratedApp.StructuralTests.StructuralContractTests.Entity_Contact_matches_ef_core_schema_constraints",
-    "GeneratedApp.StructuralTests.StructuralContractTests.Enum_LeadStatus_matches_declared_values",
-    "GeneratedApp.StructuralTests.StructuralContractTests.Entity_Lead_matches_ef_core_schema_constraints",
-    "GeneratedApp.StructuralTests.StructuralContractTests.Relationship_Lead_Contact_LeadId_enforces_setNull",
-    "GeneratedApp.StructuralTests.StructuralContractTests.Runtime_capabilities_do_not_expose_undeclared_features"
+    "GeneratedApp.StructuralTests.StructuralContractTests.Runtime_capabilities_do_not_expose_undeclared_features",
+    "crm.GeneratedDomainTests.LeadBusinessTests.Case_LEAD_AMOUNT_MIN_EX_2",
+    "GeneratedApp.StructuralTests.StructuralContractTests.Entity_Lead_matches_ef_core_schema_constraints"
   ]
 }

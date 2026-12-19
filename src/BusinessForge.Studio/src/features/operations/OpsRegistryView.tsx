@@ -125,6 +125,26 @@ export function OpsRegistryView({ token, role }: OpsRegistryViewProps) {
       <StatusMessage kind="status" message={notice} />
       <StatusMessage kind="error" message={error} />
 
+      <div className="bf-kpi-strip" aria-label="Operations registry summary">
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Audit Events</span>
+          <strong className="bf-kpi-card__value">{auditEvents.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Skills</span>
+          <strong className="bf-kpi-card__value">{skills.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Tools</span>
+          <strong className="bf-kpi-card__value">{tools.length}</strong>
+        </div>
+        <div className="bf-kpi-card">
+          <span className="bf-kpi-card__label">Memory Keys</span>
+          <strong className="bf-kpi-card__value">{memory.length}</strong>
+        </div>
+      </div>
+
+      <div className="bf-split-pane bf-split-pane--balanced">
       <Panel heading={`Security Audit Feed (${auditEvents.length})`} variant="surface">
         <DataTable
           caption="Security Audit Feed"
@@ -157,11 +177,41 @@ export function OpsRegistryView({ token, role }: OpsRegistryViewProps) {
           columns={[
             { key: 'key', header: 'Key', render: row => <strong>{row.skillKey}</strong> },
             { key: 'name', header: 'Name', render: row => <span>{row.name}</span> },
-            { key: 'version', header: 'Version', render: row => <Badge tone="neutral">{row.version}</Badge> },
+            { key: 'version', header: 'Version', render: row => <Badge tone={row.enabled ? 'success' : 'neutral'}>{row.version}{row.enabled ? '' : ' (disabled)'}</Badge> },
+            ...(canEdit
+              ? [{
+                  key: 'actions',
+                  header: 'Actions',
+                  render: (row: AgentSkillItem) => (
+                    <div className="bf-row-actions">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        label={row.enabled ? 'Disable' : 'Enable'}
+                        onActivate={() => void opsRegistryApi.updateSkill(token, row.skillKey, {
+                          name: row.name,
+                          version: row.version,
+                          description: row.description,
+                          category: row.category,
+                          enabled: !row.enabled,
+                        }).then(loadAll)}
+                      />
+                      <Button
+                        size="sm"
+                        variant="quiet"
+                        label="Delete"
+                        onActivate={() => void opsRegistryApi.deleteSkill(token, row.skillKey).then(loadAll)}
+                      />
+                    </div>
+                  ),
+                }]
+              : []),
           ]}
         />
       </Panel>
+      </div>
 
+      <div className="bf-split-pane bf-split-pane--balanced">
       <Panel heading={`Tool Inventory (${tools.length})`} variant="surface">
         {isAdmin && (
           <form onSubmit={e => void handleAddTool(e)} className="bf-form-stack">
@@ -183,7 +233,7 @@ export function OpsRegistryView({ token, role }: OpsRegistryViewProps) {
         />
       </Panel>
 
-      <Panel heading={`Memory & Context (${memory.length})`} variant="surface">
+      <Panel heading={`Skills Registry (${skills.length})`} variant="surface">
         {canEdit && (
           <form onSubmit={e => void handleSaveMemory(e)} className="bf-form-stack">
             <FormField id="bf-mem-key" label="Entry Key" required value={memKey} onValueChange={setMemKey} placeholder="release-notes" />
@@ -201,9 +251,24 @@ export function OpsRegistryView({ token, role }: OpsRegistryViewProps) {
             { key: 'key', header: 'Key', render: row => <strong>{row.entryKey}</strong> },
             { key: 'ver', header: 'Version', render: row => <Badge tone="neutral">v{row.version}</Badge> },
             { key: 'val', header: 'JSON', render: row => <code>{row.valueJson}</code> },
+            ...(canEdit
+              ? [{
+                  key: 'actions',
+                  header: 'Actions',
+                  render: (row: WorkspaceMemoryItem) => (
+                    <Button
+                      size="sm"
+                      variant="quiet"
+                      label="Delete"
+                      onActivate={() => void opsRegistryApi.deleteMemory(token, row.entryKey).then(loadAll)}
+                    />
+                  ),
+                }]
+              : []),
           ]}
         />
       </Panel>
+      </div>
     </div>
   );
 }

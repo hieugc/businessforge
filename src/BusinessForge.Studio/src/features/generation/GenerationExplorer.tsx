@@ -38,7 +38,7 @@ export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{s
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const actionController=useRef<AbortController|null>(null);
-  const stages=job ? buildAttemptStagePipeline(job.attemptCount??1,job.artifactRefs,job.status) : [];
+  const stages=job ? buildAttemptStagePipeline(job.attemptCount??1,job.artifactRefs,job.status,parsedReport?{testsPassed:parsedReport.overallStatus==='Passed'}:undefined) : [];
   const summary=summarizeStagePipeline(stages);
 
   useEffect(()=>()=>actionController.current?.abort(),[]);
@@ -140,10 +140,20 @@ export function GenerationExplorer({session,onSignOut,initialJobId,projectId}:{s
     <StatusMessage kind="error" message={error} />
     <StatusMessage kind="status" message={busy?'Đang theo dõi job…':''} />
     {job&&<div className="bf-generation-job"><h3>{job.projectId} · {job.status}{phase&&phase!==job.status?` (${phase})`:''}</h3>
-      <p>Manifest: {job.manifestVersion} · Attempt #{job.attemptCount ?? 1}</p>
-      <p style={{overflowWrap:'anywhere'}}>SHA-256: {job.manifestSha256}</p>
-      <details open className="bf-generation-receipts">
-        <summary>Stage receipts (Attempt #{job.attemptCount??1}: {summary.passed}/{summary.total} Passed)</summary>
+      <p>Manifest: {job.manifestVersion} · Attempt #{job.attemptCount ?? 1} · Job ID: <code>{job.id}</code></p>
+      {(() => {
+        const starterZip = job.artifactRefs.find(a => a.kind === 'starter-source' && a.relativePath.toLowerCase().endsWith('.zip'));
+        return starterZip ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 12px', border: '1px solid var(--bf-color-border)', borderRadius: 'var(--bf-radius-md)', marginBottom: '12px' }}>
+            <Button variant="primary" disabled={busy} onActivate={() => download(starterZip)} label="Tải mã nguồn ứng dụng (.ZIP)" />
+            <Badge tone="info">{starterZip.sizeBytes} bytes</Badge>
+            <small className="muted">Đã sinh ZIP · Cần giải nén &amp; chạy clean-room để xác nhận độc lập trước khi phát hành.</small>
+          </div>
+        ) : null;
+      })()}
+      <details className="bf-generation-receipts">
+        <summary>Chi tiết revision, digest &amp; stage receipts (Attempt #{job.attemptCount??1}: {summary.passed}/{summary.total} Passed)</summary>
+        <p style={{overflowWrap:'anywhere'}}>Manifest SHA-256: <code>{job.manifestSha256}</code></p>
         <ol className="bf-generation-stages" aria-label="Generation stage receipts">
           {stages.map(stage=><li key={stage.stageId}>
             <div><strong>{stage.title}</strong><Badge tone={stageTones[stage.status]??'neutral'}>{stage.status}</Badge></div>

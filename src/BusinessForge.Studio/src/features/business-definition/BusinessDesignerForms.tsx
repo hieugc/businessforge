@@ -4,6 +4,9 @@ import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import {
+  findCreateInputMismatches,
+  suggestFeatureDefaults,
+  syncCreateFeatureInputs,
   toggleDesignerGrant,
   upsertDesignerFeature,
   upsertDesignerRule,
@@ -43,6 +46,16 @@ export function BusinessDesignerForms({ model, canEdit, busy, onApplyDraft }: Bu
 
   const selectedRuleEntity = model.entities.find((e) => e.name === (ruleEntity || firstEntity));
   const featureList = (model.features ?? []) as Array<Record<string, unknown>>;
+  const createMismatches = findCreateInputMismatches(model);
+
+  function applyFeatureSuggestion(nextEntity: string, nextKind: 'query' | 'crud') {
+    if (!nextEntity) return;
+    const s = suggestFeatureDefaults(nextEntity, nextKind);
+    setFeatId(s.id);
+    setFeatName(s.name);
+    setFeatPath(s.path);
+    setFeatOpId(s.operationId);
+  }
 
   function applyResult(res: ReturnType<typeof upsertDesignerFeature>) {
     if (!res.ok) {
@@ -57,19 +70,35 @@ export function BusinessDesignerForms({ model, canEdit, busy, onApplyDraft }: Bu
     <section className="panel designer-panel" aria-label="Business Designer Forms">
       <h3>Features, Rules &amp; Permissions Form</h3>
       <StatusMessage kind="error" message={error} />
+      {createMismatches.map((m) => (
+        <div key={m.featureId} role="status" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', padding: '8px 12px', border: '1px solid var(--bf-color-border)', borderRadius: 'var(--bf-radius-sm)', marginBottom: '8px' }}>
+          <span>
+            <strong>{m.featureId}</strong> (<code>POST {m.path}</code>) thiếu trường so với {m.entityId}:{' '}
+            <code>{m.missingFields.join(', ')}</code>
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canEdit || busy}
+            label="Đồng bộ input POST theo Entity"
+            onActivate={() => applyResult(syncCreateFeatureInputs(model, m.featureId))}
+          />
+        </div>
+      ))}
 
       <div className="bf-business-forms">
         <fieldset disabled={!canEdit || busy}>
           <legend>Add / Update Feature</legend>
-          <FormField id={id + '-feature-id'} label="Feature ID" value={featId} onValueChange={setFeatId} placeholder="LIB.BOOKS.LIST" />
-          <FormField id={id + '-feature-name'} label="Feature Name" value={featName} onValueChange={setFeatName} placeholder="ListBooks" />
-          <label>Entity<select value={featEntity || firstEntity} onChange={(e) => setFeatEntity(e.target.value)}>
+          <label>Entity<select value={featEntity || firstEntity} onChange={(e) => { setFeatEntity(e.target.value); applyFeatureSuggestion(e.target.value, featKind); }}>
             {model.entities.map((ent) => <option key={ent.name} value={ent.name}>{ent.name}</option>)}
           </select></label>
-          <label>Kind<select value={featKind} onChange={(e) => setFeatKind(e.target.value as 'query' | 'crud')}>
+          <label>Kind<select value={featKind} onChange={(e) => { const k = e.target.value as 'query' | 'crud'; setFeatKind(k); applyFeatureSuggestion(featEntity || firstEntity, k); }}>
             <option value="query">Query (GET)</option>
             <option value="crud">Create Command (POST)</option>
           </select></label>
+          <Button size="sm" variant="secondary" label="Gợi ý ID & API Path chuẩn" onActivate={() => applyFeatureSuggestion(featEntity || firstEntity, featKind)} />
+          <FormField id={id + '-feature-id'} label="Feature ID" value={featId} onValueChange={setFeatId} placeholder="LIB.BOOKS.LIST" />
+          <FormField id={id + '-feature-name'} label="Feature Name" value={featName} onValueChange={setFeatName} placeholder="ListBooks" />
           <FormField id={id + '-feature-path'} label="API Path" value={featPath} onValueChange={setFeatPath} placeholder="/api/books" />
           <FormField id={id + '-feature-operation'} label="Operation ID" value={featOpId} onValueChange={setFeatOpId} placeholder="lib_books_list" />
           <Button label="Save feature" onActivate={() => applyResult(upsertDesignerFeature(model, {

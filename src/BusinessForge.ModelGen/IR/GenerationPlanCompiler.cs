@@ -171,6 +171,7 @@ internal static class GenerationPlanCompiler
             Output("frontend/src/generated/extension-bindings.ts", "Generated", "verify", "TypeScript", true),
             Output("frontend/src/generated/api-client.ts", "Generated", "frontend", "TypeScript", true),
             Output("frontend/src/main.tsx", "Generated", "frontend", "TypeScript", true),
+            Output("frontend/src/StorefrontShell.tsx", "Generated", "frontend", "TypeScript", false),
             Output("reports/openapi.json", "Generated", "frontend", "Json", true),
 
             Output("reports/business-inspection.json", "Generated", "inspection", "Json", true),

@@ -5,8 +5,25 @@ import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
 import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
-import { buildInitialManifestFromWizard, submitOnboardingWizard, validateWizardStep } from './onboarding-wizard';
+import { buildCanonicalManifestFromWizard, submitOnboardingWizard, validateWizardStep } from './onboarding-wizard';
 import type { OnboardingMode, OnboardingWizardDraft, ProjectSourceKind, WizardSubmissionState } from './onboarding-wizard';
+import type { WizardCreatedResult } from './OnboardingModal';
+
+async function persistProjectProfile(token: string, projectId: string, architectureProfileId: string): Promise<void> {
+  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/settings`, {
+    method: 'PUT',
+    headers: {
+      accept: 'application/json, application/problem+json',
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ architectureProfileId, architectureProfileVersion: '1.0.0' }),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status, 'session', `Settings update failed (${response.status})`);
+  }
+}
 
 async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -17,15 +34,16 @@ export interface OnboardingWizardProps {
   token: string;
   mode?: 'create' | 'edit';
   initialProject?: Project;
-  onCreated: (signal: AbortSignal) => Promise<void>;
+  onCreated: (signal: AbortSignal, created?: WizardCreatedResult) => Promise<void>;
   onOpenStudio?: (project: Project) => void;
+  onOpenTemplates?: () => void;
   onSignOut: () => void;
 }
 
 const STEPS = ['Nguồn Project', 'Domain & Entity', 'Features & Quyền', 'Kiến trúc', 'Xem lại & Tạo'] as const;
 
 const STAGE_GUIDANCE: readonly (readonly string[])[] = [
-  ['Chọn nguồn khởi tạo phù hợp với project mới hoặc repository sẵn có.', 'Slug chỉ dùng chữ thường, số và dấu gạch ngang (ví dụ: crm, orders-app).', 'Tên ứng dụng hiển thị trong Studio catalog và dashboard.'],
+  ['Chọn nguồn khởi tạo phù hợp với project mới hoặc repository sẵn có.', 'Slug bắt đầu bằng chữ thường, chỉ dùng chữ thường, số và dấu gạch dưới _ (ví dụ: crm, orders_app).', 'Tên ứng dụng hiển thị trong Studio catalog và dashboard.'],
   ['Khai báo Entity nghiệp vụ trung tâm đầu tiên (ví dụ: Lead, Order, Employee).', 'Có thể bổ sung thêm Entity và quan hệ khóa ngoại trong Entity Designer sau.'],
   ['Chỉ bật các thao tác được cấp quyền rõ ràng (List Query, Create Command).', 'ModelGen không tự suy diễn CRUD nếu chưa được khai báo.'],
   ['Quick Start dùng kiến trúc chuẩn modular-monolith-clean-ddd-vslice@1.0.0.', 'Chuyển sang Advanced Mode nếu cần tùy biến Architecture Profile.'],
@@ -38,6 +56,7 @@ export function OnboardingWizard({
   initialProject,
   onCreated,
   onOpenStudio,
+  onOpenTemplates,
   onSignOut,
 }: OnboardingWizardProps) {
   const isEdit = mode === 'edit' && Boolean(initialProject);
@@ -61,37 +80,61 @@ export function OnboardingWizard({
 
   async function finishWizard() {
     if (isEdit && initialProject) {
-      onOpenStudio?.({
-        ...initialProject,
-        name: draft.name.trim() || initialProject.name,
-        description: draft.description,
-      });
+      setBusy(true);
+      setSubmitError('');
+      try {
+        if (draft.architectureProfile) {
+          await persistProjectProfile(token, initialProject.id, draft.architectureProfile);
+        }
+        onOpenStudio?.({
+          ...initialProject,
+          name: draft.name.trim() || initialProject.name,
+          description: draft.description,
+        });
+      } catch (err) {
+        setSubmitError(err instanceof Error ? err.message : 'Unable to save project settings.');
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     if (busy) return;
     const check = validateWizardStep(draft);
     if (!check.valid) {
       setErrors(check.errors);
-      setDraft((p) => ({ ...p, currentStep: 1 }));
+      setDraft((p) => ({ ...p, currentStep: check.errors.primaryEntityName ? 2 : 1 }));
       return;
     }
+    setErrors({});
     const ctrl = new AbortController();
     setBusy(true);
     setSubmitError('');
     try {
-      submissionRef.current = await submitOnboardingWizard(draft, submissionRef.current, {
+      const result = await submitOnboardingWizard(draft, submissionRef.current, {
         createProject: (input) => createProject(token, input, ctrl.signal),
+        saveSettings: (projectId, settings) => persistProjectProfile(token, projectId, settings.architectureProfileId),
         commitRevision: (projectId, baseRev, snapshot, digest) =>
           commitProjectRevision(token, projectId, baseRev, snapshot, digest, ctrl.signal),
         enqueueGeneration: (projectId, version, sha, idempotencyKey) =>
           enqueueGeneration(token, projectId, version, sha, idempotencyKey, ctrl.signal),
         sha256: sha256Hex,
         newIdempotencyKey: () => crypto.randomUUID(),
+        onProgress: (partial) => {
+          submissionRef.current = partial;
+        },
       });
+      submissionRef.current = result;
       if (!ctrl.signal.aborted) {
+        const createdProject: Project = {
+          id: draft.slug.trim(),
+          name: draft.name.trim(),
+          description: draft.description,
+          entityCount: 1,
+          file: `${draft.slug.trim()}.json`,
+        };
         submissionRef.current = { projectCreated: false };
         setDraft((prev) => ({ ...prev, slug: '', name: '', description: '', currentStep: 1 }));
-        await onCreated(ctrl.signal);
+        await onCreated(ctrl.signal, { project: createdProject, enqueuedJobId: result.enqueuedJobId });
       }
     } catch (err) {
       if (ctrl.signal.aborted) return;
@@ -102,10 +145,17 @@ export function OnboardingWizard({
     }
   }
 
-  const preview = buildInitialManifestFromWizard(draft);
+  let preview: { entities: Array<{ name: string }>; features: Array<unknown> } | null = null;
+  let previewError = '';
+  try {
+    preview = JSON.parse(buildCanonicalManifestFromWizard(draft)) as { entities: Array<{ name: string }>; features: Array<unknown> };
+  } catch (err) {
+    previewError = err instanceof Error ? err.message : 'Tên Entity không hợp lệ.';
+  }
+  const importBlocked = !isEdit && draft.sourceKind === 'import';
   const stepIndex = draft.currentStep - 1;
   const heading = isEdit
-    ? `Chỉnh sửa Project: ${initialProject?.name || initialProject?.id}`
+    ? `Chỉnh sửa cục bộ (phiên): ${initialProject?.name || initialProject?.id}`
     : 'Wizard khởi tạo ứng dụng (Quick Start / Advanced)';
 
   return (
@@ -163,8 +213,9 @@ export function OnboardingWizard({
             />
           ) : (
             <Button
-              label={isEdit ? 'Lưu & Mở Studio' : 'Khởi tạo Project'}
+              label={isEdit ? 'Áp dụng trong phiên & Mở Studio' : 'Khởi tạo Project'}
               busy={busy}
+              disabled={importBlocked || Boolean(previewError)}
               onActivate={() => void finishWizard()}
             />
           )}
@@ -184,10 +235,30 @@ export function OnboardingWizard({
                     >
                       <option value="blank">Blank Project</option>
                       <option value="template">Start From Template</option>
-                      <option value="import">Import Business Definition</option>
+                      <option value="import">Import Business Definition (chưa hỗ trợ trong wizard)</option>
                       <option value="existing-repo">Existing Repository</option>
                     </select>
                   </label>
+                  {draft.sourceKind === 'import' && (
+                    <StatusMessage kind="error" message="Wizard chưa hỗ trợ import trực tiếp. Hãy chọn Blank Project rồi nhập/dán định nghĩa tại Business Workbench → JSON." />
+                  )}
+                  {draft.sourceKind === 'template' && onOpenTemplates && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <small>Hoặc mở danh mục mẫu để chọn template có sẵn:</small>
+                      <Button size="sm" variant="secondary" label="Mở Template Catalog" onActivate={onOpenTemplates} />
+                    </div>
+                  )}
+                  {draft.sourceKind === 'existing-repo' && (
+                    <FormField
+                      id="wiz-repo-url"
+                      label="Repository URL"
+                      required
+                      value={draft.repositoryUrl ?? ''}
+                      error={errors.repositoryUrl}
+                      placeholder="https://github.com/org/repo"
+                      onValueChange={(v) => setDraft({ ...draft, repositoryUrl: v })}
+                    />
+                  )}
                   <FormField
                     id="wiz-slug"
                     label="Slug"
@@ -211,7 +282,9 @@ export function OnboardingWizard({
                 <FormField
                   id="wiz-entity"
                   label="Entity nghiệp vụ đầu tiên"
+                  required
                   value={draft.primaryEntityName ?? ''}
+                  error={errors.primaryEntityName}
                   onValueChange={(v) => setDraft({ ...draft, primaryEntityName: v })}
                 />
               )}
@@ -246,10 +319,14 @@ export function OnboardingWizard({
               )}
               {draft.currentStep === 5 && (
                 <div style={{ display: 'grid', gap: '8px' }}>
-                  <p style={{ margin: 0 }}>
-                    Project: <strong>{draft.slug || '(chưa nhập)'}</strong> · Entity:{' '}
-                    <strong>{preview.entities[0]?.name}</strong> · Features: {preview.features.length}
-                  </p>
+                  {previewError ? (
+                    <StatusMessage kind="error" message={previewError} />
+                  ) : (
+                    <p style={{ margin: 0 }}>
+                      Project: <strong>{draft.slug || '(chưa nhập)'}</strong> · Entity:{' '}
+                      <strong>{preview?.entities[0]?.name}</strong> · Features: {preview?.features.length ?? 0}
+                    </p>
+                  )}
                   {!isEdit && (
                     <label className="check-label">
                       <input

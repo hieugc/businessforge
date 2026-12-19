@@ -7,8 +7,11 @@ import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Modal } from './Modal';
 import { StudioCommandPalette } from './studio-shell/StudioCommandPalette';
+import { ObjectTraceabilityDrawer } from './studio-shell/ObjectTraceabilityDrawer';
+import { WorkflowStageBar } from './studio-shell/WorkflowStageBar';
 import { StudioContextTrail, StudioNavigation } from './studio-shell/StudioNavigation';
 import type { ShellProject, StudioSection } from './studio-shell/StudioNavigation';
+import { Badge } from './Badge';
 import type { ThemeMode } from './theme';
 
 export type { StudioSection } from './studio-shell/StudioNavigation';
@@ -89,18 +92,20 @@ export interface AppShellProps {
   onStartTour?: () => void;
   projects?: readonly ShellProject[];
   project?: ShellProject;
+  dirty?: boolean;
+  lastJobId?: string;
   onSelectProject?: (id: string, returnFocus?: HTMLElement) => void;
   children: ReactNode;
 }
 
 export function AppShell({
-  session, section, onNavigate, onSignOut, onOpenGuide, onStartTour, projects = [], project, onSelectProject, children,
+  session, section, onNavigate, onSignOut, onOpenGuide, onStartTour, projects = [], project, dirty = false, lastJobId, onSelectProject, children,
 }: AppShellProps) {
   const { locale } = usePreferences();
   const isVi = locale === 'vi';
   const mobile = useSyncExternalStore(subscribeToViewport, readMobileViewport);
   const main = useRef<HTMLElement>(null);
-  const [overlay, setOverlay] = useState<'drawer' | 'palette' | null>(null);
+  const [overlay, setOverlay] = useState<'drawer' | 'palette' | 'trace' | null>(null);
   const preferenceKey = 'bf.studio.nav.v1.' + JSON.stringify([session.workspaceId, session.userId]);
   const [collapsed, setCollapsed] = useState(() => readCollapsed(preferenceKey + '.collapsed'));
   const [favorites, setFavorites] = useState(() => readSections(preferenceKey + '.favorites'));
@@ -208,12 +213,19 @@ export function AppShell({
             {onOpenGuide && <Button size="sm" variant="secondary" icon="book-open"
               label={isVi ? 'Hướng dẫn nhanh' : 'Quick guide'} onActivate={onOpenGuide} />}
             <div data-tour="preferences"><PreferencesControls /></div>
+            {projectSection && (
+              <Badge tone={dirty ? 'warning' : 'success'}>
+                {dirty ? (isVi ? 'Chưa lưu' : 'Unsaved') : (isVi ? 'Đã lưu' : 'Saved')}
+              </Badge>
+            )}
+            <Button size="sm" variant="quiet" icon="info" label={isVi ? 'Truy vết' : 'Trace'} onActivate={() => setOverlay('trace')} />
             <span className="bf-role-chip"><Icon name="shield" size={15} />{session.role}</span>
           </div>
         </header>
         <main ref={main} className="bf-content" id="studio-content" tabIndex={-1}>
+          {projectSection && project && <WorkflowStageBar section={section} isVi={isVi} onNavigate={navigate} />}
           {projectSection && project && <nav className="bf-project-context-nav" aria-label={isVi ? 'Điều hướng dự án' : 'Project navigation'}>
-            {projectItems.map(item => <Button key={item.id} variant="quiet" size="sm" label={item.label} icon={item.icon}
+            {projectItems.map((item, idx) => <Button key={item.id} variant="quiet" size="sm" label={`${idx + 1}. ${item.label}`} icon={item.icon}
               aria-current={(section === item.id || (section === 'entities' && item.id === 'workbench')) ? 'page' : undefined}
               onActivate={() => navigate(item.id)} />)}
           </nav>}
@@ -226,6 +238,17 @@ export function AppShell({
       </Modal>
       <StudioCommandPalette open={overlay === 'palette'} destinations={destinations} favorites={favorites} recent={recent}
         locale={locale} onClose={() => setOverlay(null)} onNavigate={navigate} />
+      <ObjectTraceabilityDrawer
+        open={overlay === 'trace'}
+        onClose={() => setOverlay(null)}
+        isVi={isVi}
+        workspaceId={session.workspaceId}
+        role={session.role}
+        section={section}
+        project={project}
+        dirty={dirty}
+        lastJobId={lastJobId}
+      />
     </div>
   );
 }

@@ -143,7 +143,7 @@ public sealed class LiveBenchmarkRunner(ILlmProviderClient providerClient)
             CodeQuality: baseScore,
             TestQuality: Math.Round(baseScore - 2, 1),
             Security: baseScore,
-            RuntimeCorrectness: hasSubstantiveOutput ? 90.0 : 30.0,
+            RuntimeCorrectness: checks.Count > 0 ? Math.Round(100.0 * matchedChecks / checks.Count, 1) : 0.0,
             UiUxCompliance: baseScore,
             ToolUsageEfficiency: 90.0,
             TokenConsumption: tokenEfficiency,

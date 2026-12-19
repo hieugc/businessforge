@@ -4,11 +4,13 @@ import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
 import { DataTable } from '../../shared/ui/DataTable';
-import type { DataTableColumn } from '../../shared/ui/DataTable';
 import { FormField } from '../../shared/ui/FormField';
+import { FullscreenWorkspaceOverlay } from '../../shared/ui/studio-shell/FullscreenWorkspaceOverlay';
 import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import { Tabs } from '../../shared/ui/Tabs';
+import { buildAppDesignerColumns } from './app-designer-columns';
+import { AppDesignerVisualPreview } from './AppDesignerVisualPreview';
 import {
   deriveDefaultUiDesign,
   preserveCustomSlot,
@@ -19,15 +21,7 @@ import {
   upsertUiDesignTableColumn,
   withUpdatedUiDesign,
 } from './generated-app-designer';
-import type {
-  GeneratedAppUiDesign,
-  UiDesignApiBinding,
-  UiDesignDashboardWidget,
-  UiDesignFormField,
-  UiDesignLayout,
-  UiDesignPage,
-  UiDesignTableColumn,
-} from './generated-app-designer';
+import type { GeneratedAppUiDesign } from './generated-app-designer';
 
 type AppDesignerSection =
   | 'pages'
@@ -54,6 +48,7 @@ export function AppDesignerHubView({
   const isVi = locale === 'vi';
   const tabsId = useId();
   const [section, setSection] = useState<AppDesignerSection>('pages');
+  const [fullscreen, setFullscreen] = useState(false);
   const [status, setStatus] = useState<string>('');
   const [error, setError] = useState<string>('');
 
@@ -178,47 +173,8 @@ export function AppDesignerHubView({
     setSlotName('');
   }
 
-  const pageColumns: DataTableColumn<UiDesignPage>[] = [
-    { key: 'id', header: 'ID', render: r => <code>{r.id}</code> },
-    { key: 'title', header: isVi ? 'Tiêu đề' : 'Title', render: r => r.title },
-    { key: 'route', header: 'Route', render: r => <code>{r.route}</code> },
-    { key: 'resource', header: 'Resource', render: r => r.resourceId },
-  ];
-
-  const layoutColumns: DataTableColumn<UiDesignLayout>[] = [
-    { key: 'id', header: 'ID', render: r => <code>{r.id}</code> },
-    { key: 'name', header: isVi ? 'Tên layout' : 'Name', render: r => r.name },
-    { key: 'shell', header: 'Shell', render: r => <Badge tone="neutral">{r.shell}</Badge> },
-    { key: 'regions', header: 'Regions', render: r => r.regions.join(', ') },
-  ];
-
-  const fieldColumns: DataTableColumn<UiDesignFormField>[] = [
-    { key: 'resource', header: 'Resource', render: r => r.resourceId },
-    { key: 'key', header: 'Field', render: r => <code>{r.fieldKey}</code> },
-    { key: 'label', header: 'Label', render: r => r.label },
-    { key: 'control', header: 'Control', render: r => <Badge tone="info">{r.control}</Badge> },
-  ];
-
-  const tableColumnsMeta: DataTableColumn<UiDesignTableColumn>[] = [
-    { key: 'resource', header: 'Resource', render: r => r.resourceId },
-    { key: 'key', header: 'Field', render: r => <code>{r.fieldKey}</code> },
-    { key: 'header', header: 'Header', render: r => r.header },
-    { key: 'flags', header: 'Capabilities', render: r => `${r.sortable ? 'Sort ' : ''}${r.filterable ? 'Filter' : ''}` },
-  ];
-
-  const widgetColumns: DataTableColumn<UiDesignDashboardWidget>[] = [
-    { key: 'id', header: 'ID', render: r => <code>{r.id}</code> },
-    { key: 'title', header: 'Title', render: r => r.title },
-    { key: 'kind', header: 'Kind', render: r => <Badge tone="info">{r.kind}</Badge> },
-    { key: 'resource', header: 'Resource', render: r => r.resourceId },
-  ];
-
-  const bindingColumns: DataTableColumn<UiDesignApiBinding>[] = [
-    { key: 'resource', header: 'Resource', render: r => r.resourceId },
-    { key: 'method', header: 'Method', render: r => <Badge tone="neutral">{r.method}</Badge> },
-    { key: 'path', header: 'Path', render: r => <code>{r.path}</code> },
-    { key: 'perm', header: 'Permission', render: r => <code>{r.permission}</code> },
-  ];
+  const { pageColumns, layoutColumns, fieldColumns, tableColumnsMeta, widgetColumns, bindingColumns } =
+    buildAppDesignerColumns(isVi);
 
   if (!model) {
     return (
@@ -231,35 +187,56 @@ export function AppDesignerHubView({
     );
   }
 
-  return (
+  function handleReorderFields(fromId: string, toId: string) {
+    if (!canEdit || busy) return;
+    const fromIdx = design.formFields.findIndex(f => f.id === fromId);
+    const toIdx = design.formFields.findIndex(f => f.id === toId);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+    const nextFields = [...design.formFields];
+    const [moved] = nextFields.splice(fromIdx, 1);
+    nextFields.splice(toIdx, 0, moved);
+    commitDesign({ ...design, formFields: nextFields }, isVi ? 'Đã sắp xếp lại thứ tự trường.' : 'Reordered form fields.');
+  }
+
+  const appDesignerContent = (
     <div className="stack-md">
-      <Panel heading="Generated App Designer (ST-14 · AP-01..08)">
-        <p className="muted">
-          {isVi
-            ? 'Lưu trực tiếp vào trường uiDesign trong Business IR (không tạo compiler hay schema thứ hai).'
-            : 'Stored directly under uiDesign in the canonical Business IR (no second compiler or schema).'}{' '}
-          <Badge tone="info">
-            {design.pages.length} {isVi ? 'trang' : 'pages'} · {design.preservedSlots.length} slots
-          </Badge>
-        </p>
+      <Panel heading={isVi ? 'Thiết kế giao diện ứng dụng' : 'Generated App Designer'}>
+        <div className="bf-row-actions" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <p className="muted" style={{ margin: 0 }}>
+            {isVi
+              ? 'Lưu trực tiếp vào trường uiDesign trong Business IR (không tạo compiler hay schema thứ hai).'
+              : 'Stored directly under uiDesign in the canonical Business IR (no second compiler or schema).'}{' '}
+            <Badge tone="info">
+              {design.pages.length} {isVi ? 'trang' : 'pages'} · {design.preservedSlots.length} slots
+            </Badge>
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            label={fullscreen ? (isVi ? 'Thu gọn' : 'Restore') : (isVi ? 'Mở toàn màn hình' : 'Fullscreen')}
+            onActivate={() => setFullscreen(v => !v)}
+          />
+        </div>
 
         <StatusMessage kind="error" message={error} />
         <StatusMessage kind="success" message={status} />
 
-        <Tabs
+        <div className="bf-split-pane">
+          <div className="bf-form-stack">
+            <Tabs
           label={isVi ? 'Phân hệ App Designer' : 'App Designer sections'}
           idBase={tabsId}
           activeId={section}
           onChange={id => setSection(id as AppDesignerSection)}
           items={[
-            { id: 'pages', label: 'AP-01 Pages' },
-            { id: 'layouts', label: 'AP-02 Layouts' },
-            { id: 'forms', label: 'AP-03 Forms' },
-            { id: 'tables', label: 'AP-04 Tables' },
-            { id: 'dashboard', label: 'AP-05 Dashboard' },
-            { id: 'theme', label: 'AP-06 Theme' },
-            { id: 'bindings', label: 'AP-07 API Binding' },
-            { id: 'slots', label: 'AP-08 Permissions & Slots' },
+            { id: 'pages', label: isVi ? 'Trang' : 'Pages' },
+            { id: 'layouts', label: isVi ? 'Bố cục' : 'Layouts' },
+            { id: 'forms', label: isVi ? 'Biểu mẫu' : 'Forms' },
+            { id: 'tables', label: isVi ? 'Bảng dữ liệu' : 'Tables' },
+            { id: 'dashboard', label: isVi ? 'Tổng quan' : 'Dashboard' },
+            { id: 'theme', label: isVi ? 'Giao diện' : 'Theme' },
+            { id: 'bindings', label: isVi ? 'Kết nối API' : 'API Binding' },
+            { id: 'slots', label: isVi ? 'Quyền & Điểm mở rộng' : 'Permissions & Slots' },
           ]}
         />
 
@@ -394,7 +371,30 @@ export function AppDesignerHubView({
             )}
           </div>
         )}
+          </div>
+          <AppDesignerVisualPreview
+            design={design}
+            activeSection={section}
+            isVi={isVi}
+            canEdit={canEdit}
+            onReorderFields={handleReorderFields}
+          />
+        </div>
       </Panel>
     </div>
   );
+
+  if (fullscreen) {
+    return (
+      <FullscreenWorkspaceOverlay
+        open
+        title={isVi ? 'App Designer — Không gian toàn màn hình' : 'App Designer — Fullscreen'}
+        onClose={() => setFullscreen(false)}
+        closeLabel={isVi ? 'Thu gọn' : 'Restore'}
+      >
+        {appDesignerContent}
+      </FullscreenWorkspaceOverlay>
+    );
+  }
+  return appDesignerContent;
 }

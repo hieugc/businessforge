@@ -18,6 +18,7 @@ export interface OnboardingWizardDraft {
 }
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const ENTITY_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
 export function validateWizardStep(draft: OnboardingWizardDraft): {
   valid: boolean;
@@ -25,14 +26,20 @@ export function validateWizardStep(draft: OnboardingWizardDraft): {
 } {
   const errors: Record<string, string> = {};
   if (!SLUG_RE.test(draft.slug.trim())) {
-    errors.slug = 'Slug chỉ gồm chữ thường, số và dấu gạch ngang (2–63 ký tự).';
+    errors.slug = 'Slug phải bắt đầu bằng chữ thường hoặc số, chỉ gồm chữ thường, số hoặc dấu gạch ngang - (2–63 ký tự, ví dụ: customerapp).';
   }
   const trimmedName = draft.name.trim();
   if (trimmedName.length < 2 || trimmedName.length > 80) {
     errors.name = 'Tên project phải từ 2 đến 80 ký tự.';
   }
+  if (draft.sourceKind === 'import') {
+    errors.sourceKind = 'Chưa hỗ trợ import trực tiếp trong wizard; hãy tạo project rồi nhập tại Business Workbench → JSON.';
+  }
   if (draft.sourceKind === 'existing-repo' && !draft.repositoryUrl?.trim()) {
     errors.repositoryUrl = 'Cần nhập URL repository khi chọn Existing Repository.';
+  }
+  if (draft.primaryEntityName !== undefined && !ENTITY_NAME_RE.test(draft.primaryEntityName.trim())) {
+    errors.primaryEntityName = 'Tên Entity phải bắt đầu bằng chữ cái hoặc _, chỉ gồm chữ, số và _.';
   }
   return { valid: Object.keys(errors).length === 0, errors };
 }
@@ -90,8 +97,10 @@ export function buildInitialManifestFromWizard(draft: OnboardingWizardDraft): {
 
 export function buildCanonicalManifestFromWizard(draft: OnboardingWizardDraft): string {
   const slug = draft.slug.trim();
-  const entityName = (draft.primaryEntityName || 'Item').trim();
-  const safeEntity = /^[A-Za-z_][A-Za-z0-9_]*$/.test(entityName) ? entityName : 'Item';
+  const safeEntity = (draft.primaryEntityName ?? '').trim();
+  if (!ENTITY_NAME_RE.test(safeEntity)) {
+    throw new Error('Tên Entity không hợp lệ; phải bắt đầu bằng chữ cái hoặc _, chỉ gồm chữ, số và _.');
+  }
   const entityPrefix = safeEntity.toUpperCase();
   const routeSegment = safeEntity.toLowerCase() + 's';
   const opPrefix = safeEntity.toLowerCase();
@@ -138,6 +147,7 @@ export function buildCanonicalManifestFromWizard(draft: OnboardingWizardDraft): 
     entities: [
       {
         name: safeEntity,
+        primaryKey: 'Id',
         fields: [
           { id: `${opPrefix}-id`, name: 'Id', type: 'uuid', required: true },
           { id: `${opPrefix}-name`, name: 'Name', type: 'string', required: true },
@@ -163,10 +173,12 @@ export interface WizardSubmissionState {
 
 export interface WizardSubmissionGateway {
   createProject: (input: { slug: string; name: string; description: string }) => Promise<unknown>;
+  saveSettings?: (projectId: string, settings: { architectureProfileId: string; architectureProfileVersion: string }) => Promise<unknown>;
   commitRevision: (projectId: string, baseRevisionId: string | null, canonicalSnapshot: string, digest: string) => Promise<{ id: string; digest: string }>;
   enqueueGeneration: (projectId: string, manifestVersion: string, manifestSha256: string, idempotencyKey: string) => Promise<{ id: string }>;
   sha256: (text: string) => Promise<string>;
   newIdempotencyKey: () => string;
+  onProgress?: (state: WizardSubmissionState) => void;
 }
 
 export async function submitOnboardingWizard(
@@ -179,16 +191,28 @@ export async function submitOnboardingWizard(
   if (!next.projectCreated) {
     await gateway.createProject({ slug, name: draft.name.trim(), description: draft.description });
     next.projectCreated = true;
+    gateway.onProgress?.({ ...next });
+  }
+  if (gateway.saveSettings && draft.architectureProfile) {
+    await gateway.saveSettings(slug, {
+      architectureProfileId: draft.architectureProfile,
+      architectureProfileVersion: '1.0.0',
+    });
   }
   const canonicalSnapshot = buildCanonicalManifestFromWizard(draft);
   const digest = await gateway.sha256(canonicalSnapshot);
   if (!next.savedRevision || next.savedRevision.digest !== digest) {
     next.savedRevision = await gateway.commitRevision(slug, null, canonicalSnapshot, digest);
+    gateway.onProgress?.({ ...next });
   }
   if (draft.enqueueOnCreate && !next.enqueuedJobId) {
-    if (!next.idempotencyKey) next.idempotencyKey = gateway.newIdempotencyKey();
+    if (!next.idempotencyKey) {
+      next.idempotencyKey = gateway.newIdempotencyKey();
+      gateway.onProgress?.({ ...next });
+    }
     const job = await gateway.enqueueGeneration(slug, '1.0', next.savedRevision.digest, next.idempotencyKey);
     next.enqueuedJobId = job.id;
+    gateway.onProgress?.({ ...next });
   }
   return next;
 }

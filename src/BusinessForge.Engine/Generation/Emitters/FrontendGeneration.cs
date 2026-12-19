@@ -144,7 +144,7 @@ public static class FrontendGeneration
             {
                 ["path"] = c["path"]!.GetValue<string>(),
                 ["entity"] = c["entity"]!.GetValue<string>(),
-                ["fields"] = c["fields"]!.DeepClone()
+                ["fields"] = MapCreateUiFields(c["fields"]!.AsArray())
             }).ToArray());
             GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/creates.ts",
                 "export type CreateOperation = {path:string;entity:string;fields:readonly {name:string;wireName:string;required:boolean;inputKind?:'string'|'number';choices?:readonly string[]}[]};\n"
@@ -172,7 +172,7 @@ public static class FrontendGeneration
                 "import './generated/uiTheme.css';\nimport { uiDesign } from './generated/uiDesign';\nimport { resources } from './generated/resources';",
                 StringComparison.Ordinal)
             .Replace("const columns = query?.fields ?? [];",
-                "const uiCols = (uiDesign.tableColumns ?? []).filter((c: {entityId:string;visible?:boolean}) => c.entityId === query?.entity && c.visible !== false);\n  const columns = uiCols.length > 0 ? uiCols.map((c: {fieldName:string}) => c.fieldName) : (query?.fields ?? []);",
+                "const uiCols = (((uiDesign as {tableColumns?:readonly {entityId:string;fieldName:string;visible?:boolean}[]}).tableColumns) ?? []).filter((c) => c.entityId === query?.entity && c.visible !== false);\n  const columns = uiCols.length > 0 ? uiCols.map((c) => c.fieldName) : (query?.fields ?? []);",
                 StringComparison.Ordinal)
             .Replace("<strong>Application resources</strong>",
                 "<strong data-ui-preset={uiDesign.theme.preset} data-ui-density={uiDesign.theme.density}>Application resources</strong>",
@@ -185,28 +185,72 @@ public static class FrontendGeneration
                 "{uiDesign.pages.length > 0 && <div data-ui-pages={uiDesign.pages.length} style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>{uiDesign.pages.map((p: {id:string;title:string;route?:string}) => <a key={p.id} href={'#' + (p.route ?? '/')} style={{padding:'4px 10px',border:'1px solid var(--bf-generated-primary, #1d4ed8)',borderRadius:'var(--bf-generated-radius, 8px)',color:'var(--bf-generated-primary, #1d4ed8)',textDecoration:'none'}}>{p.title}</a>)}</div>}" +
                 "{(uiDesign.dashboardWidgets ?? []).length > 0 && <section data-ui-widgets={uiDesign.dashboardWidgets.length} style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:16}}>{uiDesign.dashboardWidgets.map((w: {id:string;title:string;metricType:string;entityId:string}) => <article key={w.id} style={{background:'#fff',border:'1px solid #dfe5ee',borderRadius:'var(--bf-generated-radius, 8px)',padding:12}}><div style={{fontSize:12,color:'#526077'}}>{w.metricType} · {w.entityId}</div><strong style={{color:'var(--bf-generated-primary, #1d4ed8)'}}>{w.title}</strong></article>)}</section>}",
                 StringComparison.Ordinal);
+        if (IsStorefrontLayout(ir))
+        {
+            if (uiCreates.Count == 0)
+            {
+                GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/creates.ts",
+                    "export type CreateOperation = {path:string;entity:string;fields:readonly {name:string;wireName:string;required:boolean;inputKind?:'string'|'number';choices?:readonly string[]}[]};\n"
+                    + "export const creates: readonly CreateOperation[] = [];\n");
+            }
+            GenerationArtifacts.Write(stageDir, projectRoot + "/src/StorefrontShell.tsx", File.ReadAllText(Path.Combine(templates, "StorefrontShell.tsx")));
+            shell = WireStorefrontShell(shell);
+        }
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/main.tsx", shell);
+    }
+
+    private static bool IsStorefrontLayout(JsonObject ir)
+    {
+        var layouts = (ir["uiDesign"] as JsonObject)?["layouts"] as JsonArray;
+        var firstShell = layouts?.OfType<JsonObject>().FirstOrDefault()?["shell"]?.GetValue<string>();
+        return string.Equals(firstShell, "storefront", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string WireStorefrontShell(string shell)
+    {
+        return shell
+            .Replace("type Page =",
+                "const StorefrontShell = React.lazy(async () => ({default: (await import('./StorefrontShell')).StorefrontShell}));\n\ntype Page =",
+                StringComparison.Ordinal)
+            .Replace("  const [busy,setBusy] = useState(false);",
+                "  const [busy,setBusy] = useState(false);\n  const [adminMode,setAdminMode] = useState(false);",
+                StringComparison.Ordinal)
+            .Replace("return <div className=\"bf-query-shell\">",
+                "if (token && capabilityReady && !adminMode && !creating && id === undefined && !listBlocked) {\n" +
+                "    return <React.Suspense fallback={<p role=\"status\">Loading storefront…</p>}>\n" +
+                "      <StorefrontShell token={token} queries={visibleQueries} activeQuery={query} rows={data?.items ?? []} loading={busy} error={error}\n" +
+                "        canCreate={data?.canCreate === true}\n" +
+                "        onSelectQuery={(fid: string)=>{setListResult(null);setPage(1);window.location.hash=resourceUrl(fid);}}\n" +
+                "        onSwitchToAdmin={()=>setAdminMode(true)}\n" +
+                "        onOpenCreate={()=>{if(query){setAdminMode(true);window.location.hash=resourceUrl(query.featureId,'new');}}}\n" +
+                "        onRefresh={()=>{setListResult(null);setPage(1);setCapabilityReload(n=>n+1);}}\n" +
+                "        onSignOut={()=>{setToken('');setListResult(null);setCapabilities(null);}} />\n" +
+                "    </React.Suspense>;\n" +
+                "  }\n" +
+                "  return <div className=\"bf-query-shell\">",
+                StringComparison.Ordinal)
+            .Replace(">Application resources</strong>",
+                ">Application resources</strong> {token && <button type=\"button\" style={{marginLeft:12}} onClick={()=>setAdminMode(false)}>Xem Storefront</button>}",
+                StringComparison.Ordinal);
     }
 
     private static void EmitUiDesignArtifacts(string stageDir, string projectRoot, JsonObject ir, JsonSerializerOptions indented)
     {
-        var uiDesign = ir["uiDesign"] as JsonObject ?? new JsonObject
+        var uiDesign = (ir["uiDesign"] as JsonObject)?.DeepClone().AsObject() ?? new JsonObject();
+        foreach (var arrKey in new[] { "pages", "layouts", "formFields", "tableColumns", "dashboardWidgets", "apiBindings", "preservedSlots" })
         {
-            ["pages"] = new JsonArray(),
-            ["layouts"] = new JsonArray(),
-            ["formFields"] = new JsonArray(),
-            ["tableColumns"] = new JsonArray(),
-            ["dashboardWidgets"] = new JsonArray(),
-            ["theme"] = new JsonObject
+            if (uiDesign[arrKey] is null) uiDesign[arrKey] = new JsonArray();
+        }
+        if (uiDesign["theme"] is null)
+        {
+            uiDesign["theme"] = new JsonObject
             {
                 ["preset"] = "Enterprise",
                 ["primaryColor"] = "#1d4ed8",
                 ["radiusPx"] = 8,
                 ["density"] = "comfortable",
-            },
-            ["apiBindings"] = new JsonArray(),
-            ["preservedSlots"] = new JsonArray(),
-        };
+            };
+        }
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/uiDesign.json", uiDesign.ToJsonString(indented) + "\n");
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/uiDesign.ts",
             $"export const uiDesign = {uiDesign.ToJsonString()} as const;\n");
@@ -216,6 +260,26 @@ public static class FrontendGeneration
         var density = theme?["density"]?.GetValue<string>() ?? "comfortable";
         GenerationArtifacts.Write(stageDir, projectRoot + "/src/generated/uiTheme.css",
             $":root {{ --bf-generated-primary: {primary}; --bf-generated-radius: {radius}px; --bf-generated-density: {density}; }}\n");
+    }
+
+    private static JsonArray MapCreateUiFields(JsonArray source)
+    {
+        var result = new JsonArray();
+        foreach (var item in source.OfType<JsonObject>())
+        {
+            var rawType = item["inputKind"]?.GetValue<string>() ?? item["type"]?.GetValue<string>() ?? "string";
+            var inputKind = rawType is "number" or "int" or "integer" or "decimal" ? "number" : "string";
+            var mapped = new JsonObject
+            {
+                ["name"] = item["name"]!.GetValue<string>(),
+                ["wireName"] = item["wireName"]!.GetValue<string>(),
+                ["required"] = item["required"]?.GetValue<bool>() ?? false,
+                ["inputKind"] = inputKind
+            };
+            if (item["choices"] is JsonArray choices) mapped["choices"] = choices.DeepClone();
+            result.Add(mapped);
+        }
+        return result;
     }
 
     private static JsonObject CrmLeadCreateSurface(JsonObject leadSpec, IReadOnlyList<JsonObject> queries)

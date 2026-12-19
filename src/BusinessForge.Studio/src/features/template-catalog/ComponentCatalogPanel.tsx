@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge';
 import { Tabs } from '../../shared/ui/Tabs';
+import { DesignSystemShowcase } from './DesignSystemShowcase';
 import {
   type ComponentDescriptor,
   filterCatalogByCategory,
@@ -29,6 +30,7 @@ export function ComponentCatalogPanel() {
   return (
     <section aria-label="Component Catalog" className="panel">
       <h2>Component Catalog</h2>
+      <DesignSystemShowcase />
       <Tabs idBase={tabsId} label="Component categories" activeId={category} items={CATEGORIES} onChange={setCategory} />
       {CATEGORIES.map(item => <div key={item.id} id={`${tabsId}-panel-${item.id}`} role="tabpanel"
         aria-labelledby={`${tabsId}-tab-${item.id}`} hidden={item.id !== category}>

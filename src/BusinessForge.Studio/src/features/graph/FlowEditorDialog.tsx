@@ -22,7 +22,7 @@ export function FlowEditorDialog({projectId,bearer,initialDraft,onApply,onPrevie
   const en=locale==='en';
   const [base]=useState(()=>initialDraft??createEmptyFlowDraft());
   const [draft,setDraft]=useState(base);
-  const [full,setFull]=useState(false);
+  const [full,setFull]=useState(true);
   const [confirm,setConfirm]=useState(false);
   const [error,setError]=useState('');
   function requestClose(){

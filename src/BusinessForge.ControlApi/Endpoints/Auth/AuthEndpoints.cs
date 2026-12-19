@@ -141,10 +141,10 @@ public static class AuthEndpoints
                 return Results.BadRequest();
             }
 
-            // Find user by username (case-insensitive as per IdentityService)
+            // Prefer PostgreSQL ControlUsers when MetadataDbContext is configured so role/delete changes persist
             var normalizedUsername = request.Username.ToUpperInvariant();
-            var user = await GetExistingUserAsync(identityService, normalizedUsername, cancellationToken);
-            if (user is null && services.GetService<BusinessForge.ControlApi.Persistence.ControlApiAdminPostgresStore>() is { } pgAdmin)
+            User? user = null;
+            if (services.GetService<BusinessForge.ControlApi.Persistence.ControlApiAdminPostgresStore>() is { } pgAdmin)
             {
                 var pgUser = await pgAdmin.FindUserByNormalizedNameAsync(normalizedUsername, cancellationToken);
                 if (pgUser is not null && Enum.TryParse<Role>(pgUser.Role, true, out var pgRole))
@@ -161,6 +161,10 @@ public static class AuthEndpoints
                         IsActive = true,
                     };
                 }
+            }
+            if (user is null)
+            {
+                user = await GetExistingUserAsync(identityService, normalizedUsername, cancellationToken);
             }
 
             // Validate user exists and is active

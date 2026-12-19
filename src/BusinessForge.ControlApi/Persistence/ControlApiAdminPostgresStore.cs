@@ -27,6 +27,28 @@ public sealed class ControlApiAdminPostgresStore(MetadataDbContext db)
     public Task<ControlUserRecord?> FindUserByNormalizedNameAsync(string normalizedUsername, CancellationToken ct)
         => db.ControlUsers.AsNoTracking().FirstOrDefaultAsync(x => x.NormalizedUsername == normalizedUsername, ct);
 
+    public async Task<ControlUserRecord?> UpdateUserRoleAsync(Guid workspaceId, string userId, string role, CancellationToken ct)
+    {
+        var user = await db.ControlUsers.FirstOrDefaultAsync(x => x.Id == userId && x.DefaultWorkspaceId == workspaceId, ct);
+        if (user is null) return null;
+        user.Role = role;
+        var membership = await db.WorkspaceMemberships.FirstOrDefaultAsync(x => x.WorkspaceId == workspaceId && x.UserId == userId, ct);
+        if (membership is not null) membership.Role = role;
+        await db.SaveChangesAsync(ct);
+        return user;
+    }
+
+    public async Task<bool> DeleteUserAsync(Guid workspaceId, string userId, CancellationToken ct)
+    {
+        var user = await db.ControlUsers.FirstOrDefaultAsync(x => x.Id == userId && x.DefaultWorkspaceId == workspaceId, ct);
+        if (user is null) return false;
+        var memberships = await db.WorkspaceMemberships.Where(x => x.UserId == userId && x.WorkspaceId == workspaceId).ToListAsync(ct);
+        if (memberships.Count > 0) db.WorkspaceMemberships.RemoveRange(memberships);
+        db.ControlUsers.Remove(user);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     public async Task<WorkspaceDirectoryRecord> UpsertWorkspaceAsync(WorkspaceDirectoryRecord record, CancellationToken ct)
     {
         var existing = await db.WorkspaceDirectory.FirstOrDefaultAsync(x => x.Id == record.Id, ct);
@@ -82,24 +104,34 @@ public sealed class ControlApiAdminPostgresStore(MetadataDbContext db)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(ct);
 
-    public async Task<ProjectRepositoryBindingRecord> UpsertRepoBindingAsync(ProjectRepositoryBindingRecord record, CancellationToken ct)
+    public async Task<ProjectRepositoryBindingRecord> UpsertRepoBindingAsync(
+        ProjectRepositoryBindingRecord record,
+        CancellationToken ct,
+        long? expectedVersion = null)
     {
         var existing = await db.ProjectRepositoryBindings
             .FirstOrDefaultAsync(x => x.WorkspaceId == record.WorkspaceId && x.ProjectId == record.ProjectId, ct);
         if (existing is null)
         {
+            if (expectedVersion is > 0)
+                throw new BusinessForge.Infrastructure.Persistence.Projects.RepositoryBindingConflictException($"Repository binding '{record.ProjectId}' does not exist at version {expectedVersion}.");
+            record.Version = 1L;
             db.ProjectRepositoryBindings.Add(record);
+            await db.SaveChangesAsync(ct);
+            return record;
         }
-        else
-        {
-            existing.Provider = record.Provider;
-            existing.RepositoryFullName = record.RepositoryFullName;
-            existing.DefaultBranch = record.DefaultBranch;
-            existing.InstallationId = record.InstallationId;
-            existing.UpdatedAt = record.UpdatedAt;
-        }
+        if (expectedVersion.HasValue && existing.Version != expectedVersion.Value)
+            throw new BusinessForge.Infrastructure.Persistence.Projects.RepositoryBindingConflictException($"Repository binding '{record.ProjectId}' version mismatch: expected {expectedVersion.Value}, current {existing.Version}.");
+
+        existing.Provider = record.Provider;
+        existing.RepositoryFullName = record.RepositoryFullName;
+        existing.DefaultBranch = record.DefaultBranch;
+        existing.ProjectRoot = record.ProjectRoot;
+        existing.Version += 1L;
+        existing.InstallationId = record.InstallationId;
+        existing.UpdatedAt = record.UpdatedAt;
         await db.SaveChangesAsync(ct);
-        return record;
+        return existing;
     }
 
     public async Task<OpsRegistrySkillRecord> UpsertSkillAsync(OpsRegistrySkillRecord record, CancellationToken ct)
