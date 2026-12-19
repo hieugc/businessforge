@@ -23,12 +23,9 @@ The upstream CleanArchitecture repository is MIT, but that does not automaticall
 
 The accepted baseline reuses packages for infrastructure and code generation, while BusinessForge owns only the business-specific adapters: manifest-to-IR, semantic rules, feature graph, custom workflow mapping, deterministic file ownership, generated acceptance scenarios and safe main-branch orchestration.
 
-## Non-goals of the bootstrap
+## Scope and current baseline
 
-The starter ships an actual model generator proof, REST project index and basic React Studio.
-It does NOT yet implement universal CRUD/DB/workflow generation, production GitHub App,
-Business Rule Studio, source call graph, or actual project deployment.
-These are tracked in tasks/tasks.json and must not be called complete until implemented.
+Milestones M1–M4 and core platform capabilities are tracked in `tasks/tasks.json` (143 tasks). Tasks marked `BLOCKED` (such as live third-party LLM benchmarks or live GitHub App token exchange) require external credentials and never use mocked fallbacks; open `TODO` tasks require verified source + tests before marking `DONE`.
 
 ## Dependency-first generation gate
 

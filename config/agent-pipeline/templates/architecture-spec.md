@@ -2,8 +2,9 @@
 
 ## Placement and verification
 - Shared implementation standard: docs/guides/code-style.md
+- Scaffold rules: docs/architecture/rules/scaffold.json
 - Owning source folder / feature, allowed file set: [TODO]
-- Relevant automatic gate and task-specific proof: [TODO]
+- Relevant automatic gate and task-specific proof: `bash scripts/quality/architecture-check.sh all` [TODO]
 
 ## Actual project graph
 ```mermaid

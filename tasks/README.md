@@ -17,4 +17,10 @@ The queue is computed from the live registry, excludes completed and blocked tas
 and lists dependency-ready work only. It never grants approval, ownership, or a claim.
 Keep the full registry for human listing and audit.
 
-Update task status only with verification evidence. The dated Application Factory plan is available for design history. [Acceptance rules](ACCEPTANCE.md) · [Design history](https://github.com/hieugc/businessforge/blob/2d3421f418cf6e87ab6bf8c7e956ac1fe404ee6d/docs/superpowers/README.md)
+Update task status only with verification evidence.
+
+## Architecture of `tasks/`
+
+- [`tasks.json`](tasks.json): canonical registry (143 tasks across `BOOT`, `AR`, `EX`, `P0`–`P9`), consumed by `BusinessForge.Engine` (`TaskRegistryCli`, `AgentPipelineCli`, `FactoryMcpServer`) and `ArchitectureAndContractTests`.
+- [`ACCEPTANCE.md`](ACCEPTANCE.md): Definition of Done, milestone gates, and dependency-first generation rules.
+- Query tools: `bash scripts/operations/task-status.sh`, `bash scripts/bf-pipeline.sh triage`, or MCP `businessforge-mcp`.

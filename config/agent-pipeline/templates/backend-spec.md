@@ -78,12 +78,12 @@ Expected values derive from the approved business contract, not the implementati
 ## 8. Tool plan
 | Stage | Tool | Exact command/tool | Expected output | Gate |
 |---|---|---|---|---|
-| Discovery | Serena / git grep | [TODO] | Symbol/call-site report | discovery |
+| Discovery | git grep / bf-pipeline.sh discover | [TODO] | Symbol/call-site report | discovery |
 | Package docs | Context7 / official docs | [TODO] | Version/API evidence | reuse |
 | Contract compile | dotnet | [TODO] | Compiled interface | contractCompile |
-| RED | xUnit/NUnit/Testcontainers | [TODO] | Intended assertion fails | red |
+| RED | xUnit / Testcontainers | [TODO] | Intended assertion fails | red |
 | GREEN | dotnet test | [TODO] | Pass | green |
-| Architecture | Existing analyzer/tests | [TODO] | No boundary violation | architecture |
+| Architecture | architecture-check.sh / analyzer | [TODO] | No boundary violation | architecture |
 | Release | dotnet build -c Release | [TODO] | Build report | releaseBuild |
 
 ## 9. Generated/custom ownership

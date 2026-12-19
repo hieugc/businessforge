@@ -29,4 +29,4 @@ These are agent instructions using current task state, not a new machine-enforce
 
 ## Verification pilot
 
-Start with [CR-LIB-03](../specs/BF-CLEANROOM-ACCEPTANCE-01/acceptance-handoff.md). Confirm the executor really outputs a standalone source ZIP. Record project, revision, job and ZIP SHA. Extract outside the repo, run the generated app with an isolated PostgreSQL fixture, create a Book in React, reload and match the API/DB row. Store results as Pass/Fail/Blocked/NotRun on that candidate. Stop and reopen the agent mid-run to test recovery. Do not claim release acceptance from this single case.
+Start with `CR-LIB-03` (`scripts/quality/cleanroom-accept.sh`). Confirm the executor really outputs a standalone source ZIP. Record project, revision, job and ZIP SHA. Extract outside the repo, run the generated app with an isolated PostgreSQL fixture, create a Book in React, reload and match the API/DB row. Store results as Pass/Fail/Blocked/NotRun on that candidate. Stop and reopen the agent mid-run to test recovery. Do not claim release acceptance from this single case.

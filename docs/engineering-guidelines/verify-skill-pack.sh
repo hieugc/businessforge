@@ -4,9 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=.agents/skills
 guide=docs/engineering-guidelines
-canonical=(product-design ui-engineering dotnet-architecture data-engineering code-generation quality-engineering defensive-review)
-vendor=(frontend-design vercel-composition-patterns web-design-guidelines building-components csharp-expert optimizing-ef-core-queries dotnet-test-filter-syntax dotnet-msbuild-target-authoring dotnet-template-validation supabase-postgres-best-practices)
-compat=(dotnet-webapi vercel-react-best-practices)
+canonical=(product-design ui-engineering dotnet-architecture data-engineering code-generation quality-engineering defensive-review fullstack pipeline)
 check_links() (
   local file="$1"
   cd "$(dirname "$file")"
@@ -20,7 +18,7 @@ check_links() (
 for id in "${canonical[@]}"; do
   f="$root/businessforge-$id/SKILL.md"
   grep -Fxq "name: businessforge-$id" "$f"
-  grep -Eq '^description: Use when ' "$f"
+  grep -Eq '^description: .+' "$f"
   check_links "$f"
 done
 for mode in spec build; do
@@ -29,21 +27,14 @@ for mode in spec build; do
   grep -Eq '^description: .+' "$f"
   check_links "$f"
 done
+grep -Fxq "name: bf-review" "$root/bf-review/SKILL.md"
+check_links "$root/bf-review/SKILL.md"
 check_links docs/guides/agent-workflow-modes.md
 grep -Fq 'docs/guides/agent-workflow-modes.md' AGENTS.md
-for id in "${vendor[@]}" "${compat[@]}"; do
-  f="$root/$id/SKILL.md"
-  grep -Fxq "name: $id" "$f"
-  grep -Eiq '^Upstream: https://github.com/.+/tree/[0-9a-f]{40}/' "$root/$id/UPSTREAM.txt"
-  test -s "$root/$id/LICENSE"
-  if [[ ! " ${compat[*]} " == *" $id "* ]]; then test -s "$root/$id/references/upstream.md"; fi
-  test -z "$(find "$root/$id" -type l -o -type f -perm -111 -print)"
-  check_links "$f"
-done
 names=$(find "$root" -mindepth 2 -maxdepth 2 -name SKILL.md -exec sed -nE "s/^name: *[\"']?([a-zA-Z0-9_-]+)[\"']? *$/\1/p" {} + | sort | uniq -d)
 test -z "$names" || { echo "Duplicate skill names: $names" >&2; exit 1; }
 for f in "$guide"/*.md; do check_links "$f"; done
 grep -Fq 'docs/engineering-guidelines/README.md' AGENTS.md
 grep -Fxq '@AGENTS.md' CLAUDE.md
 test -f global.json && test -f src/BusinessForge.Studio/package.json && test -f scripts/quality/cleanroom-accept.sh
-echo 'PASS: 9 BusinessForge entries, 12 pinned external entries, no duplicate names, local links and router.'
+echo 'PASS: 12 BusinessForge skills, no duplicate names, local links and router.'

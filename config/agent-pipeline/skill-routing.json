@@ -35,43 +35,10 @@
       "businessforge-fullstack"
     ]
   },
-  "optional": {
-    "product": [
-      "frontend-design"
-    ],
-    "ui": [
-      "building-components",
-      "vercel-composition-patterns",
-      "vercel-react-best-practices",
-      "web-design-guidelines"
-    ],
-    "backend": [
-      "csharp-expert",
-      "dotnet-webapi"
-    ],
-    "data": [
-      "optimizing-ef-core-queries",
-      "supabase-postgres-best-practices"
-    ],
-    "generation": [
-      "dotnet-msbuild-target-authoring",
-      "dotnet-template-validation"
-    ],
-    "quality": [
-      "dotnet-test-filter-syntax"
-    ]
-  },
-  "aliases": {
-    "bf-task": "businessforge-pipeline",
-    "businessforge-senior-dotnet": "businessforge-dotnet-architecture",
-    "businessforge-senior-react": "businessforge-ui-engineering",
-    "businessforge-ux": "businessforge-product-design"
-  },
   "rules": {
     "loadOnlyCurrentStage": true,
     "noDuplicateAlias": true,
     "qualityRequiredForBuild": true,
-    "aliasesExplicitOnly": true,
     "fullstackOnlyForCrossLayer": true
   }
 }

@@ -5,10 +5,10 @@ Decision: PENDING <!-- REUSE, EXTEND, GENERATE, or NEW -->
 ## Search evidence
 | Search area | Tool | Query | Result paths/IDs | Evidence reference |
 |---|---|---|---|---|
-| Existing implementation | Serena / git grep | [TODO] | | |
-| Interfaces/call sites | SymbolIndex / Serena | [TODO] | | |
+| Existing implementation | git grep / bf-pipeline.sh discover | [TODO] | | |
+| Interfaces/call sites | git grep / Roslyn symbol search | [TODO] | | |
 | NuGet/npm packages | Registry / Context7 | [TODO] | | |
-| Generator/template | AdapterRegistry / TemplateCatalog | [TODO] | | |
+| Generator/template | ModelGen / Studio Catalog (`shared/ui/`) | [TODO] | | |
 
 ## Decision rationale
 - Chosen capability: [TODO]

@@ -1,6 +1,6 @@
 # Code generation
 
-Authority: [versioned policy](../architecture/generation/dependency-and-generation-policy.md), [execution graph](../architecture/platform/execution-graph.md), [generation contracts](../contracts/backend-generation.md) and [factory acceptance](../specs/factory-acceptance.md).
+Authority: [versioned policy](../architecture/generation/dependency-and-generation-policy.md), [execution graph](../architecture/platform/execution-graph.md) and [generation contracts](../contracts/backend-generation.md).
 
 Business Definition/schema → semantic binding → Business IR → profile and GenerationPlan → pinned emitters/templates → verified artifact. Flow is runtime logic, Workflow is entity lifecycle, GenerationPlan is a build-time dependency graph.
 
