@@ -130,7 +130,7 @@ export function UsersAdminView({ token, currentUserId, onSignOut }: UsersAdminVi
       render: row => (
         <div>
           <strong>{row.username}</strong>
-          <div className="muted">{row.id}</div>
+          <div className="muted" title={row.id}>{row.id.slice(0, 8)}…</div>
         </div>
       ),
     },
@@ -140,6 +140,7 @@ export function UsersAdminView({ token, currentUserId, onSignOut }: UsersAdminVi
       render: row => (
         <select
           aria-label={`Role for ${row.username || row.id}`}
+          className="h-8 rounded-md border border-[var(--bf-color-border)] bg-[var(--bf-color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--bf-color-text)]"
           value={row.role}
           disabled={busyUserId === row.id}
           onChange={e => void handleRoleChange(row, e.target.value as WorkspaceRole)}
@@ -153,7 +154,7 @@ export function UsersAdminView({ token, currentUserId, onSignOut }: UsersAdminVi
     {
       key: 'scope',
       header: isVi ? 'Phạm vi' : 'Scope',
-      render: row => <Badge tone="neutral">{row.workspaceId}</Badge>,
+      render: row => <Badge tone="neutral" title={row.workspaceId}>{row.workspaceId.slice(0, 8)}…</Badge>,
     },
     {
       key: 'actions',

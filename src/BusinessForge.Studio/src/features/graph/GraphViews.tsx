@@ -11,8 +11,8 @@ import {ImpactPanel} from './ImpactPanel';
 import {SequenceDiagramSvg} from './SequenceDiagramSvg';
 import '@xyflow/react/dist/style.css';
 import {Background, Controls, ReactFlow} from '@xyflow/react';
-import {FlowEditorDialog} from './FlowEditorDialog';
-import {toReactFlowNodesAndEdges, type FlowDraftState} from './flow-canvas';
+import {FlowCanvas} from './FlowCanvas';
+import {createEmptyFlowDraft, toReactFlowNodesAndEdges, type FlowDraftState} from './flow-canvas';
 import type {PinnedSourceLocation} from './impact-analysis';
 import {Button} from '../../shared/ui/Button';
 import {FormField} from '../../shared/ui/FormField';
@@ -24,6 +24,8 @@ export interface GraphViewsProps {
   readonly flowDraft?: FlowDraftState | null;
   readonly flowRevisionBlocked?: boolean;
   readonly initialGraphView?: 'business' | 'erd' | 'sequence' | 'flow';
+  readonly allowedViews?: readonly ('business' | 'erd' | 'sequence' | 'flow')[];
+  readonly hideToolbar?: boolean;
   readonly navigationRevision?: number;
   readonly onApplyFlow?: (draft:FlowDraftState)=>boolean;
   readonly onPreviewFlow?: (draft:FlowDraftState)=>void;
@@ -31,12 +33,26 @@ export interface GraphViewsProps {
   readonly readSourceBlob?: (location: PinnedSourceLocation, signal: AbortSignal) => Promise<string | null>;
 }
 
-export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, initialGraphView, navigationRevision, onApplyFlow, onPreviewFlow, sourceLocations, readSourceBlob}: GraphViewsProps) {
-  const [view, setView] = useState<'business' | 'erd' | 'sequence' | 'flow'>(initialGraphView ?? 'erd');
+export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, initialGraphView, allowedViews, hideToolbar = false, navigationRevision, onApplyFlow, onPreviewFlow, sourceLocations, readSourceBlob}: GraphViewsProps) {
+  const visibleViews = useMemo(
+    () => allowedViews ?? (['business', 'erd', 'sequence', 'flow'] as const),
+    [allowedViews],
+  );
+  const fallbackView = visibleViews[0] ?? 'erd';
+  const [view, setView] = useState<'business' | 'erd' | 'sequence' | 'flow'>(
+    initialGraphView && visibleViews.includes(initialGraphView) ? initialGraphView : fallbackView,
+  );
   useEffect(() => {
-    if (initialGraphView) setView(initialGraphView);
-  }, [initialGraphView, navigationRevision]);
-  const [editing,setEditing]=useState(false);
+    if (initialGraphView && visibleViews.includes(initialGraphView)) setView(initialGraphView);
+  }, [initialGraphView, navigationRevision, visibleViews]);
+  const [localFlowDraft, setLocalFlowDraft] = useState<FlowDraftState>(() => createEmptyFlowDraft());
+  const activeFlowDraft = flowDraft ?? localFlowDraft;
+  function handleFlowDraftChange(nextOrUpdater: FlowDraftState | ((prev: FlowDraftState) => FlowDraftState)) {
+    const next = typeof nextOrUpdater === 'function' ? nextOrUpdater(activeFlowDraft) : nextOrUpdater;
+    setLocalFlowDraft(next);
+    onPreviewFlow?.(next);
+    onApplyFlow?.(next);
+  }
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const zoom=1;
   const [visual, setVisual] = useState<VisualGraph | null>(null);
@@ -145,14 +161,24 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, i
 
   return (
     <section className="workbench" aria-label="Business-to-Code graph explorer">
-      <div className="workbench-toolbar">
-        <div className="tabs" role="tablist" aria-label="Graph view mode">
-          <Button unstyled className={view === 'business' ? 'tab active' : 'tab'} label="Business graph" onActivate={() => setView('business')} />
-          <Button unstyled className={view === 'erd' ? 'tab active' : 'tab'} label="ERD" onActivate={() => setView('erd')} />
-          <Button unstyled className={view === 'sequence' ? 'tab active' : 'tab'} label="Sequence" onActivate={() => setView('sequence')} />
+      {!hideToolbar && (
+        <div className="workbench-toolbar">
+          <div className="tabs" role="tablist" aria-label="Graph view mode">
+            {visibleViews.includes('business') && (
+              <Button unstyled className={view === 'business' ? 'tab active' : 'tab'} label="Business graph" onActivate={() => setView('business')} />
+            )}
+            {visibleViews.includes('erd') && (
+              <Button unstyled className={view === 'erd' ? 'tab active' : 'tab'} label="ERD" onActivate={() => setView('erd')} />
+            )}
+            {visibleViews.includes('sequence') && (
+              <Button unstyled className={view === 'sequence' ? 'tab active' : 'tab'} label="Sequence" onActivate={() => setView('sequence')} />
+            )}
+          </div>
+          {visibleViews.includes('flow') && (
+            <Button unstyled className={view==='flow'?'tab active':'tab'} label="Flow" onActivate={()=>setView('flow')} />
+          )}
         </div>
-        <Button unstyled className={view==='flow'?'tab active':'tab'} label="Flow" onActivate={()=>setView('flow')} />
-      </div>
+      )}
 
       {layoutError && <p role="alert" className="error">{layoutError}</p>}
 
@@ -172,15 +198,37 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, i
             )
           ) : (
             <>
-              {view==='flow'&&!flowDraft?<p>{flowRevisionBlocked
-                ? 'Flow đã lưu cần được xem hoặc chỉnh sửa trong Business Definition JSON.'
-                : 'Chưa có Flow trong bản nháp Project.'}</p>:<div className="bf-graph-preview">
-                <ReactFlow key={view} {...toReactFlowNodesAndEdges(view==='flow'?null:visual,activeSelectedId,view==='flow'?flowDraft??undefined:undefined)}
-                  nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} fitView onNodeClick={(_,node)=>setSelectedId(node.id)}>
-                  <Background /><Controls showInteractive={false} />
-                </ReactFlow>
-              </div>}
-              {view==='flow'&&flowAccess&&onApplyFlow&&<Button size="sm" variant="secondary" label="Chỉnh sửa Flow" onActivate={()=>setEditing(true)} />}
+              {view==='flow' ? (
+                !flowDraft && flowRevisionBlocked ? (
+                  <p>Flow đã lưu cần được xem hoặc chỉnh sửa trong Business Definition JSON.</p>
+                ) : flowAccess && onApplyFlow ? (
+                  <FlowCanvas
+                    visual={null}
+                    selectedId={activeSelectedId}
+                    onSelectNode={setSelectedId}
+                    projectId={flowAccess.projectId}
+                    bearer={flowAccess.bearer}
+                    draft={activeFlowDraft}
+                    onDraftChange={handleFlowDraftChange}
+                  />
+                ) : !flowDraft ? (
+                  <p>Chưa có Flow trong bản nháp Project.</p>
+                ) : (
+                  <div className="bf-graph-preview">
+                    <ReactFlow key={view} {...toReactFlowNodesAndEdges(null,activeSelectedId,flowDraft)}
+                      nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} fitView onNodeClick={(_,node)=>setSelectedId(node.id)}>
+                      <Background /><Controls showInteractive={false} />
+                    </ReactFlow>
+                  </div>
+                )
+              ) : (
+                <div className="bf-graph-preview">
+                  <ReactFlow key={view} {...toReactFlowNodesAndEdges(visual,activeSelectedId,undefined)}
+                    nodesDraggable={false} nodesConnectable={false} deleteKeyCode={null} fitView onNodeClick={(_,node)=>setSelectedId(node.id)}>
+                    <Background /><Controls showInteractive={false} />
+                  </ReactFlow>
+                </div>
+              )}
               {view==='business'&&<details><summary>Danh sách khối</summary>{nodeList}</details>}
             </>
           )}
@@ -189,8 +237,6 @@ export function GraphViews({graph, flowAccess, flowDraft, flowRevisionBlocked, i
         {isErd ? <div className="bf-erd-inspector">{inspector}</div> :
           view!=='flow'&&<details><summary>Chi tiết kỹ thuật</summary>{inspector}</details>}
       </div>
-      {editing&&flowAccess&&onApplyFlow&&onPreviewFlow&&<FlowEditorDialog {...flowAccess} initialDraft={flowDraft??null}
-        onApply={onApplyFlow} onPreview={onPreviewFlow} onClose={()=>setEditing(false)} />}
     </section>
   );
 }

@@ -54,11 +54,24 @@ export interface UiDesignPage {
   customSlots?: string[];
 }
 
+export type LayoutSpacingPreset = 'compact' | 'normal' | 'spacious';
+export type RegionSpan = 'full' | 'half' | 'third';
+
+export interface UiDesignRegionStyle {
+  span?: RegionSpan;
+  hidden?: boolean;
+}
+
 export interface UiDesignLayout {
   id: string;
   name: string;
   shell: 'Sidebar' | 'TopNav' | 'Minimal' | 'Storefront';
   regions: string[];
+  layoutMode?: 'stack' | 'grid';
+  columns?: 1 | 2 | 3 | 4;
+  gap?: LayoutSpacingPreset;
+  padding?: LayoutSpacingPreset;
+  regionStyles?: Record<string, UiDesignRegionStyle>;
 }
 
 export interface UiDesignFormField {
@@ -92,6 +105,8 @@ export interface UiDesignTheme {
   primaryColor: string;
   radiusPx: number;
   density: 'comfortable' | 'compact';
+  radius?: 'sharp' | 'rounded' | 'pill';
+  colorMode?: 'system' | 'light' | 'dark';
   brandName?: string;
   tagline?: string;
   searchPlaceholder?: string;
@@ -106,6 +121,14 @@ export interface UiDesignApiBinding {
   permission: string;
 }
 
+export interface UiDesignScreenflowEdge {
+  id: string;
+  fromPageId: string;
+  toPageId: string;
+  trigger: string;
+  label: string;
+}
+
 export interface GeneratedAppUiDesign {
   pages: UiDesignPage[];
   layouts: UiDesignLayout[];
@@ -113,6 +136,8 @@ export interface GeneratedAppUiDesign {
   tableColumns: UiDesignTableColumn[];
   dashboardWidgets: UiDesignDashboardWidget[];
   theme: UiDesignTheme;
+  screenflows?: UiDesignScreenflowEdge[];
+  artboardPositions?: Record<string, { x: number; y: number }>;
   apiBindings: UiDesignApiBinding[];
   preservedSlots: string[];
 }
@@ -324,4 +349,65 @@ export function preserveCustomSlot(design: GeneratedAppUiDesign, slot: string): 
     ...design,
     preservedSlots: [...design.preservedSlots, trimmed],
   };
+}
+
+export function deriveDefaultScreenflows(pages: readonly UiDesignPage[]): UiDesignScreenflowEdge[] {
+  const edges: UiDesignScreenflowEdge[] = [];
+  for (let i = 0; i < pages.length - 1; i += 1) {
+    const from = pages[i];
+    const to = pages[i + 1];
+    edges.push({
+      id: `sf-${from.id}-${to.id}`,
+      fromPageId: from.id,
+      toPageId: to.id,
+      trigger: 'onNavigate',
+      label: `Go to ${to.title}`,
+    });
+  }
+  return edges;
+}
+
+export function upsertUiDesignScreenflow(
+  design: GeneratedAppUiDesign,
+  edge: UiDesignScreenflowEdge,
+): { ok: true; design: GeneratedAppUiDesign } | { ok: false; error: string } {
+  if (!edge.id.trim() || !edge.fromPageId.trim() || !edge.toPageId.trim()) {
+    return { ok: false, error: 'Screenflow id, source page, and target page are required.' };
+  }
+  if (edge.fromPageId === edge.toPageId) {
+    return { ok: false, error: 'Screenflow source and target must be different pages.' };
+  }
+  const current = design.screenflows ?? deriveDefaultScreenflows(design.pages);
+  return {
+    ok: true,
+    design: {
+      ...design,
+      screenflows: upsertById(current, { ...edge, id: edge.id.trim() }),
+    },
+  };
+}
+
+export function removeUiDesignScreenflow(
+  design: GeneratedAppUiDesign,
+  edgeId: string,
+): GeneratedAppUiDesign {
+  const current = design.screenflows ?? deriveDefaultScreenflows(design.pages);
+  return {
+    ...design,
+    screenflows: current.filter((e) => e.id !== edgeId),
+  };
+}
+
+export function reorderUiDesignFormFields(
+  design: GeneratedAppUiDesign,
+  fromId: string,
+  toId: string,
+): GeneratedAppUiDesign {
+  const items = [...design.formFields];
+  const fromIdx = items.findIndex((f) => f.id === fromId);
+  const toIdx = items.findIndex((f) => f.id === toId);
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return design;
+  const [moved] = items.splice(fromIdx, 1);
+  items.splice(toIdx, 0, moved);
+  return { ...design, formFields: items };
 }

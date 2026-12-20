@@ -13,7 +13,6 @@ import { ProjectCatalogView } from '../../features/projects/ProjectCatalogView';
 import { AppShell } from '../../shared/ui/AppShell';
 import { StudioCommandPalette } from '../../shared/ui/studio-shell/StudioCommandPalette';
 import { MissingProjectContextView } from './NavigationStateViews';
-import { WorkspaceOverviewSection } from './WorkspaceOverviewSection';
 import { WorkspaceSecondarySections } from './WorkspaceSecondarySections';
 import { readInitialSection, readInitialWorkbenchTab, useDashboardHashSync } from './useDashboardHashSync';
 import type { StudioSection } from '../../shared/ui/AppShell';
@@ -22,6 +21,7 @@ import { GuideModal } from '../../features/guide/GuideModal';
 import { startOnboardingTour, stopOnboardingTour } from '../../features/guide/onboarding-tour';
 import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import { Button } from '../../shared/ui/Button';
+import { Icon } from '../../shared/ui/Icon';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import type { ThemeMode } from '../../shared/ui/theme';
 
@@ -45,7 +45,10 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
   const { locale } = usePreferences();
   const { projects, loading, error, reload } = useProjectCatalog(session, onSignOut);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [section, setSection] = useState<StudioSection>(() => readInitialSection<StudioSection>('projects'));
+  const [section, setSection] = useState<StudioSection>(() => {
+    const initial = readInitialSection<StudioSection>('projects');
+    return initial === 'overview' ? 'projects' : initial;
+  });
   const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTab>(() => readInitialWorkbenchTab<WorkbenchTab>('model'));
   const [canvasPaletteOpen, setCanvasPaletteOpen] = useState(false);
   useDashboardHashSync({
@@ -116,18 +119,19 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
   useEffect(()=>()=>stopOnboardingTour(),[section,selectedProject?.id]);
 
   function applyNavigate(next: StudioSection) {
-    if (next === 'workbench' || next === 'entities') setWorkbenchTab('model');
-    if (next === 'app-designer') setWorkbenchTab('app-designer');
-    if (next === 'graph' || next === 'execution-flow') setWorkbenchTab('graph');
-    if (next === 'generation') setWorkbenchTab('generation');
-    if (next === 'releases') setWorkbenchTab('releases');
-    if (workbenchSections.includes(next)) {
+    const normalized = next === 'overview' ? 'projects' : next;
+    if (normalized === 'workbench' || normalized === 'entities') setWorkbenchTab('model');
+    if (normalized === 'app-designer') setWorkbenchTab('app-designer');
+    if (normalized === 'graph' || normalized === 'execution-flow') setWorkbenchTab('graph');
+    if (normalized === 'generation') setWorkbenchTab('generation');
+    if (normalized === 'releases') setWorkbenchTab('releases');
+    if (workbenchSections.includes(normalized)) {
       setWorkbenchNavigationRevision(value => value + 1);
     }
-    if (!workbenchSections.includes(next)) {
+    if (!workbenchSections.includes(normalized)) {
       setWorkbenchDirty(false);
     }
-    setSection(workbenchSections.includes(next) && !selectedProject ? 'projects' : next);
+    setSection(workbenchSections.includes(normalized) && !selectedProject ? 'projects' : normalized);
   }
 
   function navigate(next: StudioSection, returnFocus?: HTMLElement) {
@@ -308,29 +312,11 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
       lastJobId={createdJobId}
       onSelectProject={selectProject}
     >
-      {section === 'overview' && (
-        <WorkspaceOverviewSection
-          projects={projects}
-          activeProject={activeProject}
-          entityCount={entityCount}
-          role={session.role}
-          loading={loading}
-          errorMessage={error?.message}
-          createdJobId={createdJobId}
-          canCreate={canCreate}
-          onCreateProject={() => setWizardState({ open: true, mode: 'create' })}
-          onOpenProject={openProject}
-          onNavigate={navigate}
-          onOpenGuide={() => setGuideOpen(true)}
-          onStartTour={() => startOnboardingTour(locale)}
-        />
-      )}
-
       {section === 'workspaces' && (
         <WorkspacesView session={session} onSessionChange={onSessionChange} onSignOut={onSignOut} />
       )}
 
-      {section === 'projects' && (
+      {(section === 'projects' || section === 'overview') && (
         <>
           <PageHeader
             eyebrow="WORKSPACE"
@@ -338,6 +324,28 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
             description={locale === 'vi' ? 'Chọn một project để mở Canvas thiết kế & triển khai.' : 'Select a project to open the design & build Canvas.'}
             action={canCreate ? <Button label={locale === 'vi' ? 'Tạo project' : 'New project'} icon="plus" onActivate={() => setWizardState({ open: true, mode: 'create' })} /> : undefined}
           />
+          <div className="bf-stats-grid">
+            <div className="bf-stat-card">
+              <span className="bf-stat-card__icon"><Icon name="folder" size={20} /></span>
+              <span className="bf-stat-card__label">{locale === 'vi' ? 'Dự án trong workspace' : 'Projects in workspace'}</span>
+              <strong>{loading ? '—' : projects.length}</strong>
+            </div>
+            <div className="bf-stat-card">
+              <span className="bf-stat-card__icon"><Icon name="layers" size={20} /></span>
+              <span className="bf-stat-card__label">{locale === 'vi' ? 'Thực thể đã khai báo' : 'Declared entities'}</span>
+              <strong>{loading ? '—' : entityCount}</strong>
+            </div>
+            <div className="bf-stat-card">
+              <span className="bf-stat-card__icon"><Icon name="shield" size={20} /></span>
+              <span className="bf-stat-card__label">{locale === 'vi' ? 'Vai trò hiện tại' : 'Current role'}</span>
+              <strong className="bf-stat-card__role">{session.role}</strong>
+            </div>
+            <div className="bf-stat-card" data-tone={error ? 'danger' : 'success'}>
+              <span className="bf-stat-card__icon"><Icon name="check-circle" size={20} /></span>
+              <span className="bf-stat-card__label">Control API · PostgreSQL</span>
+              <strong>{error ? (locale === 'vi' ? 'Lỗi kết nối' : 'Connection error') : loading ? (locale === 'vi' ? 'Đang tải…' : 'Loading…') : (locale === 'vi' ? 'Sẵn sàng' : 'Ready')}</strong>
+            </div>
+          </div>
           <div data-tour="project-catalog"><ProjectCatalogView
             projects={projects}
             loading={loading}
@@ -345,7 +353,7 @@ export function WorkspaceDashboard({ session, onSessionChange, onSignOut, theme,
             bindingLabel={bindingStatus.configured ? bindingStatus.binding.value.remoteUrl : bindingStatus.message}
             onRetry={() => void reload()}
             onOpen={openProject}
-            onEdit={canCreate ? project => openProject(project) : undefined}
+            onEdit={canCreate ? project => setWizardState({ open: true, mode: 'edit', project }) : undefined}
             onCreate={canCreate ? () => setWizardState({ open: true, mode: 'create' }) : undefined}
           /></div>
         </>

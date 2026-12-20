@@ -165,7 +165,7 @@ a { color: var(--bf-color-primary); }
 .bf-button--danger { border-color:var(--bf-color-danger-border); background:var(--bf-color-danger-bg); color:var(--bf-color-danger-text, var(--bf-color-error)); }
 .bf-button--sm { min-height:32px; padding:6px 10px; font-size:11px; }
 .bf-button--lg { min-height:46px; padding:11px 17px; }
-.bf-button:disabled, button:disabled { opacity:.58; cursor:not-allowed; }
+.bf-button:disabled, button:disabled { opacity:.68; cursor:not-allowed; color:var(--bf-color-text-muted) !important; border-color:var(--bf-color-border) !important; background:var(--bf-color-disabled-bg) !important; }
 .bf-button:focus-visible, .bf-quick-action:focus-visible, .bf-recent-item:focus-visible, .bf-theme-picker:focus-within, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:3px solid var(--bf-color-focus); outline-offset:2px; }
 .bf-badge { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid transparent; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
 .bf-badge__dot { width:6px; height:6px; border-radius:50%; background:currentColor; }

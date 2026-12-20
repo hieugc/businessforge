@@ -11,6 +11,20 @@ import {
   upsertUiDesignTableColumn,
   withUpdatedUiDesign,
 } from '../../src/features/generation/generated-app-designer.ts';
+import fs from 'node:fs';
+import {
+  APP_COMPONENT_LIBRARY,
+  COMPONENT_REGISTRIES,
+  addLayoutRegion,
+  addPageCustomSlot,
+  moveLayoutRegion,
+  movePageCustomSlot,
+  removeLayoutRegion,
+  removePageCustomSlot,
+  resolveLayoutRegions,
+  setLayoutShell,
+} from '../../src/features/generation/app-component-library.ts';
+import { resolveGeneratedLayout } from '../../../BusinessForge.ModelGen/templates/frontend/ui-design-regions.ts';
 
 test('GAD-T01: entity with List only emits QueryShell route without CreateForm', () => {
   const plan = planGeneratedAppScreens({
@@ -117,4 +131,49 @@ test('GAD-T04: upserts page, form field, table column, widget, theme, and custom
   assert.equal(reloaded.dashboardWidgets.some(w => w.id === 'orders-kpi'), true);
   assert.equal(reloaded.theme.preset, 'Compact');
   assert.deepEqual(reloaded.preservedSlots, ['erp.orders.footer']);
+});
+
+test('GAD-T05: component library regions add, reorder, remove, and update layout shell immutably', () => {
+  assert.equal(APP_COMPONENT_LIBRARY.length, 14);
+  assert.equal(COMPONENT_REGISTRIES.length, 7);
+  const coveredRegistries = new Set(APP_COMPONENT_LIBRARY.map(item => item.registry));
+  for (const reg of COMPONENT_REGISTRIES) {
+    assert.equal(coveredRegistries.has(reg), true, `Missing registry: ${reg}`);
+  }
+  let design = deriveDefaultUiDesign({ entities: [{ id: 'orders', name: 'Order', fields: [] }] });
+  const layoutId = design.layouts[0].id;
+
+  design = addLayoutRegion(design, layoutId, 'empty-state');
+  assert.equal(resolveLayoutRegions(design, layoutId).includes('empty-state'), true);
+
+  const beforeMove = resolveLayoutRegions(design, layoutId);
+  const idx = beforeMove.indexOf('empty-state');
+  design = moveLayoutRegion(design, layoutId, 'empty-state', 'up');
+  assert.equal(resolveLayoutRegions(design, layoutId).indexOf('empty-state'), idx - 1);
+
+  design = removeLayoutRegion(design, layoutId, 'empty-state');
+  assert.equal(resolveLayoutRegions(design, layoutId).includes('empty-state'), false);
+
+  design = setLayoutShell(design, layoutId, 'TopNav');
+  assert.equal(design.layouts.find(l => l.id === layoutId)?.shell, 'TopNav');
+
+  const resolved = resolveGeneratedLayout(design, layoutId);
+  assert.equal(resolved.shell, 'TopNav');
+  assert.equal(resolved.regions.includes('data-table'), true);
+
+  const pageId = design.pages[0].id;
+  design = addPageCustomSlot(design, pageId, 'tremor:area-chart');
+  design = addPageCustomSlot(design, pageId, 'blocks-so:stats-01');
+  assert.deepEqual(design.pages[0].customSlots, ['tremor:area-chart', 'blocks-so:stats-01']);
+  design = movePageCustomSlot(design, pageId, 'blocks-so:stats-01', 'up');
+  assert.deepEqual(design.pages[0].customSlots, ['blocks-so:stats-01', 'tremor:area-chart']);
+  design = removePageCustomSlot(design, pageId, 'tremor:area-chart');
+  assert.deepEqual(design.pages[0].customSlots, ['blocks-so:stats-01']);
+
+  const catalogUrl = new URL('../../src/features/generation/ui-library-catalog.generated.json', import.meta.url);
+  const catalog = JSON.parse(fs.readFileSync(catalogUrl, 'utf8'));
+  assert.equal(catalog.total > 1400, true);
+  for (const reg of COMPONENT_REGISTRIES) {
+    assert.equal((catalog.counts[reg] ?? 0) > 0, true, `Catalog missing registry ${reg}`);
+  }
 });

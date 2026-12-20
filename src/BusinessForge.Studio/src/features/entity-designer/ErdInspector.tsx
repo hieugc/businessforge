@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
+import { formatModelIdentifier, suggestRelationshipDraft } from './erd-layout';
 import { dependentEntity } from './model-draft';
 import type { Entity, FieldCommand, Relationship } from './model-draft';
 
@@ -40,9 +41,9 @@ export interface ErdInspectorProps {
   setInverseName: (v: string) => void;
   relationshipNameInput: React.RefObject<HTMLInputElement | null>;
   onAddRelationship: (event: React.FormEvent) => void;
+  onRemoveRelationship?: (name: string) => void;
+  onOpenMermaidCode?: () => void;
 }
-
-const SCALAR_TYPES = ['uuid', 'string', 'bool', 'byte', 'short', 'int', 'long', 'float', 'double', 'decimal', 'date', 'time', 'datetime', 'bytes'];
 
 export function ErdInspector({
   entities,
@@ -53,15 +54,6 @@ export function ErdInspector({
   renaming,
   setRenaming,
   onApplyFieldEdit,
-  fieldName,
-  setFieldName,
-  fieldType,
-  setFieldType,
-  fieldRequired,
-  setFieldRequired,
-  fieldUnique,
-  setFieldUnique,
-  onAddField,
   relationshipName,
   setRelationshipName,
   relationshipFrom,
@@ -72,12 +64,9 @@ export function ErdInspector({
   setRelationshipCardinality,
   relationshipForeignKey,
   setRelationshipForeignKey,
-  relationshipJoinTable,
-  setRelationshipJoinTable,
-  inverseName,
-  setInverseName,
-  relationshipNameInput,
   onAddRelationship,
+  onRemoveRelationship,
+  onOpenMermaidCode,
 }: ErdInspectorProps) {
   const id = useId();
 
@@ -112,6 +101,11 @@ export function ErdInspector({
                       value={renaming.next}
                       onValueChange={(next) => setRenaming({ ...renaming, next })}
                     />
+                    {renaming.next.trim() && formatModelIdentifier(renaming.next) && renaming.next.trim() !== formatModelIdentifier(renaming.next) && (
+                      <small className="text-[11px] text-[var(--bf-color-text-muted)]">
+                        Chuẩn hóa: <strong>{formatModelIdentifier(renaming.next)}</strong>
+                      </small>
+                    )}
                     <Button type="submit" disabled={busy} label="Lưu tên" />
                     <Button type="button" onActivate={() => setRenaming(null)} variant="secondary" size="sm" label="Hủy" />
                   </form>
@@ -153,34 +147,16 @@ export function ErdInspector({
               </div>
             ))}
           </div>
-
-          {canEdit && (
-            <form className="inline-form field-form" onSubmit={onAddField}>
-              <FormField id={`${id}-field`} label="Field" value={fieldName} onValueChange={setFieldName} placeholder="e.g. Email" required />
-              <label>
-                Type
-                <select value={fieldType} onChange={(e) => setFieldType(e.target.value)}>
-                  {SCALAR_TYPES.map((type) => (
-                    <option key={type}>{type}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="check-label">
-                <input type="checkbox" checked={fieldRequired} onChange={(e) => setFieldRequired(e.target.checked)} />
-                Required
-              </label>
-              <label className="check-label">
-                <input type="checkbox" checked={fieldUnique} onChange={(e) => setFieldUnique(e.target.checked)} />
-                Unique
-              </label>
-              <Button type="submit" disabled={busy || !entities.length} label="Add field" />
-            </form>
-          )}
         </section>
       ) : null}
 
       <section className="panel designer-panel">
-        <h2>Relationships ({relationships.length})</h2>
+        <div className="entity-title">
+          <h2>Relationships ({relationships.length})</h2>
+          {onOpenMermaidCode && (
+            <Button size="sm" variant="secondary" label="Mở Mermaid Code" onActivate={onOpenMermaidCode} />
+          )}
+        </div>
         <div className="relationship-list">
           {relationships.map((item) => (
             <div className="relationship-row" key={item.name}>
@@ -189,55 +165,75 @@ export function ErdInspector({
               <code>{item.cardinality}</code>
               {item.foreignKey && <span>FK: {dependentEntity(item)}.{item.foreignKey}</span>}
               {item.inverseName && <span>Inverse: {item.inverseName}</span>}
+              {canEdit && onRemoveRelationship && (
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  disabled={busy}
+                  ariaLabel={`Xóa ${item.name}`}
+                  label="Xóa"
+                  onActivate={() => onRemoveRelationship(item.name)}
+                />
+              )}
             </div>
           ))}
         </div>
-        {canEdit && (
-          <form className="relationship-form" onSubmit={onAddRelationship}>
-            <FormField
-              id={`${id}-relationship`}
-              label="Name"
-              inputRef={relationshipNameInput}
-              value={relationshipName}
-              onValueChange={setRelationshipName}
-              placeholder="e.g. LeadContacts"
-              required
-            />
-            <div className="form-two">
-              <label>
-                From
-                <select aria-label="From" value={relationshipFrom} onChange={(e) => setRelationshipFrom(e.target.value)} required>
-                  {entities.map((entity) => (
-                    <option key={entity.name}>{entity.name}</option>
-                  ))}
+        {canEdit && entities.length >= 2 && (
+          <details className="mt-2">
+            <summary className="cursor-pointer text-xs font-semibold">+ Relationship</summary>
+            <form className="mt-2 grid gap-2" onSubmit={onAddRelationship}>
+              <label className="grid gap-1 text-xs">
+                <span>From</span>
+                <select
+                  className="h-8 rounded border border-[var(--bf-color-border)] bg-[var(--bf-color-surface)] px-2 text-xs"
+                  value={relationshipFrom}
+                  onChange={(e) => {
+                    const nextFrom = e.target.value;
+                    setRelationshipFrom(nextFrom);
+                    const target = entities.find((item) => item.name === relationshipTo);
+                    const suggested = suggestRelationshipDraft(nextFrom, relationshipTo, target);
+                    setRelationshipName(suggested.name);
+                    setRelationshipForeignKey(suggested.foreignKey);
+                  }}
+                >
+                  {entities.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
                 </select>
               </label>
-              <label>
-                To
-                <select aria-label="To" value={relationshipTo} onChange={(e) => setRelationshipTo(e.target.value)} required>
-                  {entities.map((entity) => (
-                    <option key={entity.name}>{entity.name}</option>
-                  ))}
+              <label className="grid gap-1 text-xs">
+                <span>To</span>
+                <select
+                  className="h-8 rounded border border-[var(--bf-color-border)] bg-[var(--bf-color-surface)] px-2 text-xs"
+                  value={relationshipTo}
+                  onChange={(e) => {
+                    const nextTo = e.target.value;
+                    setRelationshipTo(nextTo);
+                    const target = entities.find((item) => item.name === nextTo);
+                    const suggested = suggestRelationshipDraft(relationshipFrom, nextTo, target);
+                    setRelationshipName(suggested.name);
+                    setRelationshipForeignKey(suggested.foreignKey);
+                  }}
+                >
+                  {entities.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
                 </select>
               </label>
-            </div>
-            <label>
-              Cardinality
-              <select value={relationshipCardinality} onChange={(e) => setRelationshipCardinality(e.target.value as Relationship['cardinality'])}>
-                <option value="oneToOne">One to one</option>
-                <option value="oneToMany">One to many</option>
-                <option value="manyToOne">Many to one</option>
-                <option value="manyToMany">Many to many</option>
-              </select>
-            </label>
-            {relationshipCardinality === 'manyToMany' ? (
-              <FormField id={`${id}-join-table`} label="Join table" value={relationshipJoinTable} onValueChange={setRelationshipJoinTable} required />
-            ) : (
-              <FormField id={`${id}-foreign-key`} label="Foreign key" value={relationshipForeignKey} onValueChange={setRelationshipForeignKey} placeholder="e.g. LeadId" required />
-            )}
-            <FormField id={`${id}-inverse`} label="Inverse name" value={inverseName} onValueChange={setInverseName} />
-            <Button type="submit" disabled={busy || entities.length < 2} label="Add relationship" />
-          </form>
+              <label className="grid gap-1 text-xs">
+                <span>Cardinality</span>
+                <select
+                  className="h-8 rounded border border-[var(--bf-color-border)] bg-[var(--bf-color-surface)] px-2 text-xs"
+                  value={relationshipCardinality}
+                  onChange={(e) => setRelationshipCardinality(e.target.value as Relationship['cardinality'])}
+                >
+                  <option value="oneToMany">oneToMany (1-N)</option>
+                  <option value="oneToOne">oneToOne (1-1)</option>
+                  <option value="manyToOne">manyToOne (N-1)</option>
+                  <option value="manyToMany">manyToMany (N-N)</option>
+                </select>
+              </label>
+              <FormField id={`${id}-rel-name`} label="Tên quan hệ" value={relationshipName} onValueChange={setRelationshipName} placeholder="OrderItems" required />
+              <FormField id={`${id}-rel-fk`} label="Foreign Key" value={relationshipForeignKey} onValueChange={setRelationshipForeignKey} placeholder="OrderId" />
+              <Button type="submit" size="sm" disabled={busy} label="Tạo quan hệ" />
+            </form>
+          </details>
         )}
       </section>
     </aside>

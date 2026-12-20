@@ -4,8 +4,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/repository.sh"
 ROOT="$(bf_repo_root)"
 mode="${1:---minimal}"
-if [[ "$#" -gt 1 ]] || [[ "$mode" != '--minimal' && "$mode" != '--all' && "$mode" != '--support-studio' ]]; then
-  echo 'Usage: clone-references.sh [--minimal|--all|--support-studio]' >&2
+if [[ "$#" -gt 1 ]] || [[ "$mode" != '--minimal' && "$mode" != '--all' && "$mode" != '--support-studio' && "$mode" != '--ui-libraries' ]]; then
+  echo 'Usage: clone-references.sh [--minimal|--all|--support-studio|--ui-libraries]' >&2
   exit 2
 fi
 
@@ -61,8 +61,21 @@ clone_one() {
   printf '%s\t%s\t%s\n' "$name" "$url" "$(git -C "$target" rev-parse HEAD)" >> "$lock_file"
 }
 
-# Required backend application template.
-clone_one 'CleanArchitecture' 'https://github.com/jasontaylordev/CleanArchitecture.git'
+if [[ "$mode" != '--ui-libraries' ]]; then
+  # Required backend application template.
+  clone_one 'CleanArchitecture' 'https://github.com/jasontaylordev/CleanArchitecture.git'
+fi
+
+if [[ "$mode" == '--ui-libraries' ]]; then
+  mkdir -p "$ROOT/.references/ui-libraries"
+  clone_one 'ui-libraries/shadcn-ui' 'https://github.com/shadcn-ui/ui.git'
+  clone_one 'ui-libraries/blocks' 'https://github.com/ephraimduncan/blocks.git'
+  clone_one 'ui-libraries/untitled-ui-react' 'https://github.com/untitleduico/react.git'
+  clone_one 'ui-libraries/tremor' 'https://github.com/tremorlabs/tremor.git'
+  clone_one 'ui-libraries/coss-ui' 'https://github.com/cosscom/ui.git'
+  clone_one 'ui-libraries/shadcn-admin' 'https://github.com/satnaing/shadcn-admin.git'
+  clone_one 'ui-libraries/refine' 'https://github.com/refinedev/refine.git'
+fi
 
 if [[ "$mode" == '--all' ]]; then
   # Frontend frameworks and visualization.

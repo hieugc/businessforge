@@ -1,5 +1,52 @@
 import type { Entity, ManifestDraft, Relationship } from './model-draft';
 
+export const MERMAID_ERD_SAMPLES: readonly { id: string; label: string; code: string }[] = [
+  {
+    id: 'crm',
+    label: 'CRM (Account · Lead · Deal)',
+    code: `erDiagram
+  Account ||--o{ Lead : "owns"
+  Lead ||--o{ Deal : "converts"
+  Account {
+    uuid Id PK
+    string Name REQ
+    string Domain UQ
+  }
+  Lead {
+    uuid Id PK
+    string Email UQ,REQ
+    decimal Amount
+  }
+  Deal {
+    uuid Id PK
+    string Title REQ
+    decimal Value REQ
+  }`,
+  },
+  {
+    id: 'ecommerce',
+    label: 'E-Commerce (Customer · Order · Item)',
+    code: `erDiagram
+  Customer ||--o{ Order : "places"
+  Order ||--o{ OrderItem : "contains"
+  Customer {
+    uuid Id PK
+    string Email UQ,REQ
+    string FullName REQ
+  }
+  Order {
+    uuid Id PK
+    string Code UQ,REQ
+    decimal TotalAmount REQ
+  }
+  OrderItem {
+    uuid Id PK
+    int Quantity REQ
+    decimal UnitPrice REQ
+  }`,
+  },
+];
+
 const CARDINALITY_TO_MERMAID: Record<Relationship['cardinality'], string> = {
   oneToOne: '||--||',
   oneToMany: '||--o{',

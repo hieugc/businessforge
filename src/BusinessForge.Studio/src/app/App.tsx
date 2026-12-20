@@ -3,6 +3,7 @@ import type { Session } from '../shared/api/session-api';
 import { SignIn } from '../features/auth/SignIn';
 import { WorkspaceDashboard } from './shell/WorkspaceDashboard';
 import { PreferencesProvider } from '../shared/preferences/PreferencesProvider';
+import { ToastProvider } from '../shared/ui/ToastProvider';
 import { getInitialTheme } from '../shared/ui/theme';
 import type { ThemeMode } from '../shared/ui/theme';
 
@@ -46,11 +47,13 @@ export function App() {
 
   return (
     <PreferencesProvider>
-      {session ? (
-        <WorkspaceDashboard session={session} onSessionChange={handleLogin} onSignOut={signOut} theme={theme} onThemeChange={setTheme} />
-      ) : (
-        <SignIn onLogin={handleLogin} theme={theme} onThemeChange={setTheme} />
-      )}
+      <ToastProvider>
+        {session ? (
+          <WorkspaceDashboard session={session} onSessionChange={handleLogin} onSignOut={signOut} theme={theme} onThemeChange={setTheme} />
+        ) : (
+          <SignIn onLogin={handleLogin} theme={theme} onThemeChange={setTheme} />
+        )}
+      </ToastProvider>
     </PreferencesProvider>
   );
 }

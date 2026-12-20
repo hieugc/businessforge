@@ -34,6 +34,7 @@ export const manualReuse = Object.freeze({
   StatusMessage: 'Validation/loading/success/error feedback with the appropriate announcement semantics.',
   Tabs: 'A set of sibling panels; preserve controlled selection and its keyboard behavior.',
   ThemePicker: 'Use the existing theme preference path; do not introduce a second store.',
+  ToastProvider: 'Global bottom-right toast notifications via useToast(); do not mount competing toast viewports or top-center status overlays.',
 });
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);

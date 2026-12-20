@@ -1,11 +1,18 @@
 import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
 import { DataTable } from '../../shared/ui/DataTable';
 import { Panel } from '../../shared/ui/Panel';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import type { ManifestDraft } from '../entity-designer/model-draft';
 import { compareDeclaredPermissions } from '../review/permission-diff';
 
-export function BusinessRuleInventory({ rules = [] }: { rules?: readonly unknown[] }) {
+export function BusinessRuleInventory({
+  rules = [],
+  onSelectRule,
+}: {
+  rules?: readonly unknown[];
+  onSelectRule?: (rule: Record<string, unknown>) => void;
+}) {
   return <Panel heading="Business rules">
     {rules.length === 0 && <p>No business rules declared.</p>}
     <div className="bf-business-rules">
@@ -18,7 +25,10 @@ export function BusinessRuleInventory({ rules = [] }: { rules?: readonly unknown
         return <article className="bf-business-rule" key={id + ':' + index}>
           <div className="bf-business-rule__heading">
             <h3>{id}</h3>
-            {typeof rule.kind === 'string' && <Badge tone="info">{rule.kind}</Badge>}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              {typeof rule.kind === 'string' && <Badge tone="info">{rule.kind}</Badge>}
+              {onSelectRule && <Button size="sm" variant="quiet" label="Edit" onActivate={() => onSelectRule(rule)} />}
+            </div>
           </div>
           {target && <code>{target}</code>}
           {typeof rule.message === 'string' && <p>{rule.message}</p>}

@@ -85,3 +85,13 @@ flowchart TD
 
 ## 11. Non-goals and unresolved questions
 - Không tạo compiler thứ hai hoặc schema draft riêng ngoài Business IR.
+
+### Preview bản nháp và sandbox chung
+
+**Hợp đồng đề xuất, chờ review kỹ thuật.** Studio ghim snapshot từ bản nháp hiện thời khi người có quyền mở Preview. Định danh đề xuất gồm workspace, project và fingerprint của snapshot. Revision đã lưu dùng danh tính revision cùng fingerprint. Hai thành viên được cấp quyền mở cùng snapshot dùng cùng sandbox và cùng thấy các bản ghi thử. Khi bản nháp đổi, lần Preview tiếp theo ghim snapshot mới. Lưu hay mở Preview tự nó không công bố ứng dụng.
+
+Backend kiểm quyền workspace/project khi mở Preview và kiểm quyền hành động ở từng request. Luồng đọc, tạo, sửa, xóa và workflow dùng hợp đồng runtime của ứng dụng trên dữ liệu thử cô lập. Seed từ nguồn fixture được ghim, có chẩn đoán rõ khi thiếu. Hành động cần hệ thống ngoài chỉ chạy với đích kiểm thử đã cấu hình. Preview vẫn mở được khi có binding lỗi nếu phần runtime cần dùng có thể khởi tạo. Thành phần bị lỗi hiển thị diagnostic và không gọi operation thiếu. Lỗi dựng runtime hiển thị riêng với lỗi binding.
+
+Diagnostic binding tối thiểu xác định được `pageId`, `sectionId`, `componentId`, ID nguồn còn thiếu và bước sở hữu khai báo nguồn. Studio giữ diagnostic theo snapshot đang xem. Luồng release kiểm lại toàn bộ binding của revision và digest dự kiến phát hành, kể cả khi yêu cầu gửi trực tiếp qua API. Receipt Preview chỉ mô tả snapshot thử. Luồng sinh và release dùng revision cùng artifact đã xác minh qua pipeline hiện tại.
+
+Technical review phải chốt cơ chế provision và dọn sandbox, seed/reset và quyền quản trị, xử lý hai người mở cùng snapshot đồng thời, cũng như khả năng dựng Preview từ IR khi chỉ phần binding của UI bị lỗi. Kiểm tra hướng dùng lại worker và runtime hiện có trước khi chốt endpoint, lưu trữ snapshot hoặc tạo port mới.

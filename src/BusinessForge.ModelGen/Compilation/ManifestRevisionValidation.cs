@@ -30,7 +30,7 @@ public static class ManifestRevisionValidation
 
     public static async Task<IReadOnlyList<ManifestRevisionDiagnostic>> ValidateAsync(
         string projectId, string canonicalSnapshot, CancellationToken cancellationToken = default) =>
-        (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken)).Diagnostics;
+        (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken, validateUiFields: true)).Diagnostics;
 
     /// <summary>
     /// Resolves an exact, executable digest using the canonical compiler. Validation-only
@@ -41,7 +41,7 @@ public static class ManifestRevisionValidation
         (await AnalyzeAsync(projectId, canonicalSnapshot, cancellationToken)).ExecutableSnapshot?.Digest;
 
     internal static async Task<ManifestRevisionAnalysis> AnalyzeAsync(
-        string projectId, string canonicalSnapshot, CancellationToken cancellationToken)
+        string projectId, string canonicalSnapshot, CancellationToken cancellationToken, bool validateUiFields = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrEmpty(projectId) || !ProjectSlug.IsMatch(projectId))
@@ -109,8 +109,76 @@ public static class ManifestRevisionValidation
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        if (validateUiFields && snapshot.Ir.UiDesign is { } uiDesign)
+        {
+            var fieldDiagnostics = ValidateUiFieldReferences(uiDesign, snapshot.Ir.Entities, cancellationToken);
+            if (fieldDiagnostics.Length > 0)
+                return ManifestRevisionAnalysis.Reject(fieldDiagnostics);
+        }
         return new ManifestRevisionAnalysis(snapshot.Ir.Permissions, [], directCompilerIdentity ? snapshot : null);
     }
+
+    private static ManifestRevisionDiagnostic[] ValidateUiFieldReferences(
+        JsonElement design, IReadOnlyList<EntityIr> entities, CancellationToken cancellationToken)
+    {
+        var resources = IndexUiReferences(entities, entity => entity.StableId, entity => entity.Name);
+        var fieldsByResource = entities.ToDictionary(entity => entity.StableId,
+            entity => IndexUiReferences(entity.Fields, field => field.StableId, field => field.Name),
+            StringComparer.Ordinal);
+
+        var diagnostics = new List<ManifestRevisionDiagnostic>();
+        foreach (var collection in new[] { "formFields", "tableColumns" })
+        {
+            if (!design.TryGetProperty(collection, out var bindings) || bindings.ValueKind != JsonValueKind.Array)
+                continue;
+
+            var index = -1;
+            foreach (var binding in bindings.EnumerateArray())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                index++;
+                if (binding.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                var path = $"#/uiDesign/{collection}/{index}";
+                var matchingResources = resources[ReadReference(binding, "resourceId")];
+                var resourceCount = matchingResources.Count();
+                if (resourceCount != 1)
+                {
+                    diagnostics.Add(UiFieldReferenceDiagnostic(path + "/resourceId", "resource", resourceCount));
+                }
+                else
+                {
+                    var fields = fieldsByResource[matchingResources.First().StableId];
+                    var fieldCount = fields[ReadReference(binding, "fieldKey")].Count();
+                    if (fieldCount != 1)
+                        diagnostics.Add(UiFieldReferenceDiagnostic(path + "/fieldKey", "field", fieldCount));
+                }
+
+                if (diagnostics.Count == 50)
+                    return diagnostics.ToArray();
+            }
+        }
+        return diagnostics.ToArray();
+    }
+
+    private static ILookup<string, T> IndexUiReferences<T>(
+        IEnumerable<T> items, Func<T, string> stableId, Func<T, string> name) =>
+        items.SelectMany(item => new[] { stableId(item), name(item) }.Distinct(StringComparer.Ordinal)
+                .Select(key => (Key: key, Item: item)))
+            .ToLookup(entry => entry.Key, entry => entry.Item, StringComparer.Ordinal);
+
+    private static string ReadReference(JsonElement binding, string property) =>
+        binding.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()!
+            : string.Empty;
+
+    private static ManifestRevisionDiagnostic UiFieldReferenceDiagnostic(string path, string target, int matches) =>
+        matches == 0
+            ? new("UI_DESIGN_FIELD_REFERENCE_MISSING", path,
+                $"The bound {target} no longer exists. Check Entities or select a different {target} in App Designer.")
+            : new("UI_DESIGN_FIELD_REFERENCE_AMBIGUOUS", path,
+                $"The bound {target} matches multiple identifiers. Choose an unambiguous {target} in App Designer.");
 
     private static async Task<JsonSchema> LoadEmbeddedSchemaAsync()
     {

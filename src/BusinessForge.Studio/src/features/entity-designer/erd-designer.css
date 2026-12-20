@@ -1,25 +1,90 @@
 /* Docked Figma-Style ERD Designer */
 .bf-erd-workbench {
-  display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden;
+  display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; height: 100%; overflow: hidden;
 }
-.bf-erd-toolbar {
-  display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 6px 14px; border-bottom: 1px solid var(--bf-color-border);
-  background: color-mix(in srgb, var(--bf-color-surface) 94%, transparent);
-  backdrop-filter: blur(12px); flex-shrink: 0; min-height: 44px;
-}
-.bf-erd-toolbar h2 { margin: 0; font-size: 13px; color: var(--bf-color-text); white-space: nowrap; }
-.bf-erd-toolbar p { margin: 0; font-size: 11px; color: var(--bf-color-text-muted); white-space: nowrap; }
 .bf-erd-three-pane {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: 100%;
+  flex: 1; min-height: 0; height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: 100%;
+}
+.bf-erd-three-pane[data-left-open='false'][data-right-open='true'] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.bf-erd-three-pane[data-left-open='true'][data-right-open='false'] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.bf-erd-three-pane[data-left-open='false'][data-right-open='false'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bf-erd-floating-bar {
+  position: absolute; top: 10px; left: 10px; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 10px;
+  border: 1px solid var(--bf-color-border);
+  background: color-mix(in srgb, var(--bf-color-surface) 92%, transparent);
+  backdrop-filter: blur(12px); box-shadow: var(--bf-shadow-1);
 }
 .bf-erd-workbench .bf-erd-palette {
-  width: 280px; height: 100%;
-  display: grid; align-content: start; gap: 14px; padding: 14px;
+  width: 280px; height: 100%; min-height: 0;
+  display: flex; flex-direction: column; gap: 12px; padding: 14px;
   border-right: 1px solid var(--bf-color-border);
   background: color-mix(in srgb, var(--bf-color-surface) 94%, transparent);
   backdrop-filter: blur(12px);
   overflow-y: auto;
+}
+.bf-erd-workbench .bf-erd-palette.bf-erd-palette--code {
+  width: 380px;
+}
+.bf-erd-palette__code-section {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px;
+}
+.bf-code-editor {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+}
+.bf-code-autocomplete {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  z-index: 30;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--bf-color-border);
+  background: var(--bf-color-surface-elevated, var(--bf-color-surface));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+.bf-code-autocomplete__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bf-color-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.bf-code-autocomplete__item.is-active,
+.bf-code-autocomplete__item:hover {
+  background: var(--bf-color-selected);
+  color: var(--bf-color-primary);
+}
+.bf-code-autocomplete__hint {
+  font-family: var(--bf-font-sans, sans-serif);
+  font-size: 10px;
+  color: var(--bf-color-text-muted);
 }
 .bf-erd-palette__section { display: grid; gap: 8px; }
 .bf-erd-palette__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -32,12 +97,15 @@
 .bf-erd-template-card__copy small { display: block; font-size: 11px; color: var(--bf-color-text-muted); line-height: 1.35; }
 .bf-erd-canvas-wrap { position: relative; width: 100%; height: 100%; min-width: 0; overflow: hidden; }
 .bf-erd-workbench .bf-erd-inspector {
-  width: 300px; height: 100%;
-  display: grid; align-content: start; gap: 14px; min-width: 0; padding: 14px;
+  width: 300px; height: 100%; min-height: 0;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px;
   border-left: 1px solid var(--bf-color-border);
   background: color-mix(in srgb, var(--bf-color-surface) 94%, transparent);
   backdrop-filter: blur(12px);
   overflow-y: auto;
+}
+.bf-erd-workbench .bf-erd-inspector .panel {
+  margin: 0; padding: 12px; max-width: none; width: 100%;
 }
 .bf-erd-node { min-width: 220px; max-width: 280px; border: 1.5px solid var(--bf-color-border); border-radius: 12px; background: var(--bf-color-surface); box-shadow: var(--bf-shadow-1); overflow: hidden; }
 .bf-erd-node.is-selected { border-color: var(--bf-color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bf-color-primary) 22%, transparent); }

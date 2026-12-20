@@ -86,6 +86,7 @@ public sealed class ValidateRevisionDraftTests
             var invalidType = Snapshot.Replace("\"uuid\"", "\"NonexistentType\"", StringComparison.Ordinal);
             await AssertStatusAsync(editor, Request(before.Id, invalidType), HttpStatusCode.UnprocessableEntity,
                 code: "MANIFEST_SEMANTIC_INVALID", status: "rejected");
+            await AssertUiDesignFieldReferencesAsync(editor, before.Id);
             var headAfter = await editor.GetFromJsonAsync<ProjectRevision>(Path + "/head");
             Assert.Equal(before.Id, headAfter!.Id);
             Assert.Equal(before.Digest, headAfter.Digest);
@@ -134,6 +135,56 @@ public sealed class ValidateRevisionDraftTests
             Environment.SetEnvironmentVariable("ConnectionStrings__Metadata", previousMetadata);
             root.Delete(recursive: true);
         }
+    }
+
+    private static async Task AssertUiDesignFieldReferencesAsync(HttpClient editor, Guid baseId)
+    {
+        var manifest = JsonNode.Parse(Snapshot)!.AsObject();
+        var lead = manifest["entities"]![0]!;
+        lead["id"] = "lead-resource";
+        lead["fields"]![0]!["id"] = "lead-identifier";
+        manifest["uiDesign"] = JsonNode.Parse("""
+            {
+              "tableColumns": [{"id":"lead-id-column","resourceId":"lead-resource","fieldKey":"lead-identifier"}],
+              "formFields": [{"id":"lead-id-field","resourceId":"Lead","fieldKey":"Id"}]
+            }
+            """);
+        await AssertStatusAsync(editor, Request(baseId, manifest.ToJsonString()), HttpStatusCode.OK);
+
+        var sameAlias = manifest.DeepClone();
+        sameAlias["entities"]![0]!["id"] = "Lead";
+        sameAlias["entities"]![0]!["fields"]![0]!["id"] = "Id";
+        sameAlias["uiDesign"]!["tableColumns"]![0]!["resourceId"] = "Lead";
+        sameAlias["uiDesign"]!["tableColumns"]![0]!["fieldKey"] = "Id";
+        await AssertStatusAsync(editor, Request(baseId, sameAlias.ToJsonString()), HttpStatusCode.OK);
+
+        var entities = (JsonArray)manifest["entities"]!;
+        entities.Add(JsonNode.Parse("""
+            {"id":"Lead","name":"Account","fields":[{"id":"account-identifier","name":"Id","type":"uuid","required":true}]}
+            """));
+        await AssertStatusAsync(editor, Request(baseId, manifest.ToJsonString()), HttpStatusCode.UnprocessableEntity,
+            diagnostic: "UI_DESIGN_FIELD_REFERENCE_AMBIGUOUS", diagnosticPath: "#/uiDesign/formFields/0/resourceId");
+        entities.RemoveAt(1);
+
+        var fields = (JsonArray)lead["fields"]!;
+        fields.Add(JsonNode.Parse("""{"id":"Id","name":"Email","type":"string","required":false}"""));
+        await AssertStatusAsync(editor, Request(baseId, manifest.ToJsonString()), HttpStatusCode.UnprocessableEntity,
+            diagnostic: "UI_DESIGN_FIELD_REFERENCE_AMBIGUOUS", diagnosticPath: "#/uiDesign/formFields/0/fieldKey");
+        fields.RemoveAt(1);
+
+        var column = manifest["uiDesign"]!["tableColumns"]![0]!;
+        column["fieldKey"] = "removed-field";
+        var broken = Request(baseId, manifest.ToJsonString());
+        await AssertStatusAsync(editor, broken, HttpStatusCode.UnprocessableEntity,
+            code: "MANIFEST_SEMANTIC_INVALID", diagnostic: "UI_DESIGN_FIELD_REFERENCE_MISSING",
+            diagnosticPath: "#/uiDesign/tableColumns/0/fieldKey");
+        using var rejectedCommit = await editor.PostAsJsonAsync(Path, broken);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rejectedCommit.StatusCode);
+
+        column["fieldKey"] = "lead-identifier";
+        manifest["uiDesign"]!["formFields"]![0]!["resourceId"] = "removed-resource";
+        await AssertStatusAsync(editor, Request(baseId, manifest.ToJsonString()), HttpStatusCode.UnprocessableEntity,
+            diagnostic: "UI_DESIGN_FIELD_REFERENCE_MISSING", diagnosticPath: "#/uiDesign/formFields/0/resourceId");
     }
 
     private static CommitProjectRevisionRequest Request(Guid? baseId, string snapshot) =>

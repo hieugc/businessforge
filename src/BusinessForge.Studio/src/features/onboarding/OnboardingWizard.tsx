@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ApiError, commitProjectRevision, createProject, enqueueGeneration } from '../../shared/api/session-api';
 import type { Project } from '../../shared/api/session-api';
+import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
@@ -47,6 +48,8 @@ export function OnboardingWizard({
   onOpenStudio,
   onSignOut,
 }: OnboardingWizardProps) {
+  const { locale } = usePreferences();
+  const isVi = locale === 'vi';
   const isEdit = mode === 'edit' && Boolean(initialProject);
   const [slugTouched, setSlugTouched] = useState(false);
   const [draft, setDraft] = useState<OnboardingWizardDraft>(() => ({
@@ -134,15 +137,17 @@ export function OnboardingWizard({
   }
 
   return (
-    <form className="grid gap-3" onSubmit={(e) => void handleSubmit(e)}>
+    <form className="flex flex-col gap-3 w-full" onSubmit={(e) => void handleSubmit(e)}>
       <p className="text-xs text-[var(--bf-color-text-muted)]">
-        Khởi tạo project, lưu revision đầu tiên, chạy nền Generation Job và mở thẳng Studio Canvas để thiết kế tiếp.
+        {isVi
+          ? 'Khởi tạo project, lưu revision đầu tiên và mở thẳng Studio Canvas để thiết kế tiếp.'
+          : 'Create the project, commit the initial revision, and open the Studio Canvas immediately.'}
       </p>
       <FormField
         id="wizard-project-name"
-        label="Tên project"
+        label={isVi ? 'Tên project' : 'Project name'}
         required
-        placeholder="Ví dụ: Orders App"
+        placeholder={isVi ? 'Ví dụ: Orders App' : 'e.g. Orders App'}
         value={draft.name}
         error={errors.name}
         onValueChange={(value) => {
@@ -155,11 +160,11 @@ export function OnboardingWizard({
       />
       <FormField
         id="wizard-project-slug"
-        label="Slug (mã định danh)"
+        label={isVi ? 'Slug (mã định danh)' : 'Slug (identifier)'}
         required
         readOnly={isEdit}
         placeholder="orders-app"
-        hint="Chữ thường, số và dấu gạch ngang - (2–63 ký tự)."
+        hint={isVi ? 'Chữ thường, số và dấu gạch ngang - (2–63 ký tự).' : 'Lowercase letters, digits, and hyphens (2–63 chars).'}
         value={draft.slug}
         error={errors.slug}
         onValueChange={(value) => {
@@ -168,12 +173,12 @@ export function OnboardingWizard({
         }}
       />
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Mô tả</span>
+        <span className="font-medium">{isVi ? 'Mô tả' : 'Description'}</span>
         <textarea
           rows={2}
           maxLength={500}
           className="w-full rounded-lg border px-3 py-2 text-sm"
-          placeholder="Mô tả ngắn về phạm vi nghiệp vụ..."
+          placeholder={isVi ? 'Mô tả ngắn về phạm vi nghiệp vụ...' : 'Short business scope description...'}
           value={draft.description}
           onChange={(e) => setDraft((prev) => ({ ...prev, description: e.target.value }))}
         />
@@ -181,11 +186,13 @@ export function OnboardingWizard({
 
       {!isEdit && (
         <details className="rounded-lg border border-[var(--bf-color-border)] p-3 text-sm">
-          <summary className="cursor-pointer font-medium">Tuỳ chọn khởi tạo (Entity &amp; Kiến trúc)</summary>
-          <div className="mt-3 grid gap-3">
+          <summary className="cursor-pointer font-medium">
+            {isVi ? 'Tuỳ chọn khởi tạo (Entity & Kiến trúc)' : 'Initial options (Entity & Architecture)'}
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
             <FormField
               id="wizard-entity-name"
-              label="Entity khởi tạo"
+              label={isVi ? 'Entity khởi tạo' : 'Initial Entity'}
               value={draft.primaryEntityName ?? 'Lead'}
               error={errors.primaryEntityName}
               onValueChange={(value) => setDraft((prev) => ({ ...prev, primaryEntityName: value }))}
@@ -205,7 +212,11 @@ export function OnboardingWizard({
         <Button
           type="submit"
           busy={busy}
-          label={busy ? 'Đang khởi tạo…' : isEdit ? 'Lưu & Mở Studio Canvas' : 'Tạo & Mở Studio Canvas'}
+          label={busy
+            ? (isVi ? 'Đang khởi tạo…' : 'Creating…')
+            : isEdit
+              ? (isVi ? 'Lưu & Mở Studio Canvas' : 'Save & Open Canvas')
+              : (isVi ? 'Tạo & Mở Studio Canvas' : 'Create & Open Canvas')}
         />
       </div>
     </form>

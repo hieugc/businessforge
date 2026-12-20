@@ -1,10 +1,12 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
 import { Icon } from '../../shared/ui/Icon';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import { Tabs } from '../../shared/ui/Tabs';
-import { ENTITY_TEMPLATES, FIELD_PRESETS, type ErdEntityTemplate, type ErdTemplateField } from './erd-layout';
+import { ENTITY_TEMPLATES, FIELD_PRESETS, formatModelIdentifier, type ErdEntityTemplate, type ErdTemplateField } from './erd-layout';
+import { ErdCodeEditor } from './ErdCodeEditor';
+import { MERMAID_ERD_SAMPLES } from './erd-mermaid';
 import type { Entity } from './model-draft';
 
 export interface ErdPaletteProps {
@@ -12,11 +14,14 @@ export interface ErdPaletteProps {
   selectedEntityName: string;
   canEdit: boolean;
   busy: boolean;
+  mode?: 'drag' | 'code';
+  onModeChange?: (mode: 'drag' | 'code') => void;
   mermaidCode?: string;
   jsonCode?: string;
   onSelectEntity: (name: string) => void;
   onAddTemplate: (template: ErdEntityTemplate) => void;
   onAddPresetField: (preset: ErdTemplateField) => void;
+  onCreateEntity?: (name: string) => void;
   onAutoLayout: () => void;
   onApplyTechnicalCode?: (lang: 'mermaid' | 'json', code: string) => string | null;
 }
@@ -30,24 +35,46 @@ export function ErdPalette({
   selectedEntityName,
   canEdit,
   busy,
+  mode: controlledMode,
+  onModeChange,
   mermaidCode = '',
   jsonCode = '',
   onSelectEntity,
   onAddTemplate,
   onAddPresetField,
+  onCreateEntity,
   onAutoLayout,
   onApplyTechnicalCode,
 }: ErdPaletteProps) {
   const id = useId();
-  const [mode, setMode] = useState<'drag' | 'code'>('drag');
+  const [internalMode, setInternalMode] = useState<'drag' | 'code'>('drag');
+  const mode = controlledMode ?? internalMode;
   const [codeLang, setCodeLang] = useState<'mermaid' | 'json'>('mermaid');
   const [codeText, setCodeText] = useState(mermaidCode);
   const [codeError, setCodeError] = useState('');
   const [search, setSearch] = useState('');
+  const [newEntityRaw, setNewEntityRaw] = useState('');
+  const formattedEntityPreview = formatModelIdentifier(newEntityRaw);
   const filtered = entities.filter((e) => e.name.toLowerCase().includes(search.trim().toLowerCase()));
 
+  useEffect(() => {
+    if (mode !== 'code') return;
+    setCodeText(codeLang === 'mermaid' ? mermaidCode : jsonCode);
+  }, [mode, codeLang, mermaidCode, jsonCode]);
+
+  useEffect(() => {
+    if (mode !== 'code' || codeLang !== 'mermaid' || !canEdit || busy || !onApplyTechnicalCode) return;
+    if (codeText.trim() === mermaidCode.trim()) return;
+    const timer = setTimeout(() => {
+      const err = onApplyTechnicalCode('mermaid', codeText);
+      setCodeError(err ?? '');
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [mode, codeLang, codeText, mermaidCode, canEdit, busy, onApplyTechnicalCode]);
+
   function switchMode(next: 'drag' | 'code') {
-    setMode(next);
+    setInternalMode(next);
+    onModeChange?.(next);
     if (next === 'code') {
       setCodeError('');
       setCodeText(codeLang === 'mermaid' ? mermaidCode : jsonCode);
@@ -61,22 +88,22 @@ export function ErdPalette({
   }
 
   return (
-    <aside className="bf-erd-palette" aria-label="ERD Palette">
+    <aside className={mode === 'code' ? 'bf-erd-palette bf-erd-palette--code' : 'bf-erd-palette'} aria-label="ERD Palette">
       {onApplyTechnicalCode && (
         <Tabs
           label="Chế độ bảng công cụ"
           idBase={`${id}-mode`}
           activeId={mode}
           items={[
-            { id: 'drag', label: 'Kéo thả' },
-            { id: 'code', label: 'Mã kỹ thuật' },
+            { id: 'drag', label: 'Shapes' },
+            { id: 'code', label: 'Mermaid Code' },
           ]}
           onChange={switchMode}
         />
       )}
 
       {mode === 'code' && onApplyTechnicalCode ? (
-        <div className="bf-erd-palette__section flex flex-col gap-2">
+        <div className="bf-erd-palette__code-section">
           <Tabs
             label="Ngôn ngữ kỹ thuật"
             idBase={`${id}-lang`}
@@ -87,13 +114,30 @@ export function ErdPalette({
             ]}
             onChange={switchLang}
           />
-          <textarea
-            aria-label={codeLang === 'mermaid' ? 'Mã Mermaid erDiagram' : 'Mã Business IR JSON'}
-            className="w-full min-h-[260px] rounded-md border border-[var(--bf-color-border)] bg-[var(--bf-color-bg)] p-2 font-mono text-xs text-[var(--bf-color-text)]"
+          <ErdCodeEditor
+            lang={codeLang}
             value={codeText}
-            onChange={(e) => setCodeText(e.target.value)}
+            entityNames={entities.map((e) => e.name)}
             readOnly={!canEdit || busy}
+            ariaLabel={codeLang === 'mermaid' ? 'Mã Mermaid erDiagram' : 'Mã Business IR JSON'}
+            onChange={setCodeText}
           />
+          {codeLang === 'mermaid' && canEdit && (
+            <div className="flex flex-wrap gap-1.5">
+              {MERMAID_ERD_SAMPLES.map((sample) => (
+                <Button
+                  key={sample.id}
+                  size="sm"
+                  variant="quiet"
+                  label={sample.label}
+                  onActivate={() => {
+                    setCodeText(sample.code);
+                    setCodeError('');
+                  }}
+                />
+              ))}
+            </div>
+          )}
           <StatusMessage kind="error" message={codeError} />
           <div className="flex gap-2">
             <Button
@@ -128,6 +172,33 @@ export function ErdPalette({
           <strong>Thực thể ({entities.length})</strong>
           <Button type="button" size="sm" variant="secondary" label="Sắp xếp" onActivate={onAutoLayout} />
         </div>
+        {canEdit && onCreateEntity && (
+          <form
+            className="flex flex-col gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!formattedEntityPreview) return;
+              onCreateEntity(formattedEntityPreview);
+              setNewEntityRaw('');
+            }}
+          >
+            <div className="flex items-end gap-1.5">
+              <FormField
+                id={`${id}-new-entity`}
+                label="Tạo Entity mới"
+                value={newEntityRaw}
+                onValueChange={setNewEntityRaw}
+                placeholder="vd: order_item → OrderItem"
+              />
+              <Button type="submit" size="sm" disabled={busy || !formattedEntityPreview} label="+ Entity" />
+            </div>
+            {newEntityRaw.trim() && formattedEntityPreview && newEntityRaw.trim() !== formattedEntityPreview && (
+              <small className="text-[11px] text-[var(--bf-color-text-muted)]">
+                Chuẩn hóa: <strong>{formattedEntityPreview}</strong>
+              </small>
+            )}
+          </form>
+        )}
         <FormField id={`${id}-search`} label="Tìm entity" value={search} onValueChange={setSearch} placeholder="Lọc theo tên…" />
         <div className="bf-erd-entity-pills">
           {filtered.map((entity) => (

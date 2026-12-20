@@ -5,7 +5,7 @@ import { Badge } from '../Badge';
 import { Button } from '../Button';
 import type { StudioSection } from './StudioNavigation';
 
-export type ProjectCanvasMode = 'erd' | 'flow' | 'app-ui' | 'rules-spec' | 'build-release';
+export type ProjectCanvasMode = 'data' | 'rules' | 'flows' | 'ui-api' | 'verify' | 'build-release';
 
 export interface ProjectCanvasTopbarProps {
   projectName: string;
@@ -20,8 +20,10 @@ export interface ProjectCanvasTopbarProps {
   locale: Locale;
   activeMode: ProjectCanvasMode;
   activeSecondarySection?: StudioSection | null;
+  jsonOpen?: boolean;
   onBack: () => void;
   onModeChange: (mode: ProjectCanvasMode) => void;
+  onOpenJson?: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onReload: () => void;
@@ -31,11 +33,12 @@ export interface ProjectCanvasTopbarProps {
 }
 
 const MODES: readonly { id: ProjectCanvasMode; vi: string; en: string }[] = [
-  { id: 'erd', vi: 'ERD', en: 'ERD' },
-  { id: 'flow', vi: 'Flow', en: 'Flow' },
-  { id: 'app-ui', vi: 'App UI', en: 'App UI' },
-  { id: 'rules-spec', vi: 'Rules & Spec', en: 'Rules & Spec' },
-  { id: 'build-release', vi: 'Build & Release', en: 'Build & Release' },
+  { id: 'data', vi: '1. Dữ liệu (ERD)', en: '1. Data (ERD)' },
+  { id: 'rules', vi: '2. Tính năng & Luật', en: '2. Features & Rules' },
+  { id: 'flows', vi: '3. Luồng & Vòng đời', en: '3. Flows & Lifecycle' },
+  { id: 'ui-api', vi: '4. Giao diện & API', en: '4. App UI & API' },
+  { id: 'verify', vi: '5. Kiểm thử & Duyệt', en: '5. Verify & Review' },
+  { id: 'build-release', vi: '6. Build & Phát hành', en: '6. Build & Release' },
 ];
 
 const SECONDARY_TOOLS: readonly { groupVi: string; groupEn: string; items: readonly { id: StudioSection; vi: string; en: string }[] }[] = [
@@ -83,8 +86,10 @@ export function ProjectCanvasTopbar({
   locale,
   activeMode,
   activeSecondarySection,
+  jsonOpen = false,
   onBack,
   onModeChange,
+  onOpenJson,
   onUndo,
   onRedo,
   onReload,
@@ -189,6 +194,15 @@ export function ProjectCanvasTopbar({
               onActivate={onSave}
             />
           </>
+        )}
+        {onOpenJson && (
+          <Button
+            size="sm"
+            variant={jsonOpen ? 'primary' : 'secondary'}
+            ariaLabel={isVi ? 'Mở trình sửa JSON' : 'Open JSON source'}
+            label="JSON"
+            onActivate={onOpenJson}
+          />
         )}
         <div className="bf-canvas-tools-anchor" ref={toolsRef}>
           <Button

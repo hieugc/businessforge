@@ -100,6 +100,9 @@ export function computeErdAutoLayout(
 export interface ErdNodeData extends Record<string, unknown> {
   entity: Entity;
   selected: boolean;
+  canEdit?: boolean;
+  onRenameField?: (entityName: string, fieldName: string, nextName: string) => void;
+  onQuickAddField?: (entityName: string) => void;
 }
 
 export function toErdNodesAndEdges(
@@ -148,4 +151,22 @@ export function suggestRelationshipDraft(
     foreignKey: fkCandidate,
     inverseName: cleanFrom,
   };
+}
+
+/**
+ * Normalizes user-entered entity or field names into PascalCase (`^[A-Z][A-Za-z0-9]*$`).
+ */
+export function formatModelIdentifier(raw: string): string {
+  const tokens = raw
+    .trim()
+    .replace(/[^A-Za-z0-9]+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  if (tokens.length === 0) return '';
+  const joined = tokens
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('')
+    .replace(/^[^A-Za-z]+/, '');
+  if (!joined) return '';
+  return joined.charAt(0).toUpperCase() + joined.slice(1);
 }

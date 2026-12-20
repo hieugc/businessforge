@@ -1,8 +1,11 @@
 import '@xyflow/react/dist/style.css';
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Background, Controls, getViewportForBounds, MiniMap, ReactFlow, useNodesStore, useReactFlow, useViewportStore } from '@xyflow/react';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type Dispatch, type DragEvent, type SetStateAction } from 'react';
+import { Background, Controls, getViewportForBounds, MiniMap, ReactFlow, useNodesStore, useReactFlow, useViewportStore, type ReactFlowInstance } from '@xyflow/react';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
+import { StatusMessage } from '../../shared/ui/StatusMessage';
+import { Tabs } from '../../shared/ui/Tabs';
+import { useToast } from '../../shared/ui/ToastProvider';
 import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import type { VisualGraph } from './graph-views';
 import {
@@ -16,11 +19,11 @@ import {
   type FlowOperator,
   moveFlowNode,
   toReactFlowNodesAndEdges,
-  undoFlowLayout,
   undoFlowSemantic,
   updateFlowNodeCondition,
 } from './flow-canvas';
 import { simulateFlowViaApi, validateFlowViaApi, type FlowSimulationResponse } from './flow-api';
+import { FLOW_MERMAID_SAMPLES, flowDraftToMermaid, parseMermaidToFlowDraft } from './flow-mermaid';
 
 const paletteKinds = ['If', 'While', 'DoWhile', 'End'] as const;
 const minCanvasZoom = 0.25;
@@ -73,8 +76,12 @@ export function FlowCanvas({
   const changeDraft = onDraftChange ?? setLocalDraft;
   const fieldsId = useId();
   const { locale, resolvedTheme } = usePreferences();
+  const { showToast } = useToast();
   const isVi = locale === 'vi';
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (statusMessage) showToast({ kind: 'info', message: statusMessage });
+  }, [statusMessage, showToast]);
   const [simulation, setSimulation] = useState<{ draft: FlowDraftState; result: FlowSimulationResponse } | null>(null);
   const pendingRequest = useRef<AbortController | null>(null);
   const trace = simulation?.draft === draft ? simulation?.result : undefined;
@@ -83,7 +90,21 @@ export function FlowCanvas({
   const [sourceId,setSourceId]=useState('');
   const [targetId,setTargetId]=useState('');
   const [localSelectedId, setLocalSelectedId] = useState<string | undefined>(selectedId);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [leftTab, setLeftTab] = useState<'shapes' | 'mermaid'>('shapes');
+  const [mermaidCode, setMermaidCode] = useState(() => flowDraftToMermaid(activeDraft));
+  const [mermaidError, setMermaidError] = useState<string | null>(null);
+  const [mermaidEditing, setMermaidEditing] = useState(false);
+  const [flowApi, setFlowApi] = useState<ReactFlowInstance | null>(null);
   const effectiveSelectedId = localSelectedId ?? selectedId;
+
+  useEffect(() => {
+    if (!mermaidEditing) {
+      setMermaidCode(flowDraftToMermaid(activeDraft));
+      setMermaidError(null);
+    }
+  }, [activeDraft, mermaidEditing]);
   const { nodes, edges } = useMemo(() => toReactFlowNodesAndEdges(visual, effectiveSelectedId, activeDraft),
     [visual, effectiveSelectedId, activeDraft]);
   const selectedDraftNode = activeDraft.nodes.find(
@@ -132,68 +153,172 @@ export function FlowCanvas({
     }
   }
 
-  function handleAddNode(kind: FlowNodeKind) {
-    const next = addFlowNode(activeDraft, kind);
-    changeDraft(next);
+  function handleAddNode(kind: FlowNodeKind, pos?: { x: number; y: number }) {
+    let next = addFlowNode(activeDraft, kind);
     const created = next.nodes[next.nodes.length - 1];
+    if (created && pos) {
+      next = {
+        ...next,
+        nodes: next.nodes.map((n) =>
+          n.id === created.id ? { ...n, x: Math.round(pos.x), y: Math.round(pos.y) } : n
+        ),
+      };
+    }
+    if (
+      created &&
+      effectiveSelectedId &&
+      activeDraft.nodes.some((n) => n.id === effectiveSelectedId && n.kind !== 'End')
+    ) {
+      next = connectFlowNodes(
+        next,
+        effectiveSelectedId,
+        created.id,
+        connectBranch === 'default' ? undefined : connectBranch
+      );
+    }
+    changeDraft(next);
     if (created) {
       setLocalSelectedId(created.id);
       onSelectNode(created.id);
     }
   }
 
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const kind = event.dataTransfer.getData('application/bf-flow-kind') as FlowNodeKind;
+    if (!kind) return;
+    const pos = flowApi ? flowApi.screenToFlowPosition({ x: event.clientX, y: event.clientY }) : undefined;
+    handleAddNode(kind, pos);
+  }
+
+  function handleMermaidChange(code: string) {
+    setMermaidEditing(true);
+    setMermaidCode(code);
+    const parsed = parseMermaidToFlowDraft(code, activeDraft);
+    if (parsed.ok) {
+      setMermaidError(null);
+      changeDraft(parsed.draft);
+    } else {
+      setMermaidError(parsed.error);
+    }
+  }
+
   return (
     <div className="bf-flow-editor">
-      <div className="bf-flow-toolbar">
-        <div className="bf-flow-toolbar__group">
-          <Button variant="quiet" size="sm" label={isVi ? 'Hoàn tác bố cục' : 'Undo layout'} onActivate={() => changeDraft(undoFlowLayout)} />
-          <Button variant="quiet" size="sm" label={isVi ? 'Hoàn tác luồng' : 'Undo flow'} onActivate={() => changeDraft(undoFlowSemantic)} />
-        </div>
-        {projectId && bearer && <div className="bf-flow-toolbar__group">
-          <Button variant="secondary" size="sm" label="Validate Flow" onActivate={() => void runFlow('validate')} />
-          <Button size="sm" label="Simulate Flow" onActivate={() => void runFlow('simulate')} />
-        </div>}
-      </div>
-      {statusMessage && <p role="status" className="bf-status bf-status--info">{statusMessage}</p>}
-      <div className="bf-flow-workspace">
-        <aside className="bf-flow-palette" aria-label={isVi ? 'Thư viện khối' : 'Node palette'} data-tour="flow-palette">
-          <h3>{isVi ? 'Thư viện khối' : 'Node palette'}</h3>
-          <div className="bf-flow-palette__nodes">
-            {paletteKinds.map(kind =>
-              <Button key={kind} variant="secondary" size="sm" label={'+ ' + kind} onActivate={() => handleAddNode(kind)} />)}
+      <div
+        className="bf-flow-workspace"
+        data-left-open={leftOpen ? 'true' : 'false'}
+        data-right-open={rightOpen && Boolean(selectedDraftNode || trace) ? 'true' : 'false'}
+      >
+        {leftOpen && (
+          <aside className="bf-flow-palette" aria-label={isVi ? 'Thư viện khối' : 'Node palette'} data-tour="flow-palette">
+            <Tabs
+              idBase={`${fieldsId}-left`}
+              label={isVi ? 'Chế độ soạn thảo Flow' : 'Flow authoring mode'}
+              activeId={leftTab}
+              items={[
+                { id: 'shapes', label: isVi ? 'Hình khối' : 'Shapes' },
+                { id: 'mermaid', label: 'Mermaid' },
+              ]}
+              onChange={setLeftTab}
+            />
+            {leftTab === 'shapes' ? (
+              <>
+                <div className="bf-flow-palette__nodes">
+                  {paletteKinds.map(kind => (
+                    <div
+                      key={kind}
+                      role="group"
+                      aria-label={kind}
+                      className="bf-flow-shape-item"
+                      draggable
+                      onDragStart={event => event.dataTransfer.setData('application/bf-flow-kind', kind)}
+                    >
+                      <span className="bf-flow-shape-item__label">{kind}</span>
+                      <Button variant="secondary" size="sm" label="+" onActivate={() => handleAddNode(kind)} />
+                    </div>
+                  ))}
+                </div>
+                <label>
+                  {isVi ? 'Nhánh nối' : 'Connection branch'}
+                  <select className="bf-flow-select" value={connectBranch} onChange={event => setConnectBranch(event.target.value as typeof connectBranch)}>
+                    <option value="default">{isVi ? 'Mặc định' : 'Default'}</option>
+                    <option value="true">{isVi ? 'Đúng (true)' : 'True'}</option>
+                    <option value="false">{isVi ? 'Sai (false)' : 'False'}</option>
+                  </select>
+                </label>
+                <details data-tour="flow-connect">
+                  <summary>{isVi ? 'Nối khối bằng bàn phím' : 'Connect nodes with the keyboard'}</summary>
+                  <label>{isVi ? 'Khối nguồn' : 'Source node'}
+                    <select className="bf-flow-select" value={sourceId} onChange={event => setSourceId(event.target.value)}>
+                      <option value="">{isVi ? 'Chọn khối' : 'Choose a node'}</option>
+                      {activeDraft.nodes.filter(node => node.kind !== 'End').map(node => <option key={node.id} value={node.id}>{node.label}</option>)}
+                    </select>
+                  </label>
+                  <label>{isVi ? 'Khối đích' : 'Target node'}
+                    <select className="bf-flow-select" value={targetId} onChange={event => setTargetId(event.target.value)}>
+                      <option value="">{isVi ? 'Chọn khối' : 'Choose a node'}</option>
+                      {activeDraft.nodes.filter(node => node.kind !== 'Start' && node.id !== sourceId).map(node => <option key={node.id} value={node.id}>{node.label}</option>)}
+                    </select>
+                  </label>
+                  <Button variant="secondary" size="sm" disabled={!sourceId || !targetId}
+                    label={isVi ? 'Nối khối' : 'Connect nodes'} onActivate={() => connect(sourceId, targetId)} />
+                </details>
+              </>
+            ) : (
+              <div className="bf-flow-mermaid">
+                <div className="bf-flow-mermaid__samples">
+                  {FLOW_MERMAID_SAMPLES.map(sample => (
+                    <Button
+                      key={sample.id}
+                      variant="quiet"
+                      size="sm"
+                      label={sample.label}
+                      onActivate={() => {
+                        setMermaidEditing(false);
+                        handleMermaidChange(sample.code);
+                        setMermaidEditing(false);
+                      }}
+                    />
+                  ))}
+                </div>
+                <textarea
+                  className="bf-flow-mermaid__textarea"
+                  aria-label="Mermaid flowchart"
+                  value={mermaidCode}
+                  onChange={event => handleMermaidChange(event.target.value)}
+                  onBlur={() => setMermaidEditing(false)}
+                  spellCheck={false}
+                />
+                {mermaidError && <StatusMessage kind="error" message={mermaidError} />}
+              </div>
+            )}
+          </aside>
+        )}
+        <div
+          role="application"
+          aria-label={isVi ? 'Canvas Flow tương tác' : 'Interactive Flow Canvas'}
+          className="bf-flow-canvas"
+          onDragOver={event => event.preventDefault()}
+          onDrop={handleDrop}
+        >
+          <div className="bf-erd-floating-bar" role="toolbar" aria-label={isVi ? 'Thanh công cụ Flow' : 'Flow toolbar'}>
+            <Button variant="quiet" size="sm" label={leftOpen ? (isVi ? 'Ẩn Shapes' : 'Hide Shapes') : 'Shapes'} onActivate={() => setLeftOpen(open => !open)} />
+            <Button variant="quiet" size="sm" label={rightOpen ? (isVi ? 'Ẩn Inspector' : 'Hide Inspector') : 'Inspector'} onActivate={() => setRightOpen(open => !open)} />
+            <Button variant="quiet" size="sm" disabled={activeDraft.semanticHistory.length === 0} label={isVi ? 'Hoàn tác' : 'Undo'} onActivate={() => changeDraft(undoFlowSemantic)} />
+            {projectId && bearer && (
+              <>
+                <Button variant="secondary" size="sm" label="Validate" onActivate={() => void runFlow('validate')} />
+                <Button size="sm" label="Simulate" onActivate={() => void runFlow('simulate')} />
+              </>
+            )}
           </div>
-          <label>
-            {isVi ? 'Nhánh nối' : 'Connection branch'}
-            <select className="bf-flow-select" value={connectBranch} onChange={event => setConnectBranch(event.target.value as typeof connectBranch)}>
-              <option value="default">{isVi ? 'Mặc định' : 'Default'}</option>
-              <option value="true">{isVi ? 'Đúng (true)' : 'True'}</option>
-              <option value="false">{isVi ? 'Sai (false)' : 'False'}</option>
-            </select>
-          </label>
-          <details data-tour="flow-connect">
-            <summary>{isVi ? 'Nối khối bằng bàn phím' : 'Connect nodes with the keyboard'}</summary>
-            <label>{isVi ? 'Khối nguồn' : 'Source node'}
-              <select className="bf-flow-select" value={sourceId} onChange={event => setSourceId(event.target.value)}>
-                <option value="">{isVi ? 'Chọn khối' : 'Choose a node'}</option>
-                {activeDraft.nodes.filter(node => node.kind !== 'End').map(node => <option key={node.id} value={node.id}>{node.label}</option>)}
-              </select>
-            </label>
-            <label>{isVi ? 'Khối đích' : 'Target node'}
-              <select className="bf-flow-select" value={targetId} onChange={event => setTargetId(event.target.value)}>
-                <option value="">{isVi ? 'Chọn khối' : 'Choose a node'}</option>
-                {activeDraft.nodes.filter(node => node.kind !== 'Start' && node.id !== sourceId).map(node => <option key={node.id} value={node.id}>{node.label}</option>)}
-              </select>
-            </label>
-            <Button variant="secondary" size="sm" disabled={!sourceId || !targetId}
-              label={isVi ? 'Nối khối' : 'Connect nodes'} onActivate={() => connect(sourceId, targetId)} />
-          </details>
-        </aside>
-        <div className="bf-flow-canvas">
           <ReactFlow
             nodes={nodes}
             edges={edges}
             className={resolvedTheme}
             minZoom={minCanvasZoom}
+            onInit={setFlowApi}
             onNodeClick={(_, node) => {
               setLocalSelectedId(node.id);
               onSelectNode(node.id);
@@ -211,7 +336,7 @@ export function FlowCanvas({
             <MiniMap />
           </ReactFlow>
         </div>
-        {selectedDraftNode && (
+        {rightOpen && selectedDraftNode && (
           <aside aria-label="Condition inspector" data-tour="flow-condition" className="bf-flow-inspector">
             <h3>{isVi ? 'Điều kiện' : 'Condition'} ({selectedDraftNode.kind})</h3>
             <FormField id={fieldsId + '-left'} label={isVi ? 'Toán hạng trái' : 'Left operand'} value={leftOperand} onValueChange={setLeftOperand} />

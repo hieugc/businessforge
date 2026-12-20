@@ -1,0 +1,125 @@
+.bf-preview-shell,
+.bf-preview-header,
+.bf-preview-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bf-preview-brand {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.bf-preview-cta {
+  padding: 4px 10px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bf-preview-tabs {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.bf-preview-tabs .is-active {
+  font-weight: 700;
+  color: var(--bf-color-primary);
+}
+
+.bf-preview-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bf-preview-kpi,
+.bf-preview-field {
+  padding: 8px;
+  border: 1px solid var(--bf-color-border);
+  border-radius: 6px;
+}
+
+.bf-preview-table__head,
+.bf-preview-table__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+
+.bf-preview-table__head {
+  font-weight: 600;
+  border-bottom: 1px solid var(--bf-color-border);
+}
+
+.bf-preview-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bf-insp-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.bf-insp-group {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bf-color-border);
+}
+
+.bf-insp-group h4 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bf-color-text-muted);
+}
+
+.bf-insp-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.bf-insp-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bf-insp-select {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.bf-insp-selection {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--bf-color-primary);
+  border-radius: 8px;
+}
+
+.bf-insp-selection__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bf-insp-selection__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

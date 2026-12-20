@@ -91,6 +91,7 @@ export type ModelEdit =
   | {kind:'addEntity';name:string;fields?:Omit<Field,'id'>[]}
   | {kind:'addField';entity:string;name:string;type:string;required:boolean;unique?:boolean}
   | {kind:'addRelationship';relationship:Relationship}
+  | {kind:'removeRelationship';name:string}
   | {kind:'changeField';entity:string;field:string;command:FieldCommand};
 
 // New IDs are supplied at the application boundary so commands are deterministic in tests.
@@ -118,6 +119,10 @@ export function applyModelEdit(manifest:ManifestDraft, command:ModelEdit, newId:
     entity.fields.push(command.unique
       ? {id:newId(),name,type:command.type,required:command.required,unique:true}
       : {id:newId(),name,type:command.type,required:command.required});
+  } else if(command.kind==='removeRelationship') {
+    const before=value.relationships?.length??0;
+    value.relationships=(value.relationships??[]).filter(item=>item.name!==command.name);
+    if(value.relationships.length===before)return reject('Relationship không còn trong draft.');
   } else {
     const input=command.relationship;
     const name=input.name.trim();

@@ -47,7 +47,7 @@ const NAV_GROUPS: readonly {
   defaultCollapsed?: boolean;
   ids: readonly StudioSection[];
 }[] = [
-  { id: 'workspace', vi: 'Không gian làm việc', en: 'Workspace', ids: ['projects', 'overview', 'workspaces'] },
+  { id: 'workspace', vi: 'Không gian làm việc', en: 'Workspace', ids: ['projects', 'workspaces'] },
   { id: 'administration', vi: 'Cấu hình & Hệ thống', en: 'Settings & Admin', ids: ['repositories', 'users', 'settings', 'guide'] },
 ];
 

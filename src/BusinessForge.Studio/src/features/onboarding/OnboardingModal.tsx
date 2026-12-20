@@ -1,4 +1,5 @@
 import type { Project } from '../../shared/api/session-api';
+import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import { Modal } from '../../shared/ui/Modal';
 import { OnboardingWizard } from './OnboardingWizard';
 
@@ -31,13 +32,16 @@ export function OnboardingModal({
   onOpenTemplates,
   onSignOut,
 }: OnboardingModalProps) {
+  const { locale } = usePreferences();
+  const isVi = locale === 'vi';
   return (
     <Modal
       open={open}
-      title={mode === 'edit' ? 'Cập nhật cấu hình project' : 'Tạo project mới'}
+      title={mode === 'edit' ? (isVi ? 'Cập nhật cấu hình project' : 'Edit project settings') : (isVi ? 'Tạo project mới' : 'New project')}
+      closeLabel={isVi ? 'Đóng' : 'Close'}
       onClose={onClose}
     >
-      <div className="grid gap-3" data-tour="onboarding-wizard">
+      <div className="flex flex-col gap-3 w-full" data-tour="onboarding-wizard">
         {open ? (
           <OnboardingWizard
             key={`${mode}-${initialProject?.id ?? 'new'}`}

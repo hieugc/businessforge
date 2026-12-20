@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '@xyflow/react/dist/style.css';
 import './erd-designer.css';
 import { Background, Controls, MiniMap, ReactFlow, useNodesState, type Connection, type Node, type OnNodesChange } from '@xyflow/react';
 import { Button } from '../../shared/ui/Button';
-import { FormField } from '../../shared/ui/FormField';
+import { useToast } from '../../shared/ui/ToastProvider';
 import {
   ENTITY_TEMPLATES,
   computeErdAutoLayout,
   ensureUniqueEntityName,
+  formatModelIdentifier,
   suggestRelationshipDraft,
   toErdNodesAndEdges,
   type ErdEntityTemplate,
@@ -52,11 +53,10 @@ export function EntityDesigner({
   onEdit,
   onApplyDraft,
 }: EntityDesignerProps) {
-  const fieldsId = useId();
+  const { showToast } = useToast();
   const canvasWrapRef = useRef<HTMLDivElement>(null);
   const relationshipNameInput = useRef<HTMLInputElement>(null);
 
-  const [entityName, setEntityName] = useState('');
   const [selectedEntityName, setSelectedEntityName] = useState('');
   const [positions, setPositions] = useState<ErdPositionMap>({});
   const [fieldName, setFieldName] = useState('');
@@ -73,6 +73,7 @@ export function EntityDesigner({
   const [showGrid, setShowGrid] = useState(true);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
+  const [paletteMode, setPaletteMode] = useState<'drag' | 'code'>('drag');
 
   const entities = useMemo(() => model?.entities ?? [], [model?.entities]);
   const relationships = useMemo(() => model?.relationships ?? [], [model?.relationships]);
@@ -87,16 +88,43 @@ export function EntityDesigner({
   );
   const [flowNodes, setFlowNodes, onFlowNodesChange] = useNodesState<Node<ErdNodeData>>([]);
 
+  const handleInlineRenameField = useCallback((targetEntity: string, targetField: string, nextName: string) => {
+    if (!canEdit || busy) return;
+    onEdit({ kind: 'changeField', entity: targetEntity, field: targetField, command: { kind: 'rename', name: nextName } });
+  }, [canEdit, busy, onEdit]);
+
+  const handleQuickAddField = useCallback((targetEntity: string) => {
+    if (!canEdit || busy) return;
+    const target = entities.find((e) => e.name === targetEntity);
+    let idx = (target?.fields.length ?? 0) + 1;
+    let candidate = `Field${idx}`;
+    while (target?.fields.some((f) => f.name.toLowerCase() === candidate.toLowerCase())) {
+      idx += 1;
+      candidate = `Field${idx}`;
+    }
+    onEdit({ kind: 'addField', entity: targetEntity, name: candidate, type: 'string', required: false });
+    setSelectedEntityName(targetEntity);
+  }, [canEdit, busy, entities, onEdit]);
+
   useEffect(() => {
     const computed = toErdNodesAndEdges(entities, relationships, positions, activeEntityName).nodes;
     setFlowNodes((prev) => {
       const prevMap = new Map(prev.map((n) => [n.id, n]));
       return computed.map((node) => {
         const existing = prevMap.get(node.id);
-        return existing?.measured ? { ...node, measured: existing.measured } : node;
+        const enriched = {
+          ...node,
+          data: {
+            ...node.data,
+            canEdit: canEdit && !busy,
+            onRenameField: handleInlineRenameField,
+            onQuickAddField: handleQuickAddField,
+          },
+        };
+        return existing?.measured ? { ...enriched, measured: existing.measured } : enriched;
       });
     });
-  }, [entities, relationships, positions, activeEntityName, setFlowNodes]);
+  }, [entities, relationships, positions, activeEntityName, canEdit, busy, handleInlineRenameField, handleQuickAddField, setFlowNodes]);
 
   const handleNodesChange: OnNodesChange<Node<ErdNodeData>> = useCallback((changes) => {
     onFlowNodesChange(changes);
@@ -120,15 +148,6 @@ export function EntityDesigner({
   const relationshipFromValue = relationshipFrom || entities[0]?.name || '';
   const relationshipToValue = relationshipTo || entities[1]?.name || '';
 
-  function addEntity(event: React.FormEvent) {
-    event.preventDefault();
-    const target = entityName.trim();
-    if (onEdit({ kind: 'addEntity', name: target })) {
-      setEntityName('');
-      setSelectedEntityName(target);
-    }
-  }
-
   function addFromTemplate(template: ErdEntityTemplate, dropPos?: { x: number; y: number }) {
     if (!canEdit || busy) return;
     const uniqueName = ensureUniqueEntityName(template.defaultName, entities);
@@ -143,33 +162,73 @@ export function EntityDesigner({
     onEdit({ kind: 'addField', entity: activeEntityName, name: preset.name, type: preset.type, required: preset.required, unique: preset.unique });
   }
 
+  function createEntityByName(rawName: string) {
+    if (!canEdit || busy) return;
+    const formatted = formatModelIdentifier(rawName);
+    if (!formatted) return;
+    if (onEdit({ kind: 'addEntity', name: formatted })) {
+      setSelectedEntityName(formatted);
+      showToast({ kind: 'success', message: `Đã tạo Entity ${formatted}` });
+    }
+  }
+
   function addField(event: React.FormEvent) {
     event.preventDefault();
     if (!activeEntityName) return;
-    if (onEdit({ kind: 'addField', entity: activeEntityName, name: fieldName, type: fieldType, required: fieldRequired, unique: fieldUnique })) {
+    const formatted = formatModelIdentifier(fieldName);
+    if (!formatted) return;
+    if (onEdit({ kind: 'addField', entity: activeEntityName, name: formatted, type: fieldType, required: fieldRequired, unique: fieldUnique })) {
       setFieldName('');
       setFieldUnique(false);
     }
   }
 
   function applyFieldEdit(entity: string, field: string, command: FieldCommand) {
+    if (command.kind === 'rename') {
+      const formatted = formatModelIdentifier(command.name);
+      if (!formatted) return;
+      onEdit({ kind: 'changeField', entity, field, command: { kind: 'rename', name: formatted } });
+      return;
+    }
     onEdit({ kind: 'changeField', entity, field, command });
   }
 
-  function prefillRelationship(from: string, to: string) {
+  function handleConnect(conn: Connection) {
+    if (!canEdit || busy || !conn.source || !conn.target || conn.source === conn.target) return;
+    const from = conn.source;
+    const to = conn.target;
     const targetEntity = entities.find((e) => e.name === to);
     const suggested = suggestRelationshipDraft(from, to, targetEntity);
-    setRelationshipFrom(from);
-    setRelationshipTo(to);
-    setRelationshipName(suggested.name);
-    setRelationshipForeignKey(suggested.foreignKey);
-    setInverseName(suggested.inverseName);
-    relationshipNameInput.current?.focus();
-  }
-
-  function handleConnect(conn: Connection) {
-    if (canEdit && !busy && conn.source && conn.target && conn.source !== conn.target) {
-      prefillRelationship(conn.source, conn.target);
+    let relName = suggested.name;
+    let suffix = 2;
+    while (relationships.some((r) => r.name.toLowerCase() === relName.toLowerCase())) {
+      relName = `${suggested.name}${suffix}`;
+      suffix += 1;
+    }
+    if (targetEntity && !targetEntity.fields.some((f) => f.name === suggested.foreignKey)) {
+      const addedFk = onEdit({
+        kind: 'addField',
+        entity: to,
+        name: suggested.foreignKey,
+        type: 'uuid',
+        required: true,
+        unique: false,
+      });
+      if (!addedFk) return;
+    }
+    const created = onEdit({
+      kind: 'addRelationship',
+      relationship: {
+        name: relName,
+        from,
+        to,
+        cardinality: 'oneToMany',
+        foreignKey: suggested.foreignKey,
+        inverseName: suggested.inverseName,
+      },
+    });
+    if (created) {
+      showToast({ kind: 'success', message: `Đã nối ${from} → ${to} (${relName})` });
     }
   }
 
@@ -223,51 +282,35 @@ export function EntityDesigner({
     return null;
   }
 
+  function downloadMermaid() {
+    const blob = new Blob([mermaidCode], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'erd-diagram.mmd';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const erdWorkbench = (
     <div className="bf-erd-workbench" data-tour="erd-workbench">
-      <div className="bf-erd-toolbar">
-        <div>
-          <h2>ERD</h2>
-          <p>{entities.length} thực thể · {relationships.length} quan hệ</p>
-        </div>
-        <div className="bf-row-actions">
-          <Button
-            size="sm"
-            variant={leftOpen ? 'primary' : 'secondary'}
-            label={leftOpen ? 'Ẩn Shapes' : 'Hiện Shapes'}
-            onActivate={() => setLeftOpen((v) => !v)}
-          />
-          <Button
-            size="sm"
-            variant={rightOpen ? 'primary' : 'secondary'}
-            label={rightOpen ? 'Ẩn Inspector' : 'Hiện Inspector'}
-            onActivate={() => setRightOpen((v) => !v)}
-          />
-          <Button
-            size="sm"
-            variant={showGrid ? 'primary' : 'secondary'}
-            label={showGrid ? '# Grid: Bật' : '# Grid: Tắt'}
-            onActivate={() => setShowGrid((v) => !v)}
-          />
-          {canEdit && (
-            <form className="inline-form" onSubmit={addEntity}>
-              <FormField id={`${fieldsId}-entity`} label="New entity" value={entityName} onValueChange={setEntityName} placeholder="e.g. Invoice" required />
-              <Button type="submit" size="sm" disabled={busy} label="+ Entity" />
-            </form>
-          )}
-        </div>
-      </div>
-
-      <div className="bf-erd-three-pane">
+      <div
+        className="bf-erd-three-pane"
+        data-left-open={leftOpen ? 'true' : 'false'}
+        data-right-open={rightOpen ? 'true' : 'false'}
+      >
         {leftOpen && (
           <ErdPalette
             entities={entities}
             selectedEntityName={activeEntityName}
             canEdit={canEdit}
             busy={busy}
+            mode={paletteMode}
+            onModeChange={setPaletteMode}
             mermaidCode={mermaidCode}
             jsonCode={jsonCode}
             onSelectEntity={setSelectedEntityName}
+            onCreateEntity={createEntityByName}
             onAddTemplate={(tpl) => addFromTemplate(tpl)}
             onAddPresetField={addPresetField}
             onAutoLayout={() => setPositions(computeErdAutoLayout(entities, {}))}
@@ -283,6 +326,38 @@ export function EntityDesigner({
           onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
           onDrop={handleDrop}
         >
+          <div className="bf-erd-floating-bar" role="toolbar" aria-label="Canvas tools">
+            <Button
+              size="sm"
+              variant={leftOpen ? 'primary' : 'secondary'}
+              label={leftOpen ? 'Ẩn Trái' : '+ Trái'}
+              onActivate={() => setLeftOpen((v) => !v)}
+            />
+            <Button
+              size="sm"
+              variant={rightOpen ? 'primary' : 'secondary'}
+              label={rightOpen ? 'Inspector' : '+ Inspector'}
+              onActivate={() => setRightOpen((v) => !v)}
+            />
+            <Button
+              size="sm"
+              variant={showGrid ? 'primary' : 'secondary'}
+              label={showGrid ? '# Grid' : 'Grid Off'}
+              onActivate={() => setShowGrid((v) => !v)}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              label="Auto-Layout"
+              onActivate={() => setPositions(computeErdAutoLayout(entities, {}))}
+            />
+            <Button
+              size="sm"
+              variant="quiet"
+              label="Export .mmd"
+              onActivate={downloadMermaid}
+            />
+          </div>
           <ReactFlow
             nodes={flowNodes}
             edges={edges}
@@ -337,6 +412,8 @@ export function EntityDesigner({
             setInverseName={setInverseName}
             relationshipNameInput={relationshipNameInput}
             onAddRelationship={addRelationship}
+            onRemoveRelationship={(name) => onEdit({ kind: 'removeRelationship', name })}
+            onOpenMermaidCode={() => { setLeftOpen(true); setPaletteMode('code'); }}
           />
         )}
       </div>

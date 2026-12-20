@@ -151,6 +151,48 @@ export function suggestFeatureDefaults(entityName: string, kind: 'query' | 'crud
   };
 }
 
+export function suggestFeatureFromName(
+  entityName: string,
+  kind: 'query' | 'crud',
+  customName: string,
+): { id: string; path: string; operationId: string } {
+  const base = suggestFeatureDefaults(entityName, kind);
+  const slug = customName.trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!slug) {
+    return { id: base.id, path: base.path, operationId: base.operationId };
+  }
+  const entUpper = entityName.trim().replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'ENTITY';
+  const nameUpper = slug.toUpperCase();
+  const nameLower = slug.toLowerCase();
+  return {
+    id: `${entUpper}.${nameUpper}`,
+    path: base.path,
+    operationId: `${entityName.trim().toLowerCase()}_${nameLower}`,
+  };
+}
+
+export function suggestRuleDefaults(
+  entityName: string,
+  fieldName: string,
+  kind: DesignerRuleInput['kind'],
+  operand = 0,
+): { id: string; errorCode: string; message: string } {
+  const ent = entityName.trim().replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'ENTITY';
+  const fld = fieldName.trim().replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'FIELD';
+  const kindUpper = kind.toUpperCase();
+  const label = fieldName.trim() || 'Field';
+  const message =
+    kind === 'required' ? `${label} is required.`
+      : kind === 'email' ? `${label} must be a valid email address.`
+        : kind === 'minimum' ? `${label} must be at least ${operand}.`
+          : `${label} must be at most ${operand}.`;
+  return {
+    id: `${ent}_${fld}_${kindUpper}`,
+    errorCode: `${fld}_${kindUpper}`,
+    message,
+  };
+}
+
 export interface CreateInputMismatch {
   featureId: string;
   entityId: string;

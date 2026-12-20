@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import type { Project, Session } from '../../shared/api/session-api';
-import { usePreferences } from '../../shared/preferences/PreferencesProvider';
 import { Button } from '../../shared/ui/Button';
+import { Modal } from '../../shared/ui/Modal';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import { Tabs } from '../../shared/ui/Tabs';
-import { ProjectCanvasTopbar, type ProjectCanvasMode } from '../../shared/ui/studio-shell/ProjectCanvasTopbar';
+import { usePreferences } from '../../shared/preferences/PreferencesProvider';
+import { ProjectCanvasTopbar } from '../../shared/ui/studio-shell/ProjectCanvasTopbar';
 import type { StudioSection } from '../../shared/ui/studio-shell/StudioNavigation';
 import '../../shared/ui/studio-shell/canvas-workspace.css';
 import { EntityDesigner } from '../entity-designer/EntityDesigner';
@@ -13,37 +14,23 @@ import { GenerationExplorer } from '../generation/GenerationExplorer';
 import { ReleasesView } from '../generation/ReleasesView';
 import type { FlowDraftState } from '../graph/flow-canvas';
 import { readStudioFlow, replaceStudioFlow } from '../graph/flow-revision';
-import { GraphViews } from '../graph/GraphViews';
 import { projectManifestToGraph } from '../graph/manifest-to-graph';
-import { PermissionDiff } from '../review/PermissionDiff';
-import { compareDeclaredPermissions } from '../review/permission-diff';
-import { StoredRevisionReview } from '../review/StoredRevisionReview';
-import { ScenarioDesigner } from '../testing/ScenarioDesigner';
 import { ApiValidationDesigner } from './ApiValidationDesigner';
-import { BusinessRuleInventory, DeclaredPermissionInventory } from './BusinessDefinitionInventory';
-import { BusinessDesignerForms } from './BusinessDesignerForms';
 import { DraftDiscardDialog } from './DraftDiscardDialog';
-import { LifecycleDesignerView } from './LifecycleDesignerView';
+import { FlowsAndLifecycleView, type FlowsSubTab } from './FlowsAndLifecycleView';
 import { RevisionComparison } from './RevisionComparison';
+import { RulesAndPermissionsView, type RulesSubTab } from './RulesAndPermissionsView';
 import { useProjectDraft } from './useProjectDraft';
+import { VerifyAndReviewView, type VerifySubTab } from './VerifyAndReviewView';
+import {
+  modeToDefaultTab,
+  resolveWorkbenchTab,
+  tabToMode,
+  type ActiveWorkbenchTab,
+  type WorkbenchTab,
+} from './workbench-navigation';
 
-export type WorkbenchTab = 'model' | 'json' | 'features' | 'lifecycle' | 'app-designer' | 'graph' | 'testing' | 'generation' | 'releases';
-
-function tabToMode(tab: WorkbenchTab): ProjectCanvasMode {
-  if (tab === 'graph') return 'flow';
-  if (tab === 'app-designer') return 'app-ui';
-  if (tab === 'features' || tab === 'lifecycle' || tab === 'testing' || tab === 'json') return 'rules-spec';
-  if (tab === 'generation' || tab === 'releases') return 'build-release';
-  return 'erd';
-}
-
-function modeToDefaultTab(mode: ProjectCanvasMode): WorkbenchTab {
-  if (mode === 'flow') return 'graph';
-  if (mode === 'app-ui') return 'app-designer';
-  if (mode === 'rules-spec') return 'features';
-  if (mode === 'build-release') return 'generation';
-  return 'model';
-}
+export type { WorkbenchTab };
 
 export interface ProjectWorkbenchProps {
   session: Session;
@@ -64,17 +51,25 @@ export interface ProjectWorkbenchProps {
 
 export function ProjectWorkbench({
   session, project, onBack, onSignOut, initialTab = 'model', navigationRevision = 0,
-  initialGraphView = 'erd', initialJobId, activeSecondarySection = null, secondaryContent,
+  initialGraphView = 'flow', initialJobId, activeSecondarySection = null, secondaryContent,
   onOpenSecondary, onOpenPalette, onTabChange, onDirtyChange,
 }: ProjectWorkbenchProps) {
   const { locale } = usePreferences();
   const tabsId = useId();
   const [flowPreview, setFlowPreview] = useState<{ draft: FlowDraftState; projectId: string; revisionId: string | null } | null>(null);
   const [pendingDiscard, setPendingDiscard] = useState<'back' | 'reload' | null>(null);
-  const [tab, setTab] = useState<WorkbenchTab>(initialTab);
-  useEffect(() => { setTab(initialTab); }, [initialTab, navigationRevision]);
+  const [jsonOpen, setJsonOpen] = useState(() => initialTab === 'json');
+  const [tab, setTab] = useState<ActiveWorkbenchTab>(() => (initialTab === 'json' ? 'model' : initialTab));
 
-  function selectTab(next: WorkbenchTab) {
+  useEffect(() => {
+    if (initialTab === 'json') {
+      setJsonOpen(true);
+      return;
+    }
+    setTab(initialTab);
+  }, [initialTab, navigationRevision]);
+
+  function selectTab(next: ActiveWorkbenchTab) {
     setTab(next);
     onTabChange?.(next);
   }
@@ -92,7 +87,7 @@ export function ProjectWorkbench({
     projectId: project.id, repositoryId: project.id, commitSha: manifest.revisionId ?? 'draft', manifestSha256: manifest.digest,
   }) : null, [manifest, parsed, project.id]);
 
-  const activeTab = tab === 'testing' && !canEdit ? 'model' : tab;
+  const { activeTab } = resolveWorkbenchTab(tab, canEdit);
   const activeMode = tabToMode(activeTab);
 
   function runNavigation(action: 'back' | 'reload') {
@@ -130,8 +125,10 @@ export function ProjectWorkbench({
         locale={locale}
         activeMode={activeMode}
         activeSecondarySection={activeSecondarySection}
+        jsonOpen={jsonOpen}
         onBack={() => requestNavigation('back')}
-        onModeChange={(mode) => selectTab(modeToDefaultTab(mode))}
+        onModeChange={(mode) => selectTab(modeToDefaultTab(mode, canEdit))}
+        onOpenJson={() => setJsonOpen((prev) => !prev)}
         onUndo={() => moveHistory(true)}
         onRedo={() => moveHistory(false)}
         onReload={() => requestNavigation('reload')}
@@ -156,7 +153,7 @@ export function ProjectWorkbench({
           </div>
         ) : manifest ? (
           <>
-            {activeMode === 'erd' && (
+            {activeMode === 'data' && (
               <EntityDesigner
                 model={parsed}
                 visible
@@ -169,97 +166,93 @@ export function ProjectWorkbench({
               />
             )}
 
-            {activeMode === 'flow' && (
-              <GraphViews
-                graph={declaredGraph}
-                flowDraft={preview ?? revisionFlow.draft}
-                initialGraphView={initialGraphView}
-                navigationRevision={navigationRevision}
-                flowRevisionBlocked={!revisionFlow.editable}
-                onApplyFlow={applyFlow}
-                onPreviewFlow={(next) => setFlowPreview({ draft: next, projectId: project.id, revisionId: manifest.revisionId })}
-                flowAccess={canEdit && !busy ? { projectId: project.id, bearer: session.token } : undefined}
+            {activeMode === 'rules' && parsed && (
+              <RulesAndPermissionsView
+                model={parsed}
+                activeTab={activeTab as RulesSubTab}
+                canEdit={canEdit}
+                busy={busy}
+                revisionLabel={manifest.revisionId ?? 'Uncommitted'}
+                digest={manifest.digest}
+                onSelectTab={selectTab}
+                onApplyDraft={recordDraft}
               />
             )}
 
-            {activeMode === 'app-ui' && (
-              <div className="bf-canvas-fullbleed">
-                <AppDesignerHubView model={parsed as Record<string, unknown> | null} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />
-              </div>
+            {activeMode === 'flows' && (
+              <FlowsAndLifecycleView
+                activeTab={activeTab as FlowsSubTab}
+                model={parsed as Record<string, unknown> | null}
+                graph={declaredGraph}
+                flowDraft={preview ?? revisionFlow.draft}
+                flowRevisionBlocked={!revisionFlow.editable}
+                initialGraphView={initialGraphView}
+                navigationRevision={navigationRevision}
+                canEdit={canEdit}
+                busy={busy}
+                flowAccess={canEdit && !busy ? { projectId: project.id, bearer: session.token } : undefined}
+                onSelectTab={selectTab}
+                onApplyDraft={recordDraft}
+                onApplyFlow={applyFlow}
+                onPreviewFlow={(next) => setFlowPreview({ draft: next, projectId: project.id, revisionId: manifest.revisionId })}
+              />
             )}
 
-            {activeMode === 'rules-spec' && (
-              <div className="bf-canvas-board-wrap" data-tour="business-workbench">
-                <div className="bf-canvas-board">
-                  <div className="bf-canvas-subnav">
+            {activeMode === 'ui-api' && (
+              activeTab === 'api' && parsed ? (
+                <div className="bf-canvas-board-wrap">
+                  <div className="bf-canvas-board">
+                    <div className="bf-canvas-subnav">
+                      <Tabs
+                        label="App UI & API"
+                        idBase={tabsId + '-ui-api'}
+                        activeId="api"
+                        items={[
+                          { id: 'app-designer', label: 'App UI' },
+                          { id: 'api', label: 'API Contracts' },
+                        ]}
+                        onChange={selectTab}
+                      />
+                    </div>
+                    <ApiValidationDesigner session={session} manifest={manifest} draftModel={parsed} canEdit={canEdit} onCommit={save} />
+                  </div>
+                </div>
+              ) : (
+                <div className="bf-app-ui-edge">
+                  <div className="bf-app-ui-edge__subnav">
                     <Tabs
-                      label="Rules & Spec"
-                      idBase={tabsId}
-                      activeId={activeTab}
+                      label="App UI & API"
+                      idBase={tabsId + '-ui-api'}
+                      activeId="app-designer"
                       items={[
-                        { id: 'features', label: 'Features & rules' },
-                        { id: 'lifecycle', label: 'Lifecycle' },
-                        ...(canEdit ? [{ id: 'testing' as const, label: 'Rule tests' }] : []),
-                        { id: 'json', label: 'JSON source' },
+                        { id: 'app-designer', label: 'App UI' },
+                        { id: 'api', label: 'API Contracts' },
                       ]}
                       onChange={selectTab}
                     />
-                    <div className="revision-meta">
-                      <span>Revision: {manifest.revisionId ?? 'Uncommitted'}</span>
-                      <span>SHA: {manifest.digest.slice(0, 12)}…</span>
-                    </div>
                   </div>
-                  {activeTab === 'features' && parsed && (
-                    <div className="bf-workbench-feature-layout">
-                      <div className="bf-workbench-feature-editor">
-                        <BusinessRuleInventory rules={parsed.rules} />
-                        <BusinessDesignerForms model={parsed} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />
-                        <DeclaredPermissionInventory model={parsed} />
-                        <ApiValidationDesigner session={session} manifest={manifest} draftModel={parsed} canEdit={canEdit} onCommit={save} />
-                      </div>
-                      <aside aria-label="Business definition and review">
-                        <section className="panel designer-panel">
-                          <h2>Business capabilities</h2>
-                          <div className="summary-grid">
-                            <div><strong>{(parsed.features ?? []).length}</strong><span>Features</span></div>
-                            <div><strong>{(parsed.rules ?? []).length}</strong><span>Validation rules</span></div>
-                            <div><strong>{(parsed.roles ?? []).length}</strong><span>Roles</span></div>
-                            <div><strong>{(parsed.workflows ?? []).length}</strong><span>Workflows</span></div>
-                          </div>
-                        </section>
-                        {baseDraft && <PermissionDiff before={baseDraft} after={parsed} compare={compareDeclaredPermissions} />}
-                        {manifest.revisionId && !isDirty && ['editor', 'admin'].includes(session.role.toLowerCase()) && (
-                          <div data-tour="project-review">
-                            <StoredRevisionReview
-                              key={JSON.stringify([session.workspaceId, session.userId, manifest.revisionId])}
-                              session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest} onSignOut={onSignOut}
-                            />
-                          </div>
-                        )}
-                      </aside>
-                    </div>
-                  )}
-                  {activeTab === 'lifecycle' && (
-                    <LifecycleDesignerView model={parsed as Record<string, unknown> | null} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />
-                  )}
-                  {canEdit && activeTab === 'testing' && (
-                    manifest.revisionId && !isDirty ? (
-                      <ScenarioDesigner
-                        key={JSON.stringify([session.workspaceId, session.userId, manifest.revisionId])}
-                        session={session} projectId={project.id} revisionId={manifest.revisionId} digest={manifest.digest} onSignOut={onSignOut}
-                      />
-                    ) : <p>Lưu Business Definition trước khi tạo test case.</p>
-                  )}
-                  {activeTab === 'json' && (
-                    <section className="panel designer-panel">
-                      <label>Canonical Business Definition
-                        <textarea className="json-editor" spellCheck={false} value={draft} readOnly={!canEdit} onChange={(e) => recordDraft(e.target.value)} />
-                      </label>
-                      <StatusMessage kind="error" message={parseError} />
-                    </section>
-                  )}
+                  <AppDesignerHubView model={parsed as Record<string, unknown> | null} canEdit={canEdit} busy={busy} onApplyDraft={recordDraft} />
                 </div>
-              </div>
+              )
+            )}
+
+            {activeMode === 'verify' && (
+              <VerifyAndReviewView
+                session={session}
+                project={project}
+                activeTab={activeTab as VerifySubTab}
+                revisionId={manifest.revisionId}
+                digest={manifest.digest}
+                parsed={parsed}
+                baseDraft={baseDraft}
+                isDirty={isDirty}
+                canEdit={canEdit}
+                busy={busy}
+                hasParseError={Boolean(parseError)}
+                onSelectTab={selectTab}
+                onSave={() => void save()}
+                onSignOut={onSignOut}
+              />
             )}
 
             {activeMode === 'build-release' && (
@@ -297,6 +290,19 @@ export function ProjectWorkbench({
           </>
         ) : null}
       </main>
+
+      <Modal
+        open={jsonOpen}
+        title="Canonical Business Definition (JSON)"
+        onClose={() => setJsonOpen(false)}
+      >
+        <section className="panel designer-panel">
+          <label>Canonical Business Definition
+            <textarea className="json-editor" spellCheck={false} value={draft} readOnly={!canEdit} onChange={(e) => recordDraft(e.target.value)} />
+          </label>
+          <StatusMessage kind="error" message={parseError} />
+        </section>
+      </Modal>
 
       {pendingDiscard && (
         <DraftDiscardDialog

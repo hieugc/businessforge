@@ -4,7 +4,6 @@ header { display: flex; justify-content: space-between; gap: 12px; align-items: 
 .brand { font-weight: 800; letter-spacing: -.02em; } .subtitle { color: var(--bf-color-text-muted); font-size: var(--bf-type-sm); }
 .hero { margin: 32px 0 26px; } .eyebrow { color: var(--bf-color-primary); letter-spacing: .14em; font-size: 11px; font-weight: 800; }
 h1 { font-size: var(--bf-type-display); letter-spacing: -.04em; margin: 4px 0; } .hero p:last-child { max-width: 700px; color: var(--bf-color-text-muted); line-height: 1.6; }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bf-space-4); }
 article { border: 1px solid var(--bf-color-border); border-radius: var(--bf-radius-lg); background: var(--bf-color-surface); min-height: 168px; padding: var(--bf-space-5); box-shadow: var(--bf-shadow-1); }
 article h2 { margin: 13px 0 3px; } article p { color: var(--bf-color-text-muted); font-size: var(--bf-type-sm); margin: 0 0 10px; } article code { color: var(--bf-color-primary); font-size: var(--bf-type-xs); }
 .icon { display: inline-block; border: 1px solid var(--bf-color-border); background: var(--bf-color-selected); color: var(--bf-color-primary); padding: 6px 9px; border-radius: 9px; }
@@ -14,10 +13,8 @@ article h2 { margin: 13px 0 3px; } article p { color: var(--bf-color-text-muted)
 .panel { max-width: 620px; background: var(--bf-color-surface); border: 1px solid var(--bf-color-border); border-radius: var(--bf-radius-lg); padding: var(--bf-space-6); margin: 28px 0; }
 .login-panel { max-width: 440px; padding: var(--bf-space-6); margin: var(--bf-space-12) auto; }
 .login-panel form { gap: var(--bf-space-4); }
-@media (max-width: 1199px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   main { padding: 20px 16px; }
-  .grid { grid-template-columns: 1fr; }
   button { min-height: 44px; }
   .login-panel button[type="submit"] { width: 100%; justify-self: stretch; }
 }
