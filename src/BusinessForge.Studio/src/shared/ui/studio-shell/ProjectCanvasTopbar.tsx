@@ -33,12 +33,12 @@ export interface ProjectCanvasTopbarProps {
 }
 
 const MODES: readonly { id: ProjectCanvasMode; vi: string; en: string }[] = [
-  { id: 'data', vi: '1. Dữ liệu (ERD)', en: '1. Data (ERD)' },
+  { id: 'data', vi: '1. Dữ liệu', en: '1. Data' },
   { id: 'rules', vi: '2. Tính năng & Luật', en: '2. Features & Rules' },
   { id: 'flows', vi: '3. Luồng & Vòng đời', en: '3. Flows & Lifecycle' },
-  { id: 'ui-api', vi: '4. Giao diện & API', en: '4. App UI & API' },
-  { id: 'verify', vi: '5. Kiểm thử & Duyệt', en: '5. Verify & Review' },
-  { id: 'build-release', vi: '6. Build & Phát hành', en: '6. Build & Release' },
+  { id: 'ui-api', vi: '4. UI & API', en: '4. UI & API' },
+  { id: 'verify', vi: '5. Kiểm thử', en: '5. Test & Review' },
+  { id: 'build-release', vi: '6. Phát hành', en: '6. Build & Release' },
 ];
 
 const SECONDARY_TOOLS: readonly { groupVi: string; groupEn: string; items: readonly { id: StudioSection; vi: string; en: string }[] }[] = [
@@ -155,8 +155,8 @@ export function ProjectCanvasTopbar({
           size="sm"
           variant="quiet"
           icon="search"
-          ariaLabel={isVi ? 'Tìm nhanh' : 'Quick search'}
-          label="⌘K"
+          ariaLabel={isVi ? 'Tìm nhanh (⌘K)' : 'Quick search (⌘K)'}
+          label=""
           onActivate={onOpenPalette}
         />
         <Button
@@ -234,10 +234,15 @@ export function ProjectCanvasTopbar({
                   ))}
                 </div>
               ))}
+              <div className="bf-canvas-tools-popover__prefs">
+                <div className="bf-canvas-tools-popover__label">
+                  {isVi ? 'Ngôn ngữ & Giao diện' : 'Language & Theme'}
+                </div>
+                <PreferencesControls />
+              </div>
             </div>
           )}
         </div>
-        <PreferencesControls />
       </div>
     </header>
   );

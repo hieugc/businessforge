@@ -1,12 +1,16 @@
 import '@xyflow/react/dist/style.css';
+import './flow-editor.css';
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type Dispatch, type DragEvent, type SetStateAction } from 'react';
 import { Background, Controls, getViewportForBounds, MiniMap, ReactFlow, useNodesStore, useReactFlow, useViewportStore, type ReactFlowInstance } from '@xyflow/react';
+import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
 import { FormField } from '../../shared/ui/FormField';
 import { StatusMessage } from '../../shared/ui/StatusMessage';
 import { Tabs } from '../../shared/ui/Tabs';
 import { useToast } from '../../shared/ui/ToastProvider';
 import { usePreferences } from '../../shared/preferences/PreferencesProvider';
+import { flowCustomNodeTypes } from './FlowCustomNodes';
+import { FlowBottomDrawer } from './FlowBottomDrawer';
 import type { VisualGraph } from './graph-views';
 import {
   addFlowNode,
@@ -83,6 +87,9 @@ export function FlowCanvas({
     if (statusMessage) showToast({ kind: 'info', message: statusMessage });
   }, [statusMessage, showToast]);
   const [simulation, setSimulation] = useState<{ draft: FlowDraftState; result: FlowSimulationResponse } | null>(null);
+  const [validationResult, setValidationResult] = useState<{ valid: boolean; diagnostics: Array<{ nodeId?: string; message: string }> } | null>(null);
+  const [bottomTab, setBottomTab] = useState<'validate' | 'trace'>('trace');
+  const [sampleFlag, setSampleFlag] = useState<'true' | 'false'>('true');
   const pendingRequest = useRef<AbortController | null>(null);
   const trace = simulation?.draft === draft ? simulation?.result : undefined;
   useEffect(() => () => pendingRequest.current?.abort(), []);
@@ -142,11 +149,16 @@ export function FlowCanvas({
       if (action === 'validate') {
         const result = await validateFlowViaApi(projectId, draft, bearer, controller.signal);
         if (!controller.signal.aborted) {
+          setValidationResult(result);
+          setBottomTab('validate');
           setStatusMessage(result.valid ? (isVi ? 'Flow hợp lệ.' : 'Flow is valid.') : result.diagnostics.map(item => item.message).join(' '));
         }
       } else {
-        const result = await simulateFlowViaApi(projectId, draft, {}, bearer, controller.signal);
-        if (!controller.signal.aborted) setSimulation({ draft, result });
+        const result = await simulateFlowViaApi(projectId, draft, { flag: sampleFlag === 'true' }, bearer, controller.signal);
+        if (!controller.signal.aborted) {
+          setSimulation({ draft, result });
+          setBottomTab('trace');
+        }
       }
     } catch (error) {
       if (!controller.signal.aborted) setStatusMessage(String(error));
@@ -225,19 +237,26 @@ export function FlowCanvas({
             {leftTab === 'shapes' ? (
               <>
                 <div className="bf-flow-palette__nodes">
-                  {paletteKinds.map(kind => (
-                    <div
-                      key={kind}
-                      role="group"
-                      aria-label={kind}
-                      className="bf-flow-shape-item"
-                      draggable
-                      onDragStart={event => event.dataTransfer.setData('application/bf-flow-kind', kind)}
-                    >
-                      <span className="bf-flow-shape-item__label">{kind}</span>
-                      <Button variant="secondary" size="sm" label="+" onActivate={() => handleAddNode(kind)} />
-                    </div>
-                  ))}
+                  {paletteKinds.map(kind => {
+                    const isPreviewOnly = kind === 'While' || kind === 'DoWhile';
+                    return (
+                      <div
+                        key={kind}
+                        role="group"
+                        aria-label={kind}
+                        className="bf-flow-shape-item"
+                        title={isPreviewOnly ? (isVi ? 'Chỉ xem trước — chưa thực thi khi Simulate' : 'Preview only — not executed in Simulate') : undefined}
+                        draggable
+                        onDragStart={event => event.dataTransfer.setData('application/bf-flow-kind', kind)}
+                      >
+                        <span className="bf-flow-shape-item__label">
+                          {kind}
+                          {isPreviewOnly && <Badge tone="neutral">Preview only</Badge>}
+                        </span>
+                        <Button variant="secondary" size="sm" label="+" onActivate={() => handleAddNode(kind)} />
+                      </div>
+                    );
+                  })}
                 </div>
                 <label>
                   {isVi ? 'Nhánh nối' : 'Connection branch'}
@@ -302,20 +321,15 @@ export function FlowCanvas({
           onDragOver={event => event.preventDefault()}
           onDrop={handleDrop}
         >
-          <div className="bf-erd-floating-bar" role="toolbar" aria-label={isVi ? 'Thanh công cụ Flow' : 'Flow toolbar'}>
+          <div className="bf-flow-floating-bar" role="toolbar" aria-label={isVi ? 'Thanh công cụ Flow' : 'Flow toolbar'}>
             <Button variant="quiet" size="sm" label={leftOpen ? (isVi ? 'Ẩn Shapes' : 'Hide Shapes') : 'Shapes'} onActivate={() => setLeftOpen(open => !open)} />
             <Button variant="quiet" size="sm" label={rightOpen ? (isVi ? 'Ẩn Inspector' : 'Hide Inspector') : 'Inspector'} onActivate={() => setRightOpen(open => !open)} />
             <Button variant="quiet" size="sm" disabled={activeDraft.semanticHistory.length === 0} label={isVi ? 'Hoàn tác' : 'Undo'} onActivate={() => changeDraft(undoFlowSemantic)} />
-            {projectId && bearer && (
-              <>
-                <Button variant="secondary" size="sm" label="Validate" onActivate={() => void runFlow('validate')} />
-                <Button size="sm" label="Simulate" onActivate={() => void runFlow('simulate')} />
-              </>
-            )}
           </div>
           <ReactFlow
             nodes={nodes}
             edges={edges}
+            nodeTypes={flowCustomNodeTypes}
             className={resolvedTheme}
             minZoom={minCanvasZoom}
             onInit={setFlowApi}
@@ -358,16 +372,18 @@ export function FlowCanvas({
           </aside>
         )}
       </div>
-      <div aria-live="polite">
-        {trace && <section className="bf-flow-trace" aria-label={isVi ? 'Kết quả mô phỏng' : 'Simulation results'}>
-          <h3>{isVi ? 'Kết quả mô phỏng' : 'Simulation results'}</h3>
-          <p><strong>{trace.status}</strong>{trace.branchTaken && (' · ' + (isVi ? 'Nhánh ' : 'Branch ') + trace.branchTaken)}</p>
-          {trace.errorCode && <p><code>{trace.errorCode}</code></p>}
-          <ol>{trace.trace.map((step, index) => typeof step === 'string'
-            ? <li key={index} data-node-id={step}><code>{step}</code></li>
-            : <li key={index}>{step.message}</li>)}</ol>
-        </section>}
-      </div>
+      <FlowBottomDrawer
+        idBase={fieldsId}
+        isVi={isVi}
+        bottomTab={bottomTab}
+        sampleFlag={sampleFlag}
+        canRun={Boolean(projectId && bearer)}
+        validationResult={validationResult}
+        trace={trace}
+        onTabChange={setBottomTab}
+        onSampleFlagChange={setSampleFlag}
+        onRun={(action) => void runFlow(action)}
+      />
     </div>
   );
 }

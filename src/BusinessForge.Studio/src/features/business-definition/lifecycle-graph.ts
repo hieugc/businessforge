@@ -40,14 +40,18 @@ export function toLifecycleNodesAndEdges(
         fontWeight: 600,
         fontSize: 13,
         border: isActiveSim
-          ? '2px solid #0f766e'
+          ? '2px solid #22c55e'
           : selected
-            ? '2px solid #3157a7'
+            ? '2px solid var(--bf-color-primary)'
             : state.terminal
-              ? '1px solid #d97706'
-              : '1px solid #cbd5e1',
-        background: isActiveSim ? '#ecfdf5' : state.terminal ? '#fffbeb' : '#ffffff',
-        color: '#0f172a',
+              ? '1.5px solid #f59e0b'
+              : '1px solid var(--bf-color-control-border)',
+        background: isActiveSim
+          ? 'color-mix(in srgb, #22c55e 16%, var(--bf-color-surface))'
+          : state.terminal
+            ? 'color-mix(in srgb, #f59e0b 14%, var(--bf-color-surface))'
+            : 'var(--bf-color-surface)',
+        color: 'var(--bf-color-text)',
         minWidth: 160,
         textAlign: 'center',
       },

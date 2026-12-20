@@ -73,7 +73,7 @@
 .bf-canvas-seg__btn {
   height: 28px !important;
   min-height: 28px !important;
-  padding: 0 10px !important;
+  padding: 0 8px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   border-radius: 6px !important;
@@ -231,6 +231,20 @@ main.bf-canvas-stage,
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--bf-color-text-muted);
+}
+
+.bf-canvas-tools-popover__prefs {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--bf-color-border);
+  display: grid;
+  gap: 6px;
+}
+
+.bf-canvas-tools-popover__prefs .studio-preferences {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }
 
 .bf-canvas-status-strip {

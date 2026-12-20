@@ -41,6 +41,8 @@
 
 .bf-preview-kpi,
 .bf-preview-field {
+  display: grid;
+  gap: 4px;
   padding: 8px;
   border: 1px solid var(--bf-color-border);
   border-radius: 6px;

@@ -226,6 +226,9 @@ export function ReleasesView({ token, role, projectId, projectName, onSignOut }:
                 value={commitShaInput}
                 onValueChange={setCommitShaInput}
                 placeholder="e.g. 4ab3716deb12836434f4645925f8bd6f95dc9374"
+                error={commitShaInput.trim().length > 0 && !/^[a-f0-9]{40}$/i.test(commitShaInput.trim())
+                  ? (isVi ? 'SHA phải gồm đúng 40 ký tự hex (0-9, a-f).' : 'Commit SHA must be exactly 40 hex characters.')
+                  : undefined}
               />
             </div>
           )}

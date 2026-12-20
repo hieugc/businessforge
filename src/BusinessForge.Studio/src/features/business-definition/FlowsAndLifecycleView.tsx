@@ -1,8 +1,9 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Tabs } from '../../shared/ui/Tabs';
 import type { FlowDraftState } from '../graph/flow-canvas';
 import type { BusinessGraph } from '../graph/graph-views';
 import { GraphViews } from '../graph/GraphViews';
+import { SequenceDesignerView } from '../graph/SequenceDesignerView';
 import { LifecycleDesignerView } from './LifecycleDesignerView';
 
 export type FlowsSubTab = 'graph' | 'lifecycle' | 'impact';
@@ -29,7 +30,7 @@ export function FlowsAndLifecycleView({
   canEdit, busy, flowAccess, onSelectTab, onApplyDraft, onApplyFlow, onPreviewFlow,
 }: FlowsAndLifecycleViewProps) {
   const id = useId();
-  const impactInitial = initialGraphView === 'sequence' ? 'sequence' : 'business';
+  const [showBusinessGraph, setShowBusinessGraph] = useState(initialGraphView === 'business');
 
   return (
     <div className="bf-canvas-board-wrap">
@@ -68,12 +69,22 @@ export function FlowsAndLifecycleView({
         )}
 
         {activeTab === 'impact' && (
-          <GraphViews
-            graph={graph}
-            initialGraphView={impactInitial}
-            allowedViews={['business', 'sequence']}
-            navigationRevision={navigationRevision}
-          />
+          showBusinessGraph ? (
+            <GraphViews
+              graph={graph}
+              initialGraphView="business"
+              allowedViews={['business', 'sequence']}
+              navigationRevision={navigationRevision}
+            />
+          ) : (
+            <SequenceDesignerView
+              model={model}
+              canEdit={canEdit}
+              busy={busy}
+              onApplyDraft={onApplyDraft}
+              onOpenBusinessGraph={() => setShowBusinessGraph(true)}
+            />
+          )
         )}
       </div>
     </div>

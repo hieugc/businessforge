@@ -69,13 +69,26 @@ export function StoredRevisionReview({session,projectId,revisionId,digest,onSign
           {key:'change',header:'Thay đổi',render:row=>labels[row.kind]},
         ]}
       />
-      {canApprove&&<Button label="Duyệt đúng revision này" disabled={busy||receipt!==null} onActivate={()=>void run(async signal=>{
-        const approved=await revisionReviewAdapter.approveRevision(session,{
-          projectId,revisionId:review.revisionId,expectedHeadRevisionId:review.revisionId,digest:review.digest,
-        },signal);
-        if(!signal.aborted)setReceipt(approved);
-      })} />}
-      {review.revisionId!==review.headRevisionId&&<p>Revision này không còn là head; chỉ xem, không duyệt.</p>}
+      <div className="bf-insp-group" style={{ marginTop: 10 }}>
+        <Button label="Duyệt đúng revision này" disabled={!canApprove || busy || receipt !== null} onActivate={()=>void run(async signal=>{
+          const approved=await revisionReviewAdapter.approveRevision(session,{
+            projectId,revisionId:review.revisionId,expectedHeadRevisionId:review.revisionId,digest:review.digest,
+          },signal);
+          if(!signal.aborted)setReceipt(approved);
+        })} />
+        {!canApprove && (
+          <StatusMessage
+            kind="status"
+            message={
+              session.role.toLowerCase() !== 'admin'
+                ? 'Cần quyền Admin để phê duyệt revision.'
+                : review.revisionId !== review.headRevisionId
+                  ? 'Revision này không còn là head; chỉ xem, không duyệt.'
+                  : 'Cần khớp revisionId và digest hiện tại trước khi duyệt.'
+            }
+          />
+        )}
+      </div>
     </>}
     <StatusMessage kind="success" message={receipt?'Đã duyệt revision '+receipt.revisionId:''}/>
   </section>;

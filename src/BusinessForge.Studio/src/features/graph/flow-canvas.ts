@@ -41,32 +41,37 @@ export function toReactFlowNodesAndEdges(
     for (const fNode of flowDraft.nodes) {
       if (existingIds.has(fNode.id)) continue;
       if (fNode.id === 'node-start' && flowDraft.nodes.length === 1 && baseNodes.length > 0) continue;
+      const customType =
+        fNode.kind === 'Start' ? 'flowStart'
+        : fNode.kind === 'If' ? 'flowIf'
+        : fNode.kind === 'End' ? 'flowEnd'
+        : fNode.kind === 'While' || fNode.kind === 'DoWhile' ? 'flowLoop'
+        : undefined;
       baseNodes.push({
         id: fNode.id,
+        type: customType,
         position: { x: fNode.x, y: fNode.y },
-        data: { label: fNode.condition ? `${fNode.kind}: ${fNode.condition}` : fNode.label },
-        selected: fNode.id === selectedId,
-        style: {
-          width: 170,
-          minHeight: 54,
-          borderRadius: 8,
-          border: fNode.id === selectedId ? '2px solid var(--bf-color-primary)' : '1px solid var(--bf-color-control-border)',
-          background: 'var(--bf-color-selected)',
-          color: 'var(--bf-color-text)',
-          fontSize: 13,
-          fontWeight: 600,
-          padding: 10,
+        data: {
+          label: fNode.condition ? `${fNode.kind}: ${fNode.condition}` : fNode.label,
+          kind: fNode.kind,
+          condition: fNode.condition,
+          isReject: /reject|fail|error|deny|cancel/i.test(fNode.label),
         },
+        selected: fNode.id === selectedId,
       });
     }
     const existingEdgeIds = new Set(baseEdges.map((e) => e.id));
     for (const fEdge of flowDraft.edges) {
       if (existingEdgeIds.has(fEdge.id)) continue;
+      const isTrue = fEdge.branch === 'true';
+      const isFalse = fEdge.branch === 'false';
       baseEdges.push({
         id: fEdge.id,
         source: fEdge.source,
         target: fEdge.target,
-        label: fEdge.branch,
+        sourceHandle: isTrue ? 'true' : isFalse ? 'false' : undefined,
+        label: isTrue ? 'TRUE' : isFalse ? 'FALSE' : fEdge.branch,
+        style: isTrue ? { stroke: '#22c55e', strokeWidth: 2 } : isFalse ? { stroke: '#f59e0b', strokeWidth: 2 } : undefined,
       });
     }
   }

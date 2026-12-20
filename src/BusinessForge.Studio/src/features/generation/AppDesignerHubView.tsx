@@ -15,6 +15,7 @@ import { AppDesignerFocusCanvas, type DeviceViewport } from './AppDesignerFocusC
 import { AppDesignerInspector, type InspectorTab } from './AppDesignerInspector';
 import { AppDesignerLeftRail, type LeftRailTab } from './AppDesignerLeftRail';
 import { AppPrototypeModal } from './AppPrototypeModal';
+import { ComponentGalleryView } from './ComponentGalleryView';
 import {
   addLayoutRegion,
   addPageCustomSlot,
@@ -56,9 +57,9 @@ export function AppDesignerHubView({
   );
 
   const [leftOpen, setLeftOpen] = useState(true);
-  const [railTab, setRailTab] = useState<LeftRailTab>('components');
+  const [railTab, setRailTab] = useState<LeftRailTab>('pages');
   const [rightOpen, setRightOpen] = useState(true);
-  const [canvasView, setCanvasView] = useState<'overview' | 'focus'>('focus');
+  const [canvasView, setCanvasView] = useState<'overview' | 'focus' | 'gallery'>('focus');
   const [device, setDevice] = useState<DeviceViewport>('desktop');
   const [fullscreen, setFullscreen] = useState(false);
   const [showFlow, setShowFlow] = useState(true);
@@ -247,7 +248,8 @@ export function AppDesignerHubView({
     <div className={`bf-app-figma ${fullscreen ? 'is-fullscreen' : ''}`} data-tour="app-designer-figma">
       <div className="bf-app-top-toolbar" role="toolbar" aria-label="App UI Studio Toolbar">
         <div className="bf-app-toolbar-group">
-          <Button size="sm" variant={canvasView === 'focus' ? 'primary' : 'quiet'} label={isVi ? 'Sửa trang (Focus)' : 'Focus Editor'} onActivate={() => setCanvasView('focus')} />
+          <Button size="sm" variant={canvasView === 'focus' ? 'primary' : 'quiet'} label={isVi ? 'Page builder' : 'Page builder'} onActivate={() => setCanvasView('focus')} />
+          <Button size="sm" variant={canvasView === 'gallery' ? 'primary' : 'quiet'} label="Component gallery" onActivate={() => setCanvasView('gallery')} />
           <Button size="sm" variant={canvasView === 'overview' ? 'primary' : 'quiet'} label={isVi ? 'Tổng quan (Artboards)' : 'Overview'} onActivate={() => setCanvasView('overview')} />
         </div>
         <div className="bf-app-toolbar-group">
@@ -265,6 +267,18 @@ export function AppDesignerHubView({
         </div>
       </div>
 
+      {canvasView === 'gallery' ? (
+        <ComponentGalleryView
+          isVi={isVi}
+          canEdit={canEdit && !busy}
+          activePageTitle={activePage?.title ?? 'Page'}
+          onAddSlot={(slotId) => {
+            if (!activePage) return;
+            handleDropCustomSlot(activePage.id, slotId);
+            setCanvasView('focus');
+          }}
+        />
+      ) : (
       <div className="bf-app-figma__three-pane">
         <AppDesignerLeftRail
           isVi={isVi} canEdit={canEdit} busy={busy} open={leftOpen} railTab={railTab}
@@ -332,6 +346,7 @@ export function AppDesignerHubView({
           />
         )}
       </div>
+      )}
 
       <AppPrototypeModal
         open={prototypeOpen} design={design} screenflows={screenflows}

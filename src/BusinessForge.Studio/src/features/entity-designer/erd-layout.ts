@@ -91,7 +91,7 @@ export function computeErdAutoLayout(
     } else {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
-      next[entity.name] = { x: 48 + col * 310, y: 40 + row * 240 };
+      next[entity.name] = { x: 48 + col * 420, y: 40 + row * 240 };
     }
   });
   return next;

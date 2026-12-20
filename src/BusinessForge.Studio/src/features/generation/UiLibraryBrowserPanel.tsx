@@ -69,9 +69,9 @@ export function UiLibraryBrowserPanel({
         }}
       />
       <div className="grid gap-1">
-        {visible.map((item) => (
+        {visible.map((item, idx) => (
           <div
-            key={item.id}
+            key={`${item.id}-${idx}`}
             role="button"
             tabIndex={0}
             draggable={canEdit}

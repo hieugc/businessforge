@@ -1,11 +1,22 @@
-.bf-canvas-stage > .workbench {
+.bf-canvas-stage > .workbench,
+.bf-canvas-board .workbench {
   display: flex;
   flex-direction: column;
+  flex: 1;
   width: 100%;
   height: 100%;
+  min-height: 0;
   padding: 12px 16px;
   gap: 12px;
   overflow: hidden;
+}
+
+.bf-canvas-board .workbench > div,
+.bf-canvas-board .workbench .panel.designer-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .bf-canvas-stage > .workbench > .bf-erd-layout,

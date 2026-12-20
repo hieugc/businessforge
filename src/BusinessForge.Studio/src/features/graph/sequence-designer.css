@@ -1,0 +1,214 @@
+.bf-seq-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.bf-seq-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--bf-color-border);
+  border-radius: 10px;
+  background: var(--bf-color-surface);
+}
+
+.bf-seq-toolbar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bf-seq-workspace {
+  flex: 1;
+  min-height: 440px;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 280px;
+  gap: 10px;
+}
+
+.bf-seq-rail,
+.bf-seq-inspector {
+  border: 1px solid var(--bf-color-border);
+  border-radius: 10px;
+  background: var(--bf-color-surface);
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bf-seq-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bf-seq-list {
+  display: grid;
+  gap: 6px;
+}
+
+.bf-seq-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bf-color-border);
+  background: var(--bf-color-bg);
+  color: var(--bf-color-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bf-seq-item.is-selected {
+  border-color: var(--bf-color-primary);
+  background: color-mix(in srgb, var(--bf-color-primary) 16%, var(--bf-color-surface));
+}
+
+.bf-seq-canvas {
+  position: relative;
+  border: 1px solid var(--bf-color-border);
+  border-radius: 10px;
+  background-color: var(--bf-color-bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--bf-color-text-muted) 22%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  padding: 18px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bf-seq-lifelines-head {
+  display: grid;
+  gap: 16px;
+  position: relative;
+  z-index: 2;
+}
+
+.bf-seq-actor-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--bf-color-control-border);
+  background: var(--bf-color-surface);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bf-seq-diagram-body {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+}
+
+.bf-seq-lifeline-cols {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.bf-seq-lifeline-col {
+  display: flex;
+  justify-content: center;
+}
+
+.bf-seq-lifeline-line {
+  width: 0;
+  height: 100%;
+  border-left: 1.5px dashed color-mix(in srgb, var(--bf-color-text-muted) 45%, transparent);
+}
+
+.bf-seq-rows {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 14px;
+  padding-top: 10px;
+}
+
+.bf-seq-arrow-row {
+  position: relative;
+  height: 38px;
+  cursor: pointer;
+}
+
+.bf-seq-arrow-track {
+  position: absolute;
+  top: 22px;
+  height: 2px;
+  background: var(--bf-color-text);
+  transition: background-color 120ms ease-out;
+}
+
+.bf-seq-arrow-row.is-return .bf-seq-arrow-track {
+  background: transparent;
+  border-top: 2px dashed var(--bf-color-text-muted);
+}
+
+.bf-seq-arrow-row.is-selected .bf-seq-arrow-track {
+  background: var(--bf-color-primary);
+  border-color: var(--bf-color-primary);
+  height: 3px;
+}
+
+.bf-seq-arrow-pill {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--bf-color-surface);
+  border: 1px solid var(--bf-color-border);
+  color: var(--bf-color-text);
+}
+
+.bf-seq-arrow-row.is-selected .bf-seq-arrow-pill {
+  background: var(--bf-color-primary);
+  border-color: var(--bf-color-primary);
+  color: #ffffff;
+}
+
+.bf-seq-mermaid-pre {
+  margin: 0;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--bf-color-border);
+  background: var(--bf-color-surface);
+  font-family: var(--bf-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.bf-seq-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--bf-color-text-muted);
+}
+
+@media (max-width: 1100px) {
+  .bf-seq-workspace {
+    grid-template-columns: 1fr;
+  }
+}

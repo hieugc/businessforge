@@ -180,7 +180,13 @@ export function RulesAndPermissionsView({
                   columns={[
                     { key: 'name', header: 'Name', render: (row) => String(row.name ?? '') },
                     { key: 'entity', header: 'Entity', render: (row) => String(row.entityId ?? '') },
-                    { key: 'endpoint', header: 'Endpoint', render: (row) => <code>{`${String((row.api as Record<string, unknown> | undefined)?.method ?? row.method ?? 'GET')} ${String((row.api as Record<string, unknown> | undefined)?.path ?? row.path ?? '')}`}</code> },
+                    { key: 'endpoint', header: 'Endpoint', render: (row) => {
+                      const api = row.api as Record<string, unknown> | undefined;
+                      const fallbackMethod = row.kind === 'crud' || row.kind === 'command' ? 'POST' : 'GET';
+                      const method = String(api?.method ?? row.method ?? fallbackMethod);
+                      const path = String(api?.path ?? row.path ?? '');
+                      return <code>{`${method} ${path}`}</code>;
+                    } },
                     { key: 'actions', header: '', render: (row) => <Button size="sm" variant="quiet" label="Edit" onActivate={() => loadFeatureForEdit(row)} /> },
                   ]}
                 />
@@ -286,6 +292,13 @@ export function RulesAndPermissionsView({
                     kind: ruleKind, operand: Number(ruleOperand), errorCode: ruleCode, message: ruleMsg,
                   }))} />
                 </fieldset>
+                <div className="bf-insp-group" style={{ marginTop: '12px' }}>
+                  <h4>Condition preview</h4>
+                  <code>
+                    {`${ruleEntity || firstEntity}.${ruleField || selectedRuleEntity?.fields[0]?.name || 'field'} · ${ruleKind}${(ruleKind === 'minimum' || ruleKind === 'maximum') ? ` (${ruleOperand})` : ''}`}
+                  </code>
+                  <StatusMessage kind="status" message={ruleMsg || 'Validation message preview'} />
+                </div>
               </section>
             </aside>
           </div>
